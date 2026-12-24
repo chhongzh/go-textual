@@ -1,4 +1,4 @@
-package textual
+package design
 
 import (
 	txcolor "github.com/chhongzh/go-textualize/color"

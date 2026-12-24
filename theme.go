@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txdesign "github.com/chhongzh/go-textualize/design"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -191,45 +195,45 @@ func NewTheme(name, primary string, options ...ThemeOption) *Theme {
 
 // ToColorSystem creates a ColorSystem instance from this Theme (Python's
 // Theme.to_color_system).
-func (t *Theme) ToColorSystem() (*DesignColorSystem, error) {
-	options := []ColorSystemOption{
-		WithColorSystemDark(t.Dark),
-		WithColorSystemLuminositySpread(t.LuminositySpread),
-		WithColorSystemTextAlpha(t.TextAlpha),
-		WithColorSystemVariables(t.Variables),
-		WithColorSystemANSI(t.ANSI),
+func (t *Theme) ToColorSystem() (*txdesign.DesignColorSystem, error) {
+	options := []txdesign.ColorSystemOption{
+		txdesign.WithColorSystemDark(t.Dark),
+		txdesign.WithColorSystemLuminositySpread(t.LuminositySpread),
+		txdesign.WithColorSystemTextAlpha(t.TextAlpha),
+		txdesign.WithColorSystemVariables(t.Variables),
+		txdesign.WithColorSystemANSI(t.ANSI),
 	}
 	if t.Secondary != "" {
-		options = append(options, WithColorSystemSecondary(t.Secondary))
+		options = append(options, txdesign.WithColorSystemSecondary(t.Secondary))
 	}
 	if t.Warning != "" {
-		options = append(options, WithColorSystemWarning(t.Warning))
+		options = append(options, txdesign.WithColorSystemWarning(t.Warning))
 	}
 	if t.Error != "" {
-		options = append(options, WithColorSystemError(t.Error))
+		options = append(options, txdesign.WithColorSystemError(t.Error))
 	}
 	if t.Success != "" {
-		options = append(options, WithColorSystemSuccess(t.Success))
+		options = append(options, txdesign.WithColorSystemSuccess(t.Success))
 	}
 	if t.Accent != "" {
-		options = append(options, WithColorSystemAccent(t.Accent))
+		options = append(options, txdesign.WithColorSystemAccent(t.Accent))
 	}
 	if t.Foreground != "" {
-		options = append(options, WithColorSystemForeground(t.Foreground))
+		options = append(options, txdesign.WithColorSystemForeground(t.Foreground))
 	}
 	if t.Background != "" {
-		options = append(options, WithColorSystemBackground(t.Background))
+		options = append(options, txdesign.WithColorSystemBackground(t.Background))
 	}
 	if t.Surface != "" {
-		options = append(options, WithColorSystemSurface(t.Surface))
+		options = append(options, txdesign.WithColorSystemSurface(t.Surface))
 	}
 	if t.Panel != "" {
-		options = append(options, WithColorSystemPanel(t.Panel))
+		options = append(options, txdesign.WithColorSystemPanel(t.Panel))
 	}
 	if t.Boost != "" {
-		options = append(options, WithColorSystemBoost(t.Boost))
+		options = append(options, txdesign.WithColorSystemBoost(t.Boost))
 	}
-	return NewColorSystem(t.Primary, options...)
+	return txdesign.NewColorSystem(t.Primary, options...)
 }
 
 // BuiltinThemeNames lists the names of the builtin themes in the insertion
