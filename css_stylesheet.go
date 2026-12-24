@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -62,7 +66,7 @@ import (
 // StylesheetParseError is raised when the stylesheet could not be parsed
 // (Python's StylesheetParseError, a StylesheetError subclass).
 type StylesheetParseError struct {
-	StylesheetError
+	txcsserrors.StylesheetError
 	// Errors is the renderable containing the rule sets that failed to parse
 	// (Python's StylesheetParseError.errors).
 	Errors *StylesheetErrors
@@ -75,7 +79,7 @@ func NewStylesheetParseError(errs *StylesheetErrors) *StylesheetParseError {
 		message = errs.Summary()
 	}
 	return &StylesheetParseError{
-		StylesheetError: StylesheetError{Message: message},
+		StylesheetError: txcsserrors.StylesheetError{Message: message},
 		Errors:          errs,
 	}
 }
@@ -769,7 +773,7 @@ func (s *Stylesheet) ParseStyle(styleText any) (any, error) {
 	parser := visualStyleParser
 	visualStyleParserMu.RUnlock()
 	if parser == nil {
-		return nil, NewStylesheetError("visual style parser is not registered")
+		return nil, txcsserrors.NewStylesheetError("visual style parser is not registered")
 	}
 	style, err := parser(text)
 	if err != nil {
@@ -798,7 +802,7 @@ func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isD
 		if IsTokenError(err) {
 			return nil, err
 		}
-		return nil, NewStylesheetError("failed to parse css; " + err.Error())
+		return nil, txcsserrors.NewStylesheetError("failed to parse css; " + err.Error())
 	}
 	rules, err := Parse(
 		scope,
@@ -812,7 +816,7 @@ func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isD
 		if IsTokenError(err) {
 			return nil, err
 		}
-		return nil, NewStylesheetError("failed to parse css; " + err.Error())
+		return nil, txcsserrors.NewStylesheetError("failed to parse css; " + err.Error())
 	}
 	s.parseCache.Set(cacheKey, rules)
 	return rules, nil
@@ -841,11 +845,11 @@ func (s *Stylesheet) Read(filename string) error {
 	if fsys != nil {
 		name, ok := cssFSValidPath(filename)
 		if !ok {
-			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
+			return txcsserrors.NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		read, err := fs.ReadFile(fsys, name)
 		if err != nil || !utf8.Valid(read) {
-			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
+			return txcsserrors.NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		data = read
 		locationPath = name
@@ -853,11 +857,11 @@ func (s *Stylesheet) Read(filename string) error {
 		filename = stylesheetExpandUser(filename)
 		read, err := os.ReadFile(filename)
 		if err != nil || !utf8.Valid(read) {
-			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
+			return txcsserrors.NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		absolute, err := filepath.Abs(filename)
 		if err != nil {
-			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
+			return txcsserrors.NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		data = read
 		locationPath = absolute
@@ -1775,7 +1779,7 @@ func (s *Stylesheet) ReplaceRules(node any, rules RulesMap, animate ...bool) err
 
 	styles, base, ok := stylesheetNodeRenderStyles(node)
 	if !ok || base == nil {
-		return NewStyleTypeError("node does not expose styles")
+		return txcsserrors.NewStyleTypeError("node does not expose styles")
 	}
 
 	modifiedRuleKeys := make(map[string]struct{})

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -105,7 +109,7 @@ func IsTokenError(err error) bool {
 	if errors.As(err, &tokenErr) {
 		return true
 	}
-	var unresolved *UnresolvedVariableError
+	var unresolved *txcsserrors.UnresolvedVariableError
 	return errors.As(err, &unresolved)
 }
 

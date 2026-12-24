@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -2808,9 +2812,9 @@ func (d *DOMNode) SetStyles(css string, updateStyles ...map[string]any) (*DOMNod
 	if css != "" {
 		newStyles, err := ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
 		if err != nil {
-			var declarationError *DeclarationError
+			var declarationError *txcsserrors.DeclarationError
 			if errorsAsDeclarationError(err, &declarationError) {
-				return d, NewDeclarationError(declarationError.Name, declarationError.Token, declarationError.Message)
+				return d, txcsserrors.NewDeclarationError(declarationError.Name, declarationError.Token, declarationError.Message)
 			}
 			return d, err
 		}
@@ -2827,8 +2831,8 @@ func (d *DOMNode) SetStyles(css string, updateStyles ...map[string]any) (*DOMNod
 	return d, nil
 }
 
-func errorsAsDeclarationError(err error, target **DeclarationError) bool {
-	if declarationError, ok := err.(*DeclarationError); ok {
+func errorsAsDeclarationError(err error, target **txcsserrors.DeclarationError) bool {
+	if declarationError, ok := err.(*txcsserrors.DeclarationError); ok {
 		*target = declarationError
 		return true
 	}
@@ -3095,7 +3099,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 	case txcsstypes.Display:
 		return d.SetDisplayValue(string(typed))
 	}
-	return NewStyleValueError(fmt.Sprintf(
+	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for display (received %s, expected %s)",
 		stylePyRepr(value), FriendlyList([]string{"block", "none"}),
 	))
@@ -3158,7 +3162,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 	case txcsstypes.Visibility:
 		return d.SetVisibleValue(string(typed))
 	}
-	return NewStyleValueError(fmt.Sprintf(
+	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for visibility (received %s, expected %s)",
 		stylePyRepr(value), FriendlyList([]string{"hidden", "visible"}),
 	))

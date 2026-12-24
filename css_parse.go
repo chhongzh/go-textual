@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -103,7 +107,7 @@ type DeclarationBuilder interface {
 	// AddDeclaration processes a declaration. It returns a *DeclarationError
 	// when the declaration is invalid (Python raises DeclarationError) and nil
 	// on success.
-	AddDeclaration(declaration Declaration) *DeclarationError
+	AddDeclaration(declaration Declaration) *txcsserrors.DeclarationError
 	// Styles returns the styles accumulated so far (Python's
 	// StylesBuilder.styles attribute).
 	Styles() *Styles
@@ -116,7 +120,9 @@ type placeholderDeclarationBuilder struct {
 	styles Styles
 }
 
-func (b *placeholderDeclarationBuilder) AddDeclaration(Declaration) *DeclarationError { return nil }
+func (b *placeholderDeclarationBuilder) AddDeclaration(Declaration) *txcsserrors.DeclarationError {
+	return nil
+}
 
 func (b *placeholderDeclarationBuilder) Styles() *Styles { return &b.styles }
 
@@ -756,12 +762,12 @@ func (s *substituteTokenStream) expandReference(token Token) ([]Token, error) {
 
 // cssUnresolvedVariableError builds the error raised for a reference to an
 // undefined CSS variable (Python's _unresolved).
-func cssUnresolvedVariableError(variableName string, variables []string, token Token) *UnresolvedVariableError {
+func cssUnresolvedVariableError(variableName string, variables []string, token Token) *txcsserrors.UnresolvedVariableError {
 	message := "reference to undefined variable '$" + variableName + "'"
 	if suggested := cssGetSuggestion(variableName, variables); suggested != "" {
 		message += "; did you mean '$" + suggested + "'?"
 	}
-	return NewUnresolvedVariableError(token.ReadFrom, token.Code, token.Start(), message, token.End())
+	return txcsserrors.NewUnresolvedVariableError(token.ReadFrom, token.Code, token.Start(), message, token.End())
 }
 
 // SubstituteReferences replaces variable references with values by

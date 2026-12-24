@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -219,13 +223,13 @@ func (b *StylesBuilder) markImportant(name string) {
 }
 
 // declarationError builds a DeclarationError (Python's StylesBuilder.error).
-func declarationError(name string, token Token, message any) *DeclarationError {
-	return NewDeclarationError(name, token, message)
+func declarationError(name string, token Token, message any) *txcsserrors.DeclarationError {
+	return txcsserrors.NewDeclarationError(name, token, message)
 }
 
 // AddDeclaration processes a declaration and records its style rules
 // (Python's StylesBuilder.add_declaration).
-func (b *StylesBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b *StylesBuilder) AddDeclaration(declaration Declaration) *txcsserrors.DeclarationError {
 	if declaration.Name == "" {
 		return nil
 	}
@@ -273,7 +277,7 @@ func (b *StylesBuilder) AddDeclaration(declaration Declaration) *DeclarationErro
 	}
 
 	if err := processMethod(b, declaration.Name, tokens); err != nil {
-		var declErr *DeclarationError
+		var declErr *txcsserrors.DeclarationError
 		if errors.As(err, &declErr) {
 			return declErr
 		}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -581,7 +585,7 @@ func NewIntegerProperty(name string, defaultValue int, options ...PropertyOption
 		if number, ok := styleAsIntValue(value); ok {
 			return number, nil
 		}
-		return nil, NewStyleValueError("Expected a number here, got " + stylePyRepr(value))
+		return nil, txcsserrors.NewStyleValueError("Expected a number here, got " + stylePyRepr(value))
 	}
 	return &IntegerProperty{GenericProperty: *property}
 }
@@ -772,7 +776,7 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 		newValue = typed
 	case *txcssscalar.Scalar:
 		if typed == nil {
-			return NewStyleValueError("expected float, int, Scalar, or None")
+			return txcsserrors.NewStyleValueError("expected float, int, Scalar, or None")
 		}
 		newValue = *typed
 	default:
@@ -781,16 +785,16 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 		} else if text, ok := styleAsString(value); ok {
 			parsed, err := txcssscalar.ParseScalar(text)
 			if err != nil {
-				return NewStyleValueError("unable to parse scalar from " + stylePyRepr(text))
+				return txcsserrors.NewStyleValueError("unable to parse scalar from " + stylePyRepr(text))
 			}
 			newValue = parsed
 		} else {
-			return NewStyleValueError("expected float, int, Scalar, or None")
+			return txcsserrors.NewStyleValueError("expected float, int, Scalar, or None")
 		}
 	}
 
 	if newValue.Unit == txcssscalar.UnitAuto && !p.AllowAuto {
-		return NewStyleValueError("'auto' not allowed here")
+		return txcsserrors.NewStyleValueError("'auto' not allowed here")
 	}
 
 	if newValue.Unit != txcssscalar.UnitAuto {
@@ -799,7 +803,7 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 			for _, unit := range p.allowedUnits() {
 				symbols = append(symbols, unit.Symbol())
 			}
-			return NewStyleValueError(
+			return txcsserrors.NewStyleValueError(
 				p.Name + " units must be one of " + cssFriendlyList(symbols, "or"),
 			)
 		}
@@ -910,7 +914,7 @@ func (p *ScalarListProperty) Set(base *StylesBase, value any) error {
 	} else {
 		// A single Scalar or number is not iterable in Python either; treat as
 		// an error.
-		return NewStyleValueError("expected a string or iterable of scalars")
+		return txcsserrors.NewStyleValueError("expected a string or iterable of scalars")
 	}
 
 	scalars := make([]txcssscalar.Scalar, 0, len(rawValues))
@@ -920,7 +924,7 @@ func (p *ScalarListProperty) Set(base *StylesBase, value any) error {
 			scalars = append(scalars, typed)
 		case *txcssscalar.Scalar:
 			if typed == nil {
-				return NewStyleValueError("expected float, int, Scalar, or str")
+				return txcsserrors.NewStyleValueError("expected float, int, Scalar, or str")
 			}
 			scalars = append(scalars, *typed)
 		default:
@@ -933,7 +937,7 @@ func (p *ScalarListProperty) Set(base *StylesBase, value any) error {
 				}
 				scalars = append(scalars, parsed)
 			} else {
-				return NewStyleValueError("expected float, int, Scalar, or str")
+				return txcsserrors.NewStyleValueError("expected float, int, Scalar, or str")
 			}
 		}
 	}
@@ -977,20 +981,20 @@ func styleSplitBorderValue(value any) (txcsstypes.EdgeType, any, error) {
 		return typed.Edge, typed.Color, nil
 	case *txcsstypes.EdgeStyle:
 		if typed == nil {
-			return "", nil, NewStyleTypeError("'NoneType' object is not subscriptable")
+			return "", nil, txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
 		return typed.Edge, typed.Color, nil
 	case BorderSpec:
 		return typed.Edge, typed.Color, nil
 	case *BorderSpec:
 		if typed == nil {
-			return "", nil, NewStyleTypeError("'NoneType' object is not subscriptable")
+			return "", nil, txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
 		return typed.Edge, typed.Color, nil
 	case [2]any:
 		edge, ok := styleAsString(typed[0])
 		if !ok {
-			return "", nil, NewStyleValueError("edge type must be a string")
+			return "", nil, txcsserrors.NewStyleValueError("edge type must be a string")
 		}
 		return txcsstypes.EdgeType(edge), typed[1], nil
 	case [2]string:
@@ -1014,7 +1018,7 @@ func styleSplitBorderValue(value any) (txcsstypes.EdgeType, any, error) {
 		case 2:
 			edge, ok := styleAsString(items[0])
 			if !ok {
-				return "", nil, NewStyleValueError("edge type must be a string")
+				return "", nil, txcsserrors.NewStyleValueError("edge type must be a string")
 			}
 			return txcsstypes.EdgeType(edge), items[1], nil
 		default:
@@ -1032,18 +1036,18 @@ func styleParseBorderColor(color any) (txcolor.Color, error) {
 		return typed, nil
 	case *txcolor.Color:
 		if typed == nil {
-			return txcolor.Color{}, NewStyleValueError("Invalid color value None")
+			return txcolor.Color{}, txcsserrors.NewStyleValueError("Invalid color value None")
 		}
 		return *typed, nil
 	default:
 		if text, ok := styleAsString(color); ok {
 			parsed, err := txcolor.ParseColor(text)
 			if err != nil {
-				return txcolor.Color{}, NewStyleValueError(err.Error())
+				return txcolor.Color{}, txcsserrors.NewStyleValueError(err.Error())
 			}
 			return parsed, nil
 		}
-		return txcolor.Color{}, NewStyleValueError("Invalid color value " + stylePyStr(color))
+		return txcolor.Color{}, txcsserrors.NewStyleValueError("Invalid color value " + stylePyStr(color))
 	}
 }
 
@@ -1186,11 +1190,11 @@ func (p *BoxProperty) Set(base *StylesBase, border any) error {
 	if text, ok := styleAsString(border); ok && text == "none" {
 		raw, ok := base.rawRule(p.Name)
 		if !ok || raw == nil {
-			return NewStyleTypeError("'NoneType' object is not subscriptable")
+			return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
 		current, ok := styleAsEdgeStyle(raw)
 		if !ok {
-			return NewStyleTypeError("'NoneType' object is not subscriptable")
+			return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
 		base.SetRule(p.Name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
 		return nil
@@ -1293,11 +1297,11 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 			name := p.boxPropertyName(edge)
 			raw, ok := base.rawRule(name)
 			if !ok || raw == nil {
-				return NewStyleTypeError("'NoneType' object is not subscriptable")
+				return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 			}
 			current, ok := styleAsEdgeStyle(raw)
 			if !ok {
-				return NewStyleTypeError("'NoneType' object is not subscriptable")
+				return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
 			}
 			base.SetRule(name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
 		}
@@ -1326,11 +1330,11 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 	default:
 		if text, ok := styleAsString(border); ok {
 			_ = text
-			return NewStyleValueError("expected 1, 2, or 4 values")
+			return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
 		}
 		items, ok := styleSliceValues(border)
 		if !ok {
-			return NewStyleValueError("expected 1, 2, or 4 values")
+			return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
 		}
 		// A two-element slice whose first element is an edge type string
 		// represents a single (edge, color) border pair (the Go equivalent of
@@ -1397,7 +1401,7 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 			}
 		}
 	default:
-		return NewStyleValueError("expected 1, 2, or 4 values")
+		return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
 	}
 	checkRefresh()
 	return nil
@@ -1560,17 +1564,17 @@ func (p *SpacingProperty) Set(base *StylesBase, value any) error {
 		spacing = typed
 	case *txgeom.Spacing:
 		if typed == nil {
-			return NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
+			return txcsserrors.NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
 		}
 		spacing = *typed
 	default:
 		numbers, ok := styleSpacingNumbers(value)
 		if !ok {
-			return NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
+			return txcsserrors.NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
 		}
 		unpacked, err := txgeom.SpacingUnpack(numbers...)
 		if err != nil {
-			return NewStyleValueError(err.Error())
+			return txcsserrors.NewStyleValueError(err.Error())
 		}
 		spacing = unpacked
 	}
@@ -1657,7 +1661,7 @@ func styleSetDockLike(base *StylesBase, name string, value any) error {
 	}
 	text, ok := styleAsString(value)
 	if !ok {
-		return NewStyleTypeError(name + " must be a str")
+		return txcsserrors.NewStyleTypeError(name + " must be a str")
 	}
 	if base.SetRule(name, text) {
 		base.Refresh(WithRefreshLayout(true))
@@ -1793,7 +1797,7 @@ func (p *LayoutProperty) Set(base *StylesBase, value any) error {
 	} else {
 		name = styleLayoutName(value)
 		if name == "" {
-			return NewStyleValueError(fmt.Sprintf("no layout called %s, valid layouts", stylePyRepr(value)))
+			return txcsserrors.NewStyleValueError(fmt.Sprintf("no layout called %s, valid layouts", stylePyRepr(value)))
 		}
 	}
 
@@ -1804,7 +1808,7 @@ func (p *LayoutProperty) Set(base *StylesBase, value any) error {
 
 	layout, err := GetStyleLayout(name)
 	if err != nil {
-		return NewStyleValueError(err.Error())
+		return txcsserrors.NewStyleValueError(err.Error())
 	}
 	if base.SetRule(p.PropertyName(), layout) {
 		base.Refresh(WithRefreshLayout(true), WithRefreshChildren(true))
@@ -1919,21 +1923,21 @@ func (p *OffsetProperty) Set(base *StylesBase, value any) error {
 		offset = typed
 	case *txcssscalar.ScalarOffset:
 		if typed == nil {
-			return NewStyleTypeError("cannot unpack non-iterable NoneType object")
+			return txcsserrors.NewStyleTypeError("cannot unpack non-iterable NoneType object")
 		}
 		offset = *typed
 	default:
 		x, y, ok := styleOffsetComponents(value)
 		if !ok {
-			return NewStyleTypeError("cannot unpack " + stylePyRepr(value) + " object")
+			return txcsserrors.NewStyleTypeError("cannot unpack " + stylePyRepr(value) + " object")
 		}
 		scalarX, err := styleOffsetScalar(x, txcssscalar.UnitWidth)
 		if err != nil {
-			return NewStyleValueError(err.Error())
+			return txcsserrors.NewStyleValueError(err.Error())
 		}
 		scalarY, err := styleOffsetScalar(y, txcssscalar.UnitHeight)
 		if err != nil {
-			return NewStyleValueError(err.Error())
+			return txcsserrors.NewStyleValueError(err.Error())
 		}
 		offset = txcssscalar.ScalarOffset{X: scalarX, Y: scalarY}
 	}
@@ -1999,7 +2003,7 @@ func (p *StringEnumProperty) Get(base *StylesBase) string {
 func (p *StringEnumProperty) GetProperty(base *StylesBase) any { return p.Get(base) }
 
 func (p *StringEnumProperty) invalidValueError(value any) error {
-	return NewStyleValueError(fmt.Sprintf(
+	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"%s must be one of %s (received %s)",
 		p.Name,
 		cssFriendlyList(styleSortedKeys(p.ValidValues), "or"),
@@ -2117,7 +2121,7 @@ func (p *NameProperty) Set(base *StylesBase, value any) error {
 	}
 	text, ok := styleAsString(value)
 	if !ok {
-		return NewStyleTypeError(p.Name + " must be a str")
+		return txcsserrors.NewStyleTypeError(p.Name + " must be a str")
 	}
 	if base.SetRule(p.Name, text) {
 		base.Refresh(WithRefreshLayout(true))
@@ -2205,13 +2209,13 @@ func NewColorProperty(name string, defaultColor any) (*ColorProperty, error) {
 		color = typed
 	case *txcolor.Color:
 		if typed == nil {
-			return nil, NewStyleValueError("Invalid color value None")
+			return nil, txcsserrors.NewStyleValueError("Invalid color value None")
 		}
 		color = *typed
 	default:
 		text, ok := styleAsString(defaultColor)
 		if !ok {
-			return nil, NewStyleValueError("Invalid color value " + stylePyStr(defaultColor))
+			return nil, txcsserrors.NewStyleValueError("Invalid color value " + stylePyStr(defaultColor))
 		}
 		parsed, err := txcolor.ParseColor(text)
 		if err != nil {
@@ -2276,7 +2280,7 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 		return nil
 	case *txcolor.Color:
 		if typed == nil {
-			return NewStyleValueError("Invalid color value None")
+			return txcsserrors.NewStyleValueError("Invalid color value None")
 		}
 		if base.SetRule(p.Name, *typed) {
 			base.Refresh(WithRefreshChildren(true))
@@ -2286,7 +2290,7 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 
 	text, ok := styleAsString(value)
 	if !ok {
-		return NewStyleValueError("Invalid color value " + stylePyStr(value))
+		return txcsserrors.NewStyleValueError("Invalid color value " + stylePyStr(value))
 	}
 
 	alpha := 1.0
@@ -2295,14 +2299,14 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 		if strings.HasSuffix(token, "%") {
 			parsedAlpha, err := txcssscalar.PercentageStringToFloat(token)
 			if err != nil {
-				return NewStyleValueError("invalid percentage value '" + token + "'")
+				return txcsserrors.NewStyleValueError("invalid percentage value '" + token + "'")
 			}
 			alpha = parsedAlpha
 			continue
 		}
 		parsed, err := txcolor.ParseColor(token)
 		if err != nil {
-			return NewStyleValueError("Invalid color value '" + token + "'")
+			return txcsserrors.NewStyleValueError("Invalid color value '" + token + "'")
 		}
 		parsedColor = parsed
 	}
@@ -2419,14 +2423,14 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 
 	text, ok := styleAsString(value)
 	if !ok {
-		return NewStyleTypeError(p.Name + " must be a str or rich.Style")
+		return txcsserrors.NewStyleTypeError(p.Name + " must be a str or rich.Style")
 	}
 
 	words := strings.Split(text, " ")
 	for index, word := range words {
 		words[index] = strings.TrimSpace(word)
 		if _, valid := txcssconstants.ValidStyleFlags[words[index]]; !valid {
-			return NewStyleValueError("unknown word " + txcssscalar.ScalarPyReprString(words[index]) + " in style flags")
+			return txcsserrors.NewStyleValueError("unknown word " + txcssscalar.ScalarPyReprString(words[index]) + " in style flags")
 		}
 	}
 	style, err := rich.ParseStyle(text)
@@ -2439,7 +2443,7 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 			}
 		}
 		if hasNone && len(words) > 1 {
-			return NewStyleValueError("cannot mix 'none' with other style flags")
+			return txcsserrors.NewStyleValueError("cannot mix 'none' with other style flags")
 		}
 		return err
 	}
@@ -2506,7 +2510,7 @@ func (p *TransitionsProperty) Set(base *StylesBase, value any) error {
 	case map[string]Transition:
 		base.SetRule("transitions", TransitionsFromMap(typed))
 	default:
-		return NewStyleTypeError("transitions must be a mapping of property names to Transition")
+		return txcsserrors.NewStyleTypeError("transitions must be a mapping of property names to Transition")
 	}
 	return nil
 }
@@ -2569,7 +2573,7 @@ func (p *FractionalProperty) Set(base *StylesBase, value any) error {
 		}
 		floatValue = scalar.Value / 100
 	} else {
-		return NewStyleValueError(fmt.Sprintf(
+		return txcsserrors.NewStyleValueError(fmt.Sprintf(
 			"%s must be a str (e.g. '10%%') or a float (e.g. 0.1)",
 			p.Name,
 		))
@@ -2651,7 +2655,7 @@ func (p *AlignProperty) Set(base *StylesBase, horizontal, vertical any) error {
 func (p *AlignProperty) SetProperty(base *StylesBase, value any) error {
 	items, ok := styleSliceValues(value)
 	if !ok || len(items) != 2 {
-		return NewStyleValueError("expected 2 alignment values")
+		return txcsserrors.NewStyleValueError("expected 2 alignment values")
 	}
 	return p.Set(base, items[0], items[1])
 }
@@ -2711,7 +2715,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		characterValue, colorValue = typed.Character, typed.Color
 	case *HatchStyle:
 		if typed == nil {
-			return NewStyleTypeError("cannot unpack non-iterable NoneType object")
+			return txcsserrors.NewStyleTypeError("cannot unpack non-iterable NoneType object")
 		}
 		characterValue, colorValue = typed.Character, typed.Color
 	default:
@@ -2730,7 +2734,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		items, ok := styleSliceValues(value)
 		if !ok {
 			// Python unpacks the value; HatchStyle is a struct here.
-			return NewStyleTypeError("cannot unpack " + stylePyRepr(value) + " object")
+			return txcsserrors.NewStyleTypeError("cannot unpack " + stylePyRepr(value) + " object")
 		}
 		if len(items) < 2 {
 			return fmt.Errorf("not enough values to unpack (expected 2, got %d)", len(items))
@@ -2743,7 +2747,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 
 	character, ok := styleAsString(characterValue)
 	if !ok {
-		return NewStyleTypeError("hatch character must be a str")
+		return txcsserrors.NewStyleTypeError("hatch character must be a str")
 	}
 	if utf8.RuneCountInString(character) != 1 {
 		mapped, found := txcssconstants.Hatches[character]
@@ -2762,7 +2766,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		color = typedColor
 	case *txcolor.Color:
 		if typedColor == nil {
-			return NewStyleTypeError("hatch color must be a Color or str")
+			return txcsserrors.NewStyleTypeError("hatch color must be a Color or str")
 		}
 		color = *typedColor
 	default:
@@ -2773,7 +2777,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 			}
 			color = parsed
 		} else {
-			return NewStyleTypeError("hatch color must be a Color or str")
+			return txcsserrors.NewStyleTypeError("hatch color must be a Color or str")
 		}
 	}
 

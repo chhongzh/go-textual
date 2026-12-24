@@ -1,4 +1,4 @@
-package textual
+package csserrors
 
 import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"

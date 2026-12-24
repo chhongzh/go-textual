@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -1440,7 +1444,7 @@ func querySetStyleProperty(node any, name string, value any) error {
 			}
 		}
 	}
-	return NewStyleTypeError("node does not expose styles")
+	return txcsserrors.NewStyleTypeError("node does not expose styles")
 }
 
 func cssReflectError(value reflect.Value) error {
@@ -1530,7 +1534,7 @@ func queryMergeInlineStyles(node any, styles *Styles) error {
 	}
 	inline := queryNodeInlineStyles(node)
 	if inline == nil {
-		return NewStyleTypeError("node does not expose inline styles")
+		return txcsserrors.NewStyleTypeError("node does not expose inline styles")
 	}
 	inline.Merge(styles)
 	return nil
