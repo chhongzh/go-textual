@@ -1,4 +1,4 @@
-package textual
+package duration
 
 import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
