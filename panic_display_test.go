@@ -214,7 +214,8 @@ func TestAppErrorRenderableTable(t *testing.T) {
 				return
 			}
 			if tc.sameValue != nil {
-				if !errors.Is(tc.sameValue, got) {
+				gotErr, ok := got.(error)
+				if !ok || !errors.Is(tc.sameValue, gotErr) {
 					t.Fatalf("appErrorRenderable(renderable) = %#v, want the original error", got)
 				}
 				return

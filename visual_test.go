@@ -247,7 +247,7 @@ func TestVisualize(t *testing.T) {
 	// Unsupported types produce a VisualError.
 	_, err = Visualize(widget, 42)
 	visualErr := &VisualError{}
-	ok := errors.As(err, &visualErr)
+	ok = errors.As(err, &visualErr)
 	if !ok {
 		t.Fatalf("expected *VisualError, got %T (%v)", err, err)
 	}

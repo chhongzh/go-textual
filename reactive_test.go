@@ -1224,7 +1224,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 	recovered = recoverPanicValue(t, func() {
 		InvokeWatcher(host, func(value int) error { return sentinel }, 1, 2)
 	})
-	if !errors.Is(sentinel, recovered) {
+	if recoveredErr, ok := recovered.(error); !ok || !errors.Is(sentinel, recoveredErr) {
 		t.Fatalf("panic = %v, want sentinel error", recovered)
 	}
 
@@ -2576,7 +2576,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 			}
 			bindReactive(t, errorHost, errorReactive, "value")
 			recovered := recoverPanicValue(t, func() { _ = errorReactive.Set(1) })
-			if !errors.Is(sentinel, recovered) {
+			if recoveredErr, ok := recovered.(error); !ok || !errors.Is(sentinel, recoveredErr) {
 				t.Fatalf("hook %T panic = %v, want sentinel", callback, recovered)
 			}
 		}

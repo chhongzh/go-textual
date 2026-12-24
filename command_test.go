@@ -2381,7 +2381,7 @@ func TestCommandAsOption(t *testing.T) {
 		t.Errorf("listCommandAsOption(string) = (%v, %v)", got, ok)
 	}
 	option := NewOption("opt")
-	if got, ok := listCommandAsOption(option); !ok || got.Prompt != "opt" || got.Prompt != "opt" {
+	if got, ok := listCommandAsOption(option); !ok || got.Prompt != "opt" {
 		t.Errorf("listCommandAsOption(*Option) = (%v, %v)", got, ok)
 	}
 }
