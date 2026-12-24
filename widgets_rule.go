@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -137,12 +141,12 @@ func (e *InvalidLineStyle) Error() string {
 
 // ruleInvalidOrientationMessage builds Python's friendly_list error message.
 func ruleInvalidOrientationMessage() string {
-	return "Valid rule orientations are " + FriendlyList(ruleOrientationNames)
+	return "Valid rule orientations are " + txcsstokenizer.FriendlyList(ruleOrientationNames)
 }
 
 // ruleInvalidLineStyleMessage builds Python's friendly_list error message.
 func ruleInvalidLineStyleMessage() string {
-	return "Valid rule line styles are " + FriendlyList(ruleLineStyleNames)
+	return "Valid rule line styles are " + txcsstokenizer.FriendlyList(ruleLineStyleNames)
 }
 
 // HorizontalRuleRenderable renders a horizontal rule (Python's

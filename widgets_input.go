@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -623,7 +627,7 @@ func newInput(options []any) (*Input, error) {
 	if !inputIsValidType(config.inputType) {
 		return nil, NewInputError(fmt.Sprintf(
 			"Input type must be one of %s; not %s",
-			FriendlyList([]string{InputTypeInteger, InputTypeNumber, InputTypeText}),
+			txcsstokenizer.FriendlyList([]string{InputTypeInteger, InputTypeNumber, InputTypeText}),
 			txpycompat.StrRepr(config.inputType),
 		))
 	}

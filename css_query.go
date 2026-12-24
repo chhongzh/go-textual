@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
 )
 
@@ -222,7 +226,7 @@ func NewDOMQuery(node any, options ...DOMQueryOption) (*DOMQuery, error) {
 	if config.hasFilter {
 		selectorSets, err := ParseSelectors(config.filter)
 		if err != nil {
-			if IsTokenError(err) {
+			if txcsstokenizer.IsTokenError(err) {
 				return nil, NewInvalidQueryFormat(queryInvalidFilterMessage(config.filter, true))
 			}
 			return nil, err
@@ -232,7 +236,7 @@ func NewDOMQuery(node any, options ...DOMQueryOption) (*DOMQuery, error) {
 	if config.hasExclude {
 		selectorSets, err := ParseSelectors(config.exclude)
 		if err != nil {
-			if IsTokenError(err) {
+			if txcsstokenizer.IsTokenError(err) {
 				// Upstream bug: mentions `filter` rather than `exclude`.
 				return nil, NewInvalidQueryFormat(queryInvalidFilterMessage(config.filter, config.hasFilter))
 			}

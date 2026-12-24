@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
 )
 
@@ -2456,7 +2460,7 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 
 	selectorSet, err := ParseSelectors(querySelector)
 	if err != nil {
-		if IsTokenError(err) {
+		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
 				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
@@ -2585,7 +2589,7 @@ func (d *DOMNode) QueryExactlyOne(selector any, expectType ...reflect.Type) (any
 
 	selectorSet, err := ParseSelectors(querySelector)
 	if err != nil {
-		if IsTokenError(err) {
+		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
 				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
@@ -2642,7 +2646,7 @@ func (d *DOMNode) QueryAncestor(selector any, expectType ...reflect.Type) (any, 
 
 	selectorSet, err := ParseSelectors(querySelector)
 	if err != nil {
-		if IsTokenError(err) {
+		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
 				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
@@ -3101,7 +3105,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for display (received %s, expected %s)",
-		stylePyRepr(value), FriendlyList([]string{"block", "none"}),
+		stylePyRepr(value), txcsstokenizer.FriendlyList([]string{"block", "none"}),
 	))
 }
 
@@ -3164,7 +3168,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for visibility (received %s, expected %s)",
-		stylePyRepr(value), FriendlyList([]string{"hidden", "visible"}),
+		stylePyRepr(value), txcsstokenizer.FriendlyList([]string{"hidden", "visible"}),
 	))
 }
 

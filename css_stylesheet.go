@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
 )
 
@@ -139,7 +143,7 @@ func NewStylesheetErrors(rules []RuleSet) *StylesheetErrors {
 // stylesheetErrorDedupKey uniquely identifies an error for de-duplication
 // (Python's dict.fromkeys over (token, message) tuples).
 type stylesheetErrorDedupKey struct {
-	token   Token
+	token   txcsstokenizer.Token
 	message string
 }
 
@@ -210,7 +214,7 @@ func (e *StylesheetErrors) summaryMarkup() string {
 
 // stylesheetErrorLocation returns the 1-indexed line and column and the code
 // for an error token, following any variable reference.
-func stylesheetErrorLocation(token Token) (lineNo, colNo int, code string) {
+func stylesheetErrorLocation(token txcsstokenizer.Token) (lineNo, colNo int, code string) {
 	if token.ReferencedBy != nil {
 		return token.ReferencedBy.Location[0] + 1, token.ReferencedBy.Location[1] + 1, token.ReferencedBy.Code
 	}
@@ -219,7 +223,7 @@ func stylesheetErrorLocation(token Token) (lineNo, colNo int, code string) {
 
 // stylesheetErrorPath returns the path and widget/variable suffix strings shown
 // in the error title.
-func stylesheetErrorPath(token Token, lineNo, colNo int) (pathString, widgetString string) {
+func stylesheetErrorPath(token txcsstokenizer.Token, lineNo, colNo int) (pathString, widgetString string) {
 	displayPath := token.ReadFrom.Path
 	widgetVar := token.ReadFrom.Variable
 
@@ -254,7 +258,7 @@ func stylesheetErrorPath(token Token, lineNo, colNo int) (pathString, widgetStri
 // stylesheetSnippetLines returns the numbered source lines around lineNo
 // (1-indexed), covering max(1, lineNo-2) through lineNo+2.
 func stylesheetSnippetLines(code string, lineNo int) []string {
-	rawLines := cssSplitLines(code)
+	rawLines := txcsstokenizer.CssSplitLines(code)
 	lines := make([]string, len(rawLines))
 	for index, line := range rawLines {
 		lines[index] = strings.TrimRight(line, "\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029")
@@ -514,7 +518,7 @@ type Stylesheet struct {
 	rulesMap map[string][]*RuleSet
 
 	variables           map[string]string
-	variableTokensCache map[string][]Token
+	variableTokensCache map[string][]txcsstokenizer.Token
 
 	requireParse bool
 	invalidCSS   map[string]struct{}
@@ -619,11 +623,11 @@ func (s *Stylesheet) sourceLocations() []txcsstypes.CSSLocation {
 
 // variableTokens returns the tokenized CSS variables (Python's
 // _variable_tokens property). Callers must hold s.mu.
-func (s *Stylesheet) variableTokens() (map[string][]Token, error) {
+func (s *Stylesheet) variableTokens() (map[string][]txcsstokenizer.Token, error) {
 	if s.variableTokensCache != nil {
 		return s.variableTokensCache, nil
 	}
-	tokens, err := TokenizeValues(s.variables)
+	tokens, err := txcsstokenizer.TokenizeValues(s.variables)
 	if err != nil {
 		return nil, err
 	}
@@ -799,7 +803,7 @@ func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isD
 	}
 	variableTokens, err := s.variableTokens()
 	if err != nil {
-		if IsTokenError(err) {
+		if txcsstokenizer.IsTokenError(err) {
 			return nil, err
 		}
 		return nil, txcsserrors.NewStylesheetError("failed to parse css; " + err.Error())
@@ -813,7 +817,7 @@ func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isD
 		WithTieBreaker(tieBreaker),
 	)
 	if err != nil {
-		if IsTokenError(err) {
+		if txcsstokenizer.IsTokenError(err) {
 			return nil, err
 		}
 		return nil, txcsserrors.NewStylesheetError("failed to parse css; " + err.Error())

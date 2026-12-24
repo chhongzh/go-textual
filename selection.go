@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -77,7 +81,7 @@ func selectionSplitLines(text string) []string {
 	start := 0
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
-		if !cssIsPyLineBoundary(r) {
+		if !txcsstokenizer.CssIsPyLineBoundary(r) {
 			i += size
 			continue
 		}

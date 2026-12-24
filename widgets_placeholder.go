@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
 // widgets_placeholder.go is a faithful Go port of
 // textual/widgets/_placeholder.py (and the re-export shim
 // textual/widgets/placeholder.py).
@@ -105,7 +109,7 @@ func (e *InvalidPlaceholderVariant) Error() string {
 // placeholderInvalidVariantMessage is the message Python builds with
 // friendly_list(_VALID_PLACEHOLDER_VARIANTS).
 func placeholderInvalidVariantMessage() string {
-	return "Valid placeholder variants are " + FriendlyList([]string{"default", "size", "text"})
+	return "Valid placeholder variants are " + txcsstokenizer.FriendlyList([]string{"default", "size", "text"})
 }
 
 // placeholderColors maps an App to the last color offset assigned in that app

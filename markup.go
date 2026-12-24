@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -57,68 +61,68 @@ func init() {
 
 // expectMarkupTag is the expectation inside a markup tag (Python's
 // expect_markup_tag).
-var expectMarkupTag = NewExpect(
+var expectMarkupTag = txcsstokenizer.NewExpect(
 	"markup style value",
-	ExpectToken{Name: "end_tag", Regex: `\]`},
-	ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
-	ExpectToken{Name: "percent", Regex: CSSPercent},
-	ExpectToken{Name: "color", Regex: CSSColor},
-	ExpectToken{Name: "token", Regex: CSSToken},
-	ExpectToken{Name: "variable_ref", Regex: CSSVariableRef},
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
+	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
+	txcsstokenizer.ExpectToken{Name: "percent", Regex: txcsstokenizer.CSSPercent},
+	txcsstokenizer.ExpectToken{Name: "color", Regex: txcsstokenizer.CSSColor},
+	txcsstokenizer.ExpectToken{Name: "token", Regex: txcsstokenizer.CSSToken},
+	txcsstokenizer.ExpectToken{Name: "variable_ref", Regex: txcsstokenizer.CSSVariableRef},
+	txcsstokenizer.ExpectToken{Name: "whitespace", Regex: `\s+`},
 ).ExpectEOF(true).ExpectSemicolon(false).ExtractText(true)
 
 // expectMarkup is the top-level markup expectation (Python's expect_markup).
-var expectMarkup = NewExpect(
+var expectMarkup = txcsstokenizer.NewExpect(
 	"markup tag",
-	ExpectToken{Name: "open_closing_tag", Regex: `\[/`},
-	ExpectToken{Name: "open_tag", Regex: `\[`},
+	txcsstokenizer.ExpectToken{Name: "open_closing_tag", Regex: `\[/`},
+	txcsstokenizer.ExpectToken{Name: "open_tag", Regex: `\[`},
 ).ExtractText(true)
 
 // expectMarkupExpression is the expectation inside a markup expression
 // (Python's expect_markup_expression).
-var expectMarkupExpression = NewExpect(
+var expectMarkupExpression = txcsstokenizer.NewExpect(
 	"markup value",
-	ExpectToken{Name: "end_tag", Regex: `\]`},
-	ExpectToken{Name: "word", Regex: `[\w\.]+`},
-	ExpectToken{Name: "round_start", Regex: `\(`},
-	ExpectToken{Name: "round_end", Regex: `\)`},
-	ExpectToken{Name: "square_start", Regex: `\[`},
-	ExpectToken{Name: "square_end", Regex: `\]`},
-	ExpectToken{Name: "curly_start", Regex: `\{`},
-	ExpectToken{Name: "curly_end", Regex: `\}`},
-	ExpectToken{Name: "comma", Regex: `,`},
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "double_string", Regex: `\".*?\"`},
-	ExpectToken{Name: "single_string", Regex: `'.*?'`},
+	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: "word", Regex: `[\w\.]+`},
+	txcsstokenizer.ExpectToken{Name: "round_start", Regex: `\(`},
+	txcsstokenizer.ExpectToken{Name: "round_end", Regex: `\)`},
+	txcsstokenizer.ExpectToken{Name: "square_start", Regex: `\[`},
+	txcsstokenizer.ExpectToken{Name: "square_end", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: "curly_start", Regex: `\{`},
+	txcsstokenizer.ExpectToken{Name: "curly_end", Regex: `\}`},
+	txcsstokenizer.ExpectToken{Name: "comma", Regex: `,`},
+	txcsstokenizer.ExpectToken{Name: "whitespace", Regex: `\s+`},
+	txcsstokenizer.ExpectToken{Name: "double_string", Regex: `\".*?\"`},
+	txcsstokenizer.ExpectToken{Name: "single_string", Regex: `'.*?'`},
 ).ExpectEOF(true).ExpectSemicolon(false)
 
 // expectStyle is the expectation at the top level of a style token stream
 // (Python's expect_style).
-var expectStyle = NewExpect(
+var expectStyle = txcsstokenizer.NewExpect(
 	"style token",
-	ExpectToken{Name: "end_tag", Regex: `\]`},
-	ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
-	ExpectToken{Name: "percent", Regex: CSSPercent},
-	ExpectToken{Name: "color", Regex: CSSColor},
-	ExpectToken{Name: "token", Regex: CSSToken},
-	ExpectToken{Name: "variable_ref", Regex: CSSVariableRef},
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "double_string", Regex: `\".*?\"`},
-	ExpectToken{Name: "single_string", Regex: `'.*?'`},
+	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
+	txcsstokenizer.ExpectToken{Name: "percent", Regex: txcsstokenizer.CSSPercent},
+	txcsstokenizer.ExpectToken{Name: "color", Regex: txcsstokenizer.CSSColor},
+	txcsstokenizer.ExpectToken{Name: "token", Regex: txcsstokenizer.CSSToken},
+	txcsstokenizer.ExpectToken{Name: "variable_ref", Regex: txcsstokenizer.CSSVariableRef},
+	txcsstokenizer.ExpectToken{Name: "whitespace", Regex: `\s+`},
+	txcsstokenizer.ExpectToken{Name: "double_string", Regex: `\".*?\"`},
+	txcsstokenizer.ExpectToken{Name: "single_string", Regex: `'.*?'`},
 ).ExpectSemicolon(false)
 
 // newMarkupTokenizer creates the state machine that tokenizes content markup
 // (Python's MarkupTokenizer).
-func newMarkupTokenizer() *TokenizerState {
-	state := NewTokenizerState(expectMarkup.ExpectEOF(true))
-	state.StateMap = map[string]*Expect{
+func newMarkupTokenizer() *txcsstokenizer.TokenizerState {
+	state := txcsstokenizer.NewTokenizerState(expectMarkup.ExpectEOF(true))
+	state.StateMap = map[string]*txcsstokenizer.Expect{
 		"open_tag":         expectMarkupTag,
 		"open_closing_tag": expectMarkupTag,
 		"end_tag":          expectMarkup,
 		"key":              expectMarkupExpression,
 	}
-	state.StatePush = map[string]*Expect{
+	state.StatePush = map[string]*txcsstokenizer.Expect{
 		"round_start":  expectMarkupExpression,
 		"square_start": expectMarkupExpression,
 		"curly_start":  expectMarkupExpression,
@@ -133,12 +137,12 @@ func newMarkupTokenizer() *TokenizerState {
 
 // newStyleTokenizer creates the state machine that tokenizes a style
 // (Python's StyleTokenizer).
-func newStyleTokenizer() *TokenizerState {
-	state := NewTokenizerState(expectStyle.ExpectEOF(true))
-	state.StateMap = map[string]*Expect{
+func newStyleTokenizer() *txcsstokenizer.TokenizerState {
+	state := txcsstokenizer.NewTokenizerState(expectStyle.ExpectEOF(true))
+	state.StateMap = map[string]*txcsstokenizer.Expect{
 		"key": expectMarkupExpression,
 	}
-	state.StatePush = map[string]*Expect{
+	state.StatePush = map[string]*txcsstokenizer.Expect{
 		"round_start":  expectMarkupExpression,
 		"square_start": expectMarkupExpression,
 		"curly_start":  expectMarkupExpression,
@@ -196,7 +200,7 @@ func markupRestoreBrackets(text string, openSentinel, closeSentinel rune) string
 
 // markupTokenize tokenizes markup (or a style) with state, restoring escaped
 // brackets in token values.
-func markupTokenize(state *TokenizerState, code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
+func markupTokenize(state *txcsstokenizer.TokenizerState, code string, readFrom txcsstypes.CSSLocation) ([]txcsstokenizer.Token, error) {
 	transformed, openSentinel, closeSentinel := markupTransformEscapedBrackets(code)
 	tokens, err := state.Tokenize(transformed, readFrom)
 	for i := range tokens {
@@ -267,10 +271,10 @@ func Escape(markup string) string { return EscapeMarkup(markup) }
 // StyleTokenizer. It allows the parser to reset the expectation to EXPECT
 // after reading a meta value (via setExpect), as Python's parse_style does.
 type styleTokenStream struct {
-	tokenizer     *Tokenizer
-	expect        *Expect
-	initialExpect *Expect
-	stack         []*Expect
+	tokenizer     *txcsstokenizer.Tokenizer
+	expect        *txcsstokenizer.Expect
+	initialExpect *txcsstokenizer.Expect
+	stack         []*txcsstokenizer.Expect
 	openSentinel  rune
 	closeSentinel rune
 	done          bool
@@ -280,7 +284,7 @@ func newStyleTokenStream(code string, readFrom txcsstypes.CSSLocation) *styleTok
 	transformed, openSentinel, closeSentinel := markupTransformEscapedBrackets(code)
 	initial := expectStyle.ExpectEOF(true)
 	return &styleTokenStream{
-		tokenizer:     NewTokenizer(transformed, readFrom),
+		tokenizer:     txcsstokenizer.NewTokenizer(transformed, readFrom),
 		expect:        initial,
 		initialExpect: initial,
 		openSentinel:  openSentinel,
@@ -288,18 +292,18 @@ func newStyleTokenStream(code string, readFrom txcsstypes.CSSLocation) *styleTok
 	}
 }
 
-func (s *styleTokenStream) setExpect(expect *Expect) {
+func (s *styleTokenStream) setExpect(expect *txcsstokenizer.Expect) {
 	s.expect = expect
 }
 
-func (s *styleTokenStream) next() (Token, bool, error) {
+func (s *styleTokenStream) Next() (txcsstokenizer.Token, bool, error) {
 	if s.done {
-		return Token{}, false, nil
+		return txcsstokenizer.Token{}, false, nil
 	}
 	expect := s.expect
 	token, err := s.tokenizer.GetToken(expect)
 	if err != nil {
-		return Token{}, false, err
+		return txcsstokenizer.Token{}, false, err
 	}
 	name := token.Name
 	switch name {
@@ -328,21 +332,21 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 	styleState := true
 	meta := map[string]any{}
 
-	var referenceTokens map[string][]Token
+	var referenceTokens map[string][]txcsstokenizer.Token
 	if variables != nil {
-		tokens, err := TokenizeValues(variables)
+		tokens, err := txcsstokenizer.TokenizeValues(variables)
 		if err != nil {
 			return NullStyle, err
 		}
 		referenceTokens = tokens
 	} else {
-		referenceTokens = map[string][]Token{}
+		referenceTokens = map[string][]txcsstokenizer.Token{}
 	}
 
 	styleStream := newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
 	stream := newSubstituteTokenStream(styleStream, referenceTokens)
-	nextToken := func() (Token, bool, error) {
-		return stream.next()
+	nextToken := func() (txcsstokenizer.Token, bool, error) {
+		return stream.Next()
 	}
 
 	for {
@@ -670,7 +674,7 @@ func markupSpanStyleFromString(style string) string { return style }
 func ToContent(markup string, style any, templateVariables map[string]any) (*Content, error) {
 	content, err := toContent(markup, style, templateVariables)
 	if err != nil {
-		if _, ok := err.(*UnexpectedEnd); ok {
+		if _, ok := err.(*txcsstokenizer.UnexpectedEnd); ok {
 			return nil, NewMarkupError("Unexpected end of markup; are you missing a closing square bracket?")
 		}
 		return nil, NewMarkupError(err.Error())

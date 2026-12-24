@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -283,15 +287,15 @@ func (s Selector) Check(node SelectorNode) bool {
 type Declaration struct {
 	// Token is the token where the declaration started (the declaration_set_start
 	// for the first declaration, otherwise the declaration_name token).
-	Token Token
+	Token txcsstokenizer.Token
 	// Name is the declaration name, without the trailing colon.
 	Name string
 	// Tokens are the value tokens of the declaration.
-	Tokens []Token
+	Tokens []txcsstokenizer.Token
 }
 
 // NewDeclaration creates a Declaration (Python's Declaration(token, name)).
-func NewDeclaration(token Token, name string) Declaration {
+func NewDeclaration(token txcsstokenizer.Token, name string) Declaration {
 	return Declaration{Token: token, Name: name}
 }
 
@@ -382,7 +386,7 @@ func SelectorSetFromSelectors(lists [][]Selector) []SelectorSet {
 // declarations (Python's `tuple[Token, str | HelpText]`). Message is either a
 // string or a help text renderable such as *HelpText.
 type RuleError struct {
-	Token   Token
+	Token   txcsstokenizer.Token
 	Message any
 }
 

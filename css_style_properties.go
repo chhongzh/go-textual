@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
 )
 
@@ -804,7 +808,7 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 				symbols = append(symbols, unit.Symbol())
 			}
 			return txcsserrors.NewStyleValueError(
-				p.Name + " units must be one of " + cssFriendlyList(symbols, "or"),
+				p.Name + " units must be one of " + txcsstokenizer.CssFriendlyList(symbols, "or"),
 			)
 		}
 		if newValue.IsPercent() {
@@ -2006,7 +2010,7 @@ func (p *StringEnumProperty) invalidValueError(value any) error {
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"%s must be one of %s (received %s)",
 		p.Name,
-		cssFriendlyList(styleSortedKeys(p.ValidValues), "or"),
+		txcsstokenizer.CssFriendlyList(styleSortedKeys(p.ValidValues), "or"),
 		stylePyRepr(value),
 	))
 }

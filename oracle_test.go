@@ -2588,7 +2588,7 @@ func TestIntegrationTokenizerStateNilExpect(t *testing.T) {
 	// A TokenizerState whose current expectation is nil falls back to its
 	// initial expectation.
 	state := NewTokenizerState(nil)
-	state.expect = nil
+	state.CurrentExpect = nil
 	tokens, err := state.Tokenize(".a", CSSLocation{Path: "f.tcss"})
 	if err != nil {
 		t.Fatalf("TokenizerState.Tokenize: %v", err)
@@ -2604,18 +2604,18 @@ func TestIntegrationTokenizerStateNilExpect(t *testing.T) {
 func TestIntegrationStreamDone(t *testing.T) {
 	// Calling next after the stream reported EOF returns (zero, false, nil).
 	tcssStream := newTCSSTokenStream(defaultTCSSState, "", CSSLocation{})
-	if _, ok, err := tcssStream.next(); ok || err != nil {
+	if _, ok, err := tcssStream.Next(); ok || err != nil {
 		t.Fatalf("empty CSS token stream = ok %v, err %v; want EOF", ok, err)
 	}
-	if token, ok, err := tcssStream.next(); ok || err != nil || token != (Token{}) {
+	if token, ok, err := tcssStream.Next(); ok || err != nil || token != (Token{}) {
 		t.Errorf("completed CSS token stream = %+v, %v, %v; want zero, false, nil", token, ok, err)
 	}
 
 	substituteStream := newSubstituteTokenStream(newSliceTokenStream(nil), nil)
-	if _, ok, err := substituteStream.next(); ok || err != nil {
+	if _, ok, err := substituteStream.Next(); ok || err != nil {
 		t.Fatalf("empty substitute stream = ok %v, err %v; want EOF", ok, err)
 	}
-	if token, ok, err := substituteStream.next(); ok || err != nil || token != (Token{}) {
+	if token, ok, err := substituteStream.Next(); ok || err != nil || token != (Token{}) {
 		t.Errorf("completed substitute stream = %+v, %v, %v; want zero, false, nil", token, ok, err)
 	}
 }

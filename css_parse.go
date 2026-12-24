@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+)
+
+import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
 )
 
@@ -166,16 +170,16 @@ func cssNewBuilder(factory func() DeclarationBuilder) DeclarationBuilder {
 }
 
 // cssErrorToken extracts the Token from a DeclarationError.Token value.
-func cssErrorToken(value any) Token {
+func cssErrorToken(value any) txcsstokenizer.Token {
 	switch token := value.(type) {
-	case Token:
+	case txcsstokenizer.Token:
 		return token
-	case *Token:
+	case *txcsstokenizer.Token:
 		if token != nil {
 			return *token
 		}
 	}
-	return Token{}
+	return txcsstokenizer.Token{}
 }
 
 // ---------------------------------------------------------------------------
@@ -188,7 +192,7 @@ func ParseSelectors(cssSelectors string) ([]SelectorSet, error) {
 	if txcssscalar.ScalarPyStrip(cssSelectors) == "" {
 		return []SelectorSet{}, nil
 	}
-	stream := newTCSSTokenStream(defaultTCSSState, cssSelectors, txcsstypes.CSSLocation{})
+	stream := txcsstokenizer.NewTCSSTokenStream(txcsstokenizer.DefaultTCSSState, cssSelectors, txcsstypes.CSSLocation{})
 	combinator := CombinatorDescendent
 	combinatorNone := false
 	var selectors []Selector
@@ -196,9 +200,9 @@ func ParseSelectors(cssSelectors string) ([]SelectorSet, error) {
 
 selectorLoop:
 	for {
-		token, ok, err := stream.next()
+		token, ok, err := stream.Next()
 		if err != nil {
-			var unexpected *UnexpectedEnd
+			var unexpected *txcsstokenizer.UnexpectedEnd
 			if errors.As(err, &unexpected) {
 				// Python catches UnexpectedEnd and processes the tokens
 				// collected so far.
@@ -281,7 +285,7 @@ func combineSelectors(selectors1, selectors2 []Selector) ([]Selector, error) {
 // parseRuleSet parses a rule set from the token stream (Python's
 // parse_rule_set). It returns the rule set followed by its nested rule sets,
 // in the order Python yields them.
-func parseRuleSet(builderFactory func() DeclarationBuilder, scope string, tokens tokenStream, token Token, isDefaultRules bool, tieBreaker int) ([]RuleSet, error) {
+func parseRuleSet(builderFactory func() DeclarationBuilder, scope string, tokens txcsstokenizer.TokenStream, token txcsstokenizer.Token, isDefaultRules bool, tieBreaker int) ([]RuleSet, error) {
 	combinator := CombinatorDescendent
 	combinatorNone := false
 	var selectors []Selector
@@ -326,7 +330,7 @@ selectorLoop:
 			combinator = CombinatorSame
 			combinatorNone = false
 		}
-		nextToken, ok, err := tokens.next()
+		nextToken, ok, err := tokens.Next()
 		if err != nil {
 			return nil, err
 		}
@@ -357,7 +361,7 @@ selectorLoop:
 
 declarationLoop:
 	for {
-		nextToken, ok, err := tokens.next()
+		nextToken, ok, err := tokens.Next()
 		if err != nil {
 			return nil, err
 		}
@@ -464,14 +468,14 @@ func cssHasEmptySelectorSet(rule RuleSet) bool {
 // ParseDeclarations parses declarations and returns a Styles object
 // (Python's parse_declarations).
 func ParseDeclarations(css string, readFrom txcsstypes.CSSLocation) (*Styles, error) {
-	stream := newTCSSTokenStream(&defaultDeclarationState.TCSSTokenizerState, css, readFrom)
+	stream := txcsstokenizer.NewTCSSTokenStream(&txcsstokenizer.DefaultDeclarationState.TCSSTokenizerState, css, readFrom)
 	builder := newDeclarationBuilder()
 
 	var declaration *Declaration
 
 declarationLoop:
 	for {
-		token, ok, err := stream.next()
+		token, ok, err := stream.Next()
 		if err != nil {
 			return nil, err
 		}
@@ -514,7 +518,7 @@ declarationLoop:
 // cssTokenList is a mutable list of tokens, used to reproduce Python's
 // aliasing of variable token lists.
 type cssTokenList struct {
-	tokens     []Token
+	tokens     []txcsstokenizer.Token
 	inOrigin   bool
 	originName string
 }
@@ -530,17 +534,17 @@ type cssTokenList struct {
 // reproduces that behaviour.
 type cssVariableScope struct {
 	local  map[string]*cssTokenList
-	origin map[string][]Token
+	origin map[string][]txcsstokenizer.Token
 }
 
-func newCSSVariableScope(cssVariables map[string][]Token) *cssVariableScope {
+func newCSSVariableScope(cssVariables map[string][]txcsstokenizer.Token) *cssVariableScope {
 	scope := &cssVariableScope{
 		local:  make(map[string]*cssTokenList, len(cssVariables)),
 		origin: cssVariables,
 	}
 	for name, tokens := range cssVariables {
 		scope.local[name] = &cssTokenList{
-			tokens:     append([]Token(nil), tokens...),
+			tokens:     append([]txcsstokenizer.Token(nil), tokens...),
 			inOrigin:   true,
 			originName: name,
 		}
@@ -583,12 +587,12 @@ func (s *cssVariableScope) sync(list *cssTokenList) {
 	}
 }
 
-func (s *cssVariableScope) appendToken(list *cssTokenList, token Token) {
+func (s *cssVariableScope) appendToken(list *cssTokenList, token txcsstokenizer.Token) {
 	list.tokens = append(list.tokens, token)
 	s.sync(list)
 }
 
-func (s *cssVariableScope) appendTokens(list *cssTokenList, tokens []Token) {
+func (s *cssVariableScope) appendTokens(list *cssTokenList, tokens []txcsstokenizer.Token) {
 	list.tokens = append(list.tokens, tokens...)
 	s.sync(list)
 }
@@ -602,17 +606,17 @@ const (
 // substituteTokenStream implements Python's substitute_references generator
 // as a lazy stream.
 type substituteTokenStream struct {
-	source    tokenStream
+	source    txcsstokenizer.TokenStream
 	scope     *cssVariableScope
 	state     int
 	varHolder *cssTokenList
-	current   Token
+	current   txcsstokenizer.Token
 	needFetch bool
-	pending   []Token
+	pending   []txcsstokenizer.Token
 	done      bool
 }
 
-func newSubstituteTokenStream(source tokenStream, cssVariables map[string][]Token) *substituteTokenStream {
+func newSubstituteTokenStream(source txcsstokenizer.TokenStream, cssVariables map[string][]txcsstokenizer.Token) *substituteTokenStream {
 	return &substituteTokenStream{
 		source: source,
 		scope:  newCSSVariableScope(cssVariables),
@@ -620,7 +624,7 @@ func newSubstituteTokenStream(source tokenStream, cssVariables map[string][]Toke
 	}
 }
 
-func (s *substituteTokenStream) next() (Token, bool, error) {
+func (s *substituteTokenStream) Next() (txcsstokenizer.Token, bool, error) {
 	if len(s.pending) > 0 {
 		token := s.pending[0]
 		s.pending = s.pending[1:]
@@ -628,17 +632,17 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 	}
 	for {
 		if s.done {
-			return Token{}, false, nil
+			return txcsstokenizer.Token{}, false, nil
 		}
 		switch s.state {
 		case substituteStateMain:
-			token, ok, err := s.source.next()
+			token, ok, err := s.source.Next()
 			if err != nil {
-				return Token{}, false, err
+				return txcsstokenizer.Token{}, false, err
 			}
 			if !ok {
 				s.done = true
-				return Token{}, false, nil
+				return txcsstokenizer.Token{}, false, nil
 			}
 			switch token.Name {
 			case "variable_name":
@@ -650,7 +654,7 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 			case "variable_ref":
 				expansion, err := s.expandReference(token)
 				if err != nil {
-					return Token{}, false, err
+					return txcsstokenizer.Token{}, false, err
 				}
 				if len(expansion) == 0 {
 					continue
@@ -662,13 +666,13 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 			}
 
 		case substituteStateVarLeadingWhitespace:
-			token, ok, err := s.source.next()
+			token, ok, err := s.source.Next()
 			if err != nil {
-				return Token{}, false, err
+				return txcsstokenizer.Token{}, false, err
 			}
 			if !ok {
 				s.done = true
-				return Token{}, false, nil
+				return txcsstokenizer.Token{}, false, nil
 			}
 			if token.Name == "whitespace" {
 				return token, true, nil
@@ -680,13 +684,13 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 		case substituteStateVarValue:
 			if s.needFetch {
 				s.needFetch = false
-				token, ok, err := s.source.next()
+				token, ok, err := s.source.Next()
 				if err != nil {
-					return Token{}, false, err
+					return txcsstokenizer.Token{}, false, err
 				}
 				if !ok {
 					s.done = true
-					return Token{}, false, nil
+					return txcsstokenizer.Token{}, false, nil
 				}
 				s.current = token
 			}
@@ -703,21 +707,21 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 				refName := token.Value[1:]
 				refHolder, ok := s.scope.get(refName)
 				if !ok {
-					return Token{}, false, cssUnresolvedVariableError(refName, s.scope.names(), token)
+					return txcsstokenizer.Token{}, false, cssUnresolvedVariableError(refName, s.scope.names(), token)
 				}
-				before := append([]Token(nil), refHolder.tokens...)
+				before := append([]txcsstokenizer.Token(nil), refHolder.tokens...)
 				s.scope.appendTokens(s.varHolder, before)
-				var expandFrom []Token
+				var expandFrom []txcsstokenizer.Token
 				if refHolder == s.varHolder {
 					// Extending a list with itself doubles it in Python; the
 					// reference tokens iterated below are the extended list.
-					expandFrom = append([]Token(nil), s.varHolder.tokens...)
+					expandFrom = append([]txcsstokenizer.Token(nil), s.varHolder.tokens...)
 				} else {
 					expandFrom = before
 				}
-				expansion := make([]Token, len(expandFrom))
+				expansion := make([]txcsstokenizer.Token, len(expandFrom))
 				for index, refToken := range expandFrom {
-					expansion[index] = refToken.WithReference(&ReferencedBy{
+					expansion[index] = refToken.WithReference(&txcsstokenizer.ReferencedBy{
 						Name:     refName,
 						Location: token.Location,
 						Length:   utf8.RuneCountInString(token.Value),
@@ -741,19 +745,19 @@ func (s *substituteTokenStream) next() (Token, bool, error) {
 
 // expandReference substitutes a variable reference token with the tokens of
 // the referenced variable, attaching reference information.
-func (s *substituteTokenStream) expandReference(token Token) ([]Token, error) {
+func (s *substituteTokenStream) expandReference(token txcsstokenizer.Token) ([]txcsstokenizer.Token, error) {
 	refName := token.Value[1:]
 	holder, ok := s.scope.get(refName)
 	if !ok {
 		return nil, cssUnresolvedVariableError(refName, s.scope.names(), token)
 	}
-	reference := &ReferencedBy{
+	reference := &txcsstokenizer.ReferencedBy{
 		Name:     refName,
 		Location: token.Location,
 		Length:   utf8.RuneCountInString(token.Value),
 		Code:     token.Code,
 	}
-	expansion := make([]Token, len(holder.tokens))
+	expansion := make([]txcsstokenizer.Token, len(holder.tokens))
 	for index, refToken := range holder.tokens {
 		expansion[index] = refToken.WithReference(reference)
 	}
@@ -762,9 +766,9 @@ func (s *substituteTokenStream) expandReference(token Token) ([]Token, error) {
 
 // cssUnresolvedVariableError builds the error raised for a reference to an
 // undefined CSS variable (Python's _unresolved).
-func cssUnresolvedVariableError(variableName string, variables []string, token Token) *txcsserrors.UnresolvedVariableError {
+func cssUnresolvedVariableError(variableName string, variables []string, token txcsstokenizer.Token) *txcsserrors.UnresolvedVariableError {
 	message := "reference to undefined variable '$" + variableName + "'"
-	if suggested := cssGetSuggestion(variableName, variables); suggested != "" {
+	if suggested := txcsstokenizer.CssGetSuggestion(variableName, variables); suggested != "" {
 		message += "; did you mean '$" + suggested + "'?"
 	}
 	return txcsserrors.NewUnresolvedVariableError(token.ReadFrom, token.Code, token.Start(), message, token.End())
@@ -777,15 +781,15 @@ func cssUnresolvedVariableError(variableName string, variables []string, token T
 // cssVariables are the known CSS variables (the tokenized values of
 // variables); it may be omitted for no predefined variables. On error the
 // tokens produced so far are returned along with the error.
-func SubstituteReferences(tokens []Token, cssVariables ...map[string][]Token) ([]Token, error) {
-	var variables map[string][]Token
+func SubstituteReferences(tokens []txcsstokenizer.Token, cssVariables ...map[string][]txcsstokenizer.Token) ([]txcsstokenizer.Token, error) {
+	var variables map[string][]txcsstokenizer.Token
 	if len(cssVariables) > 0 {
 		variables = cssVariables[0]
 	}
-	stream := newSubstituteTokenStream(newSliceTokenStream(tokens), variables)
-	var substituted []Token
+	stream := newSubstituteTokenStream(txcsstokenizer.NewSliceTokenStream(tokens), variables)
+	var substituted []txcsstokenizer.Token
 	for {
-		token, ok, err := stream.next()
+		token, ok, err := stream.Next()
 		if err != nil {
 			return substituted, err
 		}
@@ -803,7 +807,7 @@ func SubstituteReferences(tokens []Token, cssVariables ...map[string][]Token) ([
 
 type parseConfig struct {
 	variables      map[string]string
-	variableTokens map[string][]Token
+	variableTokens map[string][]txcsstokenizer.Token
 	isDefaultRules bool
 	tieBreaker     int
 	builderFactory func() DeclarationBuilder
@@ -820,7 +824,7 @@ func WithVariables(variables map[string]string) ParseOption {
 
 // WithVariableTokens sets pre-tokenized substitution variables
 // (name -> tokens), as produced by TokenizeValues.
-func WithVariableTokens(variableTokens map[string][]Token) ParseOption {
+func WithVariableTokens(variableTokens map[string][]txcsstokenizer.Token) ParseOption {
 	return func(config *parseConfig) { config.variableTokens = variableTokens }
 }
 
@@ -858,19 +862,19 @@ func Parse(scope, css string, readFrom txcsstypes.CSSLocation, options ...ParseO
 	// argument to substitute_references. The tokenization of `variables` is
 	// kept here because it may raise a TokenError, as it does in Python.
 	if config.variables != nil {
-		if _, err := TokenizeValues(config.variables); err != nil {
+		if _, err := txcsstokenizer.TokenizeValues(config.variables); err != nil {
 			return nil, err
 		}
 	}
 
 	stream := newSubstituteTokenStream(
-		newTCSSTokenStream(defaultTCSSState, css, readFrom),
+		txcsstokenizer.NewTCSSTokenStream(txcsstokenizer.DefaultTCSSState, css, readFrom),
 		config.variableTokens,
 	)
 
 	var rules []RuleSet
 	for {
-		token, ok, err := stream.next()
+		token, ok, err := stream.Next()
 		if err != nil {
 			return nil, err
 		}

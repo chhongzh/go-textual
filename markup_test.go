@@ -433,7 +433,7 @@ func TestStyleTokenizerTokens(t *testing.T) {
 	stream := newStyleTokenStream("bold red on blue", CSSLocation{Path: "inline style"})
 	var names []string
 	for {
-		token, ok, err := stream.next()
+		token, ok, err := stream.Next()
 		if err != nil {
 			t.Fatalf("tokenize error: %v", err)
 		}

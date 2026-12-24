@@ -1,4 +1,4 @@
-package textual
+package csstokenizer
 
 import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
@@ -352,7 +352,7 @@ func (e *Expect) Match(line string, pos int) *ExpectMatch {
 	if e.anchored == nil {
 		return nil
 	}
-	bytePos := cssRuneIndexToByte(line, pos)
+	bytePos := CssRuneIndexToByte(line, pos)
 	indices := e.anchored.FindStringSubmatchIndex(line[bytePos:])
 	if indices == nil {
 		return nil
@@ -367,7 +367,7 @@ func (e *Expect) Search(line string, pos int) *ExpectMatch {
 	if e.unanchored == nil {
 		return nil
 	}
-	bytePos := cssRuneIndexToByte(line, pos)
+	bytePos := CssRuneIndexToByte(line, pos)
 	indices := e.unanchored.FindStringSubmatchIndex(line[bytePos:])
 	if indices == nil {
 		return nil
@@ -378,7 +378,7 @@ func (e *Expect) Search(line string, pos int) *ExpectMatch {
 // cssRuneIndexToByte converts a character (rune) offset in s to a byte offset.
 // Offsets before the start of the string map to 0; offsets past the end map to
 // len(s).
-func cssRuneIndexToByte(s string, index int) int {
+func CssRuneIndexToByte(s string, index int) int {
 	if index <= 0 {
 		return 0
 	}
@@ -470,7 +470,7 @@ func (t Token) String() string { return t.Value }
 
 // cssIsPyLineBoundary reports whether r is a line boundary recognised by
 // Python's str.splitlines().
-func cssIsPyLineBoundary(r rune) bool {
+func CssIsPyLineBoundary(r rune) bool {
 	switch r {
 	case '\n', '\r', '\v', '\f', 0x1c, 0x1d, 0x1e, 0x85, 0x2028, 0x2029:
 		return true
@@ -480,12 +480,12 @@ func cssIsPyLineBoundary(r rune) bool {
 
 // cssSplitLines splits text on Python's line boundaries, keeping the line
 // endings (Python's str.splitlines(keepends=True)).
-func cssSplitLines(text string) []string {
+func CssSplitLines(text string) []string {
 	var lines []string
 	start := 0
 	for i := 0; i < len(text); {
 		r, size := utf8.DecodeRuneInString(text[i:])
-		if !cssIsPyLineBoundary(r) {
+		if !CssIsPyLineBoundary(r) {
 			i += size
 			continue
 		}
@@ -532,7 +532,7 @@ func NewTokenizer(text string, readFrom ...txcsstypes.CSSLocation) *Tokenizer {
 	return &Tokenizer{
 		ReadFrom: location,
 		Code:     text,
-		Lines:    cssSplitLines(text),
+		Lines:    CssSplitLines(text),
 	}
 }
 
@@ -565,13 +565,13 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 	if expect.extractText {
 		match = expect.Search(line, colNo)
 		if match == nil {
-			precedingText = line[cssRuneIndexToByte(line, t.ColNo):]
+			precedingText = line[CssRuneIndexToByte(line, t.ColNo):]
 			t.LineNo++
 			t.ColNo = 0
 		} else {
 			start, _ := match.Span()
 			colNo = start
-			precedingText = line[cssRuneIndexToByte(line, t.ColNo):cssRuneIndexToByte(line, colNo)]
+			precedingText = line[CssRuneIndexToByte(line, t.ColNo):CssRuneIndexToByte(line, colNo)]
 			t.ColNo = colNo
 		}
 		if precedingText != "" {
@@ -588,7 +588,7 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 	}
 
 	if match == nil {
-		errorLine := line[cssRuneIndexToByte(line, colNo):]
+		errorLine := line[CssRuneIndexToByte(line, colNo):]
 		found := errorLine
 		if index := strings.IndexByte(found, ';'); index >= 0 {
 			found = found[:index]
@@ -625,9 +625,9 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 	if token.Name == "pseudo_class" {
 		pseudoClass := strings.Trim(token.Value, ":")
 		if _, valid := txcssconstants.ValidPseudoClasses[pseudoClass]; !valid {
-			validNames := cssSortedKeys(txcssconstants.ValidPseudoClasses)
-			allValid := "must be one of " + cssFriendlyList(validNames, "or")
-			suggestion := cssGetSuggestion(pseudoClass, validNames)
+			validNames := CssSortedKeys(txcssconstants.ValidPseudoClasses)
+			allValid := "must be one of " + CssFriendlyList(validNames, "or")
+			suggestion := CssGetSuggestion(pseudoClass, validNames)
 			var message string
 			if suggestion != "" {
 				message = fmt.Sprintf(
@@ -693,7 +693,7 @@ func (t *Tokenizer) SkipTo(expect *Expect) (Token, error) {
 
 // cssSortedKeys returns the keys of a string set sorted by lower case, then
 // by value, for deterministic iteration (Python sets have no defined order).
-func cssSortedKeys(set map[string]struct{}) []string {
+func CssSortedKeys(set map[string]struct{}) []string {
 	keys := make([]string, 0, len(set))
 	for key := range set {
 		keys = append(keys, key)
@@ -710,7 +710,7 @@ func cssSortedKeys(set map[string]struct{}) []string {
 
 // cssFriendlyList generates a readable list of words, e.g.
 // "'foo', 'bar', or 'baz'" (Python's _error_tools.friendly_list).
-func cssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
+func CssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 	omit := true
 	if len(omitEmpty) > 0 {
 		omit = omitEmpty[0]
@@ -745,6 +745,6 @@ func cssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 //
 // It reuses the difflib.SequenceMatcher port written for color suggestions,
 // which reproduces difflib.get_close_matches(word, possible_words, n=1).
-func cssGetSuggestion(word string, possibilities []string) string {
+func CssGetSuggestion(word string, possibilities []string) string {
 	return txcolor.ColorGetSuggestion(word, possibilities)
 }
