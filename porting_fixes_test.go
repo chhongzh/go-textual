@@ -106,7 +106,6 @@ func TestPortingFixesStylesheetConcurrentAddSource(t *testing.T) {
 	sheet := NewStylesheet()
 	var wg sync.WaitGroup
 	for worker := 0; worker < 6; worker++ {
-
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

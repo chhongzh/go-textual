@@ -278,7 +278,6 @@ func TestWLLListViewInitialIndexTable(t *testing.T) {
 		{8, 1},
 	}
 	for _, tc := range cases {
-
 		t.Run(fmt.Sprintf("initial_%d", tc.initial), func(t *testing.T) {
 			items := wllDisabledListItems()
 			items = append(items, WithListViewInitialIndex(wllIntPtr(tc.initial)))
@@ -650,7 +649,6 @@ func TestWLLListViewPopUpdatesIndexAndHighlighting(t *testing.T) {
 		{"remove item after highlighted index", 4, wllIntPtr(-2), 4, []string{"i4"}},
 	}
 	for _, tc := range cases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			items := make([]any, 0, 9)
 			for i := 0; i < 9; i++ {
@@ -724,7 +722,6 @@ func TestWLLListViewRemoveItemsUpdatesIndexAndHighlighting(t *testing.T) {
 		{"remove all items", 4, []int{0, 1, 2, 3, 4, 5, 6, 7, 8}, nil, []string{"i4", "<nil>"}, 0},
 	}
 	for _, tc := range cases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			items := make([]any, 0, 9)
 			for i := 0; i < 9; i++ {
@@ -1844,7 +1841,6 @@ func TestWLLProgressBarShowSubWidgetsTable(t *testing.T) {
 		{false, false, false},
 	}
 	for _, combo := range combos {
-
 		name := fmt.Sprintf("bar_%v_pct_%v_eta_%v", combo.bar, combo.percentage, combo.eta)
 		t.Run(name, func(t *testing.T) {
 			pb := NewProgressBar(

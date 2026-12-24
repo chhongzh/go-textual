@@ -444,7 +444,6 @@ func TestRenderCoreHighlightLanguages(t *testing.T) {
 		{"unknown-language", "hello world\n", false},
 	}
 	for _, snippet := range snippets {
-
 		t.Run(snippet.language, func(t *testing.T) {
 			content := Highlight(snippet.code, WithHighlightLanguage(snippet.language))
 			wantPlain := strings.Join(selectionSplitLines(snippet.code), "\n")

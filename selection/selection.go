@@ -441,7 +441,7 @@ func (s SelectState) WalkSelectedWidgets() []any {
 
 	var selected []any
 
-	var walkInSelectOrder func(root any) []any = func(root any) []any {
+	var walkInSelectOrder = func(root any) []any {
 		var result []any
 		var visit func(node any)
 		visit = func(node any) {

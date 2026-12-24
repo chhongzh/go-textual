@@ -5229,7 +5229,7 @@ func (a *App) DelayUpdate(delay ...float64) {
 		seconds = delay[0]
 	}
 	a.BeginBatch()
-	var endBatch func() = func() {
+	var endBatch = func() {
 		a.EndBatch()
 		a.mu.Lock()
 		count := a.batchCount

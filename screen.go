@@ -3601,7 +3601,6 @@ func screenWidgetCanViewEntire(root any, widget any, screen *Screen) bool {
 	region := layoutWidgetRegion(widget)
 	node := widget
 	for !screenSameWidget(node, root) {
-
 		parent := layoutWidgetParent(node)
 		if parent == nil || widgetOf(parent) == nil {
 			break
@@ -3635,7 +3634,6 @@ func screenWidgetCanViewPartial(root any, widget any, screen *Screen) bool {
 	region := layoutWidgetRegion(widget)
 	node := widget
 	for !screenSameWidget(node, root) {
-
 		parent := layoutWidgetParent(node)
 		if parent == nil || widgetOf(parent) == nil {
 			break

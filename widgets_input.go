@@ -1706,7 +1706,7 @@ func (i *Input) Replace(text string, start, end int) {
 	suffix := inputRuneSliceSuffix(runes, hi)
 	newValue := prefix + text + suffix
 
-	allowed := !(i.MaxLength != 0 && utf8.RuneCountInString(newValue) > i.MaxLength)
+	allowed := i.MaxLength == 0 || utf8.RuneCountInString(newValue) <= i.MaxLength
 
 	if allowed && i.Restrict != nil && *i.Restrict != "" {
 		if !inputFullMatch(*i.Restrict, newValue) {

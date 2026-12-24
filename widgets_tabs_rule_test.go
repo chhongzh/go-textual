@@ -1647,7 +1647,6 @@ func TestTabsMessages(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-
 		t.Run(tc.name, func(t *testing.T) {
 			var tabs *Tabs
 			app := wtrRun(t, func() []any {
@@ -2819,7 +2818,6 @@ func TestTabbedContentHideShow(t *testing.T) {
 
 	t.Run("showing first tab activates it", func(t *testing.T) {
 		for _, tabID := range []string{"tab-1", "tab-2"} {
-
 			t.Run(tabID, func(t *testing.T) {
 				var tc *TabbedContent
 				wtrRun(t, func() []any {
