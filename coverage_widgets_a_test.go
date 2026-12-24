@@ -844,7 +844,7 @@ type cwaAfterRefreshScreen struct {
 	result bool
 }
 
-func (s *cwaAfterRefreshScreen) CallAfterRefresh(any, ...any) bool {
+func (s *cwaAfterRefreshScreen) CallAfterRefresh(func()) bool {
 	s.called = true
 	return s.result
 }

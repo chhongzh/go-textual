@@ -1545,21 +1545,32 @@ func treeTextFromAny(label any) *rich.Text {
 }
 
 // callProcessLabel calls the ProcessLabel method, dispatching to a subclass
-// override when present.
+// override when present. Overrides may return either *rich.Text or rich.Text,
+// matching Go implementations that return a Text value.
 func (t *Tree) callProcessLabel(label any) *rich.Text {
-	if override, ok := t.outerSelf().(interface{ ProcessLabel(any) *rich.Text }); ok {
+	switch override := t.outerSelf().(type) {
+	case interface{ ProcessLabel(any) *rich.Text }:
 		return override.ProcessLabel(label)
+	case interface{ ProcessLabel(any) rich.Text }:
+		text := override.ProcessLabel(label)
+		return &text
 	}
 	return t.ProcessLabel(label)
 }
 
 // callRenderLabel calls the RenderLabel method, dispatching to a subclass
-// override when present.
+// override when present. Overrides may return either *rich.Text or rich.Text.
 func (t *Tree) callRenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Text {
-	if override, ok := t.outerSelf().(interface {
+	switch override := t.outerSelf().(type) {
+	case interface {
 		RenderLabel(*TreeNode, rich.Style, rich.Style) *rich.Text
-	}); ok {
+	}:
 		return override.RenderLabel(node, baseStyle, style)
+	case interface {
+		RenderLabel(*TreeNode, rich.Style, rich.Style) rich.Text
+	}:
+		text := override.RenderLabel(node, baseStyle, style)
+		return &text
 	}
 	return t.RenderLabel(node, baseStyle, style)
 }

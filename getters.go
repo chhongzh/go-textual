@@ -235,6 +235,22 @@ func resolveAppFromNode(node any) any {
 				next = parent
 			}
 		}
+		// Fall back to an exported Parent field (Python's node._parent
+		// attribute lookup on arbitrary objects).
+		if next == nil {
+			value := reflect.ValueOf(node)
+			if value.Kind() == reflect.Pointer && !value.IsNil() {
+				value = value.Elem()
+			}
+			if value.Kind() == reflect.Struct {
+				if field := value.FieldByName("Parent"); field.IsValid() && field.CanInterface() {
+					next = field.Interface()
+					if parentValue := reflect.ValueOf(next); parentValue.Kind() == reflect.Pointer && parentValue.IsNil() {
+						next = nil
+					}
+				}
+			}
+		}
 		if next == nil || next == node {
 			return nil
 		}

@@ -113,15 +113,13 @@ func (a *wtApp) Animator() *Animator {
 }
 func (a *wtApp) GetLineFilters() []Filter { return nil }
 
-func (a *wtApp) CallLater(callback any, args ...any) bool {
+func (a *wtApp) CallLater(callback func()) bool {
 	a.mu.Lock()
 	a.callbacks = append(a.callbacks, callback)
 	auto := a.autoRun
 	a.mu.Unlock()
-	if auto {
-		if fn, ok := callback.(func()); ok {
-			fn()
-		}
+	if auto && callback != nil {
+		callback()
 	}
 	return true
 }

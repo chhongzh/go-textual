@@ -14,6 +14,7 @@ package textual
 // subscribes to that signal to refresh the help (and refreshes once on mount).
 
 import (
+	"reflect"
 	"strings"
 	"unicode"
 )
@@ -191,6 +192,17 @@ func helpPanelFocusedWidget(screen any) any {
 	}
 	if base := screenOf(screen); base != nil {
 		return base.Focused
+	}
+	// Fall back to an exported Focused field, matching Python's attribute
+	// lookup on screen-like objects.
+	value := reflect.ValueOf(screen)
+	if value.Kind() == reflect.Pointer && !value.IsNil() {
+		value = value.Elem()
+	}
+	if value.Kind() == reflect.Struct {
+		if field := value.FieldByName("Focused"); field.IsValid() && field.CanInterface() {
+			return field.Interface()
+		}
 	}
 	return nil
 }
