@@ -1,0 +1,149 @@
+package textual
+
+import (
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"strings"
+	"sync"
+
+	rich "github.com/chhongzh/go-rich"
+)
+
+// Go panics have no traceback object, so recovered panic values have to be
+// wrapped in an error that captures the stack while unwinding. rich.PanicError
+// does exactly that: rich.TracebackFromException and rich.ExtractError
+// recognize it and render the panic value together with the frames and source
+// lines from the captured stack.
+
+// textualPanicError converts a value recovered from a panic into an error that
+// carries the panic value and the Go stack captured at the recover site.
+//
+// Recovered errors keep their identity through *rich.PanicError.Unwrap, so
+// errors.Is and errors.As continue to work.
+func textualPanicError(recovered any) error {
+	return rich.NewPanicError(recovered)
+}
+
+// appErrorTracebackOptions mirrors the options of Python's App._fatal_error:
+// Traceback(show_locals=True, width=None, locals_max_length=5, suppress=[rich]).
+func appErrorTracebackOptions() []rich.TracebackOption {
+	return []rich.TracebackOption{
+		rich.WithTracebackShowLocals(true),
+		rich.WithTracebackWidth(-1),
+		rich.WithTracebackLocalsMaxLength(5),
+	}
+}
+
+// appErrorRenderable returns the renderable used to display err when the app
+// exits because of an unhandled error. Errors that render themselves (rich's
+// __rich__ protocol, represented by rich.Renderable) are kept as-is;
+// everything else is rendered as a rich traceback so panics show their frames
+// and source lines instead of a bare error string.
+func appErrorRenderable(err error) any {
+	if err == nil {
+		return nil
+	}
+	if renderable, ok := err.(rich.Renderable); ok {
+		return renderable
+	}
+	trace := rich.ExtractError(err)
+	appFilterTrace(trace)
+	return rich.NewTraceback(trace, appErrorTracebackOptions()...)
+}
+
+// appFrameFilter holds the source paths excluded from app tracebacks. The set
+// is computed once: the renderer's own package (rich, analogous to Python's
+// Traceback(suppress=[rich])), the Go runtime and reflection plumbing, and the
+// framework's own root-package source files. Application code, examples,
+// third-party packages and test files are kept.
+var (
+	appFrameFilterOnce         sync.Once
+	appFrameFilterPrefixes     []string
+	appFrameFilterPackageDir   string
+	appFrameFilterPackageReady bool
+)
+
+func initAppFrameFilter() {
+	appFrameFilterOnce.Do(func() {
+		if pc := reflect.ValueOf(rich.NewPanicError).Pointer(); pc != 0 {
+			if fn := runtime.FuncForPC(pc); fn != nil {
+				if file, _ := fn.FileLine(pc); file != "" {
+					appFrameFilterPrefixes = append(appFrameFilterPrefixes, appFramePathKey(filepath.Dir(file))+"/")
+				}
+			}
+		}
+		if root := runtime.GOROOT(); root != "" {
+			rootDir := appFramePathKey(filepath.Join(root, "src")) + "/"
+			appFrameFilterPrefixes = append(appFrameFilterPrefixes,
+				rootDir+"runtime/",
+				rootDir+"reflect/",
+			)
+		}
+		if _, file, _, ok := runtime.Caller(0); ok && file != "" {
+			appFrameFilterPackageDir = appFramePathKey(filepath.Dir(file))
+			appFrameFilterPackageReady = appFrameFilterPackageDir != ""
+		}
+	})
+}
+
+// appFramePathKey normalizes a source path for prefix comparisons across path
+// separators and (on Windows) letter case.
+func appFramePathKey(path string) string {
+	normalized := filepath.ToSlash(filepath.Clean(path))
+	if runtime.GOOS == "windows" {
+		return strings.ToLower(normalized)
+	}
+	return normalized
+}
+
+// appFrameSuppressed reports whether frame points into the rendering runtime
+// or framework plumbing rather than application code.
+func appFrameSuppressed(frame rich.Frame) bool {
+	if frame.Filename == "" || strings.HasPrefix(frame.Filename, "<") {
+		return false
+	}
+	initAppFrameFilter()
+	key := appFramePathKey(frame.Filename)
+	for _, prefix := range appFrameFilterPrefixes {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	if appFrameFilterPackageReady && appFramePathKey(filepath.Dir(frame.Filename)) == appFrameFilterPackageDir {
+		return !strings.HasSuffix(filepath.Base(frame.Filename), "_test.go")
+	}
+	return false
+}
+
+// appFilterTrace removes rendering plumbing from every stack in trace. A stack
+// whose frames are all suppressed keeps the original frames so the traceback
+// still shows where the failure happened.
+func appFilterTrace(trace *rich.Trace) {
+	if trace == nil {
+		return
+	}
+	for _, stack := range trace.Stacks {
+		appFilterStack(stack)
+	}
+}
+
+func appFilterStack(stack *rich.TracebackStack) {
+	if stack == nil {
+		return
+	}
+	if len(stack.Frames) > 0 {
+		kept := make([]rich.Frame, 0, len(stack.Frames))
+		for _, frame := range stack.Frames {
+			if !appFrameSuppressed(frame) {
+				kept = append(kept, frame)
+			}
+		}
+		if len(kept) > 0 {
+			stack.Frames = kept
+		}
+	}
+	for _, group := range stack.Exceptions {
+		appFilterTrace(group)
+	}
+}

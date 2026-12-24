@@ -1,0 +1,17 @@
+# Upstream reference clones (managed separately)
+/ref/
+
+# IDE / editor
+/.idea/
+/.vscode/
+
+# Build and test artifacts
+*.exe
+*.test
+*.out
+cover*.out
+*.prof
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

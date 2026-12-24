@@ -1,0 +1,888 @@
+package textual
+
+// selection.go is a faithful Go port of textual/selection.py.
+//
+// It defines Selection (a selected range of lines), SELECT_ALL and the
+// SelectStart / SelectEnd / SelectState structures used while dragging a text
+// selection with the mouse.
+//
+// Widgets are not yet available as a concrete Go type when this module is
+// compiled, so the widget references in SelectStart, SelectEnd and SelectState
+// are `any`. Widget attributes (region, scroll_offset, is_attached, ...) are
+// read through small reflection helpers which accept both Go methods (e.g.
+// Region() Region) and exported fields (e.g. Region Region).
+
+import (
+	"reflect"
+	"strings"
+	"unicode/utf8"
+)
+
+// Selection is a selected range of lines (Python's Selection NamedTuple).
+//
+// Start and End are character offsets within the text; nil means "start of
+// text" / "end of text" respectively (Python's None).
+type Selection struct {
+	// Start is the start offset, or nil.
+	Start *Offset
+	// End is the end offset, or nil.
+	End *Offset
+}
+
+// NewSelection creates a Selection from optional start and end offsets.
+func NewSelection(start, end *Offset) Selection {
+	return Selection{Start: start, End: end}
+}
+
+// SelectionFromOffsets creates a selection from two offsets, ordered so that
+// the first comes before the second (Python's Selection.from_offsets).
+func SelectionFromOffsets(offset1, offset2 Offset) Selection {
+	first, second := offset1, offset2
+	if selectionOffsetLess(second, first) {
+		first, second = second, first
+	}
+	start := first
+	end := second
+	return Selection{Start: &start, End: &end}
+}
+
+// SelectAll selects everything: a selection with no start or end
+// (Python's SELECT_ALL).
+var SelectAll = Selection{}
+
+// selectionOffsetLess compares offsets in (y, x) order (Python's
+// `offset.transpose` tuple comparison).
+func selectionOffsetLess(a, b Offset) bool {
+	if a.Y != b.Y {
+		return a.Y < b.Y
+	}
+	return a.X < b.X
+}
+
+func selectionOffsetLessEqual(a, b Offset) bool {
+	if a.Y != b.Y {
+		return a.Y < b.Y
+	}
+	return a.X <= b.X
+}
+
+// selectionSplitLines splits text on Python's line boundaries, discarding the
+// line endings (Python's str.splitlines()).
+func selectionSplitLines(text string) []string {
+	var lines []string
+	start := 0
+	for i := 0; i < len(text); {
+		r, size := utf8.DecodeRuneInString(text[i:])
+		if !cssIsPyLineBoundary(r) {
+			i += size
+			continue
+		}
+		end := i + size
+		if r == '\r' && end < len(text) && text[end] == '\n' {
+			end++
+		}
+		lines = append(lines, text[start:i])
+		start = end
+		i = end
+	}
+	if start < len(text) {
+		lines = append(lines, text[start:])
+	}
+	return lines
+}
+
+// selectionRuneSlice implements Python string slicing s[start:end] on runes.
+func selectionRuneSlice(s string, start, end int) string {
+	runes := []rune(s)
+	n := len(runes)
+	if start < 0 {
+		start += n
+		if start < 0 {
+			start = 0
+		}
+	}
+	if end < 0 {
+		end += n
+		if end < 0 {
+			end = 0
+		}
+	}
+	if start > n {
+		start = n
+	}
+	if end > n {
+		end = n
+	}
+	if end < start {
+		return ""
+	}
+	return string(runes[start:end])
+}
+
+// Extract extracts the selection from text (Python's Selection.extract).
+//
+// text is the raw text pulled from a widget. The returned text joins selected
+// lines with "\n".
+func (s Selection) Extract(text string) string {
+	lines := selectionSplitLines(text)
+	if len(lines) == 0 {
+		return ""
+	}
+	var startLineIndex, startOffset int
+	if s.Start == nil {
+		startLineIndex = 0
+		startOffset = 0
+	} else {
+		startLineIndex, startOffset = s.Start.Y, s.Start.X
+	}
+	var endLine, endOffset int
+	if s.End == nil {
+		endLine = len(lines)
+		endOffset = utf8.RuneCountInString(lines[len(lines)-1])
+	} else {
+		endLine, endOffset = s.End.Y, s.End.X
+	}
+	if endLine > len(lines) {
+		endLine = len(lines)
+	}
+
+	if startLineIndex == endLine {
+		if startLineIndex < 0 || startLineIndex >= len(lines) {
+			return ""
+		}
+		return selectionRuneSlice(lines[startLineIndex], startOffset, endOffset)
+	}
+
+	var selection []string
+	selStart := startLineIndex
+	if selStart < 0 {
+		selStart = 0
+	}
+	if selStart > len(lines) {
+		selStart = len(lines)
+	}
+	selEnd := endLine + 1
+	if selEnd < 0 {
+		selEnd = 0
+	}
+	if selEnd > len(lines) {
+		selEnd = len(lines)
+	}
+	if selEnd < selStart {
+		selEnd = selStart
+	}
+	selectedLines := lines[selStart:selEnd]
+	if len(selectedLines) >= 2 {
+		firstLine := selectedLines[0]
+		midLines := selectedLines[1 : len(selectedLines)-1]
+		lastLine := selectedLines[len(selectedLines)-1]
+		selection = append(selection, selectionRuneSlice(firstLine, startOffset, utf8.RuneCountInString(firstLine)))
+		selection = append(selection, midLines...)
+		selection = append(selection, selectionRuneSlice(lastLine, 0, endOffset))
+	} else {
+		if startLineIndex >= 0 && startLineIndex < len(lines) {
+			selection = append(selection, selectionRuneSlice(lines[startLineIndex], startOffset, endOffset))
+		}
+	}
+	return strings.Join(selection, "\n")
+}
+
+// GetSpan gets the selected span in a given line (Python's Selection.get_span).
+//
+// ok is false when there is no selection on the line (Python's None). A span
+// ending at -1 extends to the end of the line.
+func (s Selection) GetSpan(y int) (start, end int, ok bool) {
+	if s.Start == nil && s.End == nil {
+		// Selection covers everything.
+		return 0, -1, true
+	}
+	if s.Start != nil && s.End != nil {
+		if y < s.Start.Y || y > s.End.Y {
+			return 0, 0, false
+		}
+		if y == s.Start.Y && s.Start.Y == s.End.Y {
+			return s.Start.X, s.End.X, true
+		}
+		if y == s.End.Y {
+			return 0, s.End.X, true
+		}
+		if y == s.Start.Y {
+			return s.Start.X, -1, true
+		}
+		return 0, -1, true
+	}
+	if s.Start == nil && s.End != nil {
+		if y == s.End.Y {
+			return 0, s.End.X, true
+		}
+		if y > s.End.Y {
+			return 0, 0, false
+		}
+		return 0, -1, true
+	}
+	if s.End == nil && s.Start != nil {
+		if y == s.Start.Y {
+			return s.Start.X, -1, true
+		}
+		if y > s.Start.Y {
+			return 0, -1, true
+		}
+		return 0, 0, false
+	}
+	return 0, -1, true
+}
+
+// ---------------------------------------------------------------------------
+// Selection state (mouse drag)
+// ---------------------------------------------------------------------------
+
+// SelectStart describes the start of a select (Python's SelectStart).
+type SelectStart struct {
+	// Container is the container under the cursor.
+	Container any
+	// ContainerPointerDelta is the delta between the initial container offset
+	// and the pointer.
+	ContainerPointerDelta Offset
+	// ContainerInitialOffset is the initial offset of the container.
+	ContainerInitialOffset Offset
+	// ContainerInitialScrollOffset is the initial scroll offset of the
+	// container.
+	ContainerInitialScrollOffset Offset
+	// ContentWidget is the content widget under the pointer (if any).
+	ContentWidget any
+	// ContentOffset is the content offset of the widget under the pointer.
+	ContentOffset *Offset
+}
+
+// PointerStartOffset returns the pointer start offset adjusted for scroll
+// (Python's SelectStart.pointer_start_offset).
+func (s SelectStart) PointerStartOffset() Offset {
+	region, _ := selectionGetRegion(s.Container, "Region")
+	scrollOffset, _ := selectionGetOffset(s.Container, "ScrollOffset")
+	return region.Offset().
+		Add(s.ContainerPointerDelta).
+		Add(scrollOffset.Sub(s.ContainerInitialScrollOffset))
+}
+
+// SelectEnd describes the end of a select (Python's SelectEnd).
+type SelectEnd struct {
+	// Container is the container widget under the pointer.
+	Container any
+	// ContentWidget is the content widget under the pointer (if any).
+	ContentWidget any
+	// ContentOffset is the content offset of the widget under the pointer.
+	ContentOffset *Offset
+}
+
+// SelectState describes the current select state (Python's SelectState).
+type SelectState struct {
+	// ScreenOffset is the current mouse position, in screen space.
+	ScreenOffset Offset
+	// Start describes the select start.
+	Start SelectStart
+	// End describes the select end, or nil if there is none.
+	End *SelectEnd
+}
+
+// NewSelectState creates a SelectState.
+func NewSelectState(screenOffset Offset, start SelectStart, end *SelectEnd) SelectState {
+	return SelectState{ScreenOffset: screenOffset, Start: start, End: end}
+}
+
+// IsAttachedToDOM reports whether the widgets involved are attached to the
+// DOM (Python's SelectState.is_attached_to_dom).
+func (s SelectState) IsAttachedToDOM() bool {
+	if attached, ok := selectionGetBool(s.Start.Container, "IsAttached"); !ok || !attached {
+		return false
+	}
+	if s.End != nil {
+		if attached, ok := selectionGetBool(s.End.Container, "IsAttached"); !ok || !attached {
+			return false
+		}
+	}
+	return true
+}
+
+// IsSingleContentWidget reports whether the start and end fall on the same
+// widget (Python's SelectState.is_single_content_widget).
+func (s SelectState) IsSingleContentWidget() bool {
+	if s.End == nil {
+		return false
+	}
+	return s.Start.ContentWidget != nil &&
+		selectionSameWidget(s.Start.ContentWidget, s.End.ContentWidget) &&
+		s.Start.ContentOffset != nil &&
+		s.End.ContentOffset != nil
+}
+
+// ContentOffsets gets the content offset in select order (Python's
+// SelectState.content_offsets). ok is false if the selection has no end or
+// the offsets are not set.
+func (s SelectState) ContentOffsets() (startOffset, endOffset Offset, ok bool) {
+	if s.End == nil || s.Start.ContentOffset == nil || s.End.ContentOffset == nil {
+		return Offset{}, Offset{}, false
+	}
+	start := *s.Start.ContentOffset
+	end := *s.End.ContentOffset
+	if selectionOffsetLess(end, start) {
+		start, end = end, start
+	}
+	return start, end, true
+}
+
+// SelectContainer gets a widget that contains both ends of the select
+// (Python's SelectState.select_container).
+func (s SelectState) SelectContainer() any {
+	widgets := make([]any, 0, 2)
+	if s.Start.ContentWidget != nil {
+		widgets = append(widgets, s.Start.ContentWidget)
+	} else {
+		widgets = append(widgets, s.Start.Container)
+	}
+	if s.End != nil {
+		if s.End.ContentWidget != nil {
+			widgets = append(widgets, s.End.ContentWidget)
+		} else {
+			widgets = append(widgets, s.End.Container)
+		}
+	}
+	if len(widgets) == 2 {
+		widget1, widget2 := widgets[0], widgets[1]
+		if selectionIsScreen(widget1) {
+			return widget1
+		}
+		if selectionIsScreen(widget2) {
+			return widget2
+		}
+		return selectionCommonAncestor(widget1, widget2)
+	}
+	return widgets[0]
+}
+
+// SelectionBounds gets a shape which overlays the area of selected text
+// (Python's SelectState.selection_bounds).
+func (s SelectState) SelectionBounds() Shape {
+	container := s.SelectContainer()
+	region, _ := selectionGetRegion(container, "Region")
+	return ShapeSelectionBounds(region, s.Start.PointerStartOffset(), s.ScreenOffset)
+}
+
+// OrderedOffsets returns the offsets used in selection bounds, in selection
+// order (Python's SelectState.ordered_offsets).
+func (s SelectState) OrderedOffsets() (Offset, Offset) {
+	startOffset := s.Start.PointerStartOffset()
+	endOffset := s.ScreenOffset
+	if selectionOffsetLess(endOffset, startOffset) {
+		startOffset, endOffset = endOffset, startOffset
+	}
+	return startOffset, endOffset
+}
+
+// UpdateEnd updates the state with the selection end (Python's
+// SelectState.update_end).
+func (s SelectState) UpdateEnd(pointerOffset Offset, selectEnd SelectEnd) SelectState {
+	end := selectEnd
+	return SelectState{ScreenOffset: pointerOffset, Start: s.Start, End: &end}
+}
+
+// ApplyContentSelections applies the content selections for the widgets at
+// each end of the selection (Python's SelectState._apply_content_selections).
+func (s SelectState) ApplyContentSelections(selections map[any]Selection) {
+	if s.End == nil {
+		return
+	}
+	startWidget := s.Start.ContentWidget
+	startContentOffset := s.Start.ContentOffset
+	startOffset := s.Start.PointerStartOffset()
+
+	endWidget := s.End.ContentWidget
+	endContentOffset := s.End.ContentOffset
+	endOffset := s.ScreenOffset
+
+	if selectionOffsetLess(endOffset, startOffset) {
+		startWidget, endWidget = endWidget, startWidget
+		startContentOffset, endContentOffset = endContentOffset, startContentOffset
+	}
+	if startWidget != nil && startContentOffset != nil {
+		offset := *startContentOffset
+		selections[startWidget] = Selection{Start: &offset}
+	}
+	if endWidget != nil && endContentOffset != nil {
+		offset := *endContentOffset
+		selections[endWidget] = Selection{End: &offset}
+	}
+}
+
+// WalkSelectedWidgets returns the selectable widgets covered by the selection
+// (Python's SelectState._walk_selected_widgets).
+func (s SelectState) WalkSelectedWidgets() []any {
+	if s.End == nil {
+		return nil
+	}
+	selectionBounds := s.SelectionBounds()
+	selectContainer := s.SelectContainer()
+
+	orderedStart, orderedEnd := s.OrderedOffsets()
+	startY := orderedStart.Y
+	endY := orderedEnd.Y
+
+	pointerStart := s.Start.PointerStartOffset()
+	var firstContentWidget, lastContentWidget any
+	if selectionOffsetLessEqual(pointerStart, s.ScreenOffset) {
+		firstContentWidget = s.Start.ContentWidget
+		lastContentWidget = s.End.ContentWidget
+	} else {
+		firstContentWidget = s.End.ContentWidget
+		lastContentWidget = s.Start.ContentWidget
+	}
+
+	var selected []any
+
+	var walkInSelectOrder func(root any) []any
+	walkInSelectOrder = func(root any) []any {
+		var result []any
+		var visit func(node any)
+		visit = func(node any) {
+			for _, child := range selectionSortedChildren(node) {
+				result = append(result, child)
+				visit(child)
+			}
+		}
+		visit(root)
+		return result
+	}
+
+	collectRange := func(container any, fromWidget, toWidget any, fromY, toY *int) {
+		started := fromWidget == nil && fromY == nil
+		for _, descendant := range walkInSelectOrder(container) {
+			if isContainer, _ := selectionGetBool(descendant, "IsContainer"); isContainer {
+				continue
+			}
+			if allowSelect, _ := selectionGetBool(descendant, "AllowSelect"); !allowSelect {
+				continue
+			}
+			contentRegion, _ := selectionGetRegion(descendant, "ContentRegion")
+			widgetY := contentRegion.Y
+			if !started {
+				if fromWidget != nil {
+					if selectionSameWidget(descendant, fromWidget) {
+						started = true
+					} else {
+						continue
+					}
+				} else {
+					if fromY != nil && widgetY >= *fromY {
+						started = true
+					} else {
+						continue
+					}
+				}
+			}
+			if toWidget == nil && toY != nil && widgetY > *toY {
+				return
+			}
+			selected = append(selected, descendant)
+			if toWidget != nil && selectionSameWidget(descendant, toWidget) {
+				return
+			}
+		}
+	}
+
+	var visit func(root any)
+	visit = func(root any) {
+		for _, child := range selectionSortedChildren(root) {
+			isContainer, _ := selectionGetBool(child, "IsContainer")
+			if isContainer {
+				childRegion, _ := selectionGetRegion(child, "Region")
+				if childRegion.IsZero() {
+					continue
+				}
+				if !selectionBounds.Overlaps(childRegion) {
+					continue
+				}
+				isScrollable, _ := selectionGetBool(child, "IsScrollable")
+				maxScrollY, _ := selectionGetInt(child, "MaxScrollY")
+				maxScrollX, _ := selectionGetInt(child, "MaxScrollX")
+				hasHiddenContent := isScrollable && (maxScrollY > 0 || maxScrollX > 0)
+				if hasHiddenContent {
+					childTop := childRegion.Y
+					childBottom := childRegion.Bottom()
+					extendsAbove := startY < childTop
+					extendsBelow := endY >= childBottom
+					if extendsAbove && extendsBelow {
+						collectRange(child, nil, nil, nil, nil)
+						continue
+					}
+					if extendsAbove {
+						if lastContentWidget != nil {
+							collectRange(child, nil, lastContentWidget, nil, nil)
+						} else {
+							collectRange(child, nil, nil, nil, &endY)
+						}
+						continue
+					}
+					if extendsBelow {
+						if firstContentWidget != nil {
+							collectRange(child, firstContentWidget, nil, nil, nil)
+						} else {
+							collectRange(child, nil, nil, &startY, nil)
+						}
+						continue
+					}
+				}
+				visit(child)
+			} else {
+				allowSelect, _ := selectionGetBool(child, "AllowSelect")
+				contentRegion, _ := selectionGetRegion(child, "ContentRegion")
+				if allowSelect && selectionBounds.Overlaps(contentRegion) {
+					selected = append(selected, child)
+				}
+			}
+		}
+	}
+	visit(selectContainer)
+	return selected
+}
+
+// ---------------------------------------------------------------------------
+// Widget access via reflection
+// ---------------------------------------------------------------------------
+
+// selectionSafeCall calls m, recovering from any panic.
+func selectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect.Value, ok bool) {
+	defer func() {
+		if recover() != nil {
+			results = nil
+			ok = false
+		}
+	}()
+	return m.Call(args), true
+}
+
+// selectionMethod returns a zero-argument method named name on w, if any.
+func selectionMethod(w any, name string) (reflect.Value, bool) {
+	if w == nil {
+		return reflect.Value{}, false
+	}
+	rv := reflect.ValueOf(w)
+	if !rv.IsValid() {
+		return reflect.Value{}, false
+	}
+	if m := rv.MethodByName(name); m.IsValid() {
+		return m, true
+	}
+	if rv.Kind() != reflect.Ptr && rv.CanInterface() {
+		ptr := reflect.New(rv.Type())
+		ptr.Elem().Set(rv)
+		if m := ptr.MethodByName(name); m.IsValid() {
+			return m, true
+		}
+	}
+	return reflect.Value{}, false
+}
+
+// selectionField returns the field named name of w (dereferencing pointers and
+// interfaces), if any.
+func selectionField(w any, name string) (reflect.Value, bool) {
+	if w == nil {
+		return reflect.Value{}, false
+	}
+	rv := reflect.ValueOf(w)
+	for rv.IsValid() {
+		switch rv.Kind() {
+		case reflect.Interface:
+			if rv.IsNil() {
+				return reflect.Value{}, false
+			}
+			rv = rv.Elem()
+		case reflect.Ptr:
+			if rv.IsNil() {
+				return reflect.Value{}, false
+			}
+			rv = rv.Elem()
+		case reflect.Struct:
+			field := rv.FieldByName(name)
+			if field.IsValid() && field.CanInterface() {
+				return field, true
+			}
+			return reflect.Value{}, false
+		default:
+			return reflect.Value{}, false
+		}
+	}
+	return reflect.Value{}, false
+}
+
+// selectionGet resolves a widget attribute, accepting either a method
+// (e.g. Region() Region) or an exported field (e.g. Region Region).
+func selectionGet(w any, name string) (reflect.Value, bool) {
+	if method, ok := selectionMethod(w, name); ok {
+		if method.Type().NumIn() == 0 {
+			results, ok := selectionSafeCall(method, nil)
+			if ok && len(results) >= 1 {
+				return results[0], true
+			}
+		}
+	}
+	return selectionField(w, name)
+}
+
+func selectionDeref(v reflect.Value) (reflect.Value, bool) {
+	for v.IsValid() {
+		switch v.Kind() {
+		case reflect.Interface, reflect.Ptr:
+			if v.IsNil() {
+				return reflect.Value{}, false
+			}
+			v = v.Elem()
+		default:
+			return v, true
+		}
+	}
+	return reflect.Value{}, false
+}
+
+func selectionGetBool(w any, name string) (bool, bool) {
+	value, ok := selectionGet(w, name)
+	if !ok {
+		return false, false
+	}
+	value, ok = selectionDeref(value)
+	if !ok || value.Kind() != reflect.Bool {
+		return false, false
+	}
+	return value.Bool(), true
+}
+
+func selectionGetInt(w any, name string) (int, bool) {
+	value, ok := selectionGet(w, name)
+	if !ok {
+		return 0, false
+	}
+	value, ok = selectionDeref(value)
+	if !ok {
+		return 0, false
+	}
+	switch value.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return int(value.Int()), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return int(value.Uint()), true
+	case reflect.Float32, reflect.Float64:
+		return int(value.Float()), true
+	}
+	return 0, false
+}
+
+func selectionGetRegion(w any, name string) (Region, bool) {
+	value, ok := selectionGet(w, name)
+	if !ok {
+		return Region{}, false
+	}
+	value, ok = selectionDeref(value)
+	if !ok {
+		return Region{}, false
+	}
+	if value.Type() == reflect.TypeOf(Region{}) {
+		return value.Interface().(Region), true
+	}
+	return Region{}, false
+}
+
+func selectionGetOffset(w any, name string) (Offset, bool) {
+	value, ok := selectionGet(w, name)
+	if !ok {
+		return Offset{}, false
+	}
+	value, ok = selectionDeref(value)
+	if !ok {
+		return Offset{}, false
+	}
+	if value.Type() == reflect.TypeOf(Offset{}) {
+		return value.Interface().(Offset), true
+	}
+	return Offset{}, false
+}
+
+func selectionGetChildren(w any) []any {
+	value, ok := selectionGet(w, "DisplayedAndVisibleChildren")
+	if !ok {
+		return nil
+	}
+	value, ok = selectionDeref(value)
+	if !ok {
+		return nil
+	}
+	if value.Kind() != reflect.Slice && value.Kind() != reflect.Array {
+		return nil
+	}
+	children := make([]any, 0, value.Len())
+	for i := 0; i < value.Len(); i++ {
+		item := value.Index(i)
+		if item.IsValid() && item.CanInterface() {
+			children = append(children, item.Interface())
+		}
+	}
+	return children
+}
+
+// selectionOrderKey extracts a comparable (y, x) selection order key from a
+// widget's _selection_order (Python's Widget._selection_order).
+func selectionOrderKey(w any) (int, int) {
+	value, ok := selectionGet(w, "SelectionOrder")
+	if !ok {
+		return 0, 0
+	}
+	value, ok = selectionDeref(value)
+	if !ok {
+		return 0, 0
+	}
+	switch value.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return int(value.Int()), 0
+	case reflect.Array, reflect.Slice:
+		if value.Len() >= 2 {
+			first, ok1 := selectionIntAt(value.Index(0))
+			second, ok2 := selectionIntAt(value.Index(1))
+			if ok1 && ok2 {
+				return first, second
+			}
+		}
+	}
+	if value.Type() == reflect.TypeOf(Offset{}) {
+		offset := value.Interface().(Offset)
+		return offset.Y, offset.X
+	}
+	return 0, 0
+}
+
+func selectionIntAt(v reflect.Value) (int, bool) {
+	v, ok := selectionDeref(v)
+	if !ok {
+		return 0, false
+	}
+	switch v.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return int(v.Int()), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return int(v.Uint()), true
+	}
+	return 0, false
+}
+
+// selectionSortedChildren returns the displayed and visible children of root,
+// sorted stably in selection order.
+func selectionSortedChildren(root any) []any {
+	children := selectionGetChildren(root)
+	if len(children) < 2 {
+		return children
+	}
+	keysY := make([]int, len(children))
+	keysX := make([]int, len(children))
+	for i, child := range children {
+		keysY[i], keysX[i] = selectionOrderKey(child)
+	}
+	// Insertion sort (stable), which is enough for small child lists.
+	for i := 1; i < len(children); i++ {
+		child := children[i]
+		y, x := keysY[i], keysX[i]
+		j := i - 1
+		for j >= 0 && (keysY[j] > y || (keysY[j] == y && keysX[j] > x)) {
+			children[j+1] = children[j]
+			keysY[j+1] = keysY[j]
+			keysX[j+1] = keysX[j]
+			j--
+		}
+		children[j+1] = child
+		keysY[j+1] = y
+		keysX[j+1] = x
+	}
+	return children
+}
+
+func selectionSameWidget(a, b any) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	va, vb := reflect.ValueOf(a), reflect.ValueOf(b)
+	if va.Type() != vb.Type() {
+		return false
+	}
+	switch va.Kind() {
+	case reflect.Ptr, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan, reflect.UnsafePointer:
+		return va.Pointer() == vb.Pointer()
+	}
+	if va.Type().Comparable() {
+		return a == b
+	}
+	return false
+}
+
+func selectionIsScreen(w any) bool {
+	if w == nil {
+		return false
+	}
+	if provider, ok := w.(interface{ IsScreen() bool }); ok && provider.IsScreen() {
+		return true
+	}
+	rv := reflect.ValueOf(w)
+	for rv.IsValid() && (rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface) {
+		if rv.IsNil() {
+			return false
+		}
+		rv = rv.Elem()
+	}
+	if !rv.IsValid() || rv.Kind() != reflect.Struct {
+		return false
+	}
+	name := rv.Type().Name()
+	return name == "Screen" || strings.HasSuffix(name, "Screen")
+}
+
+// selectionCommonAncestor mirrors Widget.get_common_ancestor(widget1, widget2),
+// returning widget1 when no common ancestor can be found.
+func selectionCommonAncestor(widget1, widget2 any) any {
+	result := widget1
+	call := func(candidate any) (any, bool) {
+		method, ok := selectionMethod(candidate, "GetCommonAncestor")
+		if !ok || method.Type().NumIn() != 1 {
+			return nil, false
+		}
+		argType := method.Type().In(0)
+		arg := reflect.ValueOf(widget2)
+		if argType.Kind() == reflect.Interface {
+			if arg.IsValid() && arg.Type().Implements(argType) {
+				// pass as is
+			} else if argType.NumMethod() == 0 {
+				// empty interface accepts anything
+			} else {
+				return nil, false
+			}
+		} else if !arg.IsValid() || !arg.Type().AssignableTo(argType) {
+			return nil, false
+		}
+		results, ok := selectionSafeCall(method, []reflect.Value{arg})
+		if !ok || len(results) == 0 {
+			return nil, false
+		}
+		first := results[0]
+		if len(results) >= 2 {
+			second := results[1]
+			if second.IsValid() && (second.Kind() == reflect.Interface || second.Kind() == reflect.Ptr) && !second.IsNil() {
+				// An error result means no common ancestor.
+				return nil, false
+			}
+		}
+		if !first.IsValid() || ((first.Kind() == reflect.Interface || first.Kind() == reflect.Ptr) && first.IsNil()) {
+			return nil, false
+		}
+		return first.Interface(), true
+	}
+	if ancestor, ok := call(widget1); ok {
+		return ancestor
+	}
+	if ancestor, ok := call(widget2); ok {
+		return ancestor
+	}
+	return result
+}

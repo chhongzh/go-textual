@@ -1,0 +1,88 @@
+package textual
+
+// renderables_blank.go is a Go port of textual/renderables/blank.py.
+
+import (
+	rich "github.com/chhongzh/go-rich"
+)
+
+// Blank draws a solid background color.
+//
+// It mirrors textual.renderables.blank.Blank.
+type Blank struct {
+	richStyle rich.Style
+}
+
+// NewBlank creates a Blank with the given color (a Color or a color definition
+// string). When no color is given, or it is nil, the color defaults to
+// "transparent".
+func NewBlank(color ...any) (*Blank, error) {
+	var parsed Color
+	if len(color) == 0 || color[0] == nil {
+		parsed = Transparent
+	} else {
+		switch value := color[0].(type) {
+		case Color:
+			parsed = value
+		case *Color:
+			if value == nil {
+				parsed = Transparent
+			} else {
+				parsed = *value
+			}
+		case string:
+			c, err := ParseColor(value)
+			if err != nil {
+				return nil, err
+			}
+			parsed = c
+		default:
+			return nil, &ColorParseError{Message: "unable to parse color"}
+		}
+	}
+	richStyle := rich.StyleFromColor(nil, renderablesRichColor(parsed))
+	return &Blank{richStyle: richStyle}, nil
+}
+
+// RichStyle returns the Rich background style used to render the blank.
+func (b *Blank) RichStyle() rich.Style {
+	return b.richStyle
+}
+
+// Visualize returns the Blank itself (Python: Blank.visualize).
+func (b *Blank) Visualize() *Blank {
+	return b
+}
+
+// GetOptimalWidth returns the container width (Python: Blank.get_optimal_width).
+func (b *Blank) GetOptimalWidth(rules RulesMap, containerWidth int) int {
+	return containerWidth
+}
+
+// GetMinimalWidth returns 1 (inherited from Visual in Python).
+func (b *Blank) GetMinimalWidth(rules RulesMap) int {
+	return 1
+}
+
+// GetHeight returns 1 (Python: Blank.get_height).
+func (b *Blank) GetHeight(rules RulesMap, width int) int {
+	return 1
+}
+
+// RenderStrips renders the Visual into an iterable of strips. It mirrors
+// Blank.render_strips.
+func (b *Blank) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+	lineCount := 1
+	if height != nil {
+		lineCount = *height
+	}
+	if lineCount <= 0 {
+		return []*Strip{}
+	}
+	strip := BlankStrip(width, b.richStyle)
+	strips := make([]*Strip, lineCount)
+	for index := range strips {
+		strips[index] = strip
+	}
+	return strips
+}

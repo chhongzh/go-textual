@@ -1,0 +1,1697 @@
+package textual
+
+// This file is a faithful Go port of textual/css/_styles_builder.py.
+//
+// StylesBuilder implements the DeclarationBuilder interface consumed by
+// css_parse.go: it converts parsed declarations into raw style rules (the
+// values stored in Styles.Rules), with Python's validation and error messages.
+// It is registered as the default declaration builder from init().
+
+import (
+	"errors"
+	"fmt"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	rich "github.com/chhongzh/go-rich"
+)
+
+func init() {
+	RegisterDeclarationBuilder(func() DeclarationBuilder { return NewStylesBuilder() })
+}
+
+// StylesBuilder takes tokens parsed from CSS and converts them to the
+// appropriate internal types (Python's StylesBuilder).
+type StylesBuilder struct {
+	styles *Styles
+}
+
+// NewStylesBuilder creates a StylesBuilder with an empty Styles object.
+func NewStylesBuilder() *StylesBuilder {
+	return &StylesBuilder{styles: NewStyles()}
+}
+
+// Styles returns the styles accumulated so far (Python's StylesBuilder.styles).
+func (b *StylesBuilder) Styles() *Styles {
+	if b.styles == nil {
+		b.styles = NewStyles()
+	}
+	return b.styles
+}
+
+// stylesBuilderProcessor is the signature of every declaration handler.
+// Handlers return a *DeclarationError for declaration errors; other errors
+// (such as ScalarParseError) are wrapped by AddDeclaration exactly as Python's
+// add_declaration wraps unexpected exceptions.
+type stylesBuilderProcessor func(b *StylesBuilder, name string, tokens []Token) error
+
+var stylesBuilderProcessors = map[string]stylesBuilderProcessor{
+	"display":                     (*StylesBuilder).processDisplay,
+	"box_sizing":                  (*StylesBuilder).processBoxSizing,
+	"width":                       (*StylesBuilder).processWidth,
+	"height":                      (*StylesBuilder).processHeight,
+	"min_width":                   (*StylesBuilder).processMinWidth,
+	"min_height":                  (*StylesBuilder).processMinHeight,
+	"max_width":                   (*StylesBuilder).processMaxWidth,
+	"max_height":                  (*StylesBuilder).processMaxHeight,
+	"overflow":                    (*StylesBuilder).processOverflow,
+	"overflow_x":                  (*StylesBuilder).processOverflowX,
+	"overflow_y":                  (*StylesBuilder).processOverflowY,
+	"visibility":                  (*StylesBuilder).processVisibility,
+	"text_wrap":                   (*StylesBuilder).processTextWrap,
+	"text_overflow":               (*StylesBuilder).processTextOverflow,
+	"opacity":                     (*StylesBuilder).processFractional,
+	"text_opacity":                (*StylesBuilder).processFractional,
+	"padding":                     (*StylesBuilder).processSpace,
+	"margin":                      (*StylesBuilder).processSpace,
+	"margin_top":                  (*StylesBuilder).processSpacePartial,
+	"margin_right":                (*StylesBuilder).processSpacePartial,
+	"margin_bottom":               (*StylesBuilder).processSpacePartial,
+	"margin_left":                 (*StylesBuilder).processSpacePartial,
+	"padding_top":                 (*StylesBuilder).processSpacePartial,
+	"padding_right":               (*StylesBuilder).processSpacePartial,
+	"padding_bottom":              (*StylesBuilder).processSpacePartial,
+	"padding_left":                (*StylesBuilder).processSpacePartial,
+	"border":                      (*StylesBuilder).processBorder,
+	"border_top":                  (*StylesBuilder).processBorderTop,
+	"border_right":                (*StylesBuilder).processBorderRight,
+	"border_bottom":               (*StylesBuilder).processBorderBottom,
+	"border_left":                 (*StylesBuilder).processBorderLeft,
+	"outline":                     (*StylesBuilder).processOutline,
+	"outline_top":                 (*StylesBuilder).processOutlineTop,
+	"outline_right":               (*StylesBuilder).processOutlineRight,
+	"outline_bottom":              (*StylesBuilder).processOutlineBottom,
+	"outline_left":                (*StylesBuilder).processOutlineLeft,
+	"keyline":                     (*StylesBuilder).processKeyline,
+	"offset":                      (*StylesBuilder).processOffset,
+	"offset_x":                    (*StylesBuilder).processOffsetX,
+	"offset_y":                    (*StylesBuilder).processOffsetY,
+	"position":                    (*StylesBuilder).processPosition,
+	"layout":                      (*StylesBuilder).processLayout,
+	"color":                       (*StylesBuilder).processColor,
+	"tint":                        (*StylesBuilder).processColor,
+	"background":                  (*StylesBuilder).processColor,
+	"background_tint":             (*StylesBuilder).processColor,
+	"scrollbar_color":             (*StylesBuilder).processColor,
+	"scrollbar_color_hover":       (*StylesBuilder).processColor,
+	"scrollbar_color_active":      (*StylesBuilder).processColor,
+	"scrollbar_corner_color":      (*StylesBuilder).processColor,
+	"scrollbar_background":        (*StylesBuilder).processColor,
+	"scrollbar_background_hover":  (*StylesBuilder).processColor,
+	"scrollbar_background_active": (*StylesBuilder).processColor,
+	"scrollbar_visibility":        (*StylesBuilder).processScrollbarVisibility,
+	"link_color":                  (*StylesBuilder).processColor,
+	"link_background":             (*StylesBuilder).processColor,
+	"link_color_hover":            (*StylesBuilder).processColor,
+	"link_background_hover":       (*StylesBuilder).processColor,
+	"border_title_color":          (*StylesBuilder).processColor,
+	"border_title_background":     (*StylesBuilder).processColor,
+	"border_subtitle_color":       (*StylesBuilder).processColor,
+	"border_subtitle_background":  (*StylesBuilder).processColor,
+	"text_style":                  (*StylesBuilder).processTextStyle,
+	"link_style":                  (*StylesBuilder).processTextStyle,
+	"link_style_hover":            (*StylesBuilder).processTextStyle,
+	"border_title_style":          (*StylesBuilder).processTextStyle,
+	"border_subtitle_style":       (*StylesBuilder).processTextStyle,
+	"text_align":                  (*StylesBuilder).processTextAlign,
+	"dock":                        (*StylesBuilder).processDock,
+	"split":                       (*StylesBuilder).processSplit,
+	"layer":                       (*StylesBuilder).processLayer,
+	"layers":                      (*StylesBuilder).processLayers,
+	"transition":                  (*StylesBuilder).processTransition,
+	"align":                       (*StylesBuilder).processAlign,
+	"align_horizontal":            (*StylesBuilder).processAlignHorizontal,
+	"align_vertical":              (*StylesBuilder).processAlignVertical,
+	"content_align":               (*StylesBuilder).processAlign,
+	"content_align_horizontal":    (*StylesBuilder).processAlignHorizontal,
+	"content_align_vertical":      (*StylesBuilder).processAlignVertical,
+	"border_title_align":          (*StylesBuilder).processAlignHorizontal,
+	"border_subtitle_align":       (*StylesBuilder).processAlignHorizontal,
+	"scrollbar_gutter":            (*StylesBuilder).processScrollbarGutter,
+	"scrollbar_size":              (*StylesBuilder).processScrollbarSize,
+	"scrollbar_size_vertical":     (*StylesBuilder).processScrollbarSizeVertical,
+	"scrollbar_size_horizontal":   (*StylesBuilder).processScrollbarSizeHorizontal,
+	"grid_rows":                   (*StylesBuilder).processGridRowsOrColumns,
+	"grid_columns":                (*StylesBuilder).processGridRowsOrColumns,
+	"grid_gutter_horizontal":      (*StylesBuilder).processInteger,
+	"grid_gutter_vertical":        (*StylesBuilder).processInteger,
+	"column_span":                 (*StylesBuilder).processInteger,
+	"row_span":                    (*StylesBuilder).processInteger,
+	"grid_size_columns":           (*StylesBuilder).processInteger,
+	"grid_size_rows":              (*StylesBuilder).processInteger,
+	"line_pad":                    (*StylesBuilder).processInteger,
+	"grid_gutter":                 (*StylesBuilder).processGridGutter,
+	"grid_size":                   (*StylesBuilder).processGridSize,
+	"overlay":                     (*StylesBuilder).processOverlay,
+	"constrain":                   (*StylesBuilder).processConstrain,
+	"constrain_x":                 (*StylesBuilder).processConstrainX,
+	"constrain_y":                 (*StylesBuilder).processConstrainY,
+	"hatch":                       (*StylesBuilder).processHatch,
+	"expand":                      (*StylesBuilder).processExpand,
+	"pointer":                     (*StylesBuilder).processPointer,
+}
+
+// stylesBuilderProcessableNames is the sorted list of processable rule names,
+// equivalent to `[attr[8:] for attr in dir(self) if attr.startswith("process_")]`.
+var stylesBuilderProcessableNames = func() []string {
+	names := make([]string, 0, len(stylesBuilderProcessors))
+	for name := range stylesBuilderProcessors {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}()
+
+func (b *StylesBuilder) ensureStyles() *Styles {
+	if b.styles == nil {
+		b.styles = NewStyles()
+	}
+	return b.styles
+}
+
+// setRule stores a rule directly, matching Python's
+// `self.styles._rules[name] = value` assignments (preserving insertion order).
+func (b *StylesBuilder) setRule(name string, value any) {
+	styles := b.ensureStyles()
+	styles.mu.Lock()
+	defer styles.mu.Unlock()
+	if styles.Rules == nil {
+		styles.Rules = make(RulesMap)
+	}
+	if _, exists := styles.Rules[name]; !exists {
+		styles.appendRuleOrder(name)
+	}
+	styles.Rules[name] = value
+}
+
+// markImportant adds a rule name to the styles' important set.
+func (b *StylesBuilder) markImportant(name string) {
+	styles := b.ensureStyles()
+	styles.mu.Lock()
+	defer styles.mu.Unlock()
+	if styles.Important == nil {
+		styles.Important = make(map[string]struct{})
+	}
+	styles.Important[name] = struct{}{}
+}
+
+// declarationError builds a DeclarationError (Python's StylesBuilder.error).
+func declarationError(name string, token Token, message any) *DeclarationError {
+	return NewDeclarationError(name, token, message)
+}
+
+// AddDeclaration processes a declaration and records its style rules
+// (Python's StylesBuilder.add_declaration).
+func (b *StylesBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+	if declaration.Name == "" {
+		return nil
+	}
+	ruleName := strings.ReplaceAll(declaration.Name, "-", "_")
+
+	if len(declaration.Tokens) == 0 {
+		return declarationError(
+			ruleName,
+			declaration.Token,
+			"Missing property value for '"+declaration.Name+":'",
+		)
+	}
+
+	processMethod, ok := stylesBuilderProcessors[ruleName]
+	if !ok {
+		suggestedPropertyName := b.getSuggestedPropertyNameForRule(declaration.Name)
+		return declarationError(
+			declaration.Name,
+			declaration.Token,
+			PropertyInvalidValueHelpText(
+				declaration.Name,
+				StylingContextCSS,
+				WithSuggestedPropertyName(suggestedPropertyName),
+			),
+		)
+	}
+
+	tokens := declaration.Tokens
+
+	if len(tokens) > 0 && tokens[len(tokens)-1].Name == "important" {
+		tokens = tokens[:len(tokens)-1]
+		b.markImportant(ruleName)
+	}
+
+	if len(tokens) == 0 {
+		// Python evaluates tokens[0] and raises IndexError (e.g. for
+		// "overflow: !important;"). Report it as a declaration error rather
+		// than panicking.
+		return declarationError(declaration.Name, declaration.Token, errListIndexOutOfRange.Error())
+	}
+
+	if tokens[0].Name == "token" && tokens[0].Value == "initial" {
+		b.setRule(ruleName, nil)
+		return nil
+	}
+
+	if err := processMethod(b, declaration.Name, tokens); err != nil {
+		var declErr *DeclarationError
+		if errors.As(err, &declErr) {
+			return declErr
+		}
+		// Python catches unexpected exceptions and re-raises them as
+		// DeclarationError(declaration.name, declaration.token, str(error)).
+		return declarationError(declaration.Name, declaration.Token, err.Error())
+	}
+	return nil
+}
+
+// processEnumMultiple is generic code to process a declaration with up to two
+// enumerations, like `overflow: auto auto` (Python's _process_enum_multiple).
+func (b *StylesBuilder) processEnumMultiple(name string, tokens []Token, validValues map[string]struct{}, count int) ([]string, error) {
+	if len(tokens) == 0 {
+		return nil, errListIndexOutOfRange
+	}
+	if len(tokens) > count {
+		return nil, declarationError(name, tokens[0], fmt.Sprintf("expected 1 to %d tokens here", count))
+	}
+	results := make([]string, 0, len(tokens))
+	for _, token := range tokens {
+		if token.Name != "token" {
+			return nil, declarationError(
+				name,
+				token,
+				fmt.Sprintf("invalid token %s; expected %s", scalarPyReprString(token.Value), FriendlyList(mapKeys(validValues))),
+			)
+		}
+		results = append(results, token.Value)
+	}
+	shortResults := append([]string(nil), results...)
+	for len(results) < count {
+		results = append(results, shortResults...)
+	}
+	if len(results) > count {
+		results = results[:count]
+	}
+	return results, nil
+}
+
+// processEnum processes a declaration that expects an enum (Python's
+// _process_enum).
+func (b *StylesBuilder) processEnum(name string, tokens []Token, validValues map[string]struct{}) (string, error) {
+	if len(tokens) != 1 {
+		if len(tokens) == 0 {
+			return "", errListIndexOutOfRange
+		}
+		return "", declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(validValues), StylingContextCSS))
+	}
+	token := tokens[0]
+	if token.Name != "token" {
+		return "", declarationError(name, token, StringEnumHelpText(name, mapKeys(validValues), StylingContextCSS))
+	}
+	if _, valid := validValues[token.Value]; !valid {
+		return "", declarationError(name, token, StringEnumHelpText(name, mapKeys(validValues), StylingContextCSS))
+	}
+	return token.Value, nil
+}
+
+func (b *StylesBuilder) processDisplay(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidDisplay[value]; valid {
+				b.setRule("display", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(ValidDisplay), StylingContextCSS))
+			}
+		} else {
+			return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(ValidDisplay), StylingContextCSS))
+		}
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processBoxSizing(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidBoxSizing[value]; valid {
+				b.setRule("box_sizing", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(ValidBoxSizing), StylingContextCSS))
+			}
+		} else {
+			return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(ValidBoxSizing), StylingContextCSS))
+		}
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processScalar(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	scalarError := func() error {
+		return declarationError(name, tokens[0], ScalarHelpText(name, StylingContextCSS))
+	}
+	if len(tokens) == 1 {
+		scalar, err := ParseScalar(tokens[0].Value)
+		if err != nil {
+			var parseError *ScalarParseError
+			if errors.As(err, &parseError) {
+				return scalarError()
+			}
+			return err
+		}
+		b.setRule(strings.ReplaceAll(name, "-", "_"), scalar)
+		return nil
+	}
+	return scalarError()
+}
+
+func (b *StylesBuilder) processWidth(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processHeight(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processMinWidth(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processMinHeight(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processMaxWidth(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processMaxHeight(name string, tokens []Token) error {
+	return b.processScalar(name, tokens)
+}
+
+func (b *StylesBuilder) processOverflow(name string, tokens []Token) error {
+	values, err := b.processEnumMultiple(name, tokens, ValidOverflow, 2)
+	if err != nil {
+		return err
+	}
+	b.setRule("overflow_x", values[0])
+	b.setRule("overflow_y", values[1])
+	b.distributeImportance("overflow", "x", "y")
+	return nil
+}
+
+func (b *StylesBuilder) processOverflowX(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidOverflow)
+	if err != nil {
+		return err
+	}
+	b.setRule("overflow_x", value)
+	return nil
+}
+
+func (b *StylesBuilder) processOverflowY(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidOverflow)
+	if err != nil {
+		return err
+	}
+	b.setRule("overflow_y", value)
+	return nil
+}
+
+func (b *StylesBuilder) processVisibility(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidVisibility[value]; valid {
+				b.setRule("visibility", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("visibility", mapKeys(ValidVisibility), StylingContextCSS))
+			}
+		}
+		// Note: upstream computes the help text for non-token tokens but does
+		// not raise an error, so they are ignored.
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processTextWrap(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidTextWrap[value]; valid {
+				b.setRule("text_wrap", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("text-wrap", mapKeys(ValidTextWrap), StylingContextCSS))
+			}
+		}
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processTextOverflow(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidTextOverflow[value]; valid {
+				b.setRule("text_overflow", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("text-overflow", mapKeys(ValidTextOverflow), StylingContextCSS))
+			}
+		}
+	}
+	return nil
+}
+
+// processFractional handles opacity and text-opacity (Python's
+// _process_fractional).
+func (b *StylesBuilder) processFractional(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	token := tokens[0]
+	failed := false
+	if len(tokens) != 1 {
+		failed = true
+	} else {
+		ruleName := strings.ReplaceAll(name, "-", "_")
+		switch {
+		case token.Name == "scalar" && strings.HasSuffix(token.Value, "%"):
+			value, err := PercentageStringToFloat(token.Value)
+			if err != nil {
+				failed = true
+			} else {
+				b.ensureStyles().SetRule(ruleName, value)
+			}
+		case token.Name == "number":
+			value, err := scalarParsePyFloat(token.Value)
+			if err != nil {
+				failed = true
+			} else {
+				b.ensureStyles().SetRule(ruleName, Clamp(value, 0.0, 1.0))
+			}
+		default:
+			failed = true
+		}
+	}
+	if failed {
+		return declarationError(name, token, FractionalPropertyHelpText(name, StylingContextCSS))
+	}
+	return nil
+}
+
+// distributeImportance distributes importance amongst all aspects of a style
+// (Python's _distribute_importance).
+func (b *StylesBuilder) distributeImportance(prefix string, suffixes ...string) {
+	styles := b.ensureStyles()
+	styles.mu.Lock()
+	defer styles.mu.Unlock()
+	if _, important := styles.Important[prefix]; !important {
+		return
+	}
+	delete(styles.Important, prefix)
+	for _, suffix := range suffixes {
+		styles.Important[prefix+"_"+suffix] = struct{}{}
+	}
+}
+
+// processSpace handles padding and margin (Python's _process_space).
+func (b *StylesBuilder) processSpace(name string, tokens []Token) error {
+	space := make([]int, 0, len(tokens))
+	for _, token := range tokens {
+		if token.Name == "number" {
+			value, err := stylesBuilderPyInt(token.Value)
+			if err != nil {
+				return declarationError(name, token, SpacingInvalidValueHelpText(name, StylingContextCSS))
+			}
+			space = append(space, value)
+		} else {
+			return declarationError(name, token, SpacingInvalidValueHelpText(name, StylingContextCSS))
+		}
+	}
+	if len(space) != 1 && len(space) != 2 && len(space) != 4 {
+		if len(tokens) == 0 {
+			return errListIndexOutOfRange
+		}
+		return declarationError(
+			name,
+			tokens[0],
+			SpacingWrongNumberOfValuesHelpText(name, len(space), StylingContextCSS),
+		)
+	}
+	spacing, err := SpacingUnpack(space...)
+	if err != nil {
+		return err
+	}
+	b.setRule(name, spacing)
+	return nil
+}
+
+// processSpacePartial handles granular margin / padding declarations
+// (Python's _process_space_partial).
+func (b *StylesBuilder) processSpacePartial(name string, tokens []Token) error {
+	if len(tokens) != 1 {
+		if len(tokens) == 0 {
+			return errListIndexOutOfRange
+		}
+		return declarationError(name, tokens[0], SpacingInvalidValueHelpText(name, StylingContextCSS))
+	}
+	token := tokens[0]
+	if token.Name != "number" {
+		return declarationError(name, token, SpacingInvalidValueHelpText(name, StylingContextCSS))
+	}
+	space, err := stylesBuilderPyInt(token.Value)
+	if err != nil {
+		return err
+	}
+
+	underscored := strings.ReplaceAll(name, "-", "_")
+	styleName := underscored
+	edge := ""
+	if index := strings.IndexByte(underscored, '_'); index >= 0 {
+		styleName = underscored[:index]
+		edge = underscored[index+1:]
+	}
+
+	current := Spacing{}
+	builderStyles := b.ensureStyles()
+	builderStyles.mu.RLock()
+	raw, exists := builderStyles.Rules[styleName]
+	builderStyles.mu.RUnlock()
+	if exists {
+		switch value := raw.(type) {
+		case Spacing:
+			current = value
+		case *Spacing:
+			if value == nil {
+				return fmt.Errorf("'NoneType' object is not iterable")
+			}
+			current = *value
+		case nil:
+			return fmt.Errorf("'NoneType' object is not iterable")
+		default:
+			return fmt.Errorf("%s object is not iterable", stylePyTypeName(raw))
+		}
+	}
+	switch edge {
+	case "top":
+		current.Top = space
+	case "right":
+		current.Right = space
+	case "bottom":
+		current.Bottom = space
+	case "left":
+		current.Left = space
+	default:
+		return fmt.Errorf("%s", scalarPyReprString(edge))
+	}
+	b.setRule(styleName, current)
+	return nil
+}
+
+// parseBorder parses a border or outline value (Python's _parse_border).
+func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, error) {
+	borderType := "solid"
+	borderColor := NewColor(0, 255, 0)
+	var borderAlpha *float64
+
+	borderValueError := func(token Token) error {
+		return declarationError(name, token, BorderPropertyHelpText(name, StylingContextCSS))
+	}
+
+	for _, token := range tokens {
+		switch token.Name {
+		case "token":
+			if _, valid := ValidBorder[token.Value]; valid {
+				borderType = token.Value
+			} else {
+				color, err := ParseColor(token.Value)
+				if err != nil {
+					return EdgeStyle{}, borderValueError(token)
+				}
+				borderColor = color
+			}
+		case "color":
+			color, err := ParseColor(token.Value)
+			if err != nil {
+				return EdgeStyle{}, borderValueError(token)
+			}
+			borderColor = color
+		case "scalar":
+			alphaScalar, err := ParseScalar(token.Value)
+			if err != nil {
+				return EdgeStyle{}, err
+			}
+			if alphaScalar.Unit != UnitPercent {
+				return EdgeStyle{}, declarationError(name, token, "alpha must be given as a percentage.")
+			}
+			alpha := alphaScalar.Value / 100.0
+			borderAlpha = &alpha
+		default:
+			return EdgeStyle{}, borderValueError(token)
+		}
+	}
+
+	if borderAlpha != nil {
+		borderColor = borderColor.MultiplyAlpha(*borderAlpha)
+	}
+	return EdgeStyle{Edge: styleNormalizeEdgeType(EdgeType(borderType)), Color: borderColor}, nil
+}
+
+func (b *StylesBuilder) processBorderEdge(edge, name string, tokens []Token) error {
+	border, err := b.parseBorder(name, tokens)
+	if err != nil {
+		return err
+	}
+	b.setRule("border_"+edge, border)
+	return nil
+}
+
+func (b *StylesBuilder) processBorder(name string, tokens []Token) error {
+	border, err := b.parseBorder(name, tokens)
+	if err != nil {
+		return err
+	}
+	b.setRule("border_top", border)
+	b.setRule("border_right", border)
+	b.setRule("border_bottom", border)
+	b.setRule("border_left", border)
+	b.distributeImportance("border", "top", "left", "bottom", "right")
+	return nil
+}
+
+func (b *StylesBuilder) processBorderTop(name string, tokens []Token) error {
+	return b.processBorderEdge("top", name, tokens)
+}
+
+func (b *StylesBuilder) processBorderRight(name string, tokens []Token) error {
+	return b.processBorderEdge("right", name, tokens)
+}
+
+func (b *StylesBuilder) processBorderBottom(name string, tokens []Token) error {
+	return b.processBorderEdge("bottom", name, tokens)
+}
+
+func (b *StylesBuilder) processBorderLeft(name string, tokens []Token) error {
+	return b.processBorderEdge("left", name, tokens)
+}
+
+func (b *StylesBuilder) processOutlineEdge(edge, name string, tokens []Token) error {
+	border, err := b.parseBorder(name, tokens)
+	if err != nil {
+		return err
+	}
+	b.setRule("outline_"+edge, border)
+	return nil
+}
+
+func (b *StylesBuilder) processOutline(name string, tokens []Token) error {
+	border, err := b.parseBorder(name, tokens)
+	if err != nil {
+		return err
+	}
+	b.setRule("outline_top", border)
+	b.setRule("outline_right", border)
+	b.setRule("outline_bottom", border)
+	b.setRule("outline_left", border)
+	b.distributeImportance("outline", "top", "left", "bottom", "right")
+	return nil
+}
+
+func (b *StylesBuilder) processOutlineTop(name string, tokens []Token) error {
+	return b.processOutlineEdge("top", name, tokens)
+}
+
+func (b *StylesBuilder) processOutlineRight(name string, tokens []Token) error {
+	return b.processOutlineEdge("right", name, tokens)
+}
+
+func (b *StylesBuilder) processOutlineBottom(name string, tokens []Token) error {
+	return b.processOutlineEdge("bottom", name, tokens)
+}
+
+func (b *StylesBuilder) processOutlineLeft(name string, tokens []Token) error {
+	return b.processOutlineEdge("left", name, tokens)
+}
+
+func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) > 3 {
+		return declarationError(name, tokens[0], KeylineHelpText())
+	}
+	keylineStyle := "none"
+	keylineColor, err := ParseColor("green")
+	if err != nil {
+		keylineColor = NewColor(0, 128, 0)
+	}
+	keylineAlpha := 1.0
+	for _, token := range tokens {
+		switch token.Name {
+		case "color":
+			color, err := ParseColor(token.Value)
+			if err != nil {
+				return declarationError(
+					name,
+					token,
+					ColorPropertyHelpText(
+						name,
+						StylingContextCSS,
+						WithColorPropertyError(err),
+						WithColorPropertyValue(token.Value),
+					),
+				)
+			}
+			keylineColor = color
+		case "token":
+			color, err := ParseColor(token.Value)
+			if err == nil {
+				keylineColor = color
+			} else {
+				keylineStyle = token.Value
+				if _, valid := ValidKeyline[keylineStyle]; !valid {
+					return declarationError(name, token, KeylineHelpText())
+				}
+			}
+		case "scalar":
+			alphaScalar, err := ParseScalar(token.Value)
+			if err != nil {
+				return err
+			}
+			if alphaScalar.Unit != UnitPercent {
+				return declarationError(name, token, "alpha must be given as a percentage.")
+			}
+			keylineAlpha = alphaScalar.Value / 100.0
+		}
+	}
+	b.setRule("keyline", EdgeStyle{Edge: EdgeType(keylineStyle), Color: keylineColor.MultiplyAlpha(keylineAlpha)})
+	return nil
+}
+
+func (b *StylesBuilder) processOffset(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	offsetError := func(token Token) error {
+		return declarationError(name, token, OffsetPropertyHelpText(StylingContextCSS))
+	}
+	if len(tokens) != 2 {
+		return offsetError(tokens[0])
+	}
+	token1, token2 := tokens[0], tokens[1]
+	if token1.Name != "scalar" && token1.Name != "number" {
+		return offsetError(token1)
+	}
+	if token2.Name != "scalar" && token2.Name != "number" {
+		return offsetError(token2)
+	}
+	scalarX, err := ParseScalar(token1.Value, UnitWidth)
+	if err != nil {
+		return err
+	}
+	scalarY, err := ParseScalar(token2.Value, UnitHeight)
+	if err != nil {
+		return err
+	}
+	b.setRule("offset", NewScalarOffset(scalarX, scalarY))
+	return nil
+}
+
+func (b *StylesBuilder) processOffsetX(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
+	}
+	token := tokens[0]
+	if token.Name != "scalar" && token.Name != "number" {
+		return declarationError(name, token, OffsetSingleAxisHelpText(name))
+	}
+	x, err := ParseScalar(token.Value, UnitWidth)
+	if err != nil {
+		return err
+	}
+	y := b.ensureStyles().Offset().Y
+	b.setRule("offset", NewScalarOffset(x, y))
+	return nil
+}
+
+func (b *StylesBuilder) processOffsetY(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
+	}
+	token := tokens[0]
+	if token.Name != "scalar" && token.Name != "number" {
+		return declarationError(name, token, OffsetSingleAxisHelpText(name))
+	}
+	y, err := ParseScalar(token.Value, UnitHeight)
+	if err != nil {
+		return err
+	}
+	x := b.ensureStyles().Offset().X
+	b.setRule("offset", NewScalarOffset(x, y))
+	return nil
+}
+
+func (b *StylesBuilder) processPosition(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
+	}
+	token := tokens[0]
+	if _, valid := ValidPosition[token.Value]; !valid {
+		return declarationError(name, tokens[0], PositionHelpText(name))
+	}
+	b.setRule("position", token.Value)
+	return nil
+}
+
+func (b *StylesBuilder) processLayout(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], LayoutPropertyHelpText(name, StylingContextCSS))
+	}
+	layout, err := GetStyleLayout(tokens[0].Value)
+	if err != nil {
+		return declarationError(name, tokens[0], LayoutPropertyHelpText(name, StylingContextCSS))
+	}
+	b.setRule("layout", layout)
+	return nil
+}
+
+// processColor processes a simple color declaration (Python's process_color).
+func (b *StylesBuilder) processColor(name string, tokens []Token) error {
+	name = strings.ReplaceAll(name, "-", "_")
+
+	var color *Color
+	var alpha *float64
+
+	b.setRule("auto_"+name, false)
+	for _, token := range tokens {
+		if !strings.Contains(name, "background") && token.Name == "token" && token.Value == "auto" {
+			b.setRule("auto_"+name, true)
+		} else if token.Name == "scalar" {
+			alphaScalar, err := ParseScalar(token.Value)
+			if err != nil {
+				return err
+			}
+			if alphaScalar.Unit != UnitPercent {
+				return declarationError(name, token, "alpha must be given as a percentage.")
+			}
+			value := alphaScalar.Value / 100.0
+			alpha = &value
+		} else if token.Name == "color" || token.Name == "token" {
+			parsed, err := ParseColor(token.Value)
+			if err != nil {
+				return declarationError(
+					name,
+					token,
+					ColorPropertyHelpText(
+						name,
+						StylingContextCSS,
+						WithColorPropertyError(err),
+						WithColorPropertyValue(token.Value),
+					),
+				)
+			}
+			color = &parsed
+		} else {
+			return declarationError(
+				name,
+				token,
+				ColorPropertyHelpText(name, StylingContextCSS, WithColorPropertyValue(token.Value)),
+			)
+		}
+	}
+
+	if color != nil || alpha != nil {
+		if alpha != nil {
+			base := NewColor(255, 255, 255)
+			if color != nil {
+				base = *color
+			}
+			multiplied := base.MultiplyAlpha(*alpha)
+			color = &multiplied
+		}
+		b.setRule(name, *color)
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processScrollbarVisibility(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidScrollbarVisibility)
+	if err != nil {
+		return err
+	}
+	b.setRule("scrollbar_visibility", value)
+	return nil
+}
+
+func (b *StylesBuilder) processTextStyle(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if _, valid := ValidStyleFlags[token.Value]; !valid {
+			return declarationError(name, token, StyleFlagsPropertyHelpText(name, token.Value, StylingContextCSS))
+		}
+	}
+	values := make([]string, len(tokens))
+	for index, token := range tokens {
+		values[index] = token.Value
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), strings.Join(values, " "))
+	return nil
+}
+
+func (b *StylesBuilder) processTextAlign(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) > 1 {
+		return declarationError(name, tokens[0], TextAlignHelpText())
+	}
+	if _, valid := ValidTextAlign[tokens[0].Value]; !valid {
+		return declarationError(name, tokens[0], TextAlignHelpText())
+	}
+	b.setRule("text_align", tokens[0].Value)
+	return nil
+}
+
+func (b *StylesBuilder) processDock(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) > 1 {
+		return declarationError(name, tokens[0], DockPropertyHelpText(name, StylingContextCSS))
+	}
+	if _, valid := ValidEdge[tokens[0].Value]; !valid {
+		return declarationError(name, tokens[0], DockPropertyHelpText(name, StylingContextCSS))
+	}
+	b.setRule("dock", tokens[0].Value)
+	return nil
+}
+
+func (b *StylesBuilder) processSplit(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) > 1 {
+		return declarationError(name, tokens[0], SplitPropertyHelpText(name, StylingContextCSS))
+	}
+	if _, valid := ValidEdge[tokens[0].Value]; !valid {
+		return declarationError(name, tokens[0], SplitPropertyHelpText(name, StylingContextCSS))
+	}
+	b.setRule("split", tokens[0].Value)
+	return nil
+}
+
+func (b *StylesBuilder) processLayer(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return errListIndexOutOfRange
+	}
+	if len(tokens) > 1 {
+		return declarationError(name, tokens[1], "unexpected tokens in dock-edge declaration")
+	}
+	b.setRule("layer", tokens[0].Value)
+	return nil
+}
+
+func (b *StylesBuilder) processLayers(name string, tokens []Token) error {
+	layers := make([]string, 0, len(tokens))
+	for _, token := range tokens {
+		if token.Name != "token" && token.Name != "string" {
+			return declarationError(name, token, token.Name+" not expected here")
+		}
+		layers = append(layers, token.Value)
+	}
+	b.setRule("layers", layers)
+	return nil
+}
+
+// transitionMakeGroups batches tokens into comma-separated groups.
+func transitionMakeGroups(tokens []Token) [][]Token {
+	var groups [][]Token
+	var group []Token
+	for _, token := range tokens {
+		if token.Name == "comma" {
+			if len(group) > 0 {
+				groups = append(groups, group)
+			}
+			group = nil
+		} else {
+			group = append(group, token)
+		}
+	}
+	if len(group) > 0 {
+		groups = append(groups, group)
+	}
+	return groups
+}
+
+func (b *StylesBuilder) processTransition(name string, tokens []Token) error {
+	transitions := NewTransitions()
+
+	for _, group := range transitionMakeGroups(tokens) {
+		cssProperty := ""
+		duration := 1.0
+		easing := "linear"
+		delay := 0.0
+
+		index := 0
+		next := func() (Token, bool) {
+			if index < len(group) {
+				token := group[index]
+				index++
+				return token, true
+			}
+			return Token{}, false
+		}
+
+		if token, ok := next(); ok {
+			if token.Name != "token" {
+				return declarationError(name, token, "expected property")
+			}
+			cssProperty = token.Value
+
+			if token, ok := next(); ok {
+				if token.Name != "duration" && token.Name != "number" {
+					return declarationError(name, token, "expected duration or number")
+				}
+				value, err := stylesBuilderDurationAsSeconds(token.Value)
+				if err != nil {
+					return declarationError(name, token, err.Error())
+				}
+				duration = value
+
+				if token, ok := next(); ok {
+					if token.Name != "token" {
+						return declarationError(name, token, "easing function expected")
+					}
+					if _, valid := stylesBuilderEasingNames[token.Value]; !valid {
+						return declarationError(name, token, "expected easing function; found "+scalarPyReprString(token.Value))
+					}
+					easing = token.Value
+
+					if token, ok := next(); ok {
+						if token.Name != "duration" && token.Name != "number" {
+							return declarationError(name, token, "expected duration or number")
+						}
+						value, err := stylesBuilderDurationAsSeconds(token.Value)
+						if err != nil {
+							return declarationError(name, token, err.Error())
+						}
+						delay = value
+					}
+				}
+			}
+		}
+		transitions.Set(cssProperty, NewTransition(duration, easing, delay))
+	}
+	b.setRule("transitions", transitions)
+	return nil
+}
+
+func (b *StylesBuilder) processAlign(name string, tokens []Token) error {
+	alignError := func(token Token) error {
+		return declarationError(name, token, AlignHelpText())
+	}
+	if len(tokens) != 2 {
+		if len(tokens) == 0 {
+			return errListIndexOutOfRange
+		}
+		return alignError(tokens[0])
+	}
+	tokenHorizontal := tokens[0]
+	tokenVertical := tokens[1]
+
+	if tokenHorizontal.Name != "token" {
+		return alignError(tokenHorizontal)
+	}
+	if _, valid := ValidAlignHorizontal[tokenHorizontal.Value]; !valid {
+		return alignError(tokenHorizontal)
+	}
+	if tokenVertical.Name != "token" {
+		return alignError(tokenVertical)
+	}
+	if _, valid := ValidAlignVertical[tokenVertical.Value]; !valid {
+		// Upstream reports the horizontal token here.
+		return alignError(tokenHorizontal)
+	}
+
+	ruleName := strings.ReplaceAll(name, "-", "_")
+	b.setRule(ruleName+"_horizontal", tokenHorizontal.Value)
+	b.setRule(ruleName+"_vertical", tokenVertical.Value)
+	b.distributeImportance(ruleName, "horizontal", "vertical")
+	return nil
+}
+
+func (b *StylesBuilder) processAlignHorizontal(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidAlignHorizontal)
+	if err != nil {
+		return err
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), value)
+	return nil
+}
+
+func (b *StylesBuilder) processAlignVertical(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidAlignVertical)
+	if err != nil {
+		return err
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), value)
+	return nil
+}
+
+func (b *StylesBuilder) processScrollbarGutter(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidScrollbarGutter)
+	if err != nil {
+		return err
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), value)
+	return nil
+}
+
+func (b *StylesBuilder) processScrollbarSize(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	scrollbarSizeError := func(token Token) error {
+		return declarationError(name, token, ScrollbarSizePropertyHelpText(StylingContextCSS))
+	}
+	if len(tokens) != 2 {
+		return scrollbarSizeError(tokens[0])
+	}
+	token1, token2 := tokens[0], tokens[1]
+	if token1.Name != "number" || !stylesBuilderIsPyDigits(token1.Value) {
+		return scrollbarSizeError(token1)
+	}
+	if token2.Name != "number" || !stylesBuilderIsPyDigits(token2.Value) {
+		return scrollbarSizeError(token2)
+	}
+	horizontal, err := stylesBuilderPyInt(token1.Value)
+	if err != nil {
+		return err
+	}
+	vertical, err := stylesBuilderPyInt(token2.Value)
+	if err != nil {
+		return err
+	}
+	b.setRule("scrollbar_size_horizontal", horizontal)
+	b.setRule("scrollbar_size_vertical", vertical)
+	b.distributeImportance("scrollbar_size", "horizontal", "vertical")
+	return nil
+}
+
+func (b *StylesBuilder) processScrollbarSizeVertical(name string, tokens []Token) error {
+	return b.processScrollbarSizeSingleAxis(name, tokens, "scrollbar_size_vertical")
+}
+
+func (b *StylesBuilder) processScrollbarSizeHorizontal(name string, tokens []Token) error {
+	return b.processScrollbarSizeSingleAxis(name, tokens, "scrollbar_size_horizontal")
+}
+
+func (b *StylesBuilder) processScrollbarSizeSingleAxis(name string, tokens []Token, ruleName string) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], ScrollbarSizeSingleAxisHelpText(name))
+	}
+	token := tokens[0]
+	if token.Name != "number" || !stylesBuilderIsPyDigits(token.Value) {
+		return declarationError(name, token, ScrollbarSizeSingleAxisHelpText(name))
+	}
+	value, err := stylesBuilderPyInt(token.Value)
+	if err != nil {
+		return err
+	}
+	b.setRule(ruleName, value)
+	return nil
+}
+
+func (b *StylesBuilder) processGridRowsOrColumns(name string, tokens []Token) error {
+	scalars := make([]Scalar, 0, len(tokens))
+	percentUnit := UnitHeight
+	if name == "grid-columns" {
+		percentUnit = UnitWidth
+	}
+	for _, token := range tokens {
+		switch {
+		case token.Name == "number":
+			value, err := scalarParsePyFloat(token.Value)
+			if err != nil {
+				return err
+			}
+			scalars = append(scalars, ScalarFromNumber(value))
+		case token.Name == "scalar":
+			scalar, err := ParseScalar(token.Value, percentUnit)
+			if err != nil {
+				return err
+			}
+			scalars = append(scalars, scalar)
+		case token.Name == "token" && token.Value == "auto":
+			scalar, err := ParseScalar("auto")
+			if err != nil {
+				return err
+			}
+			scalars = append(scalars, scalar)
+		default:
+			return declarationError(name, token, TableRowsOrColumnsHelpText(name, token.Value, StylingContextCSS))
+		}
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), scalars)
+	return nil
+}
+
+func (b *StylesBuilder) processInteger(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], IntegerHelpText(name))
+	}
+	token := tokens[0]
+	if token.Name != "number" || !stylesBuilderIsPyDigits(token.Value) {
+		return declarationError(name, token, IntegerHelpText(name))
+	}
+	value, err := stylesBuilderPyInt(token.Value)
+	if err != nil {
+		return err
+	}
+	if value == 0 {
+		return declarationError(name, token, IntegerHelpText(name))
+	}
+	b.setRule(strings.ReplaceAll(name, "-", "_"), value)
+	return nil
+}
+
+func (b *StylesBuilder) processGridGutter(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	switch len(tokens) {
+	case 1:
+		token := tokens[0]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err := stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_gutter_horizontal", value)
+		b.setRule("grid_gutter_vertical", value)
+	case 2:
+		token := tokens[0]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err := stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_gutter_horizontal", value)
+
+		token = tokens[1]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err = stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_gutter_vertical", value)
+	default:
+		return declarationError(name, tokens[0], "expected two integers here")
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processGridSize(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	switch len(tokens) {
+	case 1:
+		token := tokens[0]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err := stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_size_columns", value)
+		b.setRule("grid_size_rows", 0)
+	case 2:
+		token := tokens[0]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err := stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_size_columns", value)
+
+		token = tokens[1]
+		if token.Name != "number" {
+			return declarationError(name, token, IntegerHelpText(name))
+		}
+		value, err = stylesBuilderPyInt(token.Value)
+		if err != nil {
+			return err
+		}
+		value = max(0, value)
+		b.setRule("grid_size_rows", value)
+	default:
+		return declarationError(name, tokens[0], "expected two integers here")
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processOverlay(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidOverlay)
+	if err != nil {
+		return err
+	}
+	b.setRule(name, value)
+	return nil
+}
+
+func (b *StylesBuilder) processConstrain(name string, tokens []Token) error {
+	switch len(tokens) {
+	case 1:
+		value, err := b.processEnum(name, tokens, ValidConstrain)
+		if err != nil {
+			return err
+		}
+		b.setRule("constrain_x", value)
+		b.setRule("constrain_y", value)
+	case 2:
+		values, err := b.processEnumMultiple(name, tokens, ValidConstrain, 2)
+		if err != nil {
+			return err
+		}
+		b.setRule("constrain_x", values[0])
+		b.setRule("constrain_y", values[1])
+	default:
+		if len(tokens) == 0 {
+			return errListIndexOutOfRange
+		}
+		return declarationError(name, tokens[0], "one or two values expected here")
+	}
+	return nil
+}
+
+func (b *StylesBuilder) processConstrainX(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidConstrain)
+	if err != nil {
+		return err
+	}
+	// Upstream stores the rule under the raw declaration name (e.g.
+	// "constrain-x"); this quirk is preserved.
+	b.setRule(name, value)
+	return nil
+}
+
+func (b *StylesBuilder) processConstrainY(name string, tokens []Token) error {
+	value, err := b.processEnum(name, tokens, ValidConstrain)
+	if err != nil {
+		return err
+	}
+	// Upstream stores the rule under the raw declaration name (e.g.
+	// "constrain-y"); this quirk is preserved.
+	b.setRule(name, value)
+	return nil
+}
+
+func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	character := ""
+	color := Transparent
+	opacity := 1.0
+
+	if len(tokens) == 1 && tokens[0].Value == "none" {
+		b.setRule(name, "none")
+		return nil
+	}
+	if len(tokens) != 2 && len(tokens) != 3 {
+		return declarationError(name, tokens[0], "2 or 3 values expected here")
+	}
+
+	characterToken := tokens[0]
+	colorToken := tokens[1]
+	var opacityTokens []Token
+	if len(tokens) == 3 {
+		opacityTokens = tokens[2:]
+	}
+
+	switch characterToken.Name {
+	case "token":
+		if _, valid := ValidHatch[characterToken.Value]; !valid {
+			return declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(ValidHatch), StylingContextCSS))
+		}
+		character = Hatches[characterToken.Value]
+	case "string":
+		if len(characterToken.Value) >= 2 {
+			character = characterToken.Value[1 : len(characterToken.Value)-1]
+		}
+		if utf8.RuneCountInString(character) != 1 {
+			return declarationError(
+				name,
+				characterToken,
+				fmt.Sprintf("Hatch type requires a string of length 1; got %s", characterToken.Value),
+			)
+		}
+		if rich.CellLen(character) != 1 {
+			return declarationError(
+				name,
+				characterToken,
+				fmt.Sprintf("Hatch type requires a string with a *cell length* of 1; got %s", characterToken.Value),
+			)
+		}
+	}
+
+	if colorToken.Name == "color" || colorToken.Name == "token" {
+		parsed, err := ParseColor(colorToken.Value)
+		if err != nil {
+			return declarationError(
+				name,
+				colorToken,
+				ColorPropertyHelpText(
+					name,
+					StylingContextCSS,
+					WithColorPropertyError(err),
+					WithColorPropertyValue(colorToken.Value),
+				),
+			)
+		}
+		color = parsed
+	} else {
+		return declarationError(name, colorToken, fmt.Sprintf("Expected a color; found %s", scalarPyReprString(colorToken.Value)))
+	}
+
+	if len(opacityTokens) > 0 {
+		opacityToken := opacityTokens[0]
+		if opacityToken.Name == "scalar" {
+			opacityScalar, err := ParseScalar(opacityToken.Value)
+			if err != nil {
+				return err
+			}
+			if opacityScalar.Unit != UnitPercent {
+				return declarationError(name, opacityToken, "hatch alpha must be given as a percentage.")
+			}
+			opacity = Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
+		} else {
+			return declarationError(name, opacityToken, fmt.Sprintf("expected a percentage here; found %s", scalarPyReprString(opacityToken.Value)))
+		}
+	}
+
+	characterOrSpace := character
+	if characterOrSpace == "" {
+		characterOrSpace = " "
+	}
+	b.setRule(name, HatchStyle{Character: characterOrSpace, Color: color.MultiplyAlpha(opacity)})
+	return nil
+}
+
+func (b *StylesBuilder) processExpand(name string, tokens []Token) error {
+	if len(tokens) == 0 {
+		return nil
+	}
+	if len(tokens) != 1 {
+		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
+	}
+	token := tokens[0]
+	if _, valid := ValidExpand[token.Value]; !valid {
+		return declarationError(name, tokens[0], ExpandHelpText(name))
+	}
+	b.setRule("expand", token.Value)
+	return nil
+}
+
+func (b *StylesBuilder) processPointer(name string, tokens []Token) error {
+	for _, token := range tokens {
+		if token.Name == "token" {
+			value := strings.ToLower(token.Value)
+			if _, valid := ValidPointer[value]; valid {
+				b.setRule("pointer", value)
+			} else {
+				return declarationError(token.Name, token, StringEnumHelpText("pointer", mapKeys(ValidPointer), StylingContextCSS))
+			}
+		}
+	}
+	return nil
+}
+
+// getSuggestedPropertyNameForRule returns a valid CSS property "Python" name,
+// or "" if no close matches could be found (Python's
+// _get_suggested_property_name_for_rule).
+func (b *StylesBuilder) getSuggestedPropertyNameForRule(ruleName string) string {
+	return cssGetSuggestion(ruleName, stylesBuilderProcessableNames)
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+// stylesBuilderEasingNames is the set of easing function names from
+// textual/_easing.py's EASING mapping, used to validate transitions.
+var stylesBuilderEasingNames = map[string]struct{}{
+	"none":           {},
+	"round":          {},
+	"linear":         {},
+	"in_sine":        {},
+	"in_out_sine":    {},
+	"out_sine":       {},
+	"in_quad":        {},
+	"in_out_quad":    {},
+	"out_quad":       {},
+	"in_cubic":       {},
+	"in_out_cubic":   {},
+	"out_cubic":      {},
+	"in_quart":       {},
+	"in_out_quart":   {},
+	"out_quart":      {},
+	"in_quint":       {},
+	"in_out_quint":   {},
+	"out_quint":      {},
+	"in_expo":        {},
+	"in_out_expo":    {},
+	"out_expo":       {},
+	"in_circ":        {},
+	"in_out_circ":    {},
+	"out_circ":       {},
+	"in_back":        {},
+	"in_out_back":    {},
+	"out_back":       {},
+	"in_elastic":     {},
+	"in_out_elastic": {},
+	"out_elastic":    {},
+	"in_bounce":      {},
+	"in_out_bounce":  {},
+	"out_bounce":     {},
+}
+
+var stylesBuilderDurationRE = regexp.MustCompile(`^(-?[0-9]+\.?[0-9]*)(s|ms)$`)
+
+// stylesBuilderDurationAsSeconds parses a CSS duration (Python's
+// _duration_as_seconds). A string without a unit is assumed to be in seconds.
+func stylesBuilderDurationAsSeconds(duration string) (float64, error) {
+	normalized, ok := scalarNormalizeDigits(duration)
+	if ok {
+		if match := stylesBuilderDurationRE.FindStringSubmatch(normalized); match != nil {
+			value, err := strconv.ParseFloat(match[1], 64)
+			if err == nil {
+				if match[2] == "ms" {
+					return value / 1000.0, nil
+				}
+				return value, nil
+			}
+		}
+	}
+	value, err := scalarParsePyFloat(duration)
+	if err != nil {
+		return 0, fmt.Errorf("%s is not a valid duration.", scalarPyReprString(duration))
+	}
+	return value, nil
+}
+
+// stylesBuilderIsPyDigits reports whether value is a non-empty string of
+// decimal digits, like Python's str.isdigit for tokenizer number tokens.
+func stylesBuilderIsPyDigits(value string) bool {
+	if value == "" {
+		return false
+	}
+	for _, r := range value {
+		if scalarDigitValue(r) < 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// stylesBuilderPyInt parses an integer like Python's int(value) (base 10).
+// The error message matches Python's ValueError for invalid literals.
+func stylesBuilderPyInt(value string) (int, error) {
+	trimmed := scalarPyStrip(value)
+	invalid := func() (int, error) {
+		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", scalarPyReprString(trimmed))
+	}
+	normalized, ok := scalarNormalizeDigits(trimmed)
+	if !ok {
+		return invalid()
+	}
+	// Python's int() accepts underscores between digits (e.g. "1_000") and a
+	// leading sign.
+	if strings.ContainsRune(normalized, '_') {
+		var builder strings.Builder
+		runes := []rune(normalized)
+		for index, r := range runes {
+			if r == '_' {
+				if index == 0 || index == len(runes)-1 || !isASCIIDigit(runes[index-1]) || !isASCIIDigit(runes[index+1]) {
+					return invalid()
+				}
+				continue
+			}
+			builder.WriteRune(r)
+		}
+		normalized = builder.String()
+	}
+	result, err := strconv.ParseInt(normalized, 10, 64)
+	if err != nil {
+		return invalid()
+	}
+	return int(result), nil
+}
+
+func isASCIIDigit(r rune) bool { return r >= '0' && r <= '9' }
+
+// stylePyTypeName returns a Python-style type name for error messages.
+func stylePyTypeName(value any) string {
+	switch value.(type) {
+	case nil:
+		return "NoneType"
+	case Spacing, *Spacing:
+		return "Spacing"
+	default:
+		return fmt.Sprintf("%T", value)
+	}
+}

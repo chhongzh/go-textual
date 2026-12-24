@@ -1,0 +1,758 @@
+package textual
+
+// render_core_selection_coverage_test.go contains coverage tests for the
+// selection helpers, SelectState methods and widget reflection helpers.
+
+import (
+	"reflect"
+	"testing"
+)
+
+type rcPointerMethodWidget struct {
+	region Region
+}
+
+func (w *rcPointerMethodWidget) Region() Region        { return w.region }
+func (w *rcPointerMethodWidget) ContentRegion() Region { return w.region }
+func (w *rcPointerMethodWidget) IsAttached() bool      { return true }
+
+type rcPanicWidget struct{}
+
+func (rcPanicWidget) Region() Region { panic("boom") }
+
+type rcArityWidget struct{}
+
+func (rcArityWidget) Region(x int) Region { return Region{} }
+
+type rcZeroResultWidget struct{}
+
+func (rcZeroResultWidget) Region() {}
+
+type rcFieldWidget struct {
+	Region                      Region
+	ContentRegion               Region
+	IsAttached                  *bool
+	IsContainer                 bool
+	AllowSelect                 bool
+	IsScrollable                bool
+	MaxScrollY                  int8
+	MaxScrollX                  uint16
+	SelectionOrder              any
+	DisplayedAndVisibleChildren any
+	OffsetPtr                   *Offset
+}
+
+type rcInterfaceWidget struct {
+	Region any
+}
+
+type rcNilPtrWidget struct {
+	Region *Region
+}
+
+type rcUnexportedWidget struct {
+	region Region
+}
+
+type rcFakeScreen struct {
+	Region Region
+}
+
+func (w *rcFakeScreen) IsScreen() bool { return true }
+
+type rcPlainWidget struct {
+	Region Region
+}
+
+type rcAncestorMethodWidget struct {
+	Region Region
+}
+
+func (w *rcAncestorMethodWidget) GetCommonAncestor(other any) any { return other }
+
+type rcAncestorErrorWidget struct{}
+
+func (rcAncestorErrorWidget) GetCommonAncestor(other any) (any, error) {
+	return nil, &VisualError{Message: "no ancestor"}
+}
+
+type rcAncestorNilWidget struct{}
+
+func (rcAncestorNilWidget) GetCommonAncestor(other any) any { return nil }
+
+type rcAncestorWrongArgWidget struct{}
+
+func (rcAncestorWrongArgWidget) GetCommonAncestor(other int) any { return other }
+
+type rcAncestorPanicWidget struct{}
+
+func (rcAncestorPanicWidget) GetCommonAncestor(other any) any { panic("boom") }
+
+type rcNonComparableWidget struct {
+	Values []int
+}
+
+func TestRenderCoreSelectionCoverage(t *testing.T) {
+	// Constructors and small helpers.
+	start := Offset{1, 2}
+	end := Offset{3, 4}
+	selection := NewSelection(&start, &end)
+	if selection.Start == nil || *selection.Start != start || selection.End == nil || *selection.End != end {
+		t.Errorf("NewSelection = %#v", selection)
+	}
+	if !selectionOffsetLessEqual(Offset{1, 2}, Offset{1, 2}) || selectionOffsetLessEqual(Offset{1, 2}, Offset{0, 2}) {
+		t.Errorf("selectionOffsetLessEqual is wrong")
+	}
+
+	runeSliceTests := []struct {
+		text       string
+		start, end int
+		want       string
+	}{
+		{"abcdef", -3, -1, "de"},
+		{"abc", -10, 2, "ab"},
+		{"abc", 1, 100, "bc"},
+		{"abc", 5, 2, ""},
+		{"abc", 2, 1, ""},
+		{"abc", -10, -5, ""},
+		{"abc", 0, -10, ""},
+	}
+	for _, test := range runeSliceTests {
+		if got := selectionRuneSlice(test.text, test.start, test.end); got != test.want {
+			t.Errorf("selectionRuneSlice(%q, %d, %d) = %q, want %q", test.text, test.start, test.end, got, test.want)
+		}
+	}
+
+	// Extract edge cases that are safe in Go.
+	extractCases := []struct {
+		text string
+		sel  Selection
+		want string
+	}{
+		{"abc", Selection{Start: &Offset{0, 5}, End: &Offset{2, 5}}, ""},
+		{"abc", Selection{Start: &Offset{0, -1}, End: &Offset{2, -1}}, ""},
+		{"abc", Selection{Start: &Offset{1, -2}, End: &Offset{2, 0}}, ""},
+		{"abc", Selection{Start: &Offset{0, 0}, End: &Offset{2, 0}}, "ab"},
+		{"abc", Selection{Start: &Offset{1, 0}, End: &Offset{0, 0}}, ""},
+		{"a\nb\nc", Selection{Start: &Offset{0, 1}}, "b\nc"},
+		{"a\nb\nc", Selection{End: &Offset{1, 1}}, "a\nb"},
+	}
+	for _, test := range extractCases {
+		if got := test.sel.Extract(test.text); got != test.want {
+			t.Errorf("Selection%v.Extract(%q) = %q, want %q", test.sel, test.text, got, test.want)
+		}
+	}
+
+	// GetSpan: start nil/end set and start set/end nil.
+	spanCases := []struct {
+		sel       Selection
+		y         int
+		wantStart int
+		wantEnd   int
+		wantOK    bool
+	}{
+		{Selection{End: &Offset{5, 0}}, 0, 0, 5, true},
+		{Selection{End: &Offset{5, 0}}, 1, 0, 0, false},
+		{Selection{End: &Offset{5, 2}}, 1, 0, -1, true},
+		{Selection{Start: &Offset{5, 2}}, 2, 5, -1, true},
+		{Selection{Start: &Offset{5, 2}}, 3, 0, -1, true},
+		{Selection{Start: &Offset{5, 2}}, 1, 0, 0, false},
+	}
+	for _, test := range spanCases {
+		gotStart, gotEnd, gotOK := test.sel.GetSpan(test.y)
+		if gotOK != test.wantOK || (gotOK && (gotStart != test.wantStart || gotEnd != test.wantEnd)) {
+			t.Errorf("Selection%v.GetSpan(%d) = (%d,%d,%v), want (%d,%d,%v)", test.sel, test.y, gotStart, gotEnd, gotOK, test.wantStart, test.wantEnd, test.wantOK)
+		}
+	}
+
+	// NewSelectState.
+	state := NewSelectState(Offset{1, 1}, SelectStart{}, nil)
+	if state.ScreenOffset != (Offset{1, 1}) || state.End != nil {
+		t.Errorf("NewSelectState = %#v", state)
+	}
+}
+
+func TestRenderCoreSelectionStateCoverage(t *testing.T) {
+	attached := true
+	detached := false
+	w1 := &rcFieldWidget{Region: Region{0, 0, 10, 10}, IsAttached: &attached}
+	w2 := &rcFieldWidget{Region: Region{0, 10, 10, 10}, IsAttached: &attached}
+
+	// IsAttachedToDOM with a missing attribute and a detached end container.
+	missing := &rcFieldWidget{}
+	state := SelectState{Start: SelectStart{Container: missing}}
+	if state.IsAttachedToDOM() {
+		t.Errorf("missing IsAttached should be treated as detached")
+	}
+	state = SelectState{Start: SelectStart{Container: w1}, End: &SelectEnd{Container: &rcFieldWidget{IsAttached: &detached}}}
+	if state.IsAttachedToDOM() {
+		t.Errorf("detached end container should make state detached")
+	}
+	state = SelectState{Start: SelectStart{Container: w1}, End: &SelectEnd{Container: w2}}
+	if !state.IsAttachedToDOM() {
+		t.Errorf("attached state reported detached")
+	}
+
+	// IsSingleContentWidget / ContentOffsets guards.
+	offsetA := Offset{1, 0}
+	offsetB := Offset{2, 0}
+	state = SelectState{Start: SelectStart{ContentWidget: w1, ContentOffset: &offsetA}}
+	if state.IsSingleContentWidget() {
+		t.Errorf("IsSingleContentWidget without end should be false")
+	}
+	if _, _, ok := state.ContentOffsets(); ok {
+		t.Errorf("ContentOffsets without end should be false")
+	}
+	state.End = &SelectEnd{ContentWidget: w1}
+	if state.IsSingleContentWidget() {
+		t.Errorf("IsSingleContentWidget without offsets should be false")
+	}
+	state.End = &SelectEnd{ContentWidget: w1, ContentOffset: &offsetB}
+	if !state.IsSingleContentWidget() {
+		t.Errorf("IsSingleContentWidget should be true")
+	}
+	if first, second, ok := state.ContentOffsets(); !ok || first != offsetA || second != offsetB {
+		t.Errorf("ContentOffsets = (%v, %v, %v)", first, second, ok)
+	}
+	state.Start.ContentOffset = nil
+	if _, _, ok := state.ContentOffsets(); ok {
+		t.Errorf("ContentOffsets with nil start offset should be false")
+	}
+	state.Start.ContentOffset = &offsetA
+	state.End.ContentOffset = nil
+	if _, _, ok := state.ContentOffsets(); ok {
+		t.Errorf("ContentOffsets with nil end offset should be false")
+	}
+
+	// SelectContainer variants.
+	noEnd := SelectState{Start: SelectStart{Container: w1}}
+	if got := noEnd.SelectContainer(); got != w1 {
+		t.Errorf("SelectContainer without end = %v", got)
+	}
+	noEnd.Start.ContentWidget = w2
+	if got := noEnd.SelectContainer(); got != w2 {
+		t.Errorf("SelectContainer with content widget = %v", got)
+	}
+	screenWidget := &rcFakeScreen{Region: Region{0, 0, 5, 5}}
+	screenStart := SelectState{
+		Start: SelectStart{Container: w1, ContentWidget: screenWidget},
+		End:   &SelectEnd{Container: w2, ContentWidget: w2},
+	}
+	if got := screenStart.SelectContainer(); got != screenWidget {
+		t.Errorf("SelectContainer start screen = %v", got)
+	}
+	screenEnd := SelectState{
+		Start: SelectStart{Container: w1, ContentWidget: w1},
+		End:   &SelectEnd{Container: w2, ContentWidget: screenWidget},
+	}
+	if got := screenEnd.SelectContainer(); got != screenWidget {
+		t.Errorf("SelectContainer end screen = %v", got)
+	}
+	ancestorState := SelectState{
+		Start: SelectStart{Container: w1, ContentWidget: w1},
+		End:   &SelectEnd{Container: w2, ContentWidget: w2},
+	}
+	if got := ancestorState.SelectContainer(); got != w1 {
+		t.Errorf("SelectContainer common ancestor = %v", got)
+	}
+	// End container fallback when End.ContentWidget is nil.
+	endContainerState := SelectState{
+		Start: SelectStart{Container: w1},
+		End:   &SelectEnd{Container: w2},
+	}
+	if got := endContainerState.SelectContainer(); got != w1 {
+		t.Errorf("SelectContainer end container fallback = %v", got)
+	}
+
+	// SelectionBounds uses the region method of a non-pointer widget.
+	methodWidget := rcPointerMethodWidget{region: Region{0, 0, 10, 10}}
+	boundsState := SelectState{
+		ScreenOffset: Offset{5, 3},
+		Start: SelectStart{
+			Container:             methodWidget,
+			ContainerPointerDelta: Offset{1, 1},
+		},
+	}
+	if bounds := boundsState.SelectionBounds(); len(bounds.Regions()) == 0 {
+		t.Errorf("SelectionBounds produced no regions")
+	}
+	startOffset, endOffset := boundsState.OrderedOffsets()
+	if startOffset != (Offset{1, 1}) || endOffset != (Offset{5, 3}) {
+		t.Errorf("OrderedOffsets = (%v, %v)", startOffset, endOffset)
+	}
+
+	// ApplyContentSelections with no end is a no-op.
+	selections := map[any]Selection{}
+	SelectState{Start: SelectStart{Container: w1}}.ApplyContentSelections(selections)
+	if len(selections) != 0 {
+		t.Errorf("ApplyContentSelections without end modified map")
+	}
+	// Reversed offsets swap the widgets; nil content widgets are skipped.
+	startOffset = Offset{5, 5}
+	endOffset = Offset{1, 1}
+	reversed := SelectState{
+		ScreenOffset: endOffset,
+		Start: SelectStart{
+			Container:             w1,
+			ContainerPointerDelta: startOffset,
+			ContentWidget:         w1,
+			ContentOffset:         &startOffset,
+		},
+		End: &SelectEnd{Container: w2, ContentWidget: w2, ContentOffset: &endOffset},
+	}
+	reversed.ApplyContentSelections(selections)
+	if sel := selections[w2]; sel.Start == nil || *sel.Start != endOffset {
+		t.Errorf("reversed start selection = %#v", sel)
+	}
+	if sel := selections[w1]; sel.End == nil || *sel.End != startOffset {
+		t.Errorf("reversed end selection = %#v", sel)
+	}
+	selections = map[any]Selection{}
+	noContent := SelectState{
+		ScreenOffset: Offset{1, 1},
+		Start:        SelectStart{Container: w1},
+		End:          &SelectEnd{Container: w2},
+	}
+	noContent.ApplyContentSelections(selections)
+	if len(selections) != 0 {
+		t.Errorf("ApplyContentSelections with nil content widgets = %#v", selections)
+	}
+}
+
+func TestRenderCoreSelectionWalkCoverage(t *testing.T) {
+	makeWidget := func(region Region, contentRegion Region, order int) *selTestWidget {
+		return &selTestWidget{
+			Region:         region,
+			ContentRegion:  contentRegion,
+			AllowSelect:    true,
+			SelectionOrder: order,
+		}
+	}
+	makeState := func(root *selTestWidget, startWidget, endWidget any, startOffset, endOffset Offset, screen Offset) SelectState {
+		return SelectState{
+			ScreenOffset: screen,
+			Start: SelectStart{
+				Container:                    root,
+				ContainerPointerDelta:        startOffset,
+				ContainerInitialScrollOffset: Offset{},
+				ContentWidget:                startWidget,
+				ContentOffset:                &startOffset,
+			},
+			End: &SelectEnd{
+				Container:     root,
+				ContentWidget: endWidget,
+				ContentOffset: &endOffset,
+			},
+		}
+	}
+
+	// No end returns nil.
+	noEnd := SelectState{Start: SelectStart{Container: &selTestWidget{}}}
+	if got := noEnd.WalkSelectedWidgets(); got != nil {
+		t.Errorf("WalkSelectedWidgets without end = %v", got)
+	}
+
+	// Nested containers, zero regions, non-overlapping containers,
+	// non-selectable children and non-scrollable containers.
+	child1 := makeWidget(Region{0, 0, 10, 1}, Region{0, 0, 10, 1}, 1)
+	child2 := makeWidget(Region{0, 1, 10, 1}, Region{0, 1, 10, 1}, 2)
+	child3 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 3)
+	hidden := &selTestWidget{Region: Region{0, 0, 10, 1}, ContentRegion: Region{0, 0, 10, 1}, AllowSelect: false, SelectionOrder: 0}
+	subContainer := &selTestWidget{Region: Region{0, 2, 10, 1}, ContentRegion: Region{0, 2, 10, 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{child3}, SelectionOrder: 4}
+	innerContainer := &selTestWidget{
+		Region:                      Region{0, 0, 10, 10},
+		ContentRegion:               Region{0, 0, 10, 10},
+		IsContainer:                 true,
+		DisplayedAndVisibleChildren: []any{hidden, child1, child2, subContainer},
+		SelectionOrder:              1,
+	}
+	zeroContainer := &selTestWidget{IsContainer: true, SelectionOrder: 2}
+	outsideContainer := &selTestWidget{Region: Region{100, 100, 5, 5}, IsContainer: true, SelectionOrder: 3}
+	root := &selTestWidget{
+		Region:                      Region{0, 0, 10, 10},
+		ContentRegion:               Region{0, 0, 10, 10},
+		DisplayedAndVisibleChildren: []any{zeroContainer, outsideContainer, innerContainer},
+	}
+	child1.CommonAncestor = root
+	state := makeState(root, child1, child2, Offset{0, 0}, Offset{5, 1}, Offset{5, 1})
+	selected := state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != child1 || selected[1] != child2 {
+		t.Errorf("nested WalkSelectedWidgets = %v, want [child1 child2]", selected)
+	}
+
+	// Scrollable container with children.
+	s1 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 1)
+	s2 := makeWidget(Region{0, 3, 10, 1}, Region{0, 3, 10, 1}, 2)
+	s3 := makeWidget(Region{0, 4, 10, 1}, Region{0, 4, 10, 1}, 3)
+	nestedChild := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 0)
+	nestedChild.AllowSelect = false
+	sNestedContainer := &selTestWidget{Region: Region{0, 2, 10, 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{nestedChild}, SelectionOrder: 0}
+	sHidden := &selTestWidget{Region: Region{0, 2, 10, 1}, ContentRegion: Region{0, 2, 10, 1}, AllowSelect: false, SelectionOrder: 0}
+	scrollContainer := &selTestWidget{
+		Region:                      Region{0, 2, 10, 3},
+		ContentRegion:               Region{0, 2, 10, 3},
+		IsContainer:                 true,
+		IsScrollable:                true,
+		MaxScrollY:                  5,
+		DisplayedAndVisibleChildren: []any{sNestedContainer, sHidden, s1, s2, s3},
+	}
+	scrollRoot := &selTestWidget{
+		Region:                      Region{0, 0, 10, 10},
+		ContentRegion:               Region{0, 0, 10, 10},
+		DisplayedAndVisibleChildren: []any{scrollContainer},
+	}
+	for _, widget := range []*selTestWidget{s1, s2, s3} {
+		widget.CommonAncestor = scrollRoot
+	}
+
+	// Selection passes through the whole scrollable container.
+	state = makeState(scrollRoot, nil, nil, Offset{0, 0}, Offset{5, 6}, Offset{5, 6})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 3 || selected[0] != s1 || selected[1] != s2 || selected[2] != s3 {
+		t.Errorf("pass-through WalkSelectedWidgets = %v, want [s1 s2 s3]", selected)
+	}
+
+	// Selection enters the container from above, ending on a content widget.
+	state = makeState(scrollRoot, nil, s2, Offset{0, 0}, Offset{5, 3}, Offset{5, 3})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
+		t.Errorf("extends-above WalkSelectedWidgets = %v, want [s1 s2]", selected)
+	}
+	// Same, but the pointer ends on a gap (no content widget).
+	state = makeState(scrollRoot, nil, nil, Offset{0, 0}, Offset{5, 3}, Offset{5, 3})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
+		t.Errorf("extends-above gap WalkSelectedWidgets = %v, want [s1 s2]", selected)
+	}
+
+	// Selection exits the container below, starting on a content widget.
+	state = makeState(scrollRoot, s2, nil, Offset{5, 3}, Offset{5, 6}, Offset{5, 6})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != s2 || selected[1] != s3 {
+		t.Errorf("extends-below WalkSelectedWidgets = %v, want [s2 s3]", selected)
+	}
+	// Same, but the pointer starts on a gap.
+	state = makeState(scrollRoot, nil, nil, Offset{5, 3}, Offset{5, 6}, Offset{5, 6})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != s2 || selected[1] != s3 {
+		t.Errorf("extends-below gap WalkSelectedWidgets = %v, want [s2 s3]", selected)
+	}
+
+	// Both endpoints inside the scrollable container: fall back to the
+	// standard visual walk.
+	state = makeState(scrollRoot, s1, s2, Offset{5, 2}, Offset{5, 3}, Offset{5, 3})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
+		t.Errorf("inside-scrollable WalkSelectedWidgets = %v, want [s1 s2]", selected)
+	}
+
+	// Reversed selection (pointer start after the screen offset) uses the
+	// swapped first/last content widgets.
+	c1 := makeWidget(Region{0, 0, 10, 1}, Region{0, 0, 10, 1}, 1)
+	c2 := makeWidget(Region{0, 1, 10, 1}, Region{0, 1, 10, 1}, 2)
+	c3 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 3)
+	c4 := makeWidget(Region{0, 3, 10, 1}, Region{0, 3, 10, 1}, 4)
+	c5 := makeWidget(Region{0, 4, 10, 1}, Region{0, 4, 10, 1}, 5)
+	c6 := makeWidget(Region{0, 5, 10, 1}, Region{0, 5, 10, 1}, 6)
+	plainRoot := &selTestWidget{
+		Region:                      Region{0, 0, 10, 10},
+		ContentRegion:               Region{0, 0, 10, 10},
+		DisplayedAndVisibleChildren: []any{c1, c2, c3, c4, c5, c6},
+	}
+	for _, widget := range []*selTestWidget{c1, c2, c3, c4, c5, c6} {
+		widget.CommonAncestor = plainRoot
+	}
+	state = makeState(plainRoot, c6, c2, Offset{5, 5}, Offset{5, 1}, Offset{5, 1})
+	selected = state.WalkSelectedWidgets()
+	if len(selected) != 5 || selected[0] != c2 || selected[4] != c6 {
+		t.Errorf("reversed WalkSelectedWidgets = %v, want [c2 c3 c4 c5 c6]", selected)
+	}
+}
+
+func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
+	// selectionMethod: nil, pointer-receiver method on a value, missing method.
+	if _, ok := selectionMethod(nil, "Region"); ok {
+		t.Errorf("selectionMethod(nil) should fail")
+	}
+	if method, ok := selectionMethod(rcPointerMethodWidget{region: Region{1, 2, 3, 4}}, "Region"); !ok || !method.IsValid() {
+		t.Errorf("selectionMethod on value with pointer receiver failed")
+	}
+	if _, ok := selectionMethod(rcPointerMethodWidget{}, "Missing"); ok {
+		t.Errorf("selectionMethod(missing) should fail")
+	}
+	var nilPointer *rcPointerMethodWidget
+	if _, ok := selectionGetRegion(nilPointer, "Region"); ok {
+		t.Errorf("selectionGetRegion on nil receiver should recover and fail")
+	}
+
+	// selectionField: nil, nil pointers/interfaces, missing, non-struct,
+	// unexported field.
+	if _, ok := selectionField(nil, "Region"); ok {
+		t.Errorf("selectionField(nil) should fail")
+	}
+	if _, ok := selectionField((*rcFieldWidget)(nil), "Region"); ok {
+		t.Errorf("selectionField(nil pointer) should fail")
+	}
+	if field, ok := selectionField(rcInterfaceWidget{}, "Region"); !ok || !field.IsValid() {
+		t.Errorf("selectionField(interface field) should succeed")
+	}
+	if _, ok := selectionField(rcFieldWidget{}, "Missing"); ok {
+		t.Errorf("selectionField(missing) should fail")
+	}
+	if _, ok := selectionField(42, "Region"); ok {
+		t.Errorf("selectionField(non-struct) should fail")
+	}
+	if _, ok := selectionField(rcUnexportedWidget{}, "region"); ok {
+		t.Errorf("selectionField(unexported) should fail")
+	}
+	if field, ok := selectionField(rcFieldWidget{Region: Region{1, 1, 1, 1}}, "Region"); !ok || !field.IsValid() {
+		t.Errorf("selectionField(Region) failed")
+	}
+
+	// selectionGet: panic and arity handling.
+	if _, ok := selectionGet(rcPanicWidget{}, "Region"); ok {
+		t.Errorf("panicking method should be treated as missing")
+	}
+	if _, ok := selectionGet(rcArityWidget{}, "Region"); ok {
+		t.Errorf("method with arguments should be skipped")
+	}
+	if _, ok := selectionGet(rcZeroResultWidget{}, "Region"); ok {
+		t.Errorf("zero-result method should be skipped")
+	}
+	if value, ok := selectionGet(rcPointerMethodWidget{region: Region{1, 2, 3, 4}}, "Region"); !ok || value.Interface().(Region) != (Region{1, 2, 3, 4}) {
+		t.Errorf("selectionGet pointer method = (%v, %v)", value, ok)
+	}
+
+	// selectionDeref.
+	if _, ok := selectionDeref(reflect.ValueOf((*int)(nil))); ok {
+		t.Errorf("selectionDeref(nil pointer) should fail")
+	}
+	if _, ok := selectionDeref(reflect.ValueOf((*any)(nil))); ok {
+		t.Errorf("selectionDeref(nil interface pointer) should fail")
+	}
+	value := 7
+	if got, ok := selectionDeref(reflect.ValueOf(&value)); !ok || got.Int() != 7 {
+		t.Errorf("selectionDeref(pointer) = (%v, %v)", got, ok)
+	}
+
+	// selectionGetBool.
+	attached := true
+	if got, ok := selectionGetBool(&rcFieldWidget{IsAttached: &attached}, "IsAttached"); !ok || !got {
+		t.Errorf("selectionGetBool pointer = (%v, %v)", got, ok)
+	}
+	if _, ok := selectionGetBool(&rcFieldWidget{}, "IsAttached"); ok {
+		t.Errorf("selectionGetBool nil pointer should fail")
+	}
+	if _, ok := selectionGetBool(&rcFieldWidget{}, "Missing"); ok {
+		t.Errorf("selectionGetBool missing should fail")
+	}
+	if _, ok := selectionGetBool(&rcFieldWidget{IsAttached: &attached}, "Region"); ok {
+		t.Errorf("selectionGetBool wrong type should fail")
+	}
+
+	// selectionGetInt.
+	intWidget := &rcFieldWidget{MaxScrollY: -3, MaxScrollX: 7}
+	if got, ok := selectionGetInt(intWidget, "MaxScrollY"); !ok || got != -3 {
+		t.Errorf("selectionGetInt int8 = (%d, %v)", got, ok)
+	}
+	if got, ok := selectionGetInt(intWidget, "MaxScrollX"); !ok || got != 7 {
+		t.Errorf("selectionGetInt uint16 = (%d, %v)", got, ok)
+	}
+	if got, ok := selectionGetInt(struct{ A int64 }{A: 9}, "A"); !ok || got != 9 {
+		t.Errorf("selectionGetInt int64 = (%d, %v)", got, ok)
+	}
+	if got, ok := selectionGetInt(struct{ A uint64 }{A: 10}, "A"); !ok || got != 10 {
+		t.Errorf("selectionGetInt uint64 = (%d, %v)", got, ok)
+	}
+	if got, ok := selectionGetInt(struct{ A float32 }{A: 2.9}, "A"); !ok || got != 2 {
+		t.Errorf("selectionGetInt float32 = (%d, %v)", got, ok)
+	}
+	if got, ok := selectionGetInt(struct{ A float64 }{A: 3.9}, "A"); !ok || got != 3 {
+		t.Errorf("selectionGetInt float64 = (%d, %v)", got, ok)
+	}
+	if _, ok := selectionGetInt(struct{ A string }{A: "x"}, "A"); ok {
+		t.Errorf("selectionGetInt string should fail")
+	}
+	if _, ok := selectionGetInt(intWidget, "Missing"); ok {
+		t.Errorf("selectionGetInt missing should fail")
+	}
+
+	// selectionGetRegion.
+	if got, ok := selectionGetRegion(&rcFieldWidget{Region: Region{1, 2, 3, 4}}, "Region"); !ok || got != (Region{1, 2, 3, 4}) {
+		t.Errorf("selectionGetRegion = (%v, %v)", got, ok)
+	}
+	if _, ok := selectionGetRegion(&rcFieldWidget{}, "Missing"); ok {
+		t.Errorf("selectionGetRegion missing should fail")
+	}
+	if _, ok := selectionGetRegion(struct{ Region string }{Region: "x"}, "Region"); ok {
+		t.Errorf("selectionGetRegion wrong type should fail")
+	}
+	if got, ok := selectionGetRegion(rcInterfaceWidget{Region: Region{5, 6, 7, 8}}, "Region"); !ok || got != (Region{5, 6, 7, 8}) {
+		t.Errorf("selectionGetRegion interface = (%v, %v)", got, ok)
+	}
+	if _, ok := selectionGetRegion(rcInterfaceWidget{}, "Region"); ok {
+		t.Errorf("selectionGetRegion nil interface should fail")
+	}
+	if got, ok := selectionGetRegion(rcNilPtrWidget{Region: &Region{1, 2, 3, 4}}, "Region"); !ok || got != (Region{1, 2, 3, 4}) {
+		t.Errorf("selectionGetRegion pointer = (%v, %v)", got, ok)
+	}
+	if _, ok := selectionGetRegion(rcNilPtrWidget{}, "Region"); ok {
+		t.Errorf("selectionGetRegion nil pointer should fail")
+	}
+
+	// selectionGetOffset.
+	offset := Offset{3, 4}
+	if got, ok := selectionGetOffset(&rcFieldWidget{OffsetPtr: &offset}, "OffsetPtr"); !ok || got != offset {
+		t.Errorf("selectionGetOffset = (%v, %v)", got, ok)
+	}
+	if _, ok := selectionGetOffset(&rcFieldWidget{}, "OffsetPtr"); ok {
+		t.Errorf("selectionGetOffset nil pointer should fail")
+	}
+	if _, ok := selectionGetOffset(&rcFieldWidget{}, "Missing"); ok {
+		t.Errorf("selectionGetOffset missing should fail")
+	}
+	if _, ok := selectionGetOffset(struct{ Offset string }{Offset: "x"}, "Offset"); ok {
+		t.Errorf("selectionGetOffset wrong type should fail")
+	}
+
+	// selectionGetChildren.
+	children := []any{1, 2}
+	if got := selectionGetChildren(struct{ DisplayedAndVisibleChildren []any }{children}); len(got) != 2 {
+		t.Errorf("selectionGetChildren slice = %v", got)
+	}
+	if got := selectionGetChildren(struct{ DisplayedAndVisibleChildren [2]any }{[2]any{1, 2}}); len(got) != 2 {
+		t.Errorf("selectionGetChildren array = %v", got)
+	}
+	if got := selectionGetChildren(struct{ DisplayedAndVisibleChildren string }{"ab"}); got != nil {
+		t.Errorf("selectionGetChildren string = %v", got)
+	}
+	if got := selectionGetChildren(struct{}{}); got != nil {
+		t.Errorf("selectionGetChildren missing = %v", got)
+	}
+	if got := selectionGetChildren(struct{ DisplayedAndVisibleChildren *[]any }{}); got != nil {
+		t.Errorf("selectionGetChildren nil pointer = %v", got)
+	}
+
+	// selectionOrderKey and selectionIntAt.
+	orderCases := []struct {
+		value any
+		wantY int
+		wantX int
+	}{
+		{struct{ SelectionOrder int }{5}, 5, 0},
+		{struct{ SelectionOrder [2]int }{[2]int{3, 4}}, 3, 4},
+		{struct{ SelectionOrder []int }{[]int{7, 8}}, 7, 8},
+		{struct{ SelectionOrder []int }{[]int{7}}, 0, 0},
+		{struct{ SelectionOrder Offset }{Offset{9, 10}}, 10, 9},
+		{struct{ SelectionOrder *Offset }{&Offset{1, 2}}, 2, 1},
+		{struct{ SelectionOrder *Offset }{}, 0, 0},
+		{struct{ SelectionOrder string }{"x"}, 0, 0},
+		{struct{}{}, 0, 0},
+		{struct{ SelectionOrder [2]any }{[2]any{int8(1), uint16(2)}}, 1, 2},
+		{struct{ SelectionOrder []int }{nil}, 0, 0},
+		{struct{ SelectionOrder [2]int64 }{[2]int64{11, 12}}, 11, 12},
+	}
+	for index, test := range orderCases {
+		gotY, gotX := selectionOrderKey(test.value)
+		if gotY != test.wantY || gotX != test.wantX {
+			t.Errorf("selectionOrderKey case %d = (%d, %d), want (%d, %d)", index, gotY, gotX, test.wantY, test.wantX)
+		}
+	}
+	intAtCases := []struct {
+		value  any
+		want   int
+		wantOK bool
+	}{
+		{int8(-1), -1, true},
+		{uint32(4), 4, true},
+		{(*int)(nil), 0, false},
+		{"x", 0, false},
+	}
+	for index, test := range intAtCases {
+		got, ok := selectionIntAt(reflect.ValueOf(test.value))
+		if ok != test.wantOK || got != test.want {
+			t.Errorf("selectionIntAt case %d = (%d, %v), want (%d, %v)", index, got, ok, test.want, test.wantOK)
+		}
+	}
+
+	// selectionSameWidget.
+	a := &rcFieldWidget{}
+	b := &rcFieldWidget{}
+	if !selectionSameWidget(nil, nil) || selectionSameWidget(nil, a) || selectionSameWidget(a, nil) {
+		t.Errorf("selectionSameWidget nil handling is wrong")
+	}
+	if !selectionSameWidget(a, a) || selectionSameWidget(a, b) {
+		t.Errorf("selectionSameWidget pointer identity is wrong")
+	}
+	if selectionSameWidget(a, &rcPanicWidget{}) {
+		t.Errorf("selectionSameWidget different types should be false")
+	}
+	if !selectionSameWidget(rcFieldWidget{Region: Region{1, 2, 3, 4}}, rcFieldWidget{Region: Region{1, 2, 3, 4}}) {
+		t.Errorf("selectionSameWidget comparable structs should be equal")
+	}
+	if selectionSameWidget(rcNonComparableWidget{Values: []int{1}}, rcNonComparableWidget{Values: []int{1}}) {
+		t.Errorf("selectionSameWidget non-comparable structs should be false")
+	}
+	m := map[string]int{"a": 1}
+	if !selectionSameWidget(m, m) {
+		t.Errorf("selectionSameWidget same map should be true")
+	}
+	slice := []int{1}
+	if !selectionSameWidget(slice, slice) {
+		t.Errorf("selectionSameWidget same slice should be true")
+	}
+
+	// selectionIsScreen.
+	if selectionIsScreen(nil) {
+		t.Errorf("selectionIsScreen(nil) should be false")
+	}
+	if !selectionIsScreen(&rcFakeScreen{}) || !selectionIsScreen(rcFakeScreen{}) {
+		t.Errorf("selectionIsScreen(rcFakeScreen) should be true")
+	}
+	if selectionIsScreen(&rcPlainWidget{}) || selectionIsScreen(rcPlainWidget{}) {
+		t.Errorf("selectionIsScreen(rcPlainWidget) should be false")
+	}
+	if selectionIsScreen(42) {
+		t.Errorf("selectionIsScreen(non-struct) should be false")
+	}
+	var nilPlain *rcPlainWidget
+	if selectionIsScreen(nilPlain) {
+		t.Errorf("selectionIsScreen(nil pointer) should be false")
+	}
+	var nilInterface any
+	if selectionIsScreen(nilInterface) {
+		t.Errorf("selectionIsScreen(nil interface) should be false")
+	}
+
+	// selectionCommonAncestor.
+	widget1 := &rcAncestorMethodWidget{Region: Region{1, 1, 1, 1}}
+	widget2 := &rcFieldWidget{}
+	if got := selectionCommonAncestor(widget1, widget2); got != widget2 {
+		t.Errorf("selectionCommonAncestor(method) = %v, want widget2", got)
+	}
+	// Only the second widget implements the method.
+	if got := selectionCommonAncestor(widget2, widget1); got != widget1 {
+		t.Errorf("selectionCommonAncestor(second method) = %v, want widget1", got)
+	}
+	// Error, nil and panic results fall back to the first widget.
+	errorWidget := &rcAncestorErrorWidget{}
+	if got := selectionCommonAncestor(errorWidget, widget2); got != errorWidget {
+		t.Errorf("selectionCommonAncestor(error) = %v, want first widget", got)
+	}
+	nilWidget := &rcAncestorNilWidget{}
+	if got := selectionCommonAncestor(nilWidget, widget2); got != nilWidget {
+		t.Errorf("selectionCommonAncestor(nil result) = %v, want first widget", got)
+	}
+	wrongArgWidget := &rcAncestorWrongArgWidget{}
+	if got := selectionCommonAncestor(wrongArgWidget, widget2); got != wrongArgWidget {
+		t.Errorf("selectionCommonAncestor(wrong arg) = %v, want first widget", got)
+	}
+	panicWidget := &rcAncestorPanicWidget{}
+	if got := selectionCommonAncestor(panicWidget, widget2); got != panicWidget {
+		t.Errorf("selectionCommonAncestor(panic) = %v, want first widget", got)
+	}
+	// No method at all returns the first widget.
+	if got := selectionCommonAncestor(widget2, &rcFieldWidget{}); got != widget2 {
+		t.Errorf("selectionCommonAncestor(no method) = %v", got)
+	}
+}
