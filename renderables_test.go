@@ -1722,6 +1722,17 @@ type renderablesFakeCompositorRenderable struct {
 
 func (f renderablesFakeCompositorRenderable) Compositor() rich.Renderable { return f.renderable }
 
+// renderablesLegacyText adapts a go-rich *Text (which implements the split
+// core.Renderable protocol) to the legacy rich.Renderable protocol that takes
+// a concrete *rich.Console.
+type renderablesLegacyText struct {
+	text *rich.Text
+}
+
+func (r renderablesLegacyText) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+	return r.text.Render(console, options)
+}
+
 type renderablesFakeScreenField struct {
 	Compositor any
 }
@@ -1754,7 +1765,7 @@ func TestBackgroundScreenMethodsAndRender(t *testing.T) {
 	}
 
 	// Screen exposes Compositor() rich.Renderable.
-	renderableScreen := NewBackgroundScreen(renderablesFakeCompositorRenderable{renderable: text}, color)
+	renderableScreen := NewBackgroundScreen(renderablesFakeCompositorRenderable{renderable: renderablesLegacyText{text: text}}, color)
 	segments = renderableScreen.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("Compositor() Renderable Render returned no segments")

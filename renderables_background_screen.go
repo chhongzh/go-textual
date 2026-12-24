@@ -11,6 +11,7 @@ import (
 	"reflect"
 
 	rich "github.com/chhongzh/go-rich"
+	"github.com/chhongzh/go-rich/core"
 )
 
 // BackgroundScreen tints a renderable and removes links / meta.
@@ -106,6 +107,8 @@ func (b *BackgroundScreen) backgroundScreenCompositor() rich.RenderableType {
 	case interface{ Compositor() rich.Renderable }:
 		return screen.Compositor()
 	case rich.Renderable:
+		return screen
+	case core.Renderable:
 		return screen
 	}
 

@@ -4,6 +4,7 @@ package render
 
 import (
 	rich "github.com/chhongzh/go-rich"
+	"github.com/chhongzh/go-rich/core"
 )
 
 // Measure measures a rich renderable (Python's render.measure).
@@ -22,16 +23,30 @@ func Measure(console *rich.Console, renderable any, defaultWidth int, containerW
 	}
 	width := defaultWidth
 	renderable = rich.RichCastValue(renderable)
-	if measurable, ok := renderable.(rich.Measurable); ok {
-		options := console.Options()
-		if containerWidth != nil {
-			options = options.WithWidth(*containerWidth)
-		}
-		renderWidth := measurable.Measure(console, options).Maximum
+	// go-rich exposes two measure protocols: the legacy rich.Measurable (a
+	// concrete *rich.Console) and core.Measurable (a core.Console interface,
+	// implemented by go-rich subpackage types such as *core.Text). Accept
+	// both, mirroring Python's duck-typed __rich_measure__ lookup.
+	measure := func(measurement rich.Measurement) {
+		renderWidth := measurement.Maximum
 		if renderWidth < 0 {
 			renderWidth = 0
 		}
 		width = renderWidth
+	}
+	switch measurable := renderable.(type) {
+	case rich.Measurable:
+		options := console.Options()
+		if containerWidth != nil {
+			options = options.WithWidth(*containerWidth)
+		}
+		measure(measurable.Measure(console, options))
+	case core.Measurable:
+		options := console.Options()
+		if containerWidth != nil {
+			options = options.WithWidth(*containerWidth)
+		}
+		measure(measurable.Measure(console, options))
 	}
 	return width
 }

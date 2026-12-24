@@ -688,24 +688,7 @@ func visualWidgetPostRender(widget any, renderable any, baseStyle rich.Style) an
 
 // visualMeasureRich mirrors textual.render.measure for a Rich renderable.
 func visualMeasureRich(console *rich.Console, renderable any, defaultWidth int, containerWidth *int) int {
-	if text, ok := renderable.(string); ok {
-		return rich.CellLen(text)
-	}
-	width := defaultWidth
-	renderable = rich.RichCastValue(renderable)
-	if measurable, ok := renderable.(rich.Measurable); ok {
-		options := console.Options()
-		if containerWidth != nil {
-			options = options.WithWidth(*containerWidth)
-		}
-		measurement := measurable.Measure(console, options)
-		renderWidth := measurement.Maximum
-		if renderWidth < 0 {
-			renderWidth = 0
-		}
-		width = renderWidth
-	}
-	return width
+	return txrender.Measure(console, renderable, defaultWidth, containerWidth)
 }
 
 // ---------------------------------------------------------------------------
