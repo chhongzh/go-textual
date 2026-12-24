@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+)
+
+import (
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
@@ -436,17 +440,17 @@ func radioSetCandidateDisabled(candidate any) bool {
 	if widget := widgetOf(candidate); widget != nil {
 		return widget.Disabled()
 	}
-	return candidateDisabled(candidate)
+	return txnavigation.CandidateDisabled(candidate)
 }
 
 // radioSetFindNextEnabled mirrors _widget_navigation.find_next_enabled using
 // the candidate's own disabled state.
-func radioSetFindNextEnabled(candidates []any, anchor *int, direction Direction) *int {
+func radioSetFindNextEnabled(candidates []any, anchor *int, direction txnavigation.Direction) *int {
 	if anchor == nil {
 		if len(candidates) == 0 {
 			return nil
 		}
-		if direction == DirectionForward {
+		if direction == txnavigation.DirectionForward {
 			for index, candidate := range candidates {
 				if !radioSetCandidateDisabled(candidate) {
 					result := index
@@ -476,13 +480,13 @@ func radioSetFindNextEnabled(candidates []any, anchor *int, direction Direction)
 // ActionPreviousButton navigates to the previous button in the set, wrapping
 // around to the end if at the start (Python's action_previous_button).
 func (r *RadioSet) ActionPreviousButton() {
-	_ = r.SetSelected(radioSetFindNextEnabled(r.Children(), r.Selected(), DirectionBackward))
+	_ = r.SetSelected(radioSetFindNextEnabled(r.Children(), r.Selected(), txnavigation.DirectionBackward))
 }
 
 // ActionNextButton navigates to the next button in the set, wrapping around to
 // the start if at the end (Python's action_next_button).
 func (r *RadioSet) ActionNextButton() {
-	_ = r.SetSelected(radioSetFindNextEnabled(r.Children(), r.Selected(), DirectionForward))
+	_ = r.SetSelected(radioSetFindNextEnabled(r.Children(), r.Selected(), txnavigation.DirectionForward))
 }
 
 // ActionToggleButton toggles the state of the currently-selected button

@@ -1,4 +1,4 @@
-package textual
+package navigation
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -45,7 +45,7 @@ type Disableable interface {
 
 // candidateDisabled reports whether a candidate is disabled (Python's
 // `candidate.disabled` attribute lookup).
-func candidateDisabled(candidate any) bool {
+func CandidateDisabled(candidate any) bool {
 	if candidate == nil {
 		return false
 	}
@@ -100,7 +100,7 @@ func GetDirectedDistance(index int, start int, direction Direction, wrapAt int) 
 // none were available.
 func FindFirstEnabled[T any](candidates []T) *int {
 	for index, candidate := range candidates {
-		if !candidateDisabled(candidate) {
+		if !CandidateDisabled(candidate) {
 			result := index
 			return &result
 		}
@@ -115,7 +115,7 @@ func FindFirstEnabled[T any](candidates []T) *int {
 // none were available.
 func FindLastEnabled[T any](candidates []T) *int {
 	for index := len(candidates) - 1; index >= 0; index-- {
-		if !candidateDisabled(candidates[index]) {
+		if !CandidateDisabled(candidates[index]) {
 			result := index
 			return &result
 		}
@@ -144,7 +144,7 @@ func FindNextEnabled[T any](candidates []T, anchor *int, direction Direction) *i
 		return nil
 	}
 	for index, candidate := range txpycompat.LoopFromIndex(candidates, *anchor, int(direction), true) {
-		if !candidateDisabled(candidate) {
+		if !CandidateDisabled(candidate) {
 			result := index
 			return &result
 		}
@@ -177,10 +177,10 @@ func FindNextEnabledNoWrap[T any](candidates []T, anchor *int, direction Directi
 	}
 	count := len(candidates)
 	if direction == DirectionForward {
-		from, to := pySliceBounds(count, start, count)
+		from, to := PySliceBounds(count, start, count)
 		index := start
 		for position := from; position < to; position++ {
-			if !candidateDisabled(candidates[position]) {
+			if !CandidateDisabled(candidates[position]) {
 				result := index
 				return &result
 			}
@@ -188,10 +188,10 @@ func FindNextEnabledNoWrap[T any](candidates []T, anchor *int, direction Directi
 		}
 		return nil
 	}
-	from, to := pySliceBounds(count, 0, start+1)
+	from, to := PySliceBounds(count, 0, start+1)
 	index := start
 	for position := to - 1; position >= from; position-- {
-		if !candidateDisabled(candidates[position]) {
+		if !CandidateDisabled(candidates[position]) {
 			result := index
 			return &result
 		}
@@ -202,7 +202,7 @@ func FindNextEnabledNoWrap[T any](candidates []T, anchor *int, direction Directi
 
 // pySliceBounds normalizes a Python slice [start:stop] (step 1) over a
 // sequence of length n, returning the clamped [from, to) bounds.
-func pySliceBounds(n, start, stop int) (int, int) {
+func PySliceBounds(n, start, stop int) (int, int) {
 	if start < 0 {
 		start += n
 		if start < 0 {

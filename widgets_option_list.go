@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+)
+
+import (
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
@@ -1000,7 +1004,7 @@ func (l *OptionList) setOptionDisabled(index int, disabled bool) (*OptionList, e
 	var nextHighlight *int
 	if isHighlighted {
 		anchor := normalized
-		nextHighlight = FindNextEnabled(l.options, &anchor, DirectionForward)
+		nextHighlight = txnavigation.FindNextEnabled(l.options, &anchor, txnavigation.DirectionForward)
 	}
 	l.mu.Unlock()
 	if isHighlighted {
@@ -1589,31 +1593,31 @@ func (l *OptionList) ScrollToHighlight(top ...bool) {
 // (Python's action_cursor_up).
 func (l *OptionList) ActionCursorUp() {
 	options := l.Options()
-	_ = l.SetHighlighted(FindNextEnabled(options, cloneOptionalInt(l.Highlighted()), DirectionBackward))
+	_ = l.SetHighlighted(txnavigation.FindNextEnabled(options, cloneOptionalInt(l.Highlighted()), txnavigation.DirectionBackward))
 }
 
 // ActionCursorDown moves the highlight down to the next enabled option
 // (Python's action_cursor_down).
 func (l *OptionList) ActionCursorDown() {
 	options := l.Options()
-	_ = l.SetHighlighted(FindNextEnabled(options, cloneOptionalInt(l.Highlighted()), DirectionForward))
+	_ = l.SetHighlighted(txnavigation.FindNextEnabled(options, cloneOptionalInt(l.Highlighted()), txnavigation.DirectionForward))
 }
 
 // ActionFirst moves the highlight to the first enabled option (Python's
 // action_first).
 func (l *OptionList) ActionFirst() {
-	_ = l.SetHighlighted(FindFirstEnabled(l.Options()))
+	_ = l.SetHighlighted(txnavigation.FindFirstEnabled(l.Options()))
 }
 
 // ActionLast moves the highlight to the last enabled option (Python's
 // action_last).
 func (l *OptionList) ActionLast() {
-	_ = l.SetHighlighted(FindLastEnabled(l.Options()))
+	_ = l.SetHighlighted(txnavigation.FindLastEnabled(l.Options()))
 }
 
 // movePage moves the highlight roughly by one page in the given direction,
 // avoiding disabled options (Python's _move_page).
-func (l *OptionList) movePage(direction Direction) {
+func (l *OptionList) movePage(direction txnavigation.Direction) {
 	if l.OptionCount() == 0 {
 		return
 	}
@@ -1636,7 +1640,7 @@ func (l *OptionList) movePage(direction Direction) {
 		return
 	}
 	optionIndex := lines[y].optionIndex
-	_ = l.SetHighlighted(FindNextEnabledNoWrap(options, &optionIndex, direction, true))
+	_ = l.SetHighlighted(txnavigation.FindNextEnabledNoWrap(options, &optionIndex, direction, true))
 }
 
 // ActionPageUp moves the highlight up one page (Python's action_page_up).
@@ -1644,7 +1648,7 @@ func (l *OptionList) ActionPageUp() {
 	if l.Highlighted() == nil {
 		l.ActionFirst()
 	} else {
-		l.movePage(DirectionBackward)
+		l.movePage(txnavigation.DirectionBackward)
 	}
 }
 
@@ -1654,7 +1658,7 @@ func (l *OptionList) ActionPageDown() {
 	if l.Highlighted() == nil {
 		l.ActionLast()
 	} else {
-		l.movePage(DirectionForward)
+		l.movePage(txnavigation.DirectionForward)
 	}
 }
 
