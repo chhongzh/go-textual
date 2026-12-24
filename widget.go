@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -1668,7 +1672,7 @@ func (w *Widget) widgetScreenFindWidget() (region txgeom.Region, virtualRegion t
 
 // widgetScreenSelection returns the current text selection for this widget
 // (Python's self.screen.selections.get(self, None)).
-func (w *Widget) widgetScreenSelection() *Selection {
+func (w *Widget) widgetScreenSelection() *txselection.Selection {
 	screen := screenOf(w.Screen())
 	if screen == nil || screen.Selections == nil {
 		return nil
@@ -1954,7 +1958,7 @@ func (w *Widget) CoverWidget() any {
 
 // TextSelection returns the text selection for this widget, or nil (Python's
 // text_selection).
-func (w *Widget) TextSelection() *Selection { return w.widgetScreenSelection() }
+func (w *Widget) TextSelection() *txselection.Selection { return w.widgetScreenSelection() }
 
 // GetCommonAncestor returns the nearest common ancestor widget of this widget
 // and other (Python's Widget.get_common_ancestor). It returns nil when there is
@@ -4875,7 +4879,7 @@ func (w *Widget) ForwardEvent(event any) {
 // GetSelection extracts the text under a selection (Python's get_selection).
 // It returns (text, ending, ok); ok is false when the widget's visual cannot
 // provide text.
-func (w *Widget) GetSelection(selection Selection) (string, string, bool) {
+func (w *Widget) GetSelection(selection txselection.Selection) (string, string, bool) {
 	visual := w.RenderVisual()
 	var text string
 	switch value := visual.(type) {
@@ -4892,7 +4896,7 @@ func (w *Widget) GetSelection(selection Selection) (string, string, bool) {
 
 // SelectionUpdated is called when the selection is updated (Python's
 // selection_updated).
-func (w *Widget) SelectionUpdated(selection *Selection) {
+func (w *Widget) SelectionUpdated(selection *txselection.Selection) {
 	w.Refresh()
 }
 

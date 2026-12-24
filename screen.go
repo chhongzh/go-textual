@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -410,12 +414,12 @@ type Screen struct {
 	// Maximized is the currently maximized widget, or nil (Python maximized).
 	Maximized any
 	// Selections maps widgets to their selected ranges (Python selections).
-	Selections map[any]Selection
+	Selections map[any]txselection.Selection
 	// Selecting indicates mouse selection is in progress (Python _selecting).
 	Selecting bool
 	// SelectState is the current select state, if selecting (Python
 	// _select_state).
-	SelectState *SelectState
+	SelectState *txselection.SelectState
 	// MouseDownOffset is the last mouse down screen offset, or nil (Python
 	// _mouse_down_offset).
 	MouseDownOffset *txgeom.Offset
@@ -595,7 +599,7 @@ func (s *Screen) Init(owner any, options ...WidgetOption) {
 
 func (s *Screen) selectionsInit() {
 	if s.Selections == nil {
-		s.Selections = map[any]Selection{}
+		s.Selections = map[any]txselection.Selection{}
 	}
 }
 
@@ -1016,13 +1020,13 @@ func (s *Screen) watchStackUpdates() { s.RefreshBindings() }
 // SetSelections sets the selections and notifies widgets (Python's
 // `selections` watcher). order optionally preserves widget order for
 // GetSelectedText.
-func (s *Screen) SetSelections(selections map[any]Selection) {
+func (s *Screen) SetSelections(selections map[any]txselection.Selection) {
 	s.assignSelections(selections, nil)
 }
 
-func (s *Screen) assignSelections(selections map[any]Selection, order []any) {
+func (s *Screen) assignSelections(selections map[any]txselection.Selection, order []any) {
 	if selections == nil {
-		selections = map[any]Selection{}
+		selections = map[any]txselection.Selection{}
 	}
 	old := s.Selections
 	s.Selections = selections
@@ -1039,7 +1043,7 @@ func (s *Screen) assignSelections(selections map[any]Selection, order []any) {
 		seen[widget] = struct{}{}
 	}
 	for widget := range seen {
-		var selection *Selection
+		var selection *txselection.Selection
 		if value, ok := selections[widget]; ok {
 			copied := value
 			selection = &copied
@@ -1050,7 +1054,7 @@ func (s *Screen) assignSelections(selections map[any]Selection, order []any) {
 
 // screenOrderedSelectionKeys returns widget keys in a stable order, keeping
 // the previous order where possible.
-func screenOrderedSelectionKeys(selections, old map[any]Selection) []any {
+func screenOrderedSelectionKeys(selections, old map[any]txselection.Selection) []any {
 	keys := make([]any, 0, len(selections))
 	seen := map[any]struct{}{}
 	orderKey := func(widget any) (int, int) {
@@ -1079,20 +1083,20 @@ func screenOrderedSelectionKeys(selections, old map[any]Selection) []any {
 }
 
 // screenSelectionUpdated calls widget.selection_updated(selection).
-func screenSelectionUpdated(widget any, selection *Selection) {
+func screenSelectionUpdated(widget any, selection *txselection.Selection) {
 	w := widgetOf(widget)
 	if w == nil {
 		return
 	}
-	if hook, ok := domOverride[interface{ SelectionUpdated(*Selection) }](widget); ok {
+	if hook, ok := domOverride[interface{ SelectionUpdated(*txselection.Selection) }](widget); ok {
 		hook.SelectionUpdated(selection)
 		return
 	}
-	var value Selection
+	var value txselection.Selection
 	if selection != nil {
 		value = *selection
 	}
-	if hook, ok := domOverride[interface{ SelectionUpdated(Selection) }](widget); ok {
+	if hook, ok := domOverride[interface{ SelectionUpdated(txselection.Selection) }](widget); ok {
 		hook.SelectionUpdated(value)
 		return
 	}
@@ -1513,7 +1517,7 @@ func (s *Screen) FindWidget(widget any) (txgeom.MapGeometry, error) {
 
 // ClearSelection clears any selected text (Python clear_selection).
 func (s *Screen) ClearSelection() {
-	s.assignSelections(map[any]Selection{}, []any{})
+	s.assignSelections(map[any]txselection.Selection{}, []any{})
 	s.SelectState = nil
 	s.watchSelectState(nil)
 }
@@ -1521,12 +1525,12 @@ func (s *Screen) ClearSelection() {
 // SelectAllInWidget selects a widget and all its children (Python
 // _select_all_in_widget).
 func (s *Screen) SelectAllInWidget(widget any) {
-	selections := map[any]Selection{widget: SelectAll}
+	selections := map[any]txselection.Selection{widget: txselection.SelectAll}
 	order := []any{widget}
 	if query, err := screenQuery(widget, "*"); err == nil {
 		for _, child := range query.Nodes() {
 			if _, exists := selections[child]; !exists {
-				selections[child] = SelectAll
+				selections[child] = txselection.SelectAll
 				order = append(order, child)
 			}
 		}
@@ -1562,7 +1566,7 @@ func (s *Screen) GetSelectedText() *string {
 		if !ok {
 			continue
 		}
-		if attached, ok := selectionGetBool(widget, "IsAttached"); !ok || !attached {
+		if attached, ok := txselection.SelectionGetBool(widget, "IsAttached"); !ok || !attached {
 			// Filter out widgets that may have been removed since the text was
 			// selected.
 			continue
@@ -1600,18 +1604,18 @@ func (s *Screen) selectionWidgets() []any {
 
 // screenWidgetSelection calls widget.get_selection(selection) and returns the
 // extracted text and ending.
-func screenWidgetSelection(widget any, selection Selection) (string, string, bool) {
+func screenWidgetSelection(widget any, selection txselection.Selection) (string, string, bool) {
 	w := widgetOf(widget)
 	if w == nil {
 		return "", "", false
 	}
 	if hook, ok := domOverride[interface {
-		GetSelection(Selection) (string, string, bool)
+		GetSelection(txselection.Selection) (string, string, bool)
 	}](widget); ok {
 		return hook.GetSelection(selection)
 	}
 	if hook, ok := domOverride[interface {
-		GetSelection(Selection) (string, string)
+		GetSelection(txselection.Selection) (string, string)
 	}](widget); ok {
 		text, ending := hook.GetSelection(selection)
 		return text, ending, true
@@ -3259,7 +3263,7 @@ func (s *Screen) UpdateSelect() {
 
 // watchSelectState responds to a user-initiated selection change (Python
 // _watch__select_state).
-func (s *Screen) watchSelectState(selectState *SelectState) {
+func (s *Screen) watchSelectState(selectState *txselection.SelectState) {
 	if selectState == nil {
 		s.Selecting = false
 		s.refreshSelf()
@@ -3283,17 +3287,17 @@ func (s *Screen) watchSelectState(selectState *SelectState) {
 		if selectState.Start.ContentWidget == nil {
 			return
 		}
-		selection := SelectionFromOffsets(startIndex, endOffset.Add(txgeom.Offset{X: 1}))
+		selection := txselection.SelectionFromOffsets(startIndex, endOffset.Add(txgeom.Offset{X: 1}))
 		s.assignSelections(
-			map[any]Selection{selectState.Start.ContentWidget: selection},
+			map[any]txselection.Selection{selectState.Start.ContentWidget: selection},
 			[]any{selectState.Start.ContentWidget},
 		)
 		return
 	}
-	selections := map[any]Selection{}
+	selections := map[any]txselection.Selection{}
 	order := make([]any, 0)
 	for _, widget := range selectState.WalkSelectedWidgets() {
-		selections[widget] = SelectAll
+		selections[widget] = txselection.SelectAll
 		order = append(order, widget)
 	}
 	selectState.ApplyContentSelections(selections)
@@ -3342,7 +3346,7 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 				}
 				updated := s.SelectState.UpdateEnd(
 					me.ScreenOffset(),
-					SelectEnd{Container: container, ContentWidget: contentWidget, ContentOffset: contentOffset},
+					txselection.SelectEnd{Container: container, ContentWidget: contentWidget, ContentOffset: contentOffset},
 				)
 				s.SelectState = &updated
 				s.watchSelectState(s.SelectState)
@@ -3398,9 +3402,9 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 				}
 				containerRegion := layoutWidgetRegion(container)
 				containerScrollOffset := layoutWidgetScrollOffset(container)
-				state := NewSelectState(
+				state := txselection.NewSelectState(
 					me.ScreenOffset(),
-					SelectStart{
+					txselection.SelectStart{
 						Container:                    container,
 						ContainerPointerDelta:        me.ScreenOffset().Sub(containerRegion.Offset()),
 						ContainerInitialOffset:       containerRegion.Offset(),

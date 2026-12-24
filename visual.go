@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -57,7 +61,7 @@ type RenderOptions struct {
 	// Rules is a mapping of style rules (Python's rules).
 	Rules RulesMap
 	// Selection is text selection information, or nil.
-	Selection *Selection
+	Selection *txselection.Selection
 	// SelectionStyle is the style of text selection, or nil.
 	SelectionStyle *Style
 	// PostStyle is an optional style to apply post render, or nil.
@@ -287,7 +291,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 		}
 	}
 
-	renderSelection := (*Selection)(nil)
+	renderSelection := (*txselection.Selection)(nil)
 	if options.applySelection {
 		renderSelection = selection
 	}
@@ -343,14 +347,14 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 // ---------------------------------------------------------------------------
 
 // visualWidgetSelection returns widget.text_selection (or nil).
-func visualWidgetSelection(widget any) *Selection {
+func visualWidgetSelection(widget any) *txselection.Selection {
 	if widget == nil {
 		return nil
 	}
 	switch value := widget.(type) {
-	case interface{ TextSelection() *Selection }:
+	case interface{ TextSelection() *txselection.Selection }:
 		return value.TextSelection()
-	case interface{ TextSelection() Selection }:
+	case interface{ TextSelection() txselection.Selection }:
 		selection := value.TextSelection()
 		return &selection
 	}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -475,14 +479,14 @@ func (l *Log) Clear() *Log {
 // GetSelection gets the text under the selection (Python's get_selection).
 //
 // It returns the extracted text and the ending ("\n").
-func (l *Log) GetSelection(selection Selection) (string, string) {
+func (l *Log) GetSelection(selection txselection.Selection) (string, string) {
 	text := strings.Join(l.lines, "\n")
 	return selection.Extract(text), "\n"
 }
 
 // SelectionUpdated clears the line cache when the selection changes (Python's
 // selection_updated).
-func (l *Log) SelectionUpdated(selection *Selection) {
+func (l *Log) SelectionUpdated(selection *txselection.Selection) {
 	if l.renderLineCache != nil {
 		l.renderLineCache.Clear()
 	}

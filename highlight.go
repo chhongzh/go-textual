@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
 // highlight.go is a faithful Go port of textual/highlight.py.
 //
 // Python's highlight module uses Pygments to tokenize source code. This port
@@ -553,7 +557,7 @@ func Highlight(code string, options ...HighlightOption) *Content {
 	}
 
 	// Python: code = "\n".join(code.splitlines())
-	code = strings.Join(selectionSplitLines(code), "\n")
+	code = strings.Join(txselection.SelectionSplitLines(code), "\n")
 
 	lexer := highlightGetLexerByName(language)
 	if lexer == nil {

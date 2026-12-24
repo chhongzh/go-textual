@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
 // theme.go is a faithful Go port of textual/theme.py.
 //
 // It defines the Theme dataclass (an application theme) and the builtin
@@ -855,14 +859,14 @@ func themeProviderAvailableThemes(app any) []*Theme {
 		return themes
 	}
 	var value reflect.Value
-	if method, ok := selectionMethod(app, "AvailableThemes"); ok && method.Type().NumIn() == 0 {
-		results, ok := selectionSafeCall(method, nil)
+	if method, ok := txselection.SelectionMethod(app, "AvailableThemes"); ok && method.Type().NumIn() == 0 {
+		results, ok := txselection.SelectionSafeCall(method, nil)
 		if ok && len(results) > 0 {
 			value = results[0]
 		}
 	}
 	if !value.IsValid() {
-		if field, ok := selectionField(app, "AvailableThemes"); ok {
+		if field, ok := txselection.SelectionField(app, "AvailableThemes"); ok {
 			value = field
 		}
 	}
@@ -952,15 +956,15 @@ func themeProviderSetTheme(app any, name string) {
 		_ = setter.SetTheme(name)
 		return
 	}
-	if method, ok := selectionMethod(app, "SetTheme"); ok && method.Type().NumIn() == 1 {
+	if method, ok := txselection.SelectionMethod(app, "SetTheme"); ok && method.Type().NumIn() == 1 {
 		argType := method.Type().In(0)
 		arg := reflect.ValueOf(name)
 		if arg.Type().AssignableTo(argType) {
-			_, _ = selectionSafeCall(method, []reflect.Value{arg})
+			_, _ = txselection.SelectionSafeCall(method, []reflect.Value{arg})
 			return
 		}
 	}
-	if field, ok := selectionField(app, "Theme"); ok && field.CanSet() && field.Kind() == reflect.String {
+	if field, ok := txselection.SelectionField(app, "Theme"); ok && field.CanSet() && field.Kind() == reflect.String {
 		field.SetString(name)
 	}
 }

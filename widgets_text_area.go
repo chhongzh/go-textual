@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -612,7 +616,7 @@ func taIsPrintableString(s string) bool {
 
 // taSliceLines splits text using Python's str.splitlines(keepends=False).
 func taSliceLines(text string) []string {
-	return selectionSplitLines(text)
+	return txselection.SelectionSplitLines(text)
 }
 
 // taEndsWithNewline reports whether text ends with one of VALID_NEWLINES.

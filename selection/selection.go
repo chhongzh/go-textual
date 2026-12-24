@@ -1,4 +1,4 @@
-package textual
+package selection
 
 import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
@@ -67,7 +67,7 @@ func selectionOffsetLess(a, b txgeom.Offset) bool {
 	return a.X < b.X
 }
 
-func selectionOffsetLessEqual(a, b txgeom.Offset) bool {
+func SelectionOffsetLessEqual(a, b txgeom.Offset) bool {
 	if a.Y != b.Y {
 		return a.Y < b.Y
 	}
@@ -76,7 +76,7 @@ func selectionOffsetLessEqual(a, b txgeom.Offset) bool {
 
 // selectionSplitLines splits text on Python's line boundaries, discarding the
 // line endings (Python's str.splitlines()).
-func selectionSplitLines(text string) []string {
+func SelectionSplitLines(text string) []string {
 	var lines []string
 	start := 0
 	for i := 0; i < len(text); {
@@ -100,7 +100,7 @@ func selectionSplitLines(text string) []string {
 }
 
 // selectionRuneSlice implements Python string slicing s[start:end] on runes.
-func selectionRuneSlice(s string, start, end int) string {
+func SelectionRuneSlice(s string, start, end int) string {
 	runes := []rune(s)
 	n := len(runes)
 	if start < 0 {
@@ -132,7 +132,7 @@ func selectionRuneSlice(s string, start, end int) string {
 // text is the raw text pulled from a widget. The returned text joins selected
 // lines with "\n".
 func (s Selection) Extract(text string) string {
-	lines := selectionSplitLines(text)
+	lines := SelectionSplitLines(text)
 	if len(lines) == 0 {
 		return ""
 	}
@@ -158,7 +158,7 @@ func (s Selection) Extract(text string) string {
 		if startLineIndex < 0 || startLineIndex >= len(lines) {
 			return ""
 		}
-		return selectionRuneSlice(lines[startLineIndex], startOffset, endOffset)
+		return SelectionRuneSlice(lines[startLineIndex], startOffset, endOffset)
 	}
 
 	var selection []string
@@ -184,12 +184,12 @@ func (s Selection) Extract(text string) string {
 		firstLine := selectedLines[0]
 		midLines := selectedLines[1 : len(selectedLines)-1]
 		lastLine := selectedLines[len(selectedLines)-1]
-		selection = append(selection, selectionRuneSlice(firstLine, startOffset, utf8.RuneCountInString(firstLine)))
+		selection = append(selection, SelectionRuneSlice(firstLine, startOffset, utf8.RuneCountInString(firstLine)))
 		selection = append(selection, midLines...)
-		selection = append(selection, selectionRuneSlice(lastLine, 0, endOffset))
+		selection = append(selection, SelectionRuneSlice(lastLine, 0, endOffset))
 	} else {
 		if startLineIndex >= 0 && startLineIndex < len(lines) {
-			selection = append(selection, selectionRuneSlice(lines[startLineIndex], startOffset, endOffset))
+			selection = append(selection, SelectionRuneSlice(lines[startLineIndex], startOffset, endOffset))
 		}
 	}
 	return strings.Join(selection, "\n")
@@ -265,8 +265,8 @@ type SelectStart struct {
 // PointerStartOffset returns the pointer start offset adjusted for scroll
 // (Python's SelectStart.pointer_start_offset).
 func (s SelectStart) PointerStartOffset() txgeom.Offset {
-	region, _ := selectionGetRegion(s.Container, "Region")
-	scrollOffset, _ := selectionGetOffset(s.Container, "ScrollOffset")
+	region, _ := SelectionGetRegion(s.Container, "Region")
+	scrollOffset, _ := SelectionGetOffset(s.Container, "ScrollOffset")
 	return region.Offset().
 		Add(s.ContainerPointerDelta).
 		Add(scrollOffset.Sub(s.ContainerInitialScrollOffset))
@@ -300,11 +300,11 @@ func NewSelectState(screenOffset txgeom.Offset, start SelectStart, end *SelectEn
 // IsAttachedToDOM reports whether the widgets involved are attached to the
 // DOM (Python's SelectState.is_attached_to_dom).
 func (s SelectState) IsAttachedToDOM() bool {
-	if attached, ok := selectionGetBool(s.Start.Container, "IsAttached"); !ok || !attached {
+	if attached, ok := SelectionGetBool(s.Start.Container, "IsAttached"); !ok || !attached {
 		return false
 	}
 	if s.End != nil {
-		if attached, ok := selectionGetBool(s.End.Container, "IsAttached"); !ok || !attached {
+		if attached, ok := SelectionGetBool(s.End.Container, "IsAttached"); !ok || !attached {
 			return false
 		}
 	}
@@ -318,7 +318,7 @@ func (s SelectState) IsSingleContentWidget() bool {
 		return false
 	}
 	return s.Start.ContentWidget != nil &&
-		selectionSameWidget(s.Start.ContentWidget, s.End.ContentWidget) &&
+		SelectionSameWidget(s.Start.ContentWidget, s.End.ContentWidget) &&
 		s.Start.ContentOffset != nil &&
 		s.End.ContentOffset != nil
 }
@@ -356,13 +356,13 @@ func (s SelectState) SelectContainer() any {
 	}
 	if len(widgets) == 2 {
 		widget1, widget2 := widgets[0], widgets[1]
-		if selectionIsScreen(widget1) {
+		if SelectionIsScreen(widget1) {
 			return widget1
 		}
-		if selectionIsScreen(widget2) {
+		if SelectionIsScreen(widget2) {
 			return widget2
 		}
-		return selectionCommonAncestor(widget1, widget2)
+		return SelectionCommonAncestor(widget1, widget2)
 	}
 	return widgets[0]
 }
@@ -371,7 +371,7 @@ func (s SelectState) SelectContainer() any {
 // (Python's SelectState.selection_bounds).
 func (s SelectState) SelectionBounds() txgeom.Shape {
 	container := s.SelectContainer()
-	region, _ := selectionGetRegion(container, "Region")
+	region, _ := SelectionGetRegion(container, "Region")
 	return txgeom.ShapeSelectionBounds(region, s.Start.PointerStartOffset(), s.ScreenOffset)
 }
 
@@ -436,7 +436,7 @@ func (s SelectState) WalkSelectedWidgets() []any {
 
 	pointerStart := s.Start.PointerStartOffset()
 	var firstContentWidget, lastContentWidget any
-	if selectionOffsetLessEqual(pointerStart, s.ScreenOffset) {
+	if SelectionOffsetLessEqual(pointerStart, s.ScreenOffset) {
 		firstContentWidget = s.Start.ContentWidget
 		lastContentWidget = s.End.ContentWidget
 	} else {
@@ -463,17 +463,17 @@ func (s SelectState) WalkSelectedWidgets() []any {
 	collectRange := func(container any, fromWidget, toWidget any, fromY, toY *int) {
 		started := fromWidget == nil && fromY == nil
 		for _, descendant := range walkInSelectOrder(container) {
-			if isContainer, _ := selectionGetBool(descendant, "IsContainer"); isContainer {
+			if isContainer, _ := SelectionGetBool(descendant, "IsContainer"); isContainer {
 				continue
 			}
-			if allowSelect, _ := selectionGetBool(descendant, "AllowSelect"); !allowSelect {
+			if allowSelect, _ := SelectionGetBool(descendant, "AllowSelect"); !allowSelect {
 				continue
 			}
-			contentRegion, _ := selectionGetRegion(descendant, "ContentRegion")
+			contentRegion, _ := SelectionGetRegion(descendant, "ContentRegion")
 			widgetY := contentRegion.Y
 			if !started {
 				if fromWidget != nil {
-					if selectionSameWidget(descendant, fromWidget) {
+					if SelectionSameWidget(descendant, fromWidget) {
 						started = true
 					} else {
 						continue
@@ -490,7 +490,7 @@ func (s SelectState) WalkSelectedWidgets() []any {
 				return
 			}
 			selected = append(selected, descendant)
-			if toWidget != nil && selectionSameWidget(descendant, toWidget) {
+			if toWidget != nil && SelectionSameWidget(descendant, toWidget) {
 				return
 			}
 		}
@@ -499,18 +499,18 @@ func (s SelectState) WalkSelectedWidgets() []any {
 	var visit func(root any)
 	visit = func(root any) {
 		for _, child := range selectionSortedChildren(root) {
-			isContainer, _ := selectionGetBool(child, "IsContainer")
+			isContainer, _ := SelectionGetBool(child, "IsContainer")
 			if isContainer {
-				childRegion, _ := selectionGetRegion(child, "Region")
+				childRegion, _ := SelectionGetRegion(child, "Region")
 				if childRegion.IsZero() {
 					continue
 				}
 				if !selectionBounds.Overlaps(childRegion) {
 					continue
 				}
-				isScrollable, _ := selectionGetBool(child, "IsScrollable")
-				maxScrollY, _ := selectionGetInt(child, "MaxScrollY")
-				maxScrollX, _ := selectionGetInt(child, "MaxScrollX")
+				isScrollable, _ := SelectionGetBool(child, "IsScrollable")
+				maxScrollY, _ := SelectionGetInt(child, "MaxScrollY")
+				maxScrollX, _ := SelectionGetInt(child, "MaxScrollX")
 				hasHiddenContent := isScrollable && (maxScrollY > 0 || maxScrollX > 0)
 				if hasHiddenContent {
 					childTop := childRegion.Y
@@ -540,8 +540,8 @@ func (s SelectState) WalkSelectedWidgets() []any {
 				}
 				visit(child)
 			} else {
-				allowSelect, _ := selectionGetBool(child, "AllowSelect")
-				contentRegion, _ := selectionGetRegion(child, "ContentRegion")
+				allowSelect, _ := SelectionGetBool(child, "AllowSelect")
+				contentRegion, _ := SelectionGetRegion(child, "ContentRegion")
 				if allowSelect && selectionBounds.Overlaps(contentRegion) {
 					selected = append(selected, child)
 				}
@@ -557,7 +557,7 @@ func (s SelectState) WalkSelectedWidgets() []any {
 // ---------------------------------------------------------------------------
 
 // selectionSafeCall calls m, recovering from any panic.
-func selectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect.Value, ok bool) {
+func SelectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect.Value, ok bool) {
 	defer func() {
 		if recover() != nil {
 			results = nil
@@ -568,7 +568,7 @@ func selectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect
 }
 
 // selectionMethod returns a zero-argument method named name on w, if any.
-func selectionMethod(w any, name string) (reflect.Value, bool) {
+func SelectionMethod(w any, name string) (reflect.Value, bool) {
 	if w == nil {
 		return reflect.Value{}, false
 	}
@@ -591,7 +591,7 @@ func selectionMethod(w any, name string) (reflect.Value, bool) {
 
 // selectionField returns the field named name of w (dereferencing pointers and
 // interfaces), if any.
-func selectionField(w any, name string) (reflect.Value, bool) {
+func SelectionField(w any, name string) (reflect.Value, bool) {
 	if w == nil {
 		return reflect.Value{}, false
 	}
@@ -623,19 +623,19 @@ func selectionField(w any, name string) (reflect.Value, bool) {
 
 // selectionGet resolves a widget attribute, accepting either a method
 // (e.g. Region() Region) or an exported field (e.g. Region Region).
-func selectionGet(w any, name string) (reflect.Value, bool) {
-	if method, ok := selectionMethod(w, name); ok {
+func SelectionGet(w any, name string) (reflect.Value, bool) {
+	if method, ok := SelectionMethod(w, name); ok {
 		if method.Type().NumIn() == 0 {
-			results, ok := selectionSafeCall(method, nil)
+			results, ok := SelectionSafeCall(method, nil)
 			if ok && len(results) >= 1 {
 				return results[0], true
 			}
 		}
 	}
-	return selectionField(w, name)
+	return SelectionField(w, name)
 }
 
-func selectionDeref(v reflect.Value) (reflect.Value, bool) {
+func SelectionDeref(v reflect.Value) (reflect.Value, bool) {
 	for v.IsValid() {
 		switch v.Kind() {
 		case reflect.Interface, reflect.Ptr:
@@ -650,24 +650,24 @@ func selectionDeref(v reflect.Value) (reflect.Value, bool) {
 	return reflect.Value{}, false
 }
 
-func selectionGetBool(w any, name string) (bool, bool) {
-	value, ok := selectionGet(w, name)
+func SelectionGetBool(w any, name string) (bool, bool) {
+	value, ok := SelectionGet(w, name)
 	if !ok {
 		return false, false
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok || value.Kind() != reflect.Bool {
 		return false, false
 	}
 	return value.Bool(), true
 }
 
-func selectionGetInt(w any, name string) (int, bool) {
-	value, ok := selectionGet(w, name)
+func SelectionGetInt(w any, name string) (int, bool) {
+	value, ok := SelectionGet(w, name)
 	if !ok {
 		return 0, false
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok {
 		return 0, false
 	}
@@ -682,12 +682,12 @@ func selectionGetInt(w any, name string) (int, bool) {
 	return 0, false
 }
 
-func selectionGetRegion(w any, name string) (txgeom.Region, bool) {
-	value, ok := selectionGet(w, name)
+func SelectionGetRegion(w any, name string) (txgeom.Region, bool) {
+	value, ok := SelectionGet(w, name)
 	if !ok {
 		return txgeom.Region{}, false
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok {
 		return txgeom.Region{}, false
 	}
@@ -697,12 +697,12 @@ func selectionGetRegion(w any, name string) (txgeom.Region, bool) {
 	return txgeom.Region{}, false
 }
 
-func selectionGetOffset(w any, name string) (txgeom.Offset, bool) {
-	value, ok := selectionGet(w, name)
+func SelectionGetOffset(w any, name string) (txgeom.Offset, bool) {
+	value, ok := SelectionGet(w, name)
 	if !ok {
 		return txgeom.Offset{}, false
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok {
 		return txgeom.Offset{}, false
 	}
@@ -712,12 +712,12 @@ func selectionGetOffset(w any, name string) (txgeom.Offset, bool) {
 	return txgeom.Offset{}, false
 }
 
-func selectionGetChildren(w any) []any {
-	value, ok := selectionGet(w, "DisplayedAndVisibleChildren")
+func SelectionGetChildren(w any) []any {
+	value, ok := SelectionGet(w, "DisplayedAndVisibleChildren")
 	if !ok {
 		return nil
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok {
 		return nil
 	}
@@ -736,12 +736,12 @@ func selectionGetChildren(w any) []any {
 
 // selectionOrderKey extracts a comparable (y, x) selection order key from a
 // widget's _selection_order (Python's Widget._selection_order).
-func selectionOrderKey(w any) (int, int) {
-	value, ok := selectionGet(w, "SelectionOrder")
+func SelectionOrderKey(w any) (int, int) {
+	value, ok := SelectionGet(w, "SelectionOrder")
 	if !ok {
 		return 0, 0
 	}
-	value, ok = selectionDeref(value)
+	value, ok = SelectionDeref(value)
 	if !ok {
 		return 0, 0
 	}
@@ -750,8 +750,8 @@ func selectionOrderKey(w any) (int, int) {
 		return int(value.Int()), 0
 	case reflect.Array, reflect.Slice:
 		if value.Len() >= 2 {
-			first, ok1 := selectionIntAt(value.Index(0))
-			second, ok2 := selectionIntAt(value.Index(1))
+			first, ok1 := SelectionIntAt(value.Index(0))
+			second, ok2 := SelectionIntAt(value.Index(1))
 			if ok1 && ok2 {
 				return first, second
 			}
@@ -764,8 +764,8 @@ func selectionOrderKey(w any) (int, int) {
 	return 0, 0
 }
 
-func selectionIntAt(v reflect.Value) (int, bool) {
-	v, ok := selectionDeref(v)
+func SelectionIntAt(v reflect.Value) (int, bool) {
+	v, ok := SelectionDeref(v)
 	if !ok {
 		return 0, false
 	}
@@ -781,14 +781,14 @@ func selectionIntAt(v reflect.Value) (int, bool) {
 // selectionSortedChildren returns the displayed and visible children of root,
 // sorted stably in selection order.
 func selectionSortedChildren(root any) []any {
-	children := selectionGetChildren(root)
+	children := SelectionGetChildren(root)
 	if len(children) < 2 {
 		return children
 	}
 	keysY := make([]int, len(children))
 	keysX := make([]int, len(children))
 	for i, child := range children {
-		keysY[i], keysX[i] = selectionOrderKey(child)
+		keysY[i], keysX[i] = SelectionOrderKey(child)
 	}
 	// Insertion sort (stable), which is enough for small child lists.
 	for i := 1; i < len(children); i++ {
@@ -808,7 +808,7 @@ func selectionSortedChildren(root any) []any {
 	return children
 }
 
-func selectionSameWidget(a, b any) bool {
+func SelectionSameWidget(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
@@ -826,7 +826,7 @@ func selectionSameWidget(a, b any) bool {
 	return false
 }
 
-func selectionIsScreen(w any) bool {
+func SelectionIsScreen(w any) bool {
 	if w == nil {
 		return false
 	}
@@ -849,10 +849,10 @@ func selectionIsScreen(w any) bool {
 
 // selectionCommonAncestor mirrors Widget.get_common_ancestor(widget1, widget2),
 // returning widget1 when no common ancestor can be found.
-func selectionCommonAncestor(widget1, widget2 any) any {
+func SelectionCommonAncestor(widget1, widget2 any) any {
 	result := widget1
 	call := func(candidate any) (any, bool) {
-		method, ok := selectionMethod(candidate, "GetCommonAncestor")
+		method, ok := SelectionMethod(candidate, "GetCommonAncestor")
 		if !ok || method.Type().NumIn() != 1 {
 			return nil, false
 		}
@@ -869,7 +869,7 @@ func selectionCommonAncestor(widget1, widget2 any) any {
 		} else if !arg.IsValid() || !arg.Type().AssignableTo(argType) {
 			return nil, false
 		}
-		results, ok := selectionSafeCall(method, []reflect.Value{arg})
+		results, ok := SelectionSafeCall(method, []reflect.Value{arg})
 		if !ok || len(results) == 0 {
 			return nil, false
 		}

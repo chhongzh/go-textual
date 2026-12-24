@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -4454,7 +4458,7 @@ func (b *MarkdownBullet) SymbolReactive() *Reactive[string] { return b.symbolRea
 
 // GetSelection returns the bullet symbol as the selectable text (Python's
 // MarkdownBullet.get_selection).
-func (b *MarkdownBullet) GetSelection(_ Selection) (string, string, bool) {
+func (b *MarkdownBullet) GetSelection(_ txselection.Selection) (string, string, bool) {
 	return b.Symbol(), " ", true
 }
 

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -86,7 +90,7 @@ func (d *DigitsWidget) Value() string { return d.value }
 
 // GetSelection returns the digits value as the selection text (Python's
 // Digits.get_selection).
-func (d *DigitsWidget) GetSelection(selection Selection) (string, string, bool) {
+func (d *DigitsWidget) GetSelection(selection txselection.Selection) (string, string, bool) {
 	return d.value, "\n", true
 }
 

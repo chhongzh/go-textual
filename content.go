@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txselection "github.com/chhongzh/go-textualize/selection"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -1432,12 +1436,12 @@ func contentSelectionGetSpan(selection any, y int) (int, int, bool) {
 		return 0, 0, false
 	}
 	switch value := selection.(type) {
-	case *Selection:
+	case *txselection.Selection:
 		if value == nil {
 			return 0, 0, false
 		}
 		return value.GetSpan(y)
-	case Selection:
+	case txselection.Selection:
 		return value.GetSpan(y)
 	}
 	switch value := selection.(type) {
