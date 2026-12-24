@@ -1,4 +1,4 @@
-package textual
+package cells
 
 // cells.go is a faithful Go port of textual/_cells.py.
 

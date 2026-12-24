@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcells "github.com/chhongzh/go-textualize/cells"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -712,7 +716,7 @@ func (d *Document) Newline() string { return d.newline }
 func (d *Document) GetSize(tabWidth int) txgeom.Size {
 	maxCellLength := 0
 	for _, line := range d.lines {
-		cellLength := CellLen(taExpandTabs(line, tabWidth))
+		cellLength := txcells.CellLen(taExpandTabs(line, tabWidth))
 		if cellLength > maxCellLength {
 			maxCellLength = cellLength
 		}
@@ -1261,7 +1265,7 @@ func (w *WrappedDocument) Wrap(width int, tabWidth ...int) {
 	currentOffset := 0
 	tw := w.tabWidth
 	for lineIndex, line := range w.Document.Lines() {
-		tabSections := GetTabWidths(line, tw)
+		tabSections := txcells.GetTabWidths(line, tw)
 		wrapOffsets := make([]int, 0)
 		if width != 0 {
 			wrapOffsets = ComputeWrapOffsets(line, width, tw, true, tabSections)
@@ -1356,7 +1360,7 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 	currentYOffset := topYOffset
 	for lineOffset, line := range newLines {
 		lineIndex := topLineIndex + lineOffset
-		tabSections := GetTabWidths(line, tabWidth)
+		tabSections := txcells.GetTabWidths(line, tabWidth)
 		wrapOffsets := make([]int, 0)
 		if width != 0 {
 			wrapOffsets = ComputeWrapOffsets(line, width, tabWidth, true, tabSections)
@@ -1432,7 +1436,7 @@ func (w *WrappedDocument) OffsetToLocation(offset txgeom.Offset) Location {
 		if last := len(w.wrapOffsets) - 1; lineIndex > last {
 			lineIndex = last
 		}
-		columnIndex := CellWidthToColumnIndex(w.Document.GetLine(lineIndex), x, w.tabWidth)
+		columnIndex := txcells.CellWidthToColumnIndex(w.Document.GetLine(lineIndex), x, w.tabWidth)
 		return Location{Row: lineIndex, Column: columnIndex}
 	}
 
@@ -1473,7 +1477,7 @@ func (w *WrappedDocument) LocationToOffset(location Location) txgeom.Offset {
 
 	sections := w.GetSections(lineIndex)
 	section := sections[sectionIndex]
-	xOffset := CellLen(ExpandTabsInline(taRuneSlice(section, 0, sectionColumnIndex), w.tabWidth))
+	xOffset := txcells.CellLen(txcells.ExpandTabsInline(taRuneSlice(section, 0, sectionColumnIndex), w.tabWidth))
 
 	return txgeom.Offset{X: xOffset, Y: yOffsets[sectionIndex]}
 }
@@ -1496,7 +1500,7 @@ func (w *WrappedDocument) GetTargetDocumentColumn(lineIndex int, xOffset int, yO
 	}
 
 	// Get the column index within this wrapped section of the line.
-	targetColumnIndex := targetSectionStart + CellWidthToColumnIndex(targetSection, xOffset, w.tabWidth)
+	targetColumnIndex := targetSectionStart + txcells.CellWidthToColumnIndex(targetSection, xOffset, w.tabWidth)
 
 	// If we're on the final section of a line, the cursor can legally rest
 	// beyond the end by a single cell. Otherwise, we'll need to ensure that
@@ -1701,7 +1705,7 @@ func (n *DocumentNavigator) GetLocationAbove(location Location) Location {
 	section := wrappedLine[sectionIndex]
 
 	// Convert that cursor offset to a cell (visual) offset.
-	currentVisualOffset := CellLen(taRuneSlice(section, 0, offsetWithinSection))
+	currentVisualOffset := txcells.CellLen(taRuneSlice(section, 0, offsetWithinSection))
 	targetOffset := currentVisualOffset
 	if n.LastXOffset > targetOffset {
 		targetOffset = n.LastXOffset
@@ -1736,7 +1740,7 @@ func (n *DocumentNavigator) GetLocationBelow(location Location) Location {
 	offsetWithinSection := columnIndex - sectionStartColumns[sectionIndex]
 	wrappedLine := n.wrappedDocument.GetSections(lineIndex)
 	section := wrappedLine[sectionIndex]
-	currentVisualOffset := CellLen(taRuneSlice(section, 0, offsetWithinSection))
+	currentVisualOffset := txcells.CellLen(taRuneSlice(section, 0, offsetWithinSection))
 	targetOffset := currentVisualOffset
 	if n.LastXOffset > targetOffset {
 		targetOffset = n.LastXOffset
@@ -3645,7 +3649,7 @@ func (t *TextArea) renderLineInternal(y int) *Strip {
 		// Count the tabs in this section.
 		tabsWithin := strings.Count(line.Plain(), "\t")
 		sectionTabWidths := taIntSlice(lineTabWidths, tabsBefore, tabsBefore+tabsWithin)
-		line = ExpandTextTabsFromWidths(line, sectionTabWidths)
+		line = txcells.ExpandTextTabsFromWidths(line, sectionTabWidths)
 	} else {
 		line.ExpandTabs(t.IndentWidth())
 	}
@@ -4148,7 +4152,7 @@ func (t *TextArea) WatchSelection(previousSelection, selection TextAreaSelection
 // on the given row (Python's cell_width_to_column_index).
 func (t *TextArea) CellWidthToColumnIndex(cellWidth int, rowIndex int) int {
 	line := t.Document.At(rowIndex)
-	return CellWidthToColumnIndex(line, cellWidth, t.IndentWidth())
+	return txcells.CellWidthToColumnIndex(line, cellWidth, t.IndentWidth())
 }
 
 // ClampVisitable clamps the given location to the nearest visitable location
@@ -4585,7 +4589,7 @@ func (t *TextArea) ActionCursorPageDown() {
 // (Python's get_column_width).
 func (t *TextArea) GetColumnWidth(row int, column int) int {
 	line := t.Document.At(row)
-	return CellLen(ExpandTabsInline(taRuneSlice(line, 0, column), t.IndentWidth()))
+	return txcells.CellLen(txcells.ExpandTabsInline(taRuneSlice(line, 0, column), t.IndentWidth()))
 }
 
 // RecordCursorWidth records the current cell width of the cursor (Python's

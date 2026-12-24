@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcells "github.com/chhongzh/go-textualize/cells"
+)
+
 // wrap.go is a faithful Go port of textual/_wrap.py.
 
 import (
@@ -67,16 +71,16 @@ func ComputeWrapOffsets(
 	width int,
 	tabSize int,
 	fold bool,
-	precomputedTabSections ...[]TabSection,
+	precomputedTabSections ...[]txcells.TabSection,
 ) []int {
 	if tabSize > width {
 		tabSize = width
 	}
-	var tabSections []TabSection
+	var tabSections []txcells.TabSection
 	if len(precomputedTabSections) > 0 && len(precomputedTabSections[0]) > 0 {
 		tabSections = precomputedTabSections[0]
 	} else {
-		tabSections = GetTabWidths(text, tabSize)
+		tabSections = txcells.GetTabWidths(text, tabSize)
 	}
 
 	breakPositions := make([]int, 0)
@@ -104,7 +108,7 @@ func ComputeWrapOffsets(
 
 	for chunk := range Chunks(text) {
 		start, end, chunkText := chunk.Start, chunk.End, chunk.Text
-		chunkWidth := CellLen(chunkText) // This cell len excludes tabs completely.
+		chunkWidth := txcells.CellLen(chunkText) // This cell len excludes tabs completely.
 		tabWidthBeforeStart := cumulativeWidths[start]
 		tabWidthBeforeEnd := cumulativeWidths[end]
 		chunkTabWidth := tabWidthBeforeEnd - tabWidthBeforeStart
@@ -159,7 +163,7 @@ func ComputeWrapOffsets(
 						// the cumulative width of tabs up to the start of the
 						// line.
 						lineTabWidths := cumulativeWidths[start+utf8.RuneCountInString(line)] - cumulativeWidths[start]
-						cellOffset = CellLen(line) + lineTabWidths
+						cellOffset = txcells.CellLen(line) + lineTabWidths
 					} else {
 						start += utf8.RuneCountInString(line)
 					}

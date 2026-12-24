@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcells "github.com/chhongzh/go-textualize/cells"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1127,7 +1131,7 @@ func (i *Input) positionToCell(position int) int {
 	value := i.Value()
 	runes := []rune(value)
 	position = txgeom.Clamp(position, 0, len(runes))
-	return rich.CellLen(ExpandTabsInline(string(runes[:position]), 4))
+	return rich.CellLen(txcells.ExpandTabsInline(string(runes[:position]), 4))
 }
 
 // cursorOffset returns the cell offset of the cursor (Python's _cursor_offset).

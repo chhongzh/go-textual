@@ -549,11 +549,11 @@ func TestMiscGetTabWidths(t *testing.T) {
 		line string
 		want []TabSection
 	}{
-		{"\tbar", []TabSection{{"", 4}, {"bar", 0}}},
-		{"\tbar\t", []TabSection{{"", 4}, {"bar", 1}}},
-		{"\tfoo\t\t", []TabSection{{"", 4}, {"foo", 1}, {"", 4}}},
-		{"\t木foo\t木\t\t", []TabSection{{"", 4}, {"木foo", 3}, {"木", 2}, {"", 4}}},
-		{"a\nb\tc", []TabSection{{"b", 3}, {"c", 0}}},
+		{"\tbar", []TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 0}}},
+		{"\tbar\t", []TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 1}}},
+		{"\tfoo\t\t", []TabSection{{Text: "", Width: 4}, {Text: "foo", Width: 1}, {Text: "", Width: 4}}},
+		{"\t木foo\t木\t\t", []TabSection{{Text: "", Width: 4}, {Text: "木foo", Width: 3}, {Text: "木", Width: 2}, {Text: "", Width: 4}}},
+		{"a\nb\tc", []TabSection{{Text: "b", Width: 3}, {Text: "c", Width: 0}}},
 	}
 	for _, test := range tests {
 		got := GetTabWidths(test.line)

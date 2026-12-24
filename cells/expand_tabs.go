@@ -1,4 +1,4 @@
-package textual
+package cells
 
 // expand_tabs.go is a faithful Go port of textual/expand_tabs.py.
 
