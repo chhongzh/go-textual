@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // easing.go is a faithful Go port of textual/_easing.py.
 //

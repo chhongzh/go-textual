@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1157,7 +1161,7 @@ type Tree struct {
 	updates          int
 	treeNodes        map[NodeID]*TreeNode
 	currentID        int
-	lineCache        *LRUCache[treeLineCacheKey, *Strip]
+	lineCache        *txpycompat.LRUCache[treeLineCacheKey, *Strip]
 	treeLinesCached  []treeLine
 	cursorNode       *TreeNode
 	pseudoClassState PseudoClasses
@@ -1223,7 +1227,7 @@ func (t *Tree) InitTree(owner any, label any, data any, options ...any) {
 	t.updates = 0
 	t.treeNodes = map[NodeID]*TreeNode{}
 	t.currentID = 0
-	t.lineCache = NewLRUCache[treeLineCacheKey, *Strip](1024)
+	t.lineCache = txpycompat.NewLRUCache[treeLineCacheKey, *Strip](1024)
 	t.treeLinesCached = nil
 	t.cursorNode = nil
 	t.pseudoClassState = PseudoClasses{}

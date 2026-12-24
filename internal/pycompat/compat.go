@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // compat.go is a Go port of textual/_compat.py.
 //
@@ -68,4 +68,4 @@ func (c *CachedProperty[T]) SetCompute(compute func() T) {
 
 // cachedPropertyNOTFOUND is the sentinel used by Python's cached_property
 // implementation (exposed for tests).
-var cachedPropertyNOTFOUND = struct{}{}
+var CachedPropertyNOTFOUND = struct{}{}

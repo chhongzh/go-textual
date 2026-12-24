@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // fuzzy.go is a faithful Go port of textual/fuzzy.py.
 //
 // FuzzySearch performs a fuzzy match which, unlike a regex solution, finds all
@@ -30,7 +34,7 @@ type FuzzySearch struct {
 	// CaseSensitive reports whether the match is case sensitive.
 	CaseSensitive bool
 	// Cache caches query results.
-	Cache *LRUCache[fuzzyCacheKey, FuzzyMatch]
+	Cache *txpycompat.LRUCache[fuzzyCacheKey, FuzzyMatch]
 }
 
 // NewFuzzySearch creates a FuzzySearch (Python's
@@ -42,7 +46,7 @@ func NewFuzzySearch(caseSensitive bool, cacheSize ...int) *FuzzySearch {
 	}
 	return &FuzzySearch{
 		CaseSensitive: caseSensitive,
-		Cache:         NewLRUCache[fuzzyCacheKey, FuzzyMatch](size),
+		Cache:         txpycompat.NewLRUCache[fuzzyCacheKey, FuzzyMatch](size),
 	}
 }
 

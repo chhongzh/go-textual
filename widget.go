@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -727,10 +731,10 @@ type Widget struct {
 	// may be read during rendering while another pump clears them.
 	cacheMu sync.Mutex
 
-	boxModelCache      *LRUCache[widgetBoxModelKey, BoxModel]
+	boxModelCache      *txpycompat.LRUCache[widgetBoxModelKey, BoxModel]
 	contentWidthCache  widgetContentSizeCache
 	contentHeightCache widgetContentSizeCache
-	arrangementCache   *FIFOCache[widgetArrangeKey, DockArrangeResult]
+	arrangementCache   *txpycompat.FIFOCache[widgetArrangeKey, DockArrangeResult]
 
 	stylesCache      *StylesCache
 	richStyleCache   map[string][2]rich.Style
@@ -885,8 +889,8 @@ func (w *Widget) Init(owner any, options ...WidgetOption) {
 	w.renderCache = WidgetRenderCache{Size: txgeom.Size{}}
 	w.dirtyRegions = map[txgeom.Region]struct{}{}
 	w.repaintRegions = map[txgeom.Region]struct{}{}
-	w.boxModelCache = NewLRUCache[widgetBoxModelKey, BoxModel](16)
-	w.arrangementCache = NewFIFOCache[widgetArrangeKey, DockArrangeResult](4)
+	w.boxModelCache = txpycompat.NewLRUCache[widgetBoxModelKey, BoxModel](16)
+	w.arrangementCache = txpycompat.NewFIFOCache[widgetArrangeKey, DockArrangeResult](4)
 	w.richStyleCache = map[string][2]rich.Style{}
 	w.visualStyleCache = map[widgetVisualStyleKey]Style{}
 	w.scrollbarChanges = map[[2]bool]struct{}{}
@@ -5381,7 +5385,7 @@ func (w *Widget) scrollToInternal(x *float64, y *float64, config scrollConfig) b
 			speed = &value
 		}
 		if easing == nil {
-			easing = DefaultScrollEasing
+			easing = txpycompat.DefaultScrollEasing
 		}
 		if maybeScrollX {
 			_ = w.SetScrollTargetX(*x)

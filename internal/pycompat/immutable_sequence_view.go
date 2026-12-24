@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // This file is a faithful Go port of textual/_immutable_sequence_view.py.
 
@@ -54,7 +54,7 @@ func (v ImmutableSequenceView[T]) At(index int) T {
 // normalizeSliceBound applies Python's slice bound normalization to an
 // explicit start or stop value: negative values count from the end and the
 // result is clamped to [0, length].
-func normalizeSliceBound(index int, length int) int {
+func NormalizeSliceBound(index int, length int) int {
 	if index < 0 {
 		index += length
 		if index < 0 {
@@ -75,8 +75,8 @@ func normalizeSliceBound(index int, length int) int {
 // example, view.Slice(0, view.Len()) is Python's view[:]).
 func (v ImmutableSequenceView[T]) Slice(start int, stop int) ImmutableSequenceView[T] {
 	length := len(v.wrap)
-	start = normalizeSliceBound(start, length)
-	stop = normalizeSliceBound(stop, length)
+	start = NormalizeSliceBound(start, length)
+	stop = NormalizeSliceBound(stop, length)
 	if stop < start {
 		stop = start
 	}
@@ -100,8 +100,8 @@ func (v ImmutableSequenceView[T]) SliceStep(start int, stop int, step int) Immut
 	length := len(v.wrap)
 	result := make([]T, 0)
 	if step > 0 {
-		start = normalizeSliceBound(start, length)
-		stop = normalizeSliceBound(stop, length)
+		start = NormalizeSliceBound(start, length)
+		stop = NormalizeSliceBound(stop, length)
 		for index := start; index < stop; index += step {
 			result = append(result, v.wrap[index])
 		}
@@ -183,10 +183,10 @@ func (v ImmutableSequenceView[T]) Index(item T, bounds ...int) int {
 	length := len(v.wrap)
 	start, stop := 0, length
 	if len(bounds) > 0 {
-		start = normalizeSliceBound(bounds[0], length)
+		start = NormalizeSliceBound(bounds[0], length)
 	}
 	if len(bounds) > 1 {
-		stop = normalizeSliceBound(bounds[1], length)
+		stop = NormalizeSliceBound(bounds[1], length)
 	}
 	for index := start; index < stop; index++ {
 		if v.wrap[index] == item {

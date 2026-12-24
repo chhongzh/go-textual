@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txansi "github.com/chhongzh/go-textualize/ansi"
 )
 
@@ -340,7 +344,7 @@ func (c *StylesCache) Render(
 
 // stylesCacheInnerOuterCache caches the inner and outer background styles
 // (Python's StylesCache.get_inner_outer @lru_cache(1024)).
-var stylesCacheInnerOuterCache = NewLRUCache[[2]txcolor.Color, [2]Style](1024)
+var stylesCacheInnerOuterCache = txpycompat.NewLRUCache[[2]txcolor.Color, [2]Style](1024)
 
 // GetInnerOuter gets inner and outer background styles (Python's
 // StylesCache.get_inner_outer).

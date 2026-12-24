@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // loop.go is a Go port of textual/_loop.py.
 //
@@ -77,7 +77,7 @@ func LoopFromIndex[T any](values []T, index int, direction int, wrap bool) iter.
 		count := len(values)
 		if wrap {
 			for step := 0; step < count; step++ {
-				index = loopPyMod(index+direction, count)
+				index = LoopPyMod(index+direction, count)
 				if !yield(index, values[index]) {
 					return
 				}
@@ -109,7 +109,7 @@ func LoopFromIndex[T any](values []T, index int, direction int, wrap bool) iter.
 }
 
 // loopPyMod computes Python's non-negative modulo a % b for b > 0.
-func loopPyMod(a, b int) int {
+func LoopPyMod(a, b int) int {
 	result := a % b
 	if result < 0 {
 		result += b

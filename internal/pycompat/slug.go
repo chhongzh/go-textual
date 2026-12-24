@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // This file is a faithful Go port of textual/_slug.py.
 //
@@ -266,7 +266,7 @@ var slugCaseFoldSpecial = map[rune]string{
 }
 
 // slugCaseFold mirrors Python's str.casefold() (full Unicode case folding).
-func slugCaseFold(text string) string {
+func SlugCaseFold(text string) string {
 	var builder strings.Builder
 	builder.Grow(len(text))
 	for _, r := range text {
@@ -293,7 +293,7 @@ func slugCaseFold(text string) string {
 // slugQuote percent-encodes text like Python's urllib.parse.quote(text) with
 // its default safe='/' (unreserved characters plus '/' are left untouched,
 // everything else is encoded from its UTF-8 bytes with uppercase hex).
-func slugQuote(text string) string {
+func SlugQuote(text string) string {
 	const hexDigits = "0123456789ABCDEF"
 	var builder strings.Builder
 	builder.Grow(len(text))
@@ -322,7 +322,7 @@ func Slug(text string) string {
 	result = slugPyLower(result)
 	result = StripRE.ReplaceAllString(result, "")
 	result = WhitespaceRE.ReplaceAllString(result, WhitespaceReplacement)
-	return slugQuote(result)
+	return SlugQuote(result)
 }
 
 // TrackedSlugs provides a class for generating tracked slugs.
@@ -367,7 +367,7 @@ var ValidIDCharacters = func() map[rune]struct{} {
 
 // SlugForTCSSID produces a slug usable as a TCSS id from the given text.
 func SlugForTCSSID(text string) string {
-	folded := strings.ReplaceAll(slugCaseFold(text), " ", "-")
+	folded := strings.ReplaceAll(SlugCaseFold(text), " ", "-")
 	var builder strings.Builder
 	for _, character := range folded {
 		if _, valid := ValidIDCharacters[character]; valid {

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_list_view.go is a faithful Go port of textual/widgets/_list_view.py.
 //
 // ListView is a vertical scrolling list of ListItem widgets which may be
@@ -839,7 +843,7 @@ func (l *ListView) applyInitialIndex() {
 		}
 	}
 	if child := widgetOf(children[nodeIndex]); child != nil && child.Disabled() {
-		for candidateIndex, node := range LoopFromIndex(children, index, 1, true) {
+		for candidateIndex, node := range txpycompat.LoopFromIndex(children, index, 1, true) {
 			candidate := widgetOf(node)
 			if candidate != nil && !candidate.Disabled() {
 				index = candidateIndex
@@ -1090,7 +1094,7 @@ func (l *ListView) ActionCursorDown() {
 		return
 	}
 	index := *l.Index()
-	for candidateIndex, node := range LoopFromIndex(l.Children(), index, 1, false) {
+	for candidateIndex, node := range txpycompat.LoopFromIndex(l.Children(), index, 1, false) {
 		candidate := widgetOf(node)
 		if candidate != nil && !candidate.Disabled() {
 			_ = l.SetIndex(&candidateIndex)
@@ -1110,7 +1114,7 @@ func (l *ListView) ActionCursorUp() {
 		return
 	}
 	index := *l.Index()
-	for candidateIndex, node := range LoopFromIndex(l.Children(), index, -1, false) {
+	for candidateIndex, node := range txpycompat.LoopFromIndex(l.Children(), index, -1, false) {
 		candidate := widgetOf(node)
 		if candidate != nil && !candidate.Disabled() {
 			_ = l.SetIndex(&candidateIndex)

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -54,7 +58,7 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 	for _, layerName := range layerOrder {
 		widgets := layers[layerName]
 		// Partition widgets into split widgets and non-split widgets.
-		nonSplitWidgets, splitWidgets := Partition(func(w any) bool {
+		nonSplitWidgets, splitWidgets := txpycompat.Partition(func(w any) bool {
 			return layoutWidgetIsSplit(w)
 		}, widgets)
 		var dockRegion txgeom.Region
@@ -74,7 +78,7 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 		// Partition widgets into "layout" widgets (those that appear in the
 		// normal 'flow' of the document), and "dock" widgets which are
 		// positioned relative to an edge.
-		layoutWidgets, dockWidgets := Partition(func(w any) bool {
+		layoutWidgets, dockWidgets := txpycompat.Partition(func(w any) bool {
 			return layoutWidgetIsDocked(w)
 		}, nonSplitWidgets)
 

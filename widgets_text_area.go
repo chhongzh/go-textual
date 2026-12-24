@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcells "github.com/chhongzh/go-textualize/cells"
 )
 
@@ -2271,7 +2275,7 @@ type TextArea struct {
 	highlights              map[int][]TextAreaHighlight
 	highlightQuery          any
 	cursorOffset            txgeom.Offset
-	lineCache               *LRUCache[textAreaLineCacheKey, *Strip]
+	lineCache               *txpycompat.LRUCache[textAreaLineCacheKey, *Strip]
 	blinkTimer              *Timer
 
 	// renderMu serializes rendering with refresh requests and other style
@@ -2395,7 +2399,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.cursorOffset = txgeom.Offset{}
 	t.highlights = map[int][]TextAreaHighlight{}
 	t.History = NewEditHistory(config.maxCheckpoints, 2.0, 100)
-	t.lineCache = NewLRUCache[textAreaLineCacheKey, *Strip](1024)
+	t.lineCache = txpycompat.NewLRUCache[textAreaLineCacheKey, *Strip](1024)
 
 	// Bind reactive attributes to the outer widget (mirroring the class-level
 	// Reactive descriptors of TextArea).

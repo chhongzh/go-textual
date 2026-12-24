@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -523,7 +527,7 @@ type OptionList struct {
 	idToOption    map[string]*Option
 	optionToIndex map[*Option]int
 
-	optionRenderCache *LRUCache[optionRenderCacheKey, []*Strip]
+	optionRenderCache *txpycompat.LRUCache[optionRenderCacheKey, []*Strip]
 	lineCache         optionListLineCache
 
 	highlightedReactive       *Reactive[*int]
@@ -576,7 +580,7 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 	list.markup = config.markup
 	list.idToOption = map[string]*Option{}
 	list.optionToIndex = map[*Option]int{}
-	list.optionRenderCache = NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
+	list.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
 	list.lineCache = newOptionListLineCache()
 
 	widgetOptions := make([]WidgetOption, 0, 3+len(extraWidgetOptions))

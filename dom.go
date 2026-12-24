@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -860,7 +864,7 @@ type DOMNode struct {
 	pruning   bool
 	trapFocus bool
 
-	queryOneCache *LRUCache[queryOneCacheKey, any]
+	queryOneCache *txpycompat.LRUCache[queryOneCacheKey, any]
 
 	reactiveState *ReactiveState
 }
@@ -895,7 +899,7 @@ func (d *DOMNode) ensureDOMInit() {
 		d.cssStyles = NewStyles(WithStylesNode(d))
 		d.inlineStyles = NewStyles(WithStylesNode(d))
 		d.styles = NewRenderStyles(d, d.cssStyles, d.inlineStyles)
-		d.queryOneCache = NewLRUCache[queryOneCacheKey, any](1024)
+		d.queryOneCache = txpycompat.NewLRUCache[queryOneCacheKey, any](1024)
 		d.reactiveState = NewReactiveState()
 		d.bindings = &BindingsMap{KeyToBindings: map[string][]Binding{}}
 	})

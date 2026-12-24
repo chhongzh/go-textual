@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_markdown.go is a faithful Go port of textual/widgets/_markdown.py.
 //
 // It implements the Markdown widget, its element widgets, the table of
@@ -5273,7 +5277,7 @@ func (m *Markdown) goToAnchorNow(anchor string) bool {
 	if widgetOf(m.ParentNode()) == nil {
 		return false
 	}
-	unique := NewTrackedSlugs()
+	unique := txpycompat.NewTrackedSlugs()
 	for _, entry := range toc {
 		if unique.Slug(entry.Name) != anchor {
 			continue
@@ -5431,7 +5435,7 @@ func (m *Markdown) parseMarkdown(tokens []*MarkdownToken) []any {
 					if block._content != nil {
 						plain = block._content.Plain()
 					}
-					id := fmt.Sprintf("heading-%s-%d", SlugForTCSSID(plain), markdownBlockIDCounter.Add(1))
+					id := fmt.Sprintf("heading-%s-%d", txpycompat.SlugForTCSSID(plain), markdownBlockIDCounter.Add(1))
 					if dn := domNodeOf(blockWidget); dn != nil {
 						_ = dn.SetID(id)
 					}

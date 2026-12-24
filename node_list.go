@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // This file is a faithful Go port of textual/_node_list.py.
 //
 // NodeList is generic over the node type T. The Python implementation reads
@@ -273,10 +277,10 @@ func (l *NodeList[T]) Index(widget T, bounds ...int) int {
 	length := len(l.nodes)
 	start, stop := 0, length
 	if len(bounds) > 0 {
-		start = normalizeSliceBound(bounds[0], length)
+		start = txpycompat.NormalizeSliceBound(bounds[0], length)
 	}
 	if len(bounds) > 1 {
-		stop = normalizeSliceBound(bounds[1], length)
+		stop = txpycompat.NormalizeSliceBound(bounds[1], length)
 	}
 	for index := start; index < stop; index++ {
 		if l.nodes[index] == widget {
@@ -476,8 +480,8 @@ func (l *NodeList[T]) Slice(start int, stop int) []T {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 	length := len(l.nodes)
-	start = normalizeSliceBound(start, length)
-	stop = normalizeSliceBound(stop, length)
+	start = txpycompat.NormalizeSliceBound(start, length)
+	stop = txpycompat.NormalizeSliceBound(stop, length)
 	if stop < start {
 		stop = start
 	}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -591,8 +595,8 @@ type Content struct {
 	heightCacheValid bool
 	heightCache      int
 
-	divideCache *FIFOCache[string, []contentDividedSpan]
-	splitCache  *FIFOCache[contentSplitCacheKey, []*Content]
+	divideCache *txpycompat.FIFOCache[string, []contentDividedSpan]
+	splitCache  *txpycompat.FIFOCache[contentSplitCacheKey, []*Content]
 
 	// simplified is true if there are 1 or 0 spans (can't be simplified).
 	simplified bool
@@ -1747,7 +1751,7 @@ func (c *Content) Split(separator string, opts ...SplitOption) []*Content {
 		allowBlank:       options.allowBlank,
 	}
 	if c.splitCache == nil {
-		c.splitCache = NewFIFOCache[contentSplitCacheKey, []*Content](4)
+		c.splitCache = txpycompat.NewFIFOCache[contentSplitCacheKey, []*Content](4)
 	}
 	if cached, ok := c.splitCache.Get(cacheKey); ok {
 		return append([]*Content(nil), cached...)
@@ -2628,7 +2632,7 @@ func contentOffsetsKey(offsets []int) string {
 // Content._divide_spans).
 func (c *Content) divideSpans(offsets []int) []contentDividedSpan {
 	if c.divideCache == nil {
-		c.divideCache = NewFIFOCache[string, []contentDividedSpan](4)
+		c.divideCache = txpycompat.NewFIFOCache[string, []contentDividedSpan](4)
 	}
 	key := contentOffsetsKey(offsets)
 	if cached, ok := c.divideCache.Get(key); ok {

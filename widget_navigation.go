@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widget_navigation.go is a faithful Go port of textual/_widget_navigation.py.
 //
 // These utilities concern themselves with selections where not all options are
@@ -139,7 +143,7 @@ func FindNextEnabled[T any](candidates []T, anchor *int, direction Direction) *i
 		}
 		return nil
 	}
-	for index, candidate := range LoopFromIndex(candidates, *anchor, int(direction), true) {
+	for index, candidate := range txpycompat.LoopFromIndex(candidates, *anchor, int(direction), true) {
 		if !candidateDisabled(candidate) {
 			result := index
 			return &result

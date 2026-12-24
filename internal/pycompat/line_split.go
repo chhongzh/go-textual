@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // line_split.go is a faithful Go port of textual/_line_split.py.
 

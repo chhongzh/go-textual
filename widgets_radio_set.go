@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_radio_set.go is a faithful Go port of textual/widgets/_radio_set.py.
 
 import (
@@ -451,7 +455,7 @@ func radioSetFindNextEnabled(candidates []any, anchor *int, direction Direction)
 		}
 		return nil
 	}
-	for index, candidate := range LoopFromIndex(candidates, *anchor, int(direction), true) {
+	for index, candidate := range txpycompat.LoopFromIndex(candidates, *anchor, int(direction), true) {
 		if !radioSetCandidateDisabled(candidate) {
 			result := index
 			return &result

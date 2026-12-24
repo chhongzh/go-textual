@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -184,7 +188,7 @@ func NewSimpleAnimation(
 		}
 	}
 	if easing == nil {
-		easing = Easing[DefaultEasing]
+		easing = txpycompat.Easing[txpycompat.DefaultEasing]
 	}
 	return &SimpleAnimation{
 		Obj:        obj,
@@ -218,7 +222,7 @@ func (a *SimpleAnimation) Call(time float64, appAnimationLevel ...AnimationLevel
 	factor := math.Min(1.0, (time-a.StartTime)/a.Duration)
 	easing := a.Easing
 	if easing == nil {
-		easing = Easing[DefaultEasing]
+		easing = txpycompat.Easing[txpycompat.DefaultEasing]
 	}
 	easedFactor := easing(factor)
 
@@ -885,16 +889,16 @@ func animatorGetDistanceTo(value, startValue any) (float64, bool) {
 // animatorResolveEasing resolves a string easing name or function.
 func animatorResolveEasing(easing any) (EasingFunction, error) {
 	if easing == nil {
-		return Easing[DefaultEasing], nil
+		return txpycompat.Easing[txpycompat.DefaultEasing], nil
 	}
 	if fn, ok := easing.(func(float64) float64); ok {
 		if fn == nil {
-			return Easing[DefaultEasing], nil
+			return txpycompat.Easing[txpycompat.DefaultEasing], nil
 		}
 		return fn, nil
 	}
 	if name, ok := easing.(string); ok {
-		fn, found := Easing[name]
+		fn, found := txpycompat.Easing[name]
 		if !found {
 			return nil, fmt.Errorf("unknown easing %q", name)
 		}

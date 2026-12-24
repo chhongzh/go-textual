@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // suggester.go is a faithful Go port of textual/suggester.py.
 //
 // Contains the Suggester class used by the Input widget, and SuggestFromList,
@@ -84,7 +88,7 @@ type Suggester struct {
 	// suggestion.
 	CaseSensitive bool
 	// Cache is the suggestion cache, or nil when caching is disabled.
-	Cache *LRUCache[string, *string]
+	Cache *txpycompat.LRUCache[string, *string]
 	// GetSuggestionFunc tries to get a completion suggestion for the given
 	// input value. The value argument is casefolded if CaseSensitive is false.
 	// It returns the suggestion and whether a suggestion exists.
@@ -105,7 +109,7 @@ func NewSuggester(getSuggestion func(value string) (string, bool), options ...Su
 		GetSuggestionFunc: getSuggestion,
 	}
 	if config.UseCache {
-		suggester.Cache = NewLRUCache[string, *string](1024)
+		suggester.Cache = txpycompat.NewLRUCache[string, *string](1024)
 	}
 	return suggester
 }

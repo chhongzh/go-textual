@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // This file is a faithful Go port of textual/css/stylesheet.py.
 //
 // It provides the Stylesheet class (loading TCSS from files or strings,
@@ -499,8 +503,8 @@ type Stylesheet struct {
 	requireParse bool
 	invalidCSS   map[string]struct{}
 
-	parseCache      *LRUCache[stylesheetParseCacheKey, []RuleSet]
-	styleParseCache *LRUCache[string, any]
+	parseCache      *txpycompat.LRUCache[stylesheetParseCacheKey, []RuleSet]
+	styleParseCache *txpycompat.LRUCache[string, any]
 
 	// applyLock serializes style application. Unlike Python's single event
 	// loop, Go widget pumps and the screen pump may apply styles concurrently;
@@ -531,8 +535,8 @@ func NewStylesheet(options ...StylesheetOption) *Stylesheet {
 		rules:           make([]RuleSet, 0),
 		variables:       map[string]string{},
 		invalidCSS:      map[string]struct{}{},
-		parseCache:      NewLRUCache[stylesheetParseCacheKey, []RuleSet](64),
-		styleParseCache: NewLRUCache[string, any](1024 * 4),
+		parseCache:      txpycompat.NewLRUCache[stylesheetParseCacheKey, []RuleSet](64),
+		styleParseCache: txpycompat.NewLRUCache[string, any](1024 * 4),
 		applyLock:       NewRLock(),
 	}
 	for _, option := range options {
@@ -545,10 +549,10 @@ func NewStylesheet(options ...StylesheetOption) *Stylesheet {
 
 func (s *Stylesheet) ensureCaches() {
 	if s.parseCache == nil {
-		s.parseCache = NewLRUCache[stylesheetParseCacheKey, []RuleSet](64)
+		s.parseCache = txpycompat.NewLRUCache[stylesheetParseCacheKey, []RuleSet](64)
 	}
 	if s.styleParseCache == nil {
-		s.styleParseCache = NewLRUCache[string, any](1024 * 4)
+		s.styleParseCache = txpycompat.NewLRUCache[string, any](1024 * 4)
 	}
 	if s.invalidCSS == nil {
 		s.invalidCSS = map[string]struct{}{}

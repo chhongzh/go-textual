@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -123,13 +127,13 @@ type Strip struct {
 
 	cellLength *int // nil means "not known yet" (Python's _cell_length is None)
 
-	divideCache     *FIFOCache[string, []*Strip]
-	cropCache       *FIFOCache[stripCropKey, *Strip]
-	styleCache      *FIFOCache[stripStyleKey, *Strip]
-	filterCache     *FIFOCache[stripFilterKey, *Strip]
-	lineLengthCache *FIFOCache[stripLengthKey, *Strip]
-	cropExtendCache *FIFOCache[stripCropExtendKey, *Strip]
-	offsetsCache    *FIFOCache[stripOffsetKey, *Strip]
+	divideCache     *txpycompat.FIFOCache[string, []*Strip]
+	cropCache       *txpycompat.FIFOCache[stripCropKey, *Strip]
+	styleCache      *txpycompat.FIFOCache[stripStyleKey, *Strip]
+	filterCache     *txpycompat.FIFOCache[stripFilterKey, *Strip]
+	lineLengthCache *txpycompat.FIFOCache[stripLengthKey, *Strip]
+	cropExtendCache *txpycompat.FIFOCache[stripCropExtendKey, *Strip]
+	offsetsCache    *txpycompat.FIFOCache[stripOffsetKey, *Strip]
 
 	renderCache  *string
 	linkIDs      map[string]struct{}
@@ -575,7 +579,7 @@ func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
 	stylePtr := resolveStripStyle(style)
 	cacheKey := stripLengthKey{cellLength: cellLength, style: stripStyleKeyOf(stylePtr)}
 	if s.lineLengthCache == nil {
-		s.lineLengthCache = NewFIFOCache[stripLengthKey, *Strip](4)
+		s.lineLengthCache = txpycompat.NewFIFOCache[stripLengthKey, *Strip](4)
 	}
 	if cachedStrip, ok := s.lineLengthCache.Get(cacheKey); ok {
 		return cachedStrip
@@ -644,7 +648,7 @@ func (s *Strip) DiscardMeta() *Strip {
 // (Python's Strip.apply_filter). The result is cached.
 func (s *Strip) ApplyFilter(filter LineFilterApplier, background txcolor.Color) *Strip {
 	if s.filterCache == nil {
-		s.filterCache = NewFIFOCache[stripFilterKey, *Strip](4)
+		s.filterCache = txpycompat.NewFIFOCache[stripFilterKey, *Strip](4)
 	}
 	cacheKey := stripFilterKey{filter: filter, background: background}
 	if cachedStrip, ok := s.filterCache.Get(cacheKey); ok {
@@ -682,7 +686,7 @@ func (s *Strip) CropExtend(start, end int, style ...any) *Strip {
 	stylePtr := resolveStripStyle(style)
 	cacheKey := stripCropExtendKey{start: start, end: end, style: stripStyleKeyOf(stylePtr)}
 	if s.cropExtendCache == nil {
-		s.cropExtendCache = NewFIFOCache[stripCropExtendKey, *Strip](4)
+		s.cropExtendCache = txpycompat.NewFIFOCache[stripCropExtendKey, *Strip](4)
 	}
 	if cachedResult, ok := s.cropExtendCache.Get(cacheKey); ok {
 		return cachedResult
@@ -719,7 +723,7 @@ func (s *Strip) Crop(start int, end ...int) *Strip {
 	}
 	cacheKey := stripCropKey{start: start, end: endValue}
 	if s.cropCache == nil {
-		s.cropCache = NewFIFOCache[stripCropKey, *Strip](16)
+		s.cropCache = txpycompat.NewFIFOCache[stripCropKey, *Strip](16)
 	}
 	if cached, ok := s.cropCache.Get(cacheKey); ok {
 		return cached
@@ -793,7 +797,7 @@ func (s *Strip) Divide(cuts []int) []*Strip {
 	}
 	cacheKey := encodeStripCuts(filteredCuts)
 	if s.divideCache == nil {
-		s.divideCache = NewFIFOCache[string, []*Strip](4)
+		s.divideCache = txpycompat.NewFIFOCache[string, []*Strip](4)
 	}
 	if cached, ok := s.divideCache.Get(cacheKey); ok {
 		return cached
@@ -837,7 +841,7 @@ func encodeStripCuts(cuts []int) string {
 // result is cached.
 func (s *Strip) ApplyStyle(style rich.Style) *Strip {
 	if s.styleCache == nil {
-		s.styleCache = NewFIFOCache[stripStyleKey, *Strip](16)
+		s.styleCache = txpycompat.NewFIFOCache[stripStyleKey, *Strip](16)
 	}
 	cacheKey := stripStyleKeyOf(&style)
 	if cached, ok := s.styleCache.Get(cacheKey); ok {
@@ -998,7 +1002,7 @@ func (s *Strip) TextAlign(width int, align AlignHorizontal) *Strip {
 func (s *Strip) ApplyOffsets(x, y int) *Strip {
 	cacheKey := stripOffsetKey{x: x, y: y}
 	if s.offsetsCache == nil {
-		s.offsetsCache = NewFIFOCache[stripOffsetKey, *Strip](4)
+		s.offsetsCache = txpycompat.NewFIFOCache[stripOffsetKey, *Strip](4)
 	}
 	if cachedStrip, ok := s.offsetsCache.Get(cacheKey); ok {
 		return cachedStrip

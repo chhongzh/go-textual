@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // This file is a faithful Go port of textual/_queue.py.
 //

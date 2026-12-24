@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -521,7 +525,7 @@ func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []Widget
 	m.OptionList.markup = true
 	m.OptionList.idToOption = map[string]*Option{}
 	m.OptionList.optionToIndex = map[*Option]int{}
-	m.OptionList.optionRenderCache = NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
+	m.OptionList.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
 	m.OptionList.lineCache = newOptionListLineCache()
 	m.OptionList.Widget.Init(owner, widgetOptions...)
 

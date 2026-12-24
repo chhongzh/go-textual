@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_header.go is a faithful Go port of
 // textual/widgets/_header.py (and the re-export shim textual/widgets/header.py).
 //
@@ -286,7 +290,7 @@ func (c *HeaderClock) OnMount(event *Mount) {
 // Render renders the current time formatted with TimeFormat (Python's
 // HeaderClock.render).
 func (c *HeaderClock) Render() any {
-	return rich.NewText(pyStrftime(time.Now(), c.TimeFormat()))
+	return rich.NewText(txpycompat.PyStrftime(time.Now(), c.TimeFormat()))
 }
 
 // ---------------------------------------------------------------------------

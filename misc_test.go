@@ -360,17 +360,17 @@ func TestMiscLineSplit(t *testing.T) {
 		input string
 		want  []LineEnding
 	}{
-		{"Hello\r\nWorld\n", []LineEnding{{"Hello", "\r\n"}, {"World", "\n"}}},
-		{"Hello\rWorld\r\n", []LineEnding{{"Hello", "\r"}, {"World", "\r\n"}}},
-		{"Hello\nWorld\r", []LineEnding{{"Hello", "\n"}, {"World", "\r"}}},
-		{"Hello World", []LineEnding{{"Hello World", ""}}},
+		{"Hello\r\nWorld\n", []LineEnding{{Line: "Hello", Ending: "\r\n"}, {Line: "World", Ending: "\n"}}},
+		{"Hello\rWorld\r\n", []LineEnding{{Line: "Hello", Ending: "\r"}, {Line: "World", Ending: "\r\n"}}},
+		{"Hello\nWorld\r", []LineEnding{{Line: "Hello", Ending: "\n"}, {Line: "World", Ending: "\r"}}},
+		{"Hello World", []LineEnding{{Line: "Hello World", Ending: ""}}},
 		{"", nil},
-		{"a", []LineEnding{{"a", ""}}},
-		{"\n", []LineEnding{{"", "\n"}}},
+		{"a", []LineEnding{{Line: "a", Ending: ""}}},
+		{"\n", []LineEnding{{Line: "", Ending: "\n"}}},
 		{"Hello\nWorld\nHow\nAre\nYou\n", []LineEnding{
-			{"Hello", "\n"}, {"World", "\n"}, {"How", "\n"}, {"Are", "\n"}, {"You", "\n"},
+			{Line: "Hello", Ending: "\n"}, {Line: "World", Ending: "\n"}, {Line: "How", Ending: "\n"}, {Line: "Are", Ending: "\n"}, {Line: "You", Ending: "\n"},
 		}},
-		{"a\r\nb\rc\n", []LineEnding{{"a", "\r\n"}, {"b", "\r"}, {"c", "\n"}}},
+		{"a\r\nb\rc\n", []LineEnding{{Line: "a", Ending: "\r\n"}, {Line: "b", Ending: "\r"}, {Line: "c", Ending: "\n"}}},
 	}
 	for _, test := range tests {
 		got := LineSplit(test.input)

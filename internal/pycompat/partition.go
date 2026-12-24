@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // partition.go is a faithful Go port of textual/_partition.py.
 

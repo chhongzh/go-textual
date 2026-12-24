@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // This file is a faithful Go port of textual/css/query.py.
 //
 // DOMQuery holds a set of DOM nodes returned by a query, and supports
@@ -662,8 +666,8 @@ func (q *DOMQuery) Slice(start, stop int) []any {
 	}
 	nodes := q.Nodes()
 	length := len(nodes)
-	start = normalizeSliceBound(start, length)
-	stop = normalizeSliceBound(stop, length)
+	start = txpycompat.NormalizeSliceBound(start, length)
+	stop = txpycompat.NormalizeSliceBound(stop, length)
 	if stop < start {
 		stop = start
 	}

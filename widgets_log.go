@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -156,7 +160,7 @@ type Log struct {
 	lines           []string
 	width           int
 	updates         int
-	renderLineCache *LRUCache[int, *Strip]
+	renderLineCache *txpycompat.LRUCache[int, *Strip]
 	clearY          int
 }
 
@@ -200,7 +204,7 @@ func (l *Log) initLog(owner any, options ...any) {
 	l.Widget.Init(owner, widgetOptions...)
 	l.Highlight = config.highlight
 	l.lines = []string{}
-	l.renderLineCache = NewLRUCache[int, *Strip](1024)
+	l.renderLineCache = txpycompat.NewLRUCache[int, *Strip](1024)
 	l.Highlighter = rich.NewReprHighlighter()
 
 	l.maxLinesReactive = NewVar(widgetOptInt{})
@@ -388,7 +392,7 @@ func (l *Log) Write(data string, scrollEnd ...*bool) *Log {
 		if len(l.lines) == 0 {
 			l.lines = append(l.lines, "")
 		}
-		for _, line := range LineSplit(data) {
+		for _, line := range txpycompat.LineSplit(data) {
 			last := len(l.lines) - 1
 			l.lines[last] += line.Line
 			if width := rich.CellLen(LogProcessLine(l.lines[last])); width > l.width {

@@ -1,4 +1,4 @@
-package textual
+package pycompat
 
 // files.go is a faithful Go port of textual/_files.py.
 
@@ -31,7 +31,7 @@ func GenerateDatetimeFilenameAt(now time.Time, prefix, suffix, datetimeFormat st
 	if datetimeFormat == "" {
 		dt = pyDatetimeIsoformat(now)
 	} else {
-		dt = pyStrftime(now, datetimeFormat)
+		dt = PyStrftime(now, datetimeFormat)
 	}
 	fileStem := prefix + " " + dt
 	const reserved = ` <>:"/\|?*.`
@@ -68,7 +68,7 @@ var (
 
 // pyStrftime formats t using Python's datetime.strftime directives (C locale).
 // Unknown directives are copied through unchanged.
-func pyStrftime(t time.Time, format string) string {
+func PyStrftime(t time.Time, format string) string {
 	var builder strings.Builder
 	runes := []rune(format)
 	for index := 0; index < len(runes); index++ {
@@ -95,23 +95,23 @@ func pyStrftime(t time.Time, format string) string {
 		case 'C':
 			builder.WriteString(fmt.Sprintf("%02d", t.Year()/100))
 		case 'm':
-			builder.WriteString(pyPadNumber(int(t.Month()), 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(int(t.Month()), 2, noPad, '0'))
 		case 'd':
-			builder.WriteString(pyPadNumber(t.Day(), 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(t.Day(), 2, noPad, '0'))
 		case 'e':
-			builder.WriteString(pyPadNumber(t.Day(), 2, noPad, ' '))
+			builder.WriteString(PyPadNumber(t.Day(), 2, noPad, ' '))
 		case 'H':
-			builder.WriteString(pyPadNumber(t.Hour(), 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(t.Hour(), 2, noPad, '0'))
 		case 'I':
 			hour := t.Hour() % 12
 			if hour == 0 {
 				hour = 12
 			}
-			builder.WriteString(pyPadNumber(hour, 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(hour, 2, noPad, '0'))
 		case 'M':
-			builder.WriteString(pyPadNumber(t.Minute(), 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(t.Minute(), 2, noPad, '0'))
 		case 'S':
-			builder.WriteString(pyPadNumber(t.Second(), 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(t.Second(), 2, noPad, '0'))
 		case 'f':
 			builder.WriteString(fmt.Sprintf("%06d", t.Nanosecond()/1000))
 		case 'p':
@@ -168,7 +168,7 @@ func pyStrftime(t time.Time, format string) string {
 	return builder.String()
 }
 
-func pyPadNumber(value int, width int, noPad bool, pad byte) string {
+func PyPadNumber(value int, width int, noPad bool, pad byte) string {
 	if noPad {
 		return fmt.Sprintf("%d", value)
 	}

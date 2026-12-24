@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -195,7 +199,7 @@ type RichLog struct {
 
 	lines           []*Strip
 	startLine       int
-	lineCache       *LRUCache[richLogLineCacheKey, *Strip]
+	lineCache       *txpycompat.LRUCache[richLogLineCacheKey, *Strip]
 	deferredRenders []DeferredRender
 	widestLineWidth int
 	sizeKnown       bool
@@ -242,7 +246,7 @@ func (r *RichLog) initRichLog(owner any, options ...any) {
 	r.Widget.Init(owner, widgetOptions...)
 
 	r.lines = []*Strip{}
-	r.lineCache = NewLRUCache[richLogLineCacheKey, *Strip](1024)
+	r.lineCache = txpycompat.NewLRUCache[richLogLineCacheKey, *Strip](1024)
 	r.deferredRenders = []DeferredRender{}
 	r.Highlighter = rich.NewReprHighlighter()
 

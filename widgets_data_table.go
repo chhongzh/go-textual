@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1078,26 +1082,26 @@ type DataTable struct {
 	rows map[RowKey]*Row
 
 	// rowLocations maps row keys to row indices which represent row order.
-	rowLocations *TwoWayDict[RowKey, int]
+	rowLocations *txpycompat.TwoWayDict[RowKey, int]
 	// columnLocations maps column keys to column indices which represent column
 	// order.
-	columnLocations *TwoWayDict[ColumnKey, int]
+	columnLocations *txpycompat.TwoWayDict[ColumnKey, int]
 
 	// For each row (a row can have a height of multiple lines) we maintain a
 	// cache of the fixed and scrollable lines within that row to minimize how
 	// often we need to re-render it.
-	rowRenderCache *LRUCache[dataTableRowCacheKey, dataTableRowPair]
+	rowRenderCache *txpycompat.LRUCache[dataTableRowCacheKey, dataTableRowPair]
 	// cellRenderCache is the cache for individual cells.
-	cellRenderCache *LRUCache[dataTableCellCacheKey, *dataTableCellLines]
+	cellRenderCache *txpycompat.LRUCache[dataTableCellCacheKey, *dataTableCellLines]
 	// rowRenderableCache caches row renderables - key is (update_count,
 	// row_index).
-	rowRenderableCache *LRUCache[dataTableRowRenderableCacheKey, RowRenderables]
+	rowRenderableCache *txpycompat.LRUCache[dataTableRowRenderableCacheKey, RowRenderables]
 	// lineCache is the cache for lines within rows.
-	lineCache *LRUCache[dataTableLineCacheKey, *Strip]
+	lineCache *txpycompat.LRUCache[dataTableLineCacheKey, *Strip]
 	// offsetCache caches y_offset - key is update_count - see yOffsets.
-	offsetCache *LRUCache[int, []dataTableRowOffset]
+	offsetCache *txpycompat.LRUCache[int, []dataTableRowOffset]
 	// orderedRowCache caches row ordering - key is (num_rows, update_count).
-	orderedRowCache *LRUCache[dataTableOrderedRowCacheKey, []*Row]
+	orderedRowCache *txpycompat.LRUCache[dataTableOrderedRowCacheKey, []*Row]
 
 	// stylesToRenderCellCache caches _get_styles_to_render_cell results.
 	stylesToRenderCellCache map[dataTableStylesKey][2]rich.Style
@@ -1348,15 +1352,15 @@ func (d *DataTable) initState() {
 	d.dataOrder = nil
 	d.columns = map[ColumnKey]*Column{}
 	d.rows = map[RowKey]*Row{}
-	d.rowLocations = NewTwoWayDict[RowKey, int](nil)
-	d.columnLocations = NewTwoWayDict[ColumnKey, int](nil)
+	d.rowLocations = txpycompat.NewTwoWayDict[RowKey, int](nil)
+	d.columnLocations = txpycompat.NewTwoWayDict[ColumnKey, int](nil)
 
-	d.rowRenderCache = NewLRUCache[dataTableRowCacheKey, dataTableRowPair](1000)
-	d.cellRenderCache = NewLRUCache[dataTableCellCacheKey, *dataTableCellLines](10000)
-	d.rowRenderableCache = NewLRUCache[dataTableRowRenderableCacheKey, RowRenderables](1000)
-	d.lineCache = NewLRUCache[dataTableLineCacheKey, *Strip](1000)
-	d.offsetCache = NewLRUCache[int, []dataTableRowOffset](1)
-	d.orderedRowCache = NewLRUCache[dataTableOrderedRowCacheKey, []*Row](1)
+	d.rowRenderCache = txpycompat.NewLRUCache[dataTableRowCacheKey, dataTableRowPair](1000)
+	d.cellRenderCache = txpycompat.NewLRUCache[dataTableCellCacheKey, *dataTableCellLines](10000)
+	d.rowRenderableCache = txpycompat.NewLRUCache[dataTableRowRenderableCacheKey, RowRenderables](1000)
+	d.lineCache = txpycompat.NewLRUCache[dataTableLineCacheKey, *Strip](1000)
+	d.offsetCache = txpycompat.NewLRUCache[int, []dataTableRowOffset](1)
+	d.orderedRowCache = txpycompat.NewLRUCache[dataTableOrderedRowCacheKey, []*Row](1)
 	d.stylesToRenderCellCache = map[dataTableStylesKey][2]rich.Style{}
 
 	d.pseudoClassState = PseudoClasses{}
@@ -2759,10 +2763,10 @@ func (d *DataTable) Clear(columns ...bool) *DataTable {
 	clear(d.data)
 	d.dataOrder = nil
 	clear(d.rows)
-	d.rowLocations = NewTwoWayDict[RowKey, int](nil)
+	d.rowLocations = txpycompat.NewTwoWayDict[RowKey, int](nil)
 	if clearColumns {
 		clear(d.columns)
-		d.columnLocations = NewTwoWayDict[ColumnKey, int](nil)
+		d.columnLocations = txpycompat.NewTwoWayDict[ColumnKey, int](nil)
 	}
 	d.requireUpdateDimensions = true
 	_ = d.SetCursorCoordinate(txgeom.Coordinate{})
@@ -3113,7 +3117,7 @@ func (d *DataTable) RemoveRow(rowKey any) error {
 	d.CheckIdle()
 
 	indexToDelete, _ := d.rowLocations.Get(key)
-	newRowLocations := NewTwoWayDict[RowKey, int](nil)
+	newRowLocations := txpycompat.NewTwoWayDict[RowKey, int](nil)
 	for _, locationKey := range d.rowLocations.Keys() {
 		rowIndex, _ := d.rowLocations.Get(locationKey)
 		if rowIndex > indexToDelete {
@@ -3158,7 +3162,7 @@ func (d *DataTable) RemoveColumn(columnKey any) error {
 	d.CheckIdle()
 
 	indexToDelete, _ := d.columnLocations.Get(key)
-	newColumnLocations := NewTwoWayDict[ColumnKey, int](nil)
+	newColumnLocations := txpycompat.NewTwoWayDict[ColumnKey, int](nil)
 	for _, locationKey := range d.columnLocations.Keys() {
 		columnIndex, _ := d.columnLocations.Get(locationKey)
 		if columnIndex > indexToDelete {
@@ -4248,7 +4252,7 @@ func (d *DataTable) Sort(columns any, options ...DataTableSortOption) *DataTable
 		return comparison < 0
 	})
 
-	newLocations := NewTwoWayDict[RowKey, int](nil)
+	newLocations := txpycompat.NewTwoWayDict[RowKey, int](nil)
 	for newIndex, entry := range entries {
 		newLocations.Set(entry.rowKey, newIndex)
 	}

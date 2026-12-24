@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -441,7 +445,7 @@ type Screen struct {
 	tooltipTimer     *Timer
 	selectionOrder   []any
 	autoScrollTimer  *Timer
-	arrangeCache     *FIFOCache[screenArrangeKey, DockArrangeResult]
+	arrangeCache     *txpycompat.FIFOCache[screenArrangeKey, DockArrangeResult]
 	dirtyWidgets     map[any]struct{}
 	screenMu         sync.Mutex
 }
@@ -541,7 +545,7 @@ func (s *Screen) Init(owner any, options ...WidgetOption) {
 	s.tooltipWidgetRef = nil
 	s.tooltipTimer = nil
 	s.autoScrollTimer = nil
-	s.arrangeCache = NewFIFOCache[screenArrangeKey, DockArrangeResult](4)
+	s.arrangeCache = txpycompat.NewFIFOCache[screenArrangeKey, DockArrangeResult](4)
 	s.LayoutWidgets = map[any]map[any]struct{}{}
 	s.CSSUpdateCount = -1
 	s.PointerShape = PointerShapeDefault

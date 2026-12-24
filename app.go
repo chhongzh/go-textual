@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txansi "github.com/chhongzh/go-textualize/ansi"
 )
 
@@ -497,7 +501,7 @@ type App struct {
 	classCSSPath  any
 
 	// Features.
-	features      map[FeatureFlag]struct{}
+	features      map[txpycompat.FeatureFlag]struct{}
 	featuresMap   map[string]bool
 	startTime     float64
 	driverFactory DriverFactory
@@ -713,7 +717,7 @@ func (a *App) Init(owner any, options ...AppOption) {
 	a.applyClassConfig(owner)
 
 	// Features.
-	a.features = ParseFeatures(os.Getenv("TEXTUAL"))
+	a.features = txpycompat.ParseFeatures(os.Getenv("TEXTUAL"))
 	a.featuresMap = make(map[string]bool, len(a.features))
 	for flag := range a.features {
 		a.featuresMap[string(flag)] = true
@@ -7415,7 +7419,7 @@ func (a *App) deliverBinaryInternal(binary io.Reader, config deliverOptions, fil
 		saveFilename = *config.saveFilename
 	}
 	if saveFilename == "" {
-		saveFilename = GenerateDatetimeFilename(a.Title(), "", "")
+		saveFilename = txpycompat.GenerateDatetimeFilename(a.Title(), "", "")
 	}
 	directory := ""
 	if config.saveDirectory != nil && *config.saveDirectory != "" {
@@ -7616,7 +7620,7 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 	if filename != nil && *filename != "" {
 		svgFilename = *filename
 	} else {
-		svgFilename = GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
+		svgFilename = txpycompat.GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
 	}
 	svgPath := appExpandUser(filepath.Join(directory, svgFilename))
 	svg := a.ExportScreenshot("", false)
@@ -7633,7 +7637,7 @@ func (a *App) DeliverScreenshot(filename *string, path *string, timeFormat *stri
 	if filename != nil && *filename != "" {
 		svgFilename = *filename
 	} else {
-		svgFilename = GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
+		svgFilename = txpycompat.GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
 	}
 	svg := a.ExportScreenshot("", false)
 	options := []DeliverOption{
