@@ -1,0 +1,3 @@
+[submodule "ref/textual"]
+	path = ref/textual
+	url = https://github.com/Textualize/textual.git
