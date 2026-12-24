@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -79,7 +83,7 @@ func renderablesTextOpacityThemeFromContext(ctx context.Context) *rich.TerminalT
 			}
 		}
 	}
-	return DefaultTerminalTheme
+	return txansi.DefaultTerminalTheme
 }
 
 // TextOpacityProcessSegments applies opacity to segments.

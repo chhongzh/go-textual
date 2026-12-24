@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -849,14 +853,14 @@ func (p *XTermParser) sequenceToKeyEvents(sequence string, alt bool) []*Key {
 		}
 	}
 
-	entry, ok := ANSISequencesKeys[sequence]
+	entry, ok := txansi.ANSISequencesKeys[sequence]
 	if ok {
 		switch entry.Kind {
-		case ANSISequenceKindIgnore:
+		case txansi.ANSISequenceKindIgnore:
 			// Build a special ignore key event, which has the ignore name as
 			// the key and the sequence that was ignored as the character.
 			return []*Key{NewKey(string(txkeys.KeysIgnore), strPtr(sequence))}
-		case ANSISequenceKindKeys:
+		case txansi.ANSISequenceKindKeys:
 			events := make([]*Key, 0, len(entry.Keys))
 			for _, key := range entry.Keys {
 				var character *string
@@ -866,7 +870,7 @@ func (p *XTermParser) sequenceToKeyEvents(sequence string, alt bool) []*Key {
 				events = append(events, NewKey(string(key), character))
 			}
 			return events
-		case ANSISequenceKindText:
+		case txansi.ANSISequenceKindText:
 			// A string mapping to a character is treated as the sequence for
 			// the purposes of the next step.
 			sequence = entry.Text

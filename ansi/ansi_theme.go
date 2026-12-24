@@ -1,4 +1,4 @@
-package textual
+package ansi
 
 // ansi_theme.go is a faithful Go port of textual/_ansi_theme.py.
 //

@@ -1,4 +1,4 @@
-package textual
+package ansi
 
 import (
 	txkeys "github.com/chhongzh/go-textualize/keys"

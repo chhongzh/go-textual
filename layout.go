@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -439,7 +443,7 @@ func layoutAppANSITheme(app any) *rich.TerminalTheme {
 		theme := provider.ANSITheme()
 		return &theme
 	}
-	return DefaultTerminalTheme
+	return txansi.DefaultTerminalTheme
 }
 
 // layoutAppNativeANSIColor returns app.native_ansi_color.

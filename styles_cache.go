@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -250,7 +254,7 @@ func (c *StylesCache) Render(
 ) ([]*Strip, error) {
 	config := stylesCacheRenderConfig{
 		opacity:   1.0,
-		ansiTheme: DefaultTerminalTheme,
+		ansiTheme: txansi.DefaultTerminalTheme,
 	}
 	for _, option := range options {
 		if option != nil {
@@ -457,7 +461,7 @@ func (c *StylesCache) renderLineWithContext(
 			}
 		}
 		if theme == nil {
-			theme = DefaultTerminalTheme
+			theme = txansi.DefaultTerminalTheme
 		}
 		if tint := styles.Tint(); tint.A != 0 {
 			segments = TintProcessSegments(segments, tint, theme, background)

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -96,7 +100,7 @@ type renderablesANSIToTruecolor struct {
 // given terminal theme.
 func newRenderablesANSIToTruecolor(theme *rich.TerminalTheme) renderablesANSIToTruecolor {
 	if theme == nil {
-		theme = DefaultTerminalTheme
+		theme = txansi.DefaultTerminalTheme
 	}
 	return renderablesANSIToTruecolor{theme: theme}
 }

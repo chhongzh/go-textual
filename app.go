@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txansi "github.com/chhongzh/go-textualize/ansi"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -749,8 +753,8 @@ func (a *App) Init(owner any, options ...AppOption) {
 		themeName = DefaultTheme
 	}
 	a.themeReactive.SetRaw(themeName)
-	a.ansiThemeDarkReactive.SetRaw(Monokai)
-	a.ansiThemeLightReactive.SetRaw(Alabaster)
+	a.ansiThemeDarkReactive.SetRaw(txansi.Monokai)
+	a.ansiThemeLightReactive.SetRaw(txansi.Alabaster)
 	ansiTheme := a.ANSITheme()
 
 	// ansi_color reactive and filters.
@@ -1284,11 +1288,11 @@ func (a *App) bindReactives(owner any) {
 	a.themeReactive.PrivateWatch(func(name string) { a.watchTheme(name) })
 	bind(a.themeReactive, "theme")
 
-	a.ansiThemeDarkReactive = NewReactiveDescriptor(Monokai)
+	a.ansiThemeDarkReactive = NewReactiveDescriptor(txansi.Monokai)
 	a.ansiThemeDarkReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeDark(theme) })
 	bind(a.ansiThemeDarkReactive, "ansi_theme_dark")
 
-	a.ansiThemeLightReactive = NewReactiveDescriptor(Alabaster)
+	a.ansiThemeLightReactive = NewReactiveDescriptor(txansi.Alabaster)
 	a.ansiThemeLightReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeLight(theme) })
 	bind(a.ansiThemeLightReactive, "ansi_theme_light")
 
@@ -1399,12 +1403,12 @@ func (a *App) ThemeReactive() *Reactive[string] { return a.themeReactive }
 // AnsiThemeDark returns the dark ANSI terminal theme reactive.
 func (a *App) AnsiThemeDark() *rich.TerminalTheme {
 	if a == nil || a.ansiThemeDarkReactive == nil {
-		return Monokai
+		return txansi.Monokai
 	}
 	if theme := a.ansiThemeDarkReactive.Get(); theme != nil {
 		return theme
 	}
-	return Monokai
+	return txansi.Monokai
 }
 
 // SetAnsiThemeDark sets the dark ANSI terminal theme.
@@ -1418,12 +1422,12 @@ func (a *App) SetAnsiThemeDark(theme *rich.TerminalTheme) error {
 // AnsiThemeLight returns the light ANSI terminal theme reactive.
 func (a *App) AnsiThemeLight() *rich.TerminalTheme {
 	if a == nil || a.ansiThemeLightReactive == nil {
-		return Alabaster
+		return txansi.Alabaster
 	}
 	if theme := a.ansiThemeLightReactive.Get(); theme != nil {
 		return theme
 	}
-	return Alabaster
+	return txansi.Alabaster
 }
 
 // SetAnsiThemeLight sets the light ANSI terminal theme.
@@ -5640,7 +5644,7 @@ func (a *App) beginUpdate() {
 	}
 	if a.syncAvailable.Load() {
 		if driver := a.currentDriver(); driver != nil {
-			driver.Write(SyncStart)
+			driver.Write(txansi.SyncStart)
 		}
 	}
 }
@@ -5652,7 +5656,7 @@ func (a *App) endUpdate() {
 	}
 	if a.syncAvailable.Load() {
 		if driver := a.currentDriver(); driver != nil {
-			driver.Write(SyncEnd)
+			driver.Write(txansi.SyncEnd)
 		}
 	}
 }
