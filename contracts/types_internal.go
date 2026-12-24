@@ -1,4 +1,4 @@
-package textual
+package contracts
 
 // This file is a faithful Go port of textual/_types.py.
 //

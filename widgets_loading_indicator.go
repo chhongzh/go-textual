@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -109,7 +113,7 @@ func (l *LoadingIndicator) OnEvent(event MessageItem) error {
 
 // Render renders the animated indicator (Python's LoadingIndicator.render).
 func (l *LoadingIndicator) Render() any {
-	if animatorAppAnimationLevel(l.App()) == AnimationLevelNone {
+	if animatorAppAnimationLevel(l.App()) == txcontracts.AnimationLevelNone {
 		return rich.NewText("Loading...")
 	}
 	elapsed := GetTime() - l.startTime

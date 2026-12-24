@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -82,17 +86,19 @@ func progressClockOrDefault(clock any) progressClock {
 
 // widgetAnimationLevel returns the app's animation level for app (which may be
 // an AppHost wrapping a user App type). It defaults to full.
-func widgetAnimationLevel(app any) AnimationLevel {
+func widgetAnimationLevel(app any) txcontracts.AnimationLevel {
 	if app == nil {
-		return AnimationLevelFull
+		return txcontracts.AnimationLevelFull
 	}
-	if provider, ok := app.(interface{ AnimationLevel() AnimationLevel }); ok {
+	if provider, ok := app.(interface {
+		AnimationLevel() txcontracts.AnimationLevel
+	}); ok {
 		return provider.AnimationLevel()
 	}
 	if provider, ok := app.(interface{ AnimationLevel() string }); ok {
-		return AnimationLevel(provider.AnimationLevel())
+		return txcontracts.AnimationLevel(provider.AnimationLevel())
 	}
-	return AnimationLevelFull
+	return txcontracts.AnimationLevelFull
 }
 
 // ---------------------------------------------------------------------------
@@ -357,7 +363,7 @@ func (b *ProgressBarBar) RenderIndeterminate() any {
 	// Width used to enable the visual effect of the bar going into the corners.
 	totalImaginaryWidth := float64(width) + highlightedBarWidth
 	var start, end float64
-	if widgetAnimationLevel(b.App()) == AnimationLevelNone {
+	if widgetAnimationLevel(b.App()) == txcontracts.AnimationLevelNone {
 		start = 0
 		end = float64(width)
 	} else {

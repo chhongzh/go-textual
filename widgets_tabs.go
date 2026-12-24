@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -1343,17 +1347,19 @@ func (t *Tabs) WatchActive(previouslyActive, active string) {
 
 // tabsAppAnimationLevel returns the animation level of the app attached to a
 // widget.
-func tabsAppAnimationLevel(app AppHost) AnimationLevel {
+func tabsAppAnimationLevel(app AppHost) txcontracts.AnimationLevel {
 	if app == nil {
-		return AnimationLevelFull
+		return txcontracts.AnimationLevelFull
 	}
 	if a, ok := app.(*App); ok && a != nil {
 		return a.AnimationLevel()
 	}
-	if provider, ok := app.(interface{ AnimationLevel() AnimationLevel }); ok {
+	if provider, ok := app.(interface {
+		AnimationLevel() txcontracts.AnimationLevel
+	}); ok {
 		return provider.AnimationLevel()
 	}
-	return AnimationLevelFull
+	return txcontracts.AnimationLevelFull
 }
 
 // highlightActive moves the underline bar to under the active tab (Python's
@@ -1384,16 +1390,16 @@ func (t *Tabs) highlightActive(animate bool) {
 		start, end := tabRegion.ColumnSpan()
 		if animate {
 			underline.Animate("highlight_start", start,
-				WithAnimateDuration(0.3), WithAnimateLevel(AnimationLevelBasic))
+				WithAnimateDuration(0.3), WithAnimateLevel(txcontracts.AnimationLevelBasic))
 			underline.Animate("highlight_end", end,
-				WithAnimateDuration(0.3), WithAnimateLevel(AnimationLevelBasic))
+				WithAnimateDuration(0.3), WithAnimateLevel(txcontracts.AnimationLevelBasic))
 		} else {
 			_ = underline.SetHighlightStart(start)
 			_ = underline.SetHighlightEnd(end)
 		}
 	}
 
-	if animate && tabsAppAnimationLevel(t.App()) != AnimationLevelNone {
+	if animate && tabsAppAnimationLevel(t.App()) != txcontracts.AnimationLevelNone {
 		t.SetTimer(0.02, func() {
 			t.CallAfterRefresh(func() { tabsRunOnScreenPump(t, func() { moveUnderline(true) }) })
 		})

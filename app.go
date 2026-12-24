@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -251,7 +255,7 @@ type appConfig struct {
 	hasVerticalBP             bool
 	commands                  []any
 	hasCommands               bool
-	animationLevel            *AnimationLevel
+	animationLevel            *txcontracts.AnimationLevel
 	defaultModeValue          string
 	enableCommandPaletteValue bool
 	slogLogger                *slog.Logger
@@ -404,7 +408,7 @@ func WithAppClickChainTimeThreshold(threshold float64) AppOption {
 }
 
 // WithAppAnimationLevel sets the animation level.
-func WithAppAnimationLevel(level AnimationLevel) AppOption {
+func WithAppAnimationLevel(level txcontracts.AnimationLevel) AppOption {
 	return func(c *appConfig) { c.animationLevel = &level }
 }
 
@@ -610,7 +614,7 @@ type App struct {
 	logSinkValue            LogSink
 	scrollSensitivityX      float64
 	scrollSensitivityY      float64
-	animationLevel          AnimationLevel
+	animationLevel          txcontracts.AnimationLevel
 	disableTooltips         bool
 	disableNotifications    bool
 	lastFocusedOnAppBlur    any
@@ -5139,9 +5143,9 @@ func (a *App) StylesheetAnimator() StylesheetAnimator {
 
 // AnimationLevel returns the animation level of the app (Python's
 // animation_level).
-func (a *App) AnimationLevel() AnimationLevel {
+func (a *App) AnimationLevel() txcontracts.AnimationLevel {
 	if a == nil {
-		return AnimationLevelFull
+		return txcontracts.AnimationLevelFull
 	}
 	return a.animationLevel
 }

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
 // This file is a faithful Go port of textual/constants.py.
 //
 // Python evaluates these constants at import time from environment variables
@@ -197,8 +201,8 @@ func getEnvironOptional(name string) *string {
 
 // isValidAnimationLevel checks if a string is a valid animation level.
 func isValidAnimationLevel(value string) bool {
-	switch AnimationLevel(value) {
-	case AnimationLevelNone, AnimationLevelBasic, AnimationLevelFull:
+	switch txcontracts.AnimationLevel(value) {
+	case txcontracts.AnimationLevelNone, txcontracts.AnimationLevelBasic, txcontracts.AnimationLevelFull:
 		return true
 	default:
 		return false
@@ -210,16 +214,16 @@ func isValidAnimationLevel(value string) bool {
 //
 // The variable can be any of the values defined by AnimationLevel. If it is
 // set to an invalid value, it defaults to showing all animations ("full").
-func getTextualAnimations() AnimationLevel {
+func getTextualAnimations() txcontracts.AnimationLevel {
 	raw, ok := os.LookupEnv("TEXTUAL_ANIMATIONS")
 	if !ok {
 		raw = "FULL"
 	}
 	value := strings.ToLower(raw)
 	if isValidAnimationLevel(value) {
-		return AnimationLevel(value)
+		return txcontracts.AnimationLevel(value)
 	}
-	return AnimationLevelFull
+	return txcontracts.AnimationLevelFull
 }
 
 // Debug enables debug mode (TEXTUAL_DEBUG).

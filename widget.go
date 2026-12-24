@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -5116,7 +5120,7 @@ type scrollConfig struct {
 	easing        any
 	force         bool
 	onComplete    func()
-	level         AnimationLevel
+	level         txcontracts.AnimationLevel
 	immediate     bool
 	releaseAnchor bool
 	xAxis         bool
@@ -5133,7 +5137,7 @@ type ScrollOption func(*scrollConfig)
 func defaultScrollConfig() scrollConfig {
 	return scrollConfig{
 		animate:       true,
-		level:         AnimationLevelBasic,
+		level:         txcontracts.AnimationLevelBasic,
 		releaseAnchor: true,
 		xAxis:         true,
 		yAxis:         true,
@@ -5172,7 +5176,7 @@ func WithScrollOnComplete(onComplete func()) ScrollOption {
 }
 
 // WithScrollLevel sets the minimum animation level required.
-func WithScrollLevel(level AnimationLevel) ScrollOption {
+func WithScrollLevel(level txcontracts.AnimationLevel) ScrollOption {
 	return func(config *scrollConfig) { config.level = level }
 }
 

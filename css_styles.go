@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -2476,7 +2480,7 @@ type AnimateOptions struct {
 	OnComplete func()
 	// Level is the minimum animation level (AnimationLevelNone,
 	// AnimationLevelBasic or AnimationLevelFull).
-	Level AnimationLevel
+	Level txcontracts.AnimationLevel
 }
 
 // AnimateOption configures RenderStyles.Animate.
@@ -2488,7 +2492,7 @@ type AnimateOption func(*AnimateOptions)
 func DefaultAnimateOptions() AnimateOptions {
 	return AnimateOptions{
 		Easing: "in_out_cubic",
-		Level:  AnimationLevelFull,
+		Level:  txcontracts.AnimationLevelFull,
 	}
 }
 
@@ -2527,7 +2531,7 @@ func WithAnimateOnComplete(onComplete func()) AnimateOption {
 }
 
 // WithAnimateLevel sets the minimum animation level.
-func WithAnimateLevel(level AnimationLevel) AnimateOption {
+func WithAnimateLevel(level txcontracts.AnimationLevel) AnimateOption {
 	return func(options *AnimateOptions) { options.Level = level }
 }
 

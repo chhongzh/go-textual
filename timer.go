@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -138,7 +142,7 @@ type Timer struct {
 	// Name is a name assigned to the event (for debugging).
 	Name string
 
-	target       MessageTarget
+	target       txcontracts.MessageTarget
 	interval     float64
 	callback     TimerCallback
 	repeat       *int
@@ -161,7 +165,7 @@ type Timer struct {
 // when a callback is supplied). interval is the time between timer events in
 // seconds. Options correspond to the Python keyword arguments: name,
 // callback, repeat, skip (default true) and pause.
-func NewTimer(target MessageTarget, interval float64, opts ...TimerOption) *Timer {
+func NewTimer(target txcontracts.MessageTarget, interval float64, opts ...TimerOption) *Timer {
 	config := timerConfig{skip: true}
 	for _, opt := range opts {
 		if opt != nil {
@@ -202,7 +206,7 @@ func (t *Timer) String() string {
 }
 
 // timerTargetIsNil reports whether a target interface holds a nil value.
-func timerTargetIsNil(target MessageTarget) bool {
+func timerTargetIsNil(target txcontracts.MessageTarget) bool {
 	if target == nil {
 		return true
 	}
@@ -218,7 +222,7 @@ func timerTargetIsNil(target MessageTarget) bool {
 //
 // In Python this is a property that raises EventTargetGone if the weak
 // reference has died; here it returns ErrEventTargetGone.
-func (t *Timer) Target() (MessageTarget, error) {
+func (t *Timer) Target() (txcontracts.MessageTarget, error) {
 	if timerTargetIsNil(t.target) {
 		return nil, ErrEventTargetGone
 	}

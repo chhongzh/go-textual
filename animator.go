@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -93,7 +97,7 @@ type Animatable interface {
 type Animation interface {
 	// Call advances the animation to time and reports whether it completed
 	// (Python's __call__).
-	Call(time float64, appAnimationLevel ...AnimationLevel) bool
+	Call(time float64, appAnimationLevel ...txcontracts.AnimationLevel) bool
 	// InvokeCallback calls the completion callback, if any (Python's
 	// invoke_callback).
 	InvokeCallback()
@@ -159,7 +163,7 @@ type SimpleAnimation struct {
 	OnComplete func()
 	// Level is the minimum animation level required for the animation to
 	// take place (inclusive).
-	Level AnimationLevel
+	Level txcontracts.AnimationLevel
 }
 
 // SimpleAnimationOptions holds the optional keyword arguments of Python's
@@ -168,7 +172,7 @@ type SimpleAnimationOptions struct {
 	// OnComplete is called when the animation completes.
 	OnComplete func()
 	// Level is the minimum animation level (default "full").
-	Level AnimationLevel
+	Level txcontracts.AnimationLevel
 }
 
 // NewSimpleAnimation creates a SimpleAnimation (Python's generated dataclass
@@ -184,11 +188,11 @@ func NewSimpleAnimation(
 	easing EasingFunction,
 	options ...SimpleAnimationOptions,
 ) *SimpleAnimation {
-	config := SimpleAnimationOptions{Level: AnimationLevelFull}
+	config := SimpleAnimationOptions{Level: txcontracts.AnimationLevelFull}
 	if len(options) > 0 {
 		config = options[0]
 		if config.Level == "" {
-			config.Level = AnimationLevelFull
+			config.Level = txcontracts.AnimationLevelFull
 		}
 	}
 	if easing == nil {
@@ -210,13 +214,13 @@ func NewSimpleAnimation(
 
 // Call advances the animation to time (Python's SimpleAnimation.__call__). It
 // returns true when the animation has completed.
-func (a *SimpleAnimation) Call(time float64, appAnimationLevel ...AnimationLevel) bool {
-	level := AnimationLevelFull
+func (a *SimpleAnimation) Call(time float64, appAnimationLevel ...txcontracts.AnimationLevel) bool {
+	level := txcontracts.AnimationLevelFull
 	if len(appAnimationLevel) > 0 && appAnimationLevel[0] != "" {
 		level = appAnimationLevel[0]
 	}
-	if a.Duration == 0 || level == AnimationLevelNone ||
-		(level == AnimationLevelBasic && a.Level == AnimationLevelFull) {
+	if a.Duration == 0 || level == txcontracts.AnimationLevelNone ||
+		(level == txcontracts.AnimationLevelBasic && a.Level == txcontracts.AnimationLevelFull) {
 		if err := animatorSetAttribute(a.Obj, a.Attribute, a.FinalValue); err != nil {
 			panic(err)
 		}
@@ -1102,9 +1106,9 @@ func animatorCallVoidMethod(obj any, names ...string) bool {
 }
 
 // normalizeAnimationLevel maps a string-ish level to a valid AnimationLevel.
-func normalizeAnimationLevel(level AnimationLevel) AnimationLevel {
+func normalizeAnimationLevel(level txcontracts.AnimationLevel) txcontracts.AnimationLevel {
 	switch level {
-	case AnimationLevelNone, AnimationLevelBasic, AnimationLevelFull:
+	case txcontracts.AnimationLevelNone, txcontracts.AnimationLevelBasic, txcontracts.AnimationLevelFull:
 		return level
 	default:
 		return getTextualAnimations()
@@ -1113,22 +1117,26 @@ func normalizeAnimationLevel(level AnimationLevel) AnimationLevel {
 
 // animatorAppAnimationLevel reads app.animation_level (falling back to the
 // TEXTUAL_ANIMATIONS constant when no app is available).
-func animatorAppAnimationLevel(app any) AnimationLevel {
+func animatorAppAnimationLevel(app any) txcontracts.AnimationLevel {
 	if app == nil {
 		return getTextualAnimations()
 	}
-	if provider, ok := app.(interface{ AnimationLevel() AnimationLevel }); ok {
+	if provider, ok := app.(interface {
+		AnimationLevel() txcontracts.AnimationLevel
+	}); ok {
 		return normalizeAnimationLevel(provider.AnimationLevel())
 	}
-	if provider, ok := app.(interface{ GetAnimationLevel() AnimationLevel }); ok {
+	if provider, ok := app.(interface {
+		GetAnimationLevel() txcontracts.AnimationLevel
+	}); ok {
 		return normalizeAnimationLevel(provider.GetAnimationLevel())
 	}
 	if value, ok := animatorMemberValue(app, "AnimationLevel", "GetAnimationLevel"); ok {
-		if level, ok := value.Interface().(AnimationLevel); ok {
+		if level, ok := value.Interface().(txcontracts.AnimationLevel); ok {
 			return normalizeAnimationLevel(level)
 		}
 		if text, ok := value.Interface().(string); ok {
-			return normalizeAnimationLevel(AnimationLevel(text))
+			return normalizeAnimationLevel(txcontracts.AnimationLevel(text))
 		}
 	}
 	return getTextualAnimations()
@@ -1309,8 +1317,8 @@ func NewAnimator(app any, framesPerSecond ...int) *Animator {
 		idleEvent:       newAnimatorEvent(false),
 		completeEvent:   newAnimatorEvent(false),
 	}
-	var target MessageTarget
-	if messageTarget, ok := app.(MessageTarget); ok {
+	var target txcontracts.MessageTarget
+	if messageTarget, ok := app.(txcontracts.MessageTarget); ok {
 		target = messageTarget
 	}
 	animator.timer = NewTimer(
@@ -1450,7 +1458,7 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config Anima
 	}
 	level := config.Level
 	if level == "" {
-		level = AnimationLevelFull
+		level = txcontracts.AnimationLevelFull
 	}
 
 	var animation Animation

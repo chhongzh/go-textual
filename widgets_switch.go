@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -288,7 +292,7 @@ func (s *Switch) WatchValue(value bool) {
 	if s.shouldAnimate {
 		controlsWidgetAnimate(&s.Widget, "_slider_position", targetSliderPosition,
 			WithAnimateDuration(0.3),
-			WithAnimateLevel(AnimationLevelBasic),
+			WithAnimateLevel(txcontracts.AnimationLevelBasic),
 		)
 	} else {
 		_ = s.sliderPositionReactive.Set(targetSliderPosition)

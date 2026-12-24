@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -1252,7 +1256,7 @@ func (i *Input) WatchValue(value string) {
 	_ = i.SetVirtualSize(txgeom.Size{Width: i.ContentWidth(), Height: 1})
 	_ = i.suggestionReactive.Set("")
 	if i.Suggester != nil && value != "" {
-		requester, ok := i.outerSelf().(MessageTarget)
+		requester, ok := i.outerSelf().(txcontracts.MessageTarget)
 		if !ok || requester == nil {
 			requester = i
 		}

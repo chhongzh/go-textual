@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -131,7 +135,7 @@ func (s *Suggester) GetSuggestion(value string) (string, bool) {
 //
 // When a suggestion is found, a SuggestionReady message is posted to
 // requester.
-func (s *Suggester) GetSuggestionFor(requester MessageTarget, value string) {
+func (s *Suggester) GetSuggestionFor(requester txcontracts.MessageTarget, value string) {
 	if s == nil {
 		return
 	}

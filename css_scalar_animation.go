@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -48,7 +52,7 @@ type ScalarAnimationOptions struct {
 	OnComplete func()
 	// Level is the minimum animation level required (AnimationLevelNone,
 	// AnimationLevelBasic or AnimationLevelFull); empty means full.
-	Level AnimationLevel
+	Level txcontracts.AnimationLevel
 }
 
 // ScalarAnimation animates a Scalar or ScalarOffset style attribute (Python's
@@ -71,7 +75,7 @@ type ScalarAnimation struct {
 	OnComplete func()
 	// Level is the minimum animation level required (AnimationLevelNone,
 	// AnimationLevelBasic or AnimationLevelFull).
-	Level AnimationLevel
+	Level txcontracts.AnimationLevel
 
 	// Start is the resolved starting value: an Offset for ScalarOffset
 	// properties, or a *big.Rat for Scalar properties.
@@ -186,7 +190,7 @@ func NewScalarAnimation(
 
 	level := options.Level
 	if level == "" {
-		level = AnimationLevelFull
+		level = txcontracts.AnimationLevelFull
 	}
 
 	animation := &ScalarAnimation{
@@ -248,8 +252,8 @@ func (a *ScalarAnimation) setAttribute(value any) {
 //
 // appAnimationLevel is the application's animation level; when omitted it
 // defaults to AnimationLevelFull.
-func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...AnimationLevel) bool {
-	level := AnimationLevelFull
+func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...txcontracts.AnimationLevel) bool {
+	level := txcontracts.AnimationLevelFull
 	if len(appAnimationLevel) > 0 && appAnimationLevel[0] != "" {
 		level = appAnimationLevel[0]
 	}
@@ -257,7 +261,7 @@ func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...AnimationLevel
 	factor := stylePyMin(1.0, (time-a.StartTime)/a.Duration)
 	easedFactor := a.Easing(factor)
 
-	if easedFactor >= 1 || level == AnimationLevelNone || (level == AnimationLevelBasic && a.Level == AnimationLevelFull) {
+	if easedFactor >= 1 || level == txcontracts.AnimationLevelNone || (level == txcontracts.AnimationLevelBasic && a.Level == txcontracts.AnimationLevelFull) {
 		a.setAttribute(a.FinalValue)
 		return true
 	}
