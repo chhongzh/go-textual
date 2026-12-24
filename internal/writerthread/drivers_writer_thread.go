@@ -1,4 +1,4 @@
-package textual
+package writerthread
 
 // drivers_writer_thread.go is a Go port of
 // textual/drivers/_writer_thread.py.
@@ -16,11 +16,11 @@ const MaxQueuedWrites = 30
 // WriterThread is a background writer / file-like object which performs
 // writes to a file in the background (Python's WriterThread).
 type WriterThread struct {
-	file io.Writer
+	File io.Writer
 
 	mu        sync.Mutex
 	queue     chan string
-	stopCh    chan struct{}
+	StopCh    chan struct{}
 	done      chan struct{}
 	started   bool
 	stopped   bool
@@ -32,9 +32,9 @@ type WriterThread struct {
 // processing writes in the background.
 func NewWriterThread(file io.Writer) *WriterThread {
 	return &WriterThread{
-		file:   file,
+		File:   file,
 		queue:  make(chan string, MaxQueuedWrites),
-		stopCh: make(chan struct{}),
+		StopCh: make(chan struct{}),
 		done:   make(chan struct{}),
 	}
 }
@@ -59,16 +59,16 @@ func (w *WriterThread) Isatty() bool { return true }
 
 // Fileno returns the file descriptor of the proxied file, or -1.
 func (w *WriterThread) Fileno() int {
-	if w == nil || w.file == nil {
+	if w == nil || w.File == nil {
 		return -1
 	}
-	if file, ok := w.file.(*os.File); ok {
+	if file, ok := w.File.(*os.File); ok {
 		return int(file.Fd())
 	}
-	if filer, ok := w.file.(interface{ Fd() uintptr }); ok {
+	if filer, ok := w.File.(interface{ Fd() uintptr }); ok {
 		return int(filer.Fd())
 	}
-	if filer, ok := w.file.(interface{ Fileno() int }); ok {
+	if filer, ok := w.File.(interface{ Fileno() int }); ok {
 		return filer.Fileno()
 	}
 	return -1
@@ -79,11 +79,11 @@ func (w *WriterThread) Fileno() int {
 func (w *WriterThread) Flush() {}
 
 // flushFile flushes file if it supports flushing.
-func (w *WriterThread) flushFile() {
-	if w.file == nil {
+func (w *WriterThread) FlushFile() {
+	if w.File == nil {
 		return
 	}
-	switch flusher := w.file.(type) {
+	switch flusher := w.File.(type) {
 	case interface{ Flush() error }:
 		_ = flusher.Flush()
 	case interface{ Flush() }:
@@ -92,11 +92,11 @@ func (w *WriterThread) flushFile() {
 }
 
 // writeText writes a single chunk to the underlying file.
-func (w *WriterThread) writeText(text string) {
-	if w.file == nil {
+func (w *WriterThread) WriteText(text string) {
+	if w.File == nil {
 		return
 	}
-	_, _ = io.WriteString(w.file, text)
+	_, _ = io.WriteString(w.File, text)
 }
 
 // Start begins the background writer goroutine (Python's Thread.start). It is
@@ -120,17 +120,17 @@ func (w *WriterThread) run() {
 	for {
 		select {
 		case text := <-w.queue:
-			w.writeText(text)
+			w.WriteText(text)
 			if len(w.queue) == 0 {
-				w.flushFile()
+				w.FlushFile()
 			}
-		case <-w.stopCh:
+		case <-w.StopCh:
 			for {
 				select {
 				case text := <-w.queue:
-					w.writeText(text)
+					w.WriteText(text)
 				default:
-					w.flushFile()
+					w.FlushFile()
 					return
 				}
 			}
@@ -151,7 +151,7 @@ func (w *WriterThread) Stop() {
 	if !started {
 		return
 	}
-	w.stopOnce.Do(func() { close(w.stopCh) })
+	w.stopOnce.Do(func() { close(w.StopCh) })
 	<-w.done
 }
 

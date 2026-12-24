@@ -1255,8 +1255,8 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	if zero.Fileno() != -1 {
 		t.Errorf("zero Fileno = %d, want -1", zero.Fileno())
 	}
-	zero.flushFile()
-	zero.writeText("ignored")
+	zero.FlushFile()
+	zero.WriteText("ignored")
 
 	// Fileno variants.
 	if got := NewWriterThread(&cdFdWriter{}).Fileno(); got != 7 {
@@ -1276,7 +1276,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	if got := NewWriterThread(tmp).Fileno(); got != int(tmp.Fd()) {
 		t.Errorf("os.File Fileno = %d, want %d", got, int(tmp.Fd()))
 	}
-	if got := (&WriterThread{file: nil}).Fileno(); got != -1 {
+	if got := (&WriterThread{File: nil}).Fileno(); got != -1 {
 		t.Errorf("nil file Fileno = %d, want -1", got)
 	}
 
@@ -1344,7 +1344,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 			close(stopDone)
 		}()
 		select {
-		case <-wt.stopCh:
+		case <-wt.StopCh:
 		case <-time.After(time.Second):
 			t.Fatal("Stop did not close stop channel")
 		}

@@ -2,6 +2,10 @@
 
 package textual
 
+import (
+	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
+)
+
 // drivers_windows.go is a Go port of textual/drivers/windows_driver.py.
 
 import "os"
@@ -14,7 +18,7 @@ type WindowsDriver struct {
 	exitEvent      *driverEvent
 	eventThread    *Win32EventMonitor
 	restoreConsole func()
-	writerThread   *WriterThread
+	writerThread   *txwriterthread.WriterThread
 }
 
 // NewWindowsDriver creates a WindowsDriver for app.
@@ -71,7 +75,7 @@ func (d *WindowsDriver) disableBracketedPaste() {
 func (d *WindowsDriver) StartApplicationMode() {
 	d.restoreConsole = Win32EnableApplicationMode()
 
-	d.writerThread = NewWriterThread(d.file)
+	d.writerThread = txwriterthread.NewWriterThread(d.file)
 	d.writerThread.Start()
 
 	d.Write("\x1b[?1049h") // Enable alt screen
