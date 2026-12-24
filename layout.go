@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -331,7 +335,7 @@ func (BaseLayout) RenderKeyline(container any) (*StripRenderable, error) {
 	canvas := NewCanvas(outerSize.Width, outerSize.Height)
 
 	styles := layoutWidgetStyles(container)
-	var keyline EdgeStyle
+	var keyline txcsstypes.EdgeStyle
 	if styles != nil {
 		keyline = styles.Keyline()
 	}
@@ -340,7 +344,7 @@ func (BaseLayout) RenderKeyline(container any) (*StripRenderable, error) {
 	baseBackground, _ := layoutWidgetBackgroundColors(container)
 	keylineColor = baseBackground.Add(keylineColor)
 
-	if lineStyle != "" && lineStyle != EdgeType("thin") && lineStyle != EdgeType("heavy") && lineStyle != EdgeType("double") {
+	if lineStyle != "" && lineStyle != txcsstypes.EdgeType("thin") && lineStyle != txcsstypes.EdgeType("heavy") && lineStyle != txcsstypes.EdgeType("double") {
 		return nil, fmt.Errorf("KeyError: %q", string(lineStyle))
 	}
 
@@ -764,10 +768,10 @@ func layoutWidgetHasRelativeChildrenWidth(widget any) bool {
 		if styles == nil {
 			continue
 		}
-		if styles.Expand() == Expand("optimal") {
+		if styles.Expand() == txcsstypes.Expand("optimal") {
 			continue
 		}
-		if styles.Display() == DisplayNone {
+		if styles.Display() == txcsstypes.DisplayNone {
 			continue
 		}
 		width := styles.Width()
@@ -792,7 +796,7 @@ func layoutWidgetHasRelativeChildrenHeight(widget any) bool {
 		if styles == nil {
 			continue
 		}
-		if styles.Display() == DisplayNone {
+		if styles.Display() == txcsstypes.DisplayNone {
 			continue
 		}
 		height := styles.Height()
@@ -956,7 +960,7 @@ func layoutWidgetScrollbarSizeVertical(widget any) int {
 		return provider.ScrollbarSizeVertical()
 	}
 	if styles := layoutWidgetStyles(widget); styles != nil {
-		if (styles.ScrollbarGutter() == ScrollbarGutterStable && styles.OverflowY() == OverflowAuto) ||
+		if (styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable && styles.OverflowY() == txcsstypes.OverflowAuto) ||
 			layoutWidgetShowVerticalScrollbar(widget) {
 			return styles.ScrollbarSizeVertical()
 		}
@@ -1064,7 +1068,7 @@ func layoutWidgetGetScrollableRegion(widget any, region txgeom.Region) (txgeom.R
 	if !showHorizontal || scrollbarSizeHorizontal == 0 {
 		showHorizontal = false
 	}
-	if styles.ScrollbarGutter() == ScrollbarGutterStable {
+	if styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable {
 		showVertical = true
 		scrollbarSizeVertical = styles.ScrollbarSizeVertical()
 	}
@@ -1613,7 +1617,7 @@ func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport 
 	margin := styles.Margin()
 	container = container.Sub(txgeom.Size{Width: margin.Width(), Height: margin.Height()})
 	var gutterWidth, gutterHeight int
-	if styles.BoxSizing() == BoxSizingBorderBox {
+	if styles.BoxSizing() == txcsstypes.BoxSizingBorderBox {
 		gutterWidth, gutterHeight = styles.Gutter().Totals()
 	}
 	resolve := func(scalar *txcssscalar.Scalar, fraction *big.Rat, gutter int) (*big.Rat, error) {
@@ -1660,7 +1664,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 		}
 		return NewBoxModel(width, height, txgeom.Spacing{}), nil
 	}
-	isBorderBox := styles.BoxSizing() == BoxSizingBorderBox
+	isBorderBox := styles.BoxSizing() == txcsstypes.BoxSizingBorderBox
 	gutter := styles.Gutter()
 	margin := styles.Margin()
 	gutterWidth, gutterHeight := gutter.Totals()
@@ -1696,7 +1700,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 			return BoxModel{}, err
 		}
 		contentWidth = resolveRatFromInt(width)
-		if (styles.OverflowX() == OverflowAuto && styles.ScrollbarGutter() == ScrollbarGutterStable) ||
+		if (styles.OverflowX() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
 			layoutWidgetShowVerticalScrollbar(widget) {
 			contentWidth.Add(contentWidth, resolveRatFromInt(styles.ScrollbarSizeVertical()))
 		}
@@ -1747,7 +1751,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 			return BoxModel{}, err
 		}
 		contentHeight = resolveRatFromInt(height)
-		if (styles.OverflowY() == OverflowAuto && styles.ScrollbarGutter() == ScrollbarGutterStable) ||
+		if (styles.OverflowY() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
 			layoutWidgetShowHorizontalScrollbar(widget) {
 			contentHeight.Add(contentHeight, resolveRatFromInt(styles.ScrollbarSizeHorizontal()))
 		}

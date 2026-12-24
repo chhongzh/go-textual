@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -324,7 +328,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 		strips = padded
 	}
 	horizontal, vertical := visualWidgetContentAlign(widget)
-	if horizontal != AlignHorizontalLeft || vertical != AlignVerticalTop {
+	if horizontal != txcsstypes.AlignHorizontalLeft || vertical != txcsstypes.AlignVerticalTop {
 		strips = AlignStrips(strips, richStyle, width, &heightValue, horizontal, vertical)
 	}
 	return strips
@@ -418,13 +422,13 @@ func visualWidgetRules(widget any) RulesMap {
 }
 
 // visualWidgetContentAlign returns widget.styles.content_align.
-func visualWidgetContentAlign(widget any) (AlignHorizontal, AlignVertical) {
+func visualWidgetContentAlign(widget any) (txcsstypes.AlignHorizontal, txcsstypes.AlignVertical) {
 	styles := visualWidgetStyles(widget)
 	if styles == nil {
-		return AlignHorizontalLeft, AlignVerticalTop
+		return txcsstypes.AlignHorizontalLeft, txcsstypes.AlignVerticalTop
 	}
 	horizontal, vertical := styles.ContentAlign()
-	return AlignHorizontal(horizontal), AlignVertical(vertical)
+	return txcsstypes.AlignHorizontal(horizontal), txcsstypes.AlignVertical(vertical)
 }
 
 // visualWidgetGetStyle returns widget._get_style as a callable.

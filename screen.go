@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -416,7 +420,7 @@ type Screen struct {
 	// _mouse_down_offset).
 	MouseDownOffset *txgeom.Offset
 	// PointerShape is the current mouse pointer shape (Python _pointer_shape).
-	PointerShape PointerShape
+	PointerShape txcsstypes.PointerShape
 
 	// CSSPaths are the CSS paths resolved relative to this screen (Python
 	// css_path).
@@ -552,7 +556,7 @@ func (s *Screen) Init(owner any, options ...WidgetOption) {
 	s.arrangeCache = txpycompat.NewFIFOCache[screenArrangeKey, DockArrangeResult](4)
 	s.LayoutWidgets = map[any]map[any]struct{}{}
 	s.CSSUpdateCount = -1
-	s.PointerShape = PointerShapeDefault
+	s.PointerShape = txcsstypes.PointerShapeDefault
 	s.StackUpdates = 0
 	s.Focused = nil
 	s.Maximized = nil
@@ -1110,7 +1114,7 @@ func (s *Screen) SetMaximized(widget any) {
 }
 
 // setPointerShape updates the pointer shape and notifies the app.
-func (s *Screen) setPointerShape(shape PointerShape) {
+func (s *Screen) setPointerShape(shape txcsstypes.PointerShape) {
 	s.PointerShape = shape
 	screenAppSetPointerShape(s.appAny(), shape)
 }
@@ -3522,25 +3526,25 @@ func (s *Screen) KeyEscape() {
 // update_pointer_shape).
 func (s *Screen) UpdatePointerShape() {
 	if s.Selecting {
-		s.setPointerShape(PointerShapeText)
+		s.setPointerShape(txcsstypes.PointerShapeText)
 		return
 	}
 	widget := s.self()
 	if over := screenAppMouseOver(s.appAny()); over != nil {
 		widget = over
 	}
-	pointerShape := PointerShapeDefault
+	pointerShape := txcsstypes.PointerShapeDefault
 	for _, node := range screenAncestorsWithSelf(widget) {
 		if widgetOf(node) == nil {
 			continue
 		}
 		if layoutWidgetLoading(node) {
-			pointerShape = PointerShapeWait
+			pointerShape = txcsstypes.PointerShapeWait
 			break
 		}
 		if styles := layoutWidgetStyles(node); styles != nil {
 			pointerShape = styles.Pointer()
-			if pointerShape != PointerShapeDefault {
+			if pointerShape != txcsstypes.PointerShapeDefault {
 				break
 			}
 		}
@@ -4354,7 +4358,7 @@ func screenAppSetMouseOver(app any, widget any, hover any) {
 	}
 }
 
-func screenAppSetPointerShape(app any, shape PointerShape) {
+func screenAppSetPointerShape(app any, shape txcsstypes.PointerShape) {
 	if a := appOf(app); a != nil {
 		a.SetPointerShape(shape)
 		return
@@ -4363,7 +4367,7 @@ func screenAppSetPointerShape(app any, shape PointerShape) {
 		provider.SetPointerShape(shape)
 		return
 	}
-	if provider, ok := app.(interface{ SetPointerShape(PointerShape) }); ok {
+	if provider, ok := app.(interface{ SetPointerShape(txcsstypes.PointerShape) }); ok {
 		provider.SetPointerShape(shape)
 	}
 }

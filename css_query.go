@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -1558,7 +1562,7 @@ func (q *DOMQuery) SetStyles(css string, updateStyles ...map[string]any) (*DOMQu
 		}
 	}
 
-	newStyles, err := ParseDeclarations(css, CSSLocation{Path: "set_styles", Variable: ""})
+	newStyles, err := ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
 	if err != nil {
 		return q, err
 	}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -759,7 +763,7 @@ func (s *StylesBase) MergeRules(rules RulesMap) {
 // ExtractRules (Python's `tuple[str, Specificity6, Any]`).
 type ExtractedRule struct {
 	Name        string
-	Specificity Specificity6
+	Specificity txcsstypes.Specificity6
 	Value       any
 }
 
@@ -767,7 +771,7 @@ type ExtractedRule struct {
 // CSS specificity as well as higher specificity of user CSS versus widget CSS
 // (Python's Styles.extract_rules). Rules are emitted in insertion order, like
 // Python's dict iteration order.
-func (s *StylesBase) ExtractRules(specificity Specificity3, isDefaultRules bool, tieBreaker int) []ExtractedRule {
+func (s *StylesBase) ExtractRules(specificity txcsstypes.Specificity3, isDefaultRules bool, tieBreaker int) []ExtractedRule {
 	rules := s.GetRules()
 	names := s.ruleNameOrder()
 
@@ -788,7 +792,7 @@ func (s *StylesBase) ExtractRules(specificity Specificity3, isDefaultRules bool,
 		}
 		result = append(result, ExtractedRule{
 			Name: name,
-			Specificity: Specificity6{
+			Specificity: txcsstypes.Specificity6{
 				defaultRules,
 				important,
 				specificity[0],
@@ -948,13 +952,15 @@ func (s *StylesBase) GetTransition(key string) (Transition, bool) {
 // ---------------------------------------------------------------------------
 
 // Display returns the display mode.
-func (s *StylesBase) Display() Display { return Display(propDisplay.Get(s)) }
+func (s *StylesBase) Display() txcsstypes.Display { return txcsstypes.Display(propDisplay.Get(s)) }
 
 // SetDisplay sets the display mode.
 func (s *StylesBase) SetDisplay(value any) error { return propDisplay.Set(s, value) }
 
 // Visibility returns the visibility.
-func (s *StylesBase) Visibility() Visibility { return Visibility(propVisibility.Get(s)) }
+func (s *StylesBase) Visibility() txcsstypes.Visibility {
+	return txcsstypes.Visibility(propVisibility.Get(s))
+}
 
 // SetVisibility sets the visibility.
 func (s *StylesBase) SetVisibility(value any) error { return propVisibility.Set(s, value) }
@@ -1026,7 +1032,7 @@ func (s *StylesBase) Offset() txcssscalar.ScalarOffset { return propOffset.Get(s
 func (s *StylesBase) SetOffset(value any) error { return propOffset.Set(s, value) }
 
 // Position returns the position mode.
-func (s *StylesBase) Position() Position { return Position(propPosition.Get(s)) }
+func (s *StylesBase) Position() txcsstypes.Position { return txcsstypes.Position(propPosition.Get(s)) }
 
 // SetPosition sets the position mode.
 func (s *StylesBase) SetPosition(value any) error { return propPosition.Set(s, value) }
@@ -1038,32 +1044,32 @@ func (s *StylesBase) Border() Edges { return propBorder.Get(s) }
 func (s *StylesBase) SetBorder(value any) error { return propBorder.Set(s, value) }
 
 // BorderTop returns the top border edge.
-func (s *StylesBase) BorderTop() EdgeStyle { return propBorderTop.Get(s) }
+func (s *StylesBase) BorderTop() txcsstypes.EdgeStyle { return propBorderTop.Get(s) }
 
 // SetBorderTop sets the top border edge.
 func (s *StylesBase) SetBorderTop(value any) error { return propBorderTop.Set(s, value) }
 
 // BorderRight returns the right border edge.
-func (s *StylesBase) BorderRight() EdgeStyle { return propBorderRight.Get(s) }
+func (s *StylesBase) BorderRight() txcsstypes.EdgeStyle { return propBorderRight.Get(s) }
 
 // SetBorderRight sets the right border edge.
 func (s *StylesBase) SetBorderRight(value any) error { return propBorderRight.Set(s, value) }
 
 // BorderBottom returns the bottom border edge.
-func (s *StylesBase) BorderBottom() EdgeStyle { return propBorderBottom.Get(s) }
+func (s *StylesBase) BorderBottom() txcsstypes.EdgeStyle { return propBorderBottom.Get(s) }
 
 // SetBorderBottom sets the bottom border edge.
 func (s *StylesBase) SetBorderBottom(value any) error { return propBorderBottom.Set(s, value) }
 
 // BorderLeft returns the left border edge.
-func (s *StylesBase) BorderLeft() EdgeStyle { return propBorderLeft.Get(s) }
+func (s *StylesBase) BorderLeft() txcsstypes.EdgeStyle { return propBorderLeft.Get(s) }
 
 // SetBorderLeft sets the left border edge.
 func (s *StylesBase) SetBorderLeft(value any) error { return propBorderLeft.Set(s, value) }
 
 // BorderTitleAlign returns the border title alignment.
-func (s *StylesBase) BorderTitleAlign() AlignHorizontal {
-	return AlignHorizontal(propBorderTitleAlign.Get(s))
+func (s *StylesBase) BorderTitleAlign() txcsstypes.AlignHorizontal {
+	return txcsstypes.AlignHorizontal(propBorderTitleAlign.Get(s))
 }
 
 // SetBorderTitleAlign sets the border title alignment.
@@ -1072,8 +1078,8 @@ func (s *StylesBase) SetBorderTitleAlign(value any) error {
 }
 
 // BorderSubtitleAlign returns the border subtitle alignment.
-func (s *StylesBase) BorderSubtitleAlign() AlignHorizontal {
-	return AlignHorizontal(propBorderSubtitleAlign.Get(s))
+func (s *StylesBase) BorderSubtitleAlign() txcsstypes.AlignHorizontal {
+	return txcsstypes.AlignHorizontal(propBorderSubtitleAlign.Get(s))
 }
 
 // SetBorderSubtitleAlign sets the border subtitle alignment.
@@ -1088,37 +1094,39 @@ func (s *StylesBase) Outline() Edges { return propOutline.Get(s) }
 func (s *StylesBase) SetOutline(value any) error { return propOutline.Set(s, value) }
 
 // OutlineTop returns the top outline edge.
-func (s *StylesBase) OutlineTop() EdgeStyle { return propOutlineTop.Get(s) }
+func (s *StylesBase) OutlineTop() txcsstypes.EdgeStyle { return propOutlineTop.Get(s) }
 
 // SetOutlineTop sets the top outline edge.
 func (s *StylesBase) SetOutlineTop(value any) error { return propOutlineTop.Set(s, value) }
 
 // OutlineRight returns the right outline edge.
-func (s *StylesBase) OutlineRight() EdgeStyle { return propOutlineRight.Get(s) }
+func (s *StylesBase) OutlineRight() txcsstypes.EdgeStyle { return propOutlineRight.Get(s) }
 
 // SetOutlineRight sets the right outline edge.
 func (s *StylesBase) SetOutlineRight(value any) error { return propOutlineRight.Set(s, value) }
 
 // OutlineBottom returns the bottom outline edge.
-func (s *StylesBase) OutlineBottom() EdgeStyle { return propOutlineBottom.Get(s) }
+func (s *StylesBase) OutlineBottom() txcsstypes.EdgeStyle { return propOutlineBottom.Get(s) }
 
 // SetOutlineBottom sets the bottom outline edge.
 func (s *StylesBase) SetOutlineBottom(value any) error { return propOutlineBottom.Set(s, value) }
 
 // OutlineLeft returns the left outline edge.
-func (s *StylesBase) OutlineLeft() EdgeStyle { return propOutlineLeft.Get(s) }
+func (s *StylesBase) OutlineLeft() txcsstypes.EdgeStyle { return propOutlineLeft.Get(s) }
 
 // SetOutlineLeft sets the left outline edge.
 func (s *StylesBase) SetOutlineLeft(value any) error { return propOutlineLeft.Set(s, value) }
 
 // Keyline returns the keyline edge and color.
-func (s *StylesBase) Keyline() EdgeStyle { return propKeyline.Get(s) }
+func (s *StylesBase) Keyline() txcsstypes.EdgeStyle { return propKeyline.Get(s) }
 
 // SetKeyline sets the keyline.
 func (s *StylesBase) SetKeyline(value any) error { return propKeyline.Set(s, value) }
 
 // BoxSizing returns the box sizing mode.
-func (s *StylesBase) BoxSizing() BoxSizing { return BoxSizing(propBoxSizing.Get(s)) }
+func (s *StylesBase) BoxSizing() txcsstypes.BoxSizing {
+	return txcsstypes.BoxSizing(propBoxSizing.Get(s))
+}
 
 // SetBoxSizing sets the box sizing mode.
 func (s *StylesBase) SetBoxSizing(value any) error { return propBoxSizing.Set(s, value) }
@@ -1160,25 +1168,29 @@ func (s *StylesBase) MaxHeight() *txcssscalar.Scalar { return propMaxHeight.Get(
 func (s *StylesBase) SetMaxHeight(value any) error { return propMaxHeight.Set(s, value) }
 
 // Dock returns the dock edge.
-func (s *StylesBase) Dock() DockEdge { return propDock.Get(s) }
+func (s *StylesBase) Dock() txcsstypes.DockEdge { return propDock.Get(s) }
 
 // SetDock sets the dock edge.
 func (s *StylesBase) SetDock(value any) error { return propDock.Set(s, value) }
 
 // Split returns the split edge.
-func (s *StylesBase) Split() DockEdge { return propSplit.Get(s) }
+func (s *StylesBase) Split() txcsstypes.DockEdge { return propSplit.Get(s) }
 
 // SetSplit sets the split edge.
 func (s *StylesBase) SetSplit(value any) error { return propSplit.Set(s, value) }
 
 // OverflowX returns the horizontal overflow mode.
-func (s *StylesBase) OverflowX() Overflow { return Overflow(propOverflowX.Get(s)) }
+func (s *StylesBase) OverflowX() txcsstypes.Overflow {
+	return txcsstypes.Overflow(propOverflowX.Get(s))
+}
 
 // SetOverflowX sets the horizontal overflow mode.
 func (s *StylesBase) SetOverflowX(value any) error { return propOverflowX.Set(s, value) }
 
 // OverflowY returns the vertical overflow mode.
-func (s *StylesBase) OverflowY() Overflow { return Overflow(propOverflowY.Get(s)) }
+func (s *StylesBase) OverflowY() txcsstypes.Overflow {
+	return txcsstypes.Overflow(propOverflowY.Get(s))
+}
 
 // SetOverflowY sets the vertical overflow mode.
 func (s *StylesBase) SetOverflowY(value any) error { return propOverflowY.Set(s, value) }
@@ -1266,8 +1278,8 @@ func (s *StylesBase) SetScrollbarBackgroundActive(value any) error {
 }
 
 // ScrollbarGutter returns the scrollbar gutter behavior.
-func (s *StylesBase) ScrollbarGutter() ScrollbarGutter {
-	return ScrollbarGutter(propScrollbarGutter.Get(s))
+func (s *StylesBase) ScrollbarGutter() txcsstypes.ScrollbarGutter {
+	return txcsstypes.ScrollbarGutter(propScrollbarGutter.Get(s))
 }
 
 // SetScrollbarGutter sets the scrollbar gutter behavior.
@@ -1294,8 +1306,8 @@ func (s *StylesBase) SetScrollbarSizeHorizontal(value any) error {
 }
 
 // ScrollbarVisibility returns the scrollbar visibility.
-func (s *StylesBase) ScrollbarVisibility() ScrollbarVisibility {
-	return ScrollbarVisibility(propScrollbarVisibility.Get(s))
+func (s *StylesBase) ScrollbarVisibility() txcsstypes.ScrollbarVisibility {
+	return txcsstypes.ScrollbarVisibility(propScrollbarVisibility.Get(s))
 }
 
 // SetScrollbarVisibility sets the scrollbar visibility.
@@ -1304,8 +1316,8 @@ func (s *StylesBase) SetScrollbarVisibility(value any) error {
 }
 
 // AlignHorizontal returns the horizontal alignment.
-func (s *StylesBase) AlignHorizontal() AlignHorizontal {
-	return AlignHorizontal(propAlignHorizontal.Get(s))
+func (s *StylesBase) AlignHorizontal() txcsstypes.AlignHorizontal {
+	return txcsstypes.AlignHorizontal(propAlignHorizontal.Get(s))
 }
 
 // SetAlignHorizontal sets the horizontal alignment.
@@ -1314,17 +1326,17 @@ func (s *StylesBase) SetAlignHorizontal(value any) error {
 }
 
 // AlignVertical returns the vertical alignment.
-func (s *StylesBase) AlignVertical() AlignVertical {
-	return AlignVertical(propAlignVertical.Get(s))
+func (s *StylesBase) AlignVertical() txcsstypes.AlignVertical {
+	return txcsstypes.AlignVertical(propAlignVertical.Get(s))
 }
 
 // SetAlignVertical sets the vertical alignment.
 func (s *StylesBase) SetAlignVertical(value any) error { return propAlignVertical.Set(s, value) }
 
 // Align returns the horizontal and vertical alignment.
-func (s *StylesBase) Align() (AlignHorizontal, AlignVertical) {
+func (s *StylesBase) Align() (txcsstypes.AlignHorizontal, txcsstypes.AlignVertical) {
 	horizontal, vertical := propAlign.Get(s)
-	return AlignHorizontal(horizontal), AlignVertical(vertical)
+	return txcsstypes.AlignHorizontal(horizontal), txcsstypes.AlignVertical(vertical)
 }
 
 // SetAlign sets the horizontal and vertical alignment.
@@ -1333,8 +1345,8 @@ func (s *StylesBase) SetAlign(horizontal, vertical any) error {
 }
 
 // ContentAlignHorizontal returns the horizontal content alignment.
-func (s *StylesBase) ContentAlignHorizontal() AlignHorizontal {
-	return AlignHorizontal(propContentAlignHorizontal.Get(s))
+func (s *StylesBase) ContentAlignHorizontal() txcsstypes.AlignHorizontal {
+	return txcsstypes.AlignHorizontal(propContentAlignHorizontal.Get(s))
 }
 
 // SetContentAlignHorizontal sets the horizontal content alignment.
@@ -1343,8 +1355,8 @@ func (s *StylesBase) SetContentAlignHorizontal(value any) error {
 }
 
 // ContentAlignVertical returns the vertical content alignment.
-func (s *StylesBase) ContentAlignVertical() AlignVertical {
-	return AlignVertical(propContentAlignVertical.Get(s))
+func (s *StylesBase) ContentAlignVertical() txcsstypes.AlignVertical {
+	return txcsstypes.AlignVertical(propContentAlignVertical.Get(s))
 }
 
 // SetContentAlignVertical sets the vertical content alignment.
@@ -1353,9 +1365,9 @@ func (s *StylesBase) SetContentAlignVertical(value any) error {
 }
 
 // ContentAlign returns the horizontal and vertical content alignment.
-func (s *StylesBase) ContentAlign() (AlignHorizontal, AlignVertical) {
+func (s *StylesBase) ContentAlign() (txcsstypes.AlignHorizontal, txcsstypes.AlignVertical) {
 	horizontal, vertical := propContentAlign.Get(s)
-	return AlignHorizontal(horizontal), AlignVertical(vertical)
+	return txcsstypes.AlignHorizontal(horizontal), txcsstypes.AlignVertical(vertical)
 }
 
 // SetContentAlign sets the horizontal and vertical content alignment.
@@ -1418,7 +1430,9 @@ func (s *StylesBase) ColumnSpan() int { return propColumnSpan.Get(s) }
 func (s *StylesBase) SetColumnSpan(value any) error { return propColumnSpan.Set(s, value) }
 
 // TextAlign returns the text alignment.
-func (s *StylesBase) TextAlign() TextAlign { return TextAlign(propTextAlign.Get(s)) }
+func (s *StylesBase) TextAlign() txcsstypes.TextAlign {
+	return txcsstypes.TextAlign(propTextAlign.Get(s))
+}
 
 // SetTextAlign sets the text alignment.
 func (s *StylesBase) SetTextAlign(value any) error { return propTextAlign.Set(s, value) }
@@ -1561,43 +1575,43 @@ func (s *StylesBase) Hatch() any { return propHatch.Get(s) }
 func (s *StylesBase) SetHatch(value any) error { return propHatch.Set(s, value) }
 
 // Overlay returns the overlay mode.
-func (s *StylesBase) Overlay() Overlay { return Overlay(propOverlay.Get(s)) }
+func (s *StylesBase) Overlay() txcsstypes.Overlay { return txcsstypes.Overlay(propOverlay.Get(s)) }
 
 // SetOverlay sets the overlay mode.
 func (s *StylesBase) SetOverlay(value any) error { return propOverlay.Set(s, value) }
 
 // ConstrainX returns the horizontal constrain mode.
-func (s *StylesBase) ConstrainX() Constrain {
-	return Constrain(propConstrainX.Get(s))
+func (s *StylesBase) ConstrainX() txcsstypes.Constrain {
+	return txcsstypes.Constrain(propConstrainX.Get(s))
 }
 
 // SetConstrainX sets the horizontal constrain mode.
 func (s *StylesBase) SetConstrainX(value any) error { return propConstrainX.Set(s, value) }
 
 // ConstrainY returns the vertical constrain mode.
-func (s *StylesBase) ConstrainY() Constrain {
-	return Constrain(propConstrainY.Get(s))
+func (s *StylesBase) ConstrainY() txcsstypes.Constrain {
+	return txcsstypes.Constrain(propConstrainY.Get(s))
 }
 
 // SetConstrainY sets the vertical constrain mode.
 func (s *StylesBase) SetConstrainY(value any) error { return propConstrainY.Set(s, value) }
 
 // TextWrap returns the text wrap mode.
-func (s *StylesBase) TextWrap() TextWrap { return TextWrap(propTextWrap.Get(s)) }
+func (s *StylesBase) TextWrap() txcsstypes.TextWrap { return txcsstypes.TextWrap(propTextWrap.Get(s)) }
 
 // SetTextWrap sets the text wrap mode.
 func (s *StylesBase) SetTextWrap(value any) error { return propTextWrap.Set(s, value) }
 
 // TextOverflow returns the text overflow mode.
-func (s *StylesBase) TextOverflow() TextOverflow {
-	return TextOverflow(propTextOverflow.Get(s))
+func (s *StylesBase) TextOverflow() txcsstypes.TextOverflow {
+	return txcsstypes.TextOverflow(propTextOverflow.Get(s))
 }
 
 // SetTextOverflow sets the text overflow mode.
 func (s *StylesBase) SetTextOverflow(value any) error { return propTextOverflow.Set(s, value) }
 
 // Expand returns the expand mode.
-func (s *StylesBase) Expand() Expand { return Expand(propExpand.Get(s)) }
+func (s *StylesBase) Expand() txcsstypes.Expand { return txcsstypes.Expand(propExpand.Get(s)) }
 
 // SetExpand sets the expand mode.
 func (s *StylesBase) SetExpand(value any) error { return propExpand.Set(s, value) }
@@ -1609,7 +1623,9 @@ func (s *StylesBase) LinePad() int { return propLinePad.Get(s) }
 func (s *StylesBase) SetLinePad(value any) error { return propLinePad.Set(s, value) }
 
 // Pointer returns the mouse pointer shape.
-func (s *StylesBase) Pointer() PointerShape { return PointerShape(propPointer.Get(s)) }
+func (s *StylesBase) Pointer() txcsstypes.PointerShape {
+	return txcsstypes.PointerShape(propPointer.Get(s))
+}
 
 // SetPointer sets the mouse pointer shape.
 func (s *StylesBase) SetPointer(value any) error { return propPointer.Set(s, value) }
@@ -1673,10 +1689,10 @@ func (s *StylesBase) IsDynamicHeight() bool {
 }
 
 // IsDocked reports whether the widget is docked.
-func (s *StylesBase) IsDocked() bool { return s.Dock() != DockEdgeNone }
+func (s *StylesBase) IsDocked() bool { return s.Dock() != txcsstypes.DockEdgeNone }
 
 // IsSplit reports whether the widget is split.
-func (s *StylesBase) IsSplit() bool { return s.Split() != DockEdgeNone }
+func (s *StylesBase) IsSplit() bool { return s.Split() != txcsstypes.DockEdgeNone }
 
 // ---------------------------------------------------------------------------
 // Alignment helpers
@@ -1695,8 +1711,8 @@ func styleFloorDiv(a, b int) int {
 func (s *StylesBase) AlignWidth(width, parentWidth int) int {
 	offsetX := 0
 	alignHorizontal := s.AlignHorizontal()
-	if alignHorizontal != AlignHorizontalLeft {
-		if alignHorizontal == AlignHorizontalCenter {
+	if alignHorizontal != txcsstypes.AlignHorizontalLeft {
+		if alignHorizontal == txcsstypes.AlignHorizontalCenter {
 			offsetX = styleFloorDiv(parentWidth-width, 2)
 		} else {
 			offsetX = parentWidth - width
@@ -1710,8 +1726,8 @@ func (s *StylesBase) AlignWidth(width, parentWidth int) int {
 func (s *StylesBase) AlignHeight(height, parentHeight int) int {
 	offsetY := 0
 	alignVertical := s.AlignVertical()
-	if alignVertical != AlignVerticalTop {
-		if alignVertical == AlignVerticalMiddle {
+	if alignVertical != txcsstypes.AlignVerticalTop {
+		if alignVertical == txcsstypes.AlignVerticalMiddle {
 			offsetY = styleFloorDiv(parentHeight-height, 2)
 		} else {
 			offsetY = parentHeight - height
@@ -1789,7 +1805,7 @@ func WithStylesParseNode(node any) StylesParseOption {
 
 // ParseStyles parses CSS declarations and returns a Styles object (Python's
 // StylesBase.parse). It uses the registered DeclarationBuilder.
-func ParseStyles(css string, readFrom CSSLocation, options ...StylesParseOption) (*Styles, error) {
+func ParseStyles(css string, readFrom txcsstypes.CSSLocation, options ...StylesParseOption) (*Styles, error) {
 	styles, err := ParseDeclarations(css, readFrom)
 	if err != nil {
 		return nil, err
@@ -1806,7 +1822,7 @@ func ParseStyles(css string, readFrom CSSLocation, options ...StylesParseOption)
 
 // Parse parses CSS declarations and returns a Styles object (Python's
 // StylesBase.parse classmethod).
-func (s *StylesBase) Parse(css string, readFrom CSSLocation, options ...StylesParseOption) (*Styles, error) {
+func (s *StylesBase) Parse(css string, readFrom txcsstypes.CSSLocation, options ...StylesParseOption) (*Styles, error) {
 	return ParseStyles(css, readFrom, options...)
 }
 
@@ -1900,10 +1916,10 @@ type styleCSSPair struct {
 // borderCSSLines returns the declarations for border or outline edge rules
 // (Python's Styles._get_border_css_lines).
 func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair {
-	edgeValue := func(edge string) (EdgeStyle, bool) {
+	edgeValue := func(edge string) (txcsstypes.EdgeStyle, bool) {
 		value, ok := rules[name+"_"+edge]
 		if !ok || value == nil {
-			return EdgeStyle{}, false
+			return txcsstypes.EdgeStyle{}, false
 		}
 		return styleAsEdgeStyle(value)
 	}
@@ -2265,7 +2281,7 @@ func (s *StylesBase) CSSLines() []string {
 
 	if hasRule("keyline") {
 		keyline := s.Keyline()
-		if keyline.Edge != EdgeTypeNone {
+		if keyline.Edge != txcsstypes.EdgeTypeNone {
 			appendDeclaration("keyline", string(keyline.Edge)+", "+keyline.Color.CSS())
 		}
 	}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -62,31 +66,31 @@ var errGeneratorStopIteration = errors.New("generator raised StopIteration")
 // selector token name.
 type SelectorMapEntry struct {
 	Type        SelectorType
-	Specificity Specificity3
+	Specificity txcsstypes.Specificity3
 }
 
 // SelectorMap maps selector token names to their selector type and specificity
 // (Python's SELECTOR_MAP).
 var SelectorMap = map[string]SelectorMapEntry{
-	"selector":                 {Type: SelectorTypeType, Specificity: Specificity3{0, 0, 1}},
-	"selector_start":           {Type: SelectorTypeType, Specificity: Specificity3{0, 0, 1}},
-	"selector_class":           {Type: SelectorTypeClass, Specificity: Specificity3{0, 1, 0}},
-	"selector_start_class":     {Type: SelectorTypeClass, Specificity: Specificity3{0, 1, 0}},
-	"selector_id":              {Type: SelectorTypeID, Specificity: Specificity3{1, 0, 0}},
-	"selector_start_id":        {Type: SelectorTypeID, Specificity: Specificity3{1, 0, 0}},
-	"selector_universal":       {Type: SelectorTypeUniversal, Specificity: Specificity3{0, 0, 0}},
-	"selector_start_universal": {Type: SelectorTypeUniversal, Specificity: Specificity3{0, 0, 0}},
-	"nested":                   {Type: SelectorTypeNested, Specificity: Specificity3{0, 0, 0}},
+	"selector":                 {Type: SelectorTypeType, Specificity: txcsstypes.Specificity3{0, 0, 1}},
+	"selector_start":           {Type: SelectorTypeType, Specificity: txcsstypes.Specificity3{0, 0, 1}},
+	"selector_class":           {Type: SelectorTypeClass, Specificity: txcsstypes.Specificity3{0, 1, 0}},
+	"selector_start_class":     {Type: SelectorTypeClass, Specificity: txcsstypes.Specificity3{0, 1, 0}},
+	"selector_id":              {Type: SelectorTypeID, Specificity: txcsstypes.Specificity3{1, 0, 0}},
+	"selector_start_id":        {Type: SelectorTypeID, Specificity: txcsstypes.Specificity3{1, 0, 0}},
+	"selector_universal":       {Type: SelectorTypeUniversal, Specificity: txcsstypes.Specificity3{0, 0, 0}},
+	"selector_start_universal": {Type: SelectorTypeUniversal, Specificity: txcsstypes.Specificity3{0, 0, 0}},
+	"nested":                   {Type: SelectorTypeNested, Specificity: txcsstypes.Specificity3{0, 0, 0}},
 }
 
 // lookupSelector looks up a selector token name, defaulting to a TYPE selector
 // with zero specificity (Python's `SELECTOR_MAP.get(name, (SelectorType.TYPE,
 // (0, 0, 0)))`).
-func lookupSelector(tokenName string) (SelectorType, Specificity3) {
+func lookupSelector(tokenName string) (SelectorType, txcsstypes.Specificity3) {
 	if entry, ok := SelectorMap[tokenName]; ok {
 		return entry.Type, entry.Specificity
 	}
-	return SelectorTypeType, Specificity3{0, 0, 0}
+	return SelectorTypeType, txcsstypes.Specificity3{0, 0, 0}
 }
 
 // ---------------------------------------------------------------------------
@@ -178,7 +182,7 @@ func ParseSelectors(cssSelectors string) ([]SelectorSet, error) {
 	if txcssscalar.ScalarPyStrip(cssSelectors) == "" {
 		return []SelectorSet{}, nil
 	}
-	stream := newTCSSTokenStream(defaultTCSSState, cssSelectors, CSSLocation{})
+	stream := newTCSSTokenStream(defaultTCSSState, cssSelectors, txcsstypes.CSSLocation{})
 	combinator := CombinatorDescendent
 	combinatorNone := false
 	var selectors []Selector
@@ -373,7 +377,7 @@ declarationLoop:
 						if err != nil {
 							return nil, err
 						}
-						selectorSet := NewSelectorSet(combined, Specificity3{})
+						selectorSet := NewSelectorSet(combined, txcsstypes.Specificity3{})
 						selectorSet.TotalSpecificity()
 						selectorSets = append(selectorSets, selectorSet)
 					}
@@ -453,7 +457,7 @@ func cssHasEmptySelectorSet(rule RuleSet) bool {
 
 // ParseDeclarations parses declarations and returns a Styles object
 // (Python's parse_declarations).
-func ParseDeclarations(css string, readFrom CSSLocation) (*Styles, error) {
+func ParseDeclarations(css string, readFrom txcsstypes.CSSLocation) (*Styles, error) {
 	stream := newTCSSTokenStream(&defaultDeclarationState.TCSSTokenizerState, css, readFrom)
 	builder := newDeclarationBuilder()
 
@@ -837,7 +841,7 @@ func WithDeclarationBuilder(factory func() DeclarationBuilder) ParseOption {
 // readFrom is the source location of the CSS.
 //
 // Errors are *TokenError, *UnexpectedEnd or *UnresolvedVariableError values.
-func Parse(scope, css string, readFrom CSSLocation, options ...ParseOption) ([]RuleSet, error) {
+func Parse(scope, css string, readFrom txcsstypes.CSSLocation, options ...ParseOption) ([]RuleSet, error) {
 	config := parseConfig{}
 	for _, option := range options {
 		option(&config)

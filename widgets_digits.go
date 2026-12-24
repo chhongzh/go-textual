@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -104,9 +108,9 @@ func (d *DigitsWidget) digitAlignMethod() rich.AlignMethod {
 		return rich.AlignLeft
 	}
 	switch styles.TextAlign() {
-	case TextAlignCenter:
+	case txcsstypes.TextAlignCenter:
 		return rich.AlignCenter
-	case TextAlignRight:
+	case txcsstypes.TextAlignRight:
 		return rich.AlignRight
 	default:
 		return rich.AlignLeft

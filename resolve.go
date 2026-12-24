@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -301,7 +305,7 @@ func ResolveFractionUnit(
 	}
 	resolveList := make([]resolveItem, 0, len(widgetStyles))
 	for _, styles := range widgetStyles {
-		if styles == nil || styles.Overlay() == OverlayScreen {
+		if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
 			continue
 		}
 		var scalarPtr *txcssscalar.Scalar
@@ -498,7 +502,7 @@ func ResolveBoxModels(
 		totalRemaining := new(big.Rat)
 		for index := 0; index < count; index++ {
 			if boxModels[index] != nil && widgets[index].Styles() != nil &&
-				widgets[index].Styles().Overlay() != OverlayScreen {
+				widgets[index].Styles().Overlay() != txcsstypes.OverlayScreen {
 				totalRemaining.Add(totalRemaining, boxModels[index].Width)
 			}
 		}
@@ -512,7 +516,7 @@ func ResolveBoxModels(
 				continue
 			}
 			styles := widget.Styles()
-			if styles == nil || styles.Overlay() == OverlayScreen {
+			if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
 				continue
 			}
 			width := styles.Width()
@@ -532,7 +536,7 @@ func ResolveBoxModels(
 		totalRemaining := new(big.Rat)
 		for index := 0; index < count; index++ {
 			if boxModels[index] != nil && widgets[index].Styles() != nil &&
-				widgets[index].Styles().Overlay() != OverlayScreen {
+				widgets[index].Styles().Overlay() != txcsstypes.OverlayScreen {
 				totalRemaining.Add(totalRemaining, boxModels[index].Height)
 			}
 		}
@@ -546,7 +550,7 @@ func ResolveBoxModels(
 				continue
 			}
 			styles := widget.Styles()
-			if styles == nil || styles.Overlay() == OverlayScreen {
+			if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
 				continue
 			}
 			height := styles.Height()

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -213,8 +217,8 @@ func AlignLines(
 	lines [][]rich.Segment,
 	style rich.Style,
 	size txgeom.Size,
-	horizontal AlignHorizontal,
-	vertical AlignVertical,
+	horizontal txcsstypes.AlignHorizontal,
+	vertical txcsstypes.AlignVertical,
 ) [][]rich.Segment {
 	if len(lines) == 0 {
 		return nil
@@ -248,12 +252,12 @@ func AlignLines(
 		verticalExcessSpace = 0
 	}
 	switch vertical {
-	case AlignVerticalTop:
+	case txcsstypes.AlignVerticalTop:
 		bottomBlankLines = verticalExcessSpace
-	case AlignVerticalMiddle:
+	case txcsstypes.AlignVerticalMiddle:
 		topBlankLines = verticalExcessSpace / 2
 		bottomBlankLines = verticalExcessSpace - topBlankLines
-	case AlignVerticalBottom:
+	case txcsstypes.AlignVerticalBottom:
 		topBlankLines = verticalExcessSpace
 	}
 
@@ -263,7 +267,7 @@ func AlignLines(
 	}
 
 	switch horizontal {
-	case AlignHorizontalLeft:
+	case txcsstypes.AlignHorizontalLeft:
 		for index, line := range lines {
 			cellLength := lineLengths[index]
 			if cellLength == width {
@@ -272,7 +276,7 @@ func AlignLines(
 				result = append(result, LinePad(line, 0, width-cellLength, style))
 			}
 		}
-	case AlignHorizontalCenter:
+	case txcsstypes.AlignHorizontalCenter:
 		leftSpace := width - shapeWidth
 		if leftSpace < 0 {
 			leftSpace = 0
@@ -286,7 +290,7 @@ func AlignLines(
 				result = append(result, LinePad(line, leftSpace, width-cellLength-leftSpace, style))
 			}
 		}
-	case AlignHorizontalRight:
+	case txcsstypes.AlignHorizontalRight:
 		for index, line := range lines {
 			cellLength := lineLengths[index]
 			if width == cellLength {

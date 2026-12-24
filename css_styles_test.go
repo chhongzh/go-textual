@@ -371,17 +371,17 @@ func TestStylesDefaults(t *testing.T) {
 		"margin":                      NullSpacing,
 		"offset":                      NullScalar,
 		"position":                    "relative",
-		"border_top":                  EdgeStyle{EdgeTypeEmpty, green},
-		"border_right":                EdgeStyle{EdgeTypeEmpty, green},
-		"border_bottom":               EdgeStyle{EdgeTypeEmpty, green},
-		"border_left":                 EdgeStyle{EdgeTypeEmpty, green},
+		"border_top":                  EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"border_right":                EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"border_bottom":               EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"border_left":                 EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
 		"border_title_align":          "left",
 		"border_subtitle_align":       "right",
-		"outline_top":                 EdgeStyle{EdgeTypeEmpty, green},
-		"outline_right":               EdgeStyle{EdgeTypeEmpty, green},
-		"outline_bottom":              EdgeStyle{EdgeTypeEmpty, green},
-		"outline_left":                EdgeStyle{EdgeTypeEmpty, green},
-		"keyline":                     EdgeStyle{EdgeTypeNone, Transparent},
+		"outline_top":                 EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"outline_right":               EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"outline_bottom":              EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"outline_left":                EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"keyline":                     EdgeStyle{Edge: EdgeTypeNone, Color: Transparent},
 		"box_sizing":                  "border-box",
 		"width":                       nil,
 		"height":                      nil,
@@ -504,17 +504,17 @@ func TestStylesPropertySetters(t *testing.T) {
 		{"margin", 3, Spacing{Top: 3, Right: 3, Bottom: 3, Left: 3}, func(s *StylesBase) any { return s.Margin() }},
 		{"offset", []any{1, "2%"}, ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitPercent, PercentUnit: UnitHeight}}, func(s *StylesBase) any { return s.Offset() }},
 		{"position", "absolute", "absolute", func(s *StylesBase) any { return string(s.Position()) }},
-		{"border_top", BorderSpec{Edge: "heavy", Color: "red"}, EdgeStyle{EdgeTypeHeavy, red}, func(s *StylesBase) any { return s.BorderTop() }},
-		{"border_right", EdgeStyle{EdgeTypeRound, green}, EdgeStyle{EdgeTypeRound, green}, func(s *StylesBase) any { return s.BorderRight() }},
-		{"border_bottom", BorderSpec{Edge: "none", Color: "blue"}, EdgeStyle{EdgeTypeEmpty, blue}, func(s *StylesBase) any { return s.BorderBottom() }},
-		{"border_left", BorderSpec{Edge: "hidden", Color: "blue"}, EdgeStyle{EdgeTypeEmpty, blue}, func(s *StylesBase) any { return s.BorderLeft() }},
+		{"border_top", BorderSpec{Edge: "heavy", Color: "red"}, EdgeStyle{Edge: EdgeTypeHeavy, Color: red}, func(s *StylesBase) any { return s.BorderTop() }},
+		{"border_right", EdgeStyle{Edge: EdgeTypeRound, Color: green}, EdgeStyle{Edge: EdgeTypeRound, Color: green}, func(s *StylesBase) any { return s.BorderRight() }},
+		{"border_bottom", BorderSpec{Edge: "none", Color: "blue"}, EdgeStyle{Edge: EdgeTypeEmpty, Color: blue}, func(s *StylesBase) any { return s.BorderBottom() }},
+		{"border_left", BorderSpec{Edge: "hidden", Color: "blue"}, EdgeStyle{Edge: EdgeTypeEmpty, Color: blue}, func(s *StylesBase) any { return s.BorderLeft() }},
 		{"border_title_align", "center", "center", func(s *StylesBase) any { return string(s.BorderTitleAlign()) }},
 		{"border_subtitle_align", "left", "left", func(s *StylesBase) any { return string(s.BorderSubtitleAlign()) }},
-		{"outline_top", BorderSpec{Edge: "double", Color: "green"}, EdgeStyle{EdgeTypeDouble, green}, func(s *StylesBase) any { return s.OutlineTop() }},
-		{"outline_right", BorderSpec{Edge: "thick", Color: "red"}, EdgeStyle{EdgeTypeThick, red}, func(s *StylesBase) any { return s.OutlineRight() }},
-		{"outline_bottom", BorderSpec{Edge: "dashed", Color: "blue"}, EdgeStyle{EdgeTypeDashed, blue}, func(s *StylesBase) any { return s.OutlineBottom() }},
-		{"outline_left", BorderSpec{Edge: "solid", Color: "red"}, EdgeStyle{EdgeTypeSolid, red}, func(s *StylesBase) any { return s.OutlineLeft() }},
-		{"keyline", EdgeStyle{EdgeType("thin"), red}, EdgeStyle{EdgeType("thin"), red}, func(s *StylesBase) any { return s.Keyline() }},
+		{"outline_top", BorderSpec{Edge: "double", Color: "green"}, EdgeStyle{Edge: EdgeTypeDouble, Color: green}, func(s *StylesBase) any { return s.OutlineTop() }},
+		{"outline_right", BorderSpec{Edge: "thick", Color: "red"}, EdgeStyle{Edge: EdgeTypeThick, Color: red}, func(s *StylesBase) any { return s.OutlineRight() }},
+		{"outline_bottom", BorderSpec{Edge: "dashed", Color: "blue"}, EdgeStyle{Edge: EdgeTypeDashed, Color: blue}, func(s *StylesBase) any { return s.OutlineBottom() }},
+		{"outline_left", BorderSpec{Edge: "solid", Color: "red"}, EdgeStyle{Edge: EdgeTypeSolid, Color: red}, func(s *StylesBase) any { return s.OutlineLeft() }},
+		{"keyline", EdgeStyle{Edge: EdgeType("thin"), Color: red}, EdgeStyle{Edge: EdgeType("thin"), Color: red}, func(s *StylesBase) any { return s.Keyline() }},
 		{"box_sizing", "content-box", "content-box", func(s *StylesBase) any { return string(s.BoxSizing()) }},
 		{"width", "50%", Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Width() })},
 		{"height", 10, Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Height() })},
@@ -985,18 +985,18 @@ func TestBorderProperties(t *testing.T) {
 	if styles.Border().Bool() || styles.Border().Spacing() != NullSpacing {
 		t.Errorf("empty border = %#v", styles.Border())
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{EdgeTypeEmpty, NewColor(0, 255, 0)}) {
+	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)}) {
 		t.Errorf("default BorderTop = %#v", got)
 	}
 
-	if err := styles.SetBorder(EdgeStyle{EdgeTypeHeavy, red}); err != nil {
+	if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: red}); err != nil {
 		t.Fatal(err)
 	}
 	wantEdges := Edges{
-		Top:    EdgeStyle{EdgeTypeHeavy, red},
-		Right:  EdgeStyle{EdgeTypeHeavy, red},
-		Bottom: EdgeStyle{EdgeTypeHeavy, red},
-		Left:   EdgeStyle{EdgeTypeHeavy, red},
+		Top:    EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
+		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
+		Bottom: EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
+		Left:   EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("Border() = %#v, want %#v", got, wantEdges)
@@ -1016,10 +1016,10 @@ func TestBorderProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantEdges = Edges{
-		Top:    EdgeStyle{EdgeTypeRound, red},
-		Right:  EdgeStyle{EdgeTypeHeavy, blue},
-		Bottom: EdgeStyle{EdgeTypeRound, red},
-		Left:   EdgeStyle{EdgeTypeHeavy, blue},
+		Top:    EdgeStyle{Edge: EdgeTypeRound, Color: red},
+		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
+		Bottom: EdgeStyle{Edge: EdgeTypeRound, Color: red},
+		Left:   EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("2-value Border() = %#v, want %#v", got, wantEdges)
@@ -1035,10 +1035,10 @@ func TestBorderProperties(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantEdges = Edges{
-		Top:    EdgeStyle{EdgeTypeRound, red},
-		Right:  EdgeStyle{EdgeTypeHeavy, blue},
-		Bottom: EdgeStyle{EdgeTypeEmpty, green},
-		Left:   EdgeStyle{EdgeTypeDouble, NewColor(255, 255, 255)},
+		Top:    EdgeStyle{Edge: EdgeTypeRound, Color: red},
+		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
+		Bottom: EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		Left:   EdgeStyle{Edge: EdgeTypeDouble, Color: NewColor(255, 255, 255)},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("4-value Border() = %#v, want %#v", got, wantEdges)
@@ -1054,7 +1054,7 @@ func TestBorderProperties(t *testing.T) {
 	if styles.Border().Bool() || styles.Border().Spacing() != NullSpacing {
 		t.Errorf("border after none = %#v", styles.Border())
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{EdgeTypeEmpty, red}) {
+	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: red}) {
 		t.Errorf("border top after none = %#v", got)
 	}
 
@@ -1075,16 +1075,16 @@ func TestBorderProperties(t *testing.T) {
 	}
 
 	// Single edge property.
-	if err := fresh.SetBorderTop(EdgeStyle{EdgeTypeHeavy, red}); err != nil {
+	if err := fresh.SetBorderTop(EdgeStyle{Edge: EdgeTypeHeavy, Color: red}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fresh.BorderTop(); got != (EdgeStyle{EdgeTypeHeavy, red}) {
+	if got := fresh.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) {
 		t.Errorf("BorderTop() = %#v", got)
 	}
 	if err := fresh.SetBorderTop("none"); err != nil {
 		t.Fatalf("SetBorderTop(none): %v", err)
 	}
-	if got := fresh.BorderTop(); got != (EdgeStyle{EdgeTypeEmpty, red}) {
+	if got := fresh.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: red}) {
 		t.Errorf("BorderTop() after none = %#v", got)
 	}
 	if err := fresh.SetBorderTop(nil); err != nil {
@@ -1095,10 +1095,10 @@ func TestBorderProperties(t *testing.T) {
 	}
 
 	// Outline has its own rules.
-	if err := fresh.SetOutline(EdgeStyle{EdgeTypeSolid, blue}); err != nil {
+	if err := fresh.SetOutline(EdgeStyle{Edge: EdgeTypeSolid, Color: blue}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fresh.Outline(); got.Top != (EdgeStyle{EdgeTypeSolid, blue}) {
+	if got := fresh.Outline(); got.Top != (EdgeStyle{Edge: EdgeTypeSolid, Color: blue}) {
 		t.Errorf("Outline() = %#v", got)
 	}
 	// A string other than "none" is rejected.
@@ -1678,7 +1678,7 @@ func TestStylesCSSLines(t *testing.T) {
 
 	// Border all-equal yields a single border: line.
 	border := NewStyles()
-	if err := border.SetBorder(EdgeStyle{EdgeTypeRound, NewColor(255, 0, 0)}); err != nil {
+	if err := border.SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := border.CSS(); got != "border: round #FF0000;" {
@@ -1694,7 +1694,7 @@ func TestStylesCSSLines(t *testing.T) {
 
 	// Single edge.
 	single := NewStyles()
-	if err := single.SetBorderTop(EdgeStyle{EdgeTypeRound, NewColor(255, 0, 0)}); err != nil {
+	if err := single.SetBorderTop(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := single.CSS(); got != "border-top: round #FF0000;" {
@@ -1703,13 +1703,13 @@ func TestStylesCSSLines(t *testing.T) {
 
 	// Keyline with type "none" is omitted.
 	keyline := NewStyles()
-	if err := keyline.SetKeyline(EdgeStyle{EdgeTypeNone, NewColor(255, 0, 0)}); err != nil {
+	if err := keyline.SetKeyline(EdgeStyle{Edge: EdgeTypeNone, Color: NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := keyline.CSS(); got != "" {
 		t.Errorf("keyline none CSS = %q", got)
 	}
-	if err := keyline.SetKeyline(EdgeStyle{EdgeType("thin"), NewColor(255, 0, 0)}); err != nil {
+	if err := keyline.SetKeyline(EdgeStyle{Edge: EdgeType("thin"), Color: NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := keyline.CSS(); got != "keyline: thin, rgb(255,0,0);" {
@@ -2278,7 +2278,9 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		},
 		{
 			name: "border changes spacing",
-			set:  func(s *StylesBase) error { return s.SetBorder(EdgeStyle{EdgeTypeRound, NewColor(255, 0, 0)}) },
+			set: func(s *StylesBase) error {
+				return s.SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)})
+			},
 			want: []mockRefreshEvent{
 				// Each edge property refreshes (layout true because edge presence changed).
 				{kind: "refresh", layout: true, repaint: true},
@@ -2291,7 +2293,9 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		},
 		{
 			name: "outline does not layout",
-			set:  func(s *StylesBase) error { return s.SetOutline(EdgeStyle{EdgeTypeRound, NewColor(255, 0, 0)}) },
+			set: func(s *StylesBase) error {
+				return s.SetOutline(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)})
+			},
 			want: []mockRefreshEvent{
 				{kind: "refresh", layout: true, repaint: true},
 				{kind: "refresh", layout: true, repaint: true},
@@ -2496,23 +2500,23 @@ func TestRenderStyles(t *testing.T) {
 	if err := base.SetBorderTop([]any{"heavy", "red"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := render.BorderTop(); got != (EdgeStyle{EdgeTypeHeavy, NewColor(255, 0, 0)}) {
+	if got := render.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)}) {
 		t.Errorf("BorderTop via render = %#v", got)
 	}
 	if err := inline.SetBorderLeft([]any{"round", "green"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := render.BorderTop(); got != (EdgeStyle{EdgeTypeHeavy, NewColor(255, 0, 0)}) {
+	if got := render.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)}) {
 		t.Errorf("render BorderTop = %#v", got)
 	}
-	if got := render.BorderLeft(); got != (EdgeStyle{EdgeTypeRound, NewColor(0, 128, 0)}) {
+	if got := render.BorderLeft(); got != (EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(0, 128, 0)}) {
 		t.Errorf("render BorderLeft = %#v", got)
 	}
 	wantEdges := Edges{
-		Top:    EdgeStyle{EdgeTypeHeavy, NewColor(255, 0, 0)},
-		Right:  EdgeStyle{EdgeTypeEmpty, NewColor(0, 255, 0)},
-		Bottom: EdgeStyle{EdgeTypeEmpty, NewColor(0, 255, 0)},
-		Left:   EdgeStyle{EdgeTypeRound, NewColor(0, 128, 0)},
+		Top:    EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)},
+		Right:  EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)},
+		Bottom: EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)},
+		Left:   EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(0, 128, 0)},
 	}
 	if got := render.Border(); got != wantEdges {
 		t.Errorf("render Border() = %#v, want %#v", got, wantEdges)
@@ -2595,7 +2599,7 @@ func TestRenderStyles(t *testing.T) {
 	if got := baseGutter.Gutter(); got != NullSpacing {
 		t.Errorf("initial gutter = %v", got)
 	}
-	if err := baseGutter.Inline().SetBorder(EdgeStyle{EdgeTypeRound, NewColor(255, 0, 0)}); err != nil {
+	if err := baseGutter.Inline().SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := baseGutter.Inline().SetPadding(1); err != nil {
@@ -3173,13 +3177,13 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 	if err := styles.SetBorder([]any{"heavy", red}); err != nil {
 		t.Fatalf("SetBorder([]any{string, Color}): %v", err)
 	}
-	if got := styles.Border(); got.Top != (EdgeStyle{EdgeTypeHeavy, red}) || got.Left != (EdgeStyle{EdgeTypeHeavy, red}) {
+	if got := styles.Border(); got.Top != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) || got.Left != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) {
 		t.Errorf("Border() = %#v", got)
 	}
 	if err := styles.SetBorderTop([]any{"round", red}); err != nil {
 		t.Fatalf("SetBorderTop([]any{string, Color}): %v", err)
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{EdgeTypeRound, red}) {
+	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeRound, Color: red}) {
 		t.Errorf("BorderTop() = %#v", got)
 	}
 	// A string border with more than two characters matches Python's unpacking

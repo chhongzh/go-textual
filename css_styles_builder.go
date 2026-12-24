@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 )
 
@@ -627,7 +631,7 @@ func (b *StylesBuilder) processSpacePartial(name string, tokens []Token) error {
 }
 
 // parseBorder parses a border or outline value (Python's _parse_border).
-func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, error) {
+func (b *StylesBuilder) parseBorder(name string, tokens []Token) (txcsstypes.EdgeStyle, error) {
 	borderType := "solid"
 	borderColor := txcolor.NewColor(0, 255, 0)
 	var borderAlpha *float64
@@ -644,35 +648,35 @@ func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, err
 			} else {
 				color, err := txcolor.ParseColor(token.Value)
 				if err != nil {
-					return EdgeStyle{}, borderValueError(token)
+					return txcsstypes.EdgeStyle{}, borderValueError(token)
 				}
 				borderColor = color
 			}
 		case "color":
 			color, err := txcolor.ParseColor(token.Value)
 			if err != nil {
-				return EdgeStyle{}, borderValueError(token)
+				return txcsstypes.EdgeStyle{}, borderValueError(token)
 			}
 			borderColor = color
 		case "scalar":
 			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
-				return EdgeStyle{}, err
+				return txcsstypes.EdgeStyle{}, err
 			}
 			if alphaScalar.Unit != txcssscalar.UnitPercent {
-				return EdgeStyle{}, declarationError(name, token, "alpha must be given as a percentage.")
+				return txcsstypes.EdgeStyle{}, declarationError(name, token, "alpha must be given as a percentage.")
 			}
 			alpha := alphaScalar.Value / 100.0
 			borderAlpha = &alpha
 		default:
-			return EdgeStyle{}, borderValueError(token)
+			return txcsstypes.EdgeStyle{}, borderValueError(token)
 		}
 	}
 
 	if borderAlpha != nil {
 		borderColor = borderColor.MultiplyAlpha(*borderAlpha)
 	}
-	return EdgeStyle{Edge: styleNormalizeEdgeType(EdgeType(borderType)), Color: borderColor}, nil
+	return txcsstypes.EdgeStyle{Edge: styleNormalizeEdgeType(txcsstypes.EdgeType(borderType)), Color: borderColor}, nil
 }
 
 func (b *StylesBuilder) processBorderEdge(edge, name string, tokens []Token) error {
@@ -802,7 +806,7 @@ func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
 			keylineAlpha = alphaScalar.Value / 100.0
 		}
 	}
-	b.setRule("keyline", EdgeStyle{Edge: EdgeType(keylineStyle), Color: keylineColor.MultiplyAlpha(keylineAlpha)})
+	b.setRule("keyline", txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType(keylineStyle), Color: keylineColor.MultiplyAlpha(keylineAlpha)})
 	return nil
 }
 

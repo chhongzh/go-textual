@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -130,7 +134,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 	keylineStyle := styles.Keyline().Edge
 	offset := txgeom.Offset{}
 	var gutterSpacing *txgeom.Spacing
-	if keylineStyle == EdgeTypeNone {
+	if keylineStyle == txcsstypes.EdgeTypeNone {
 		gutterSpacing = nil
 	} else {
 		size = size.Sub(txgeom.Size{Width: 2, Height: 2})
@@ -461,7 +465,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 		// As in Python, `absolute` is passed as the `order` positional
 		// argument of WidgetPlacement, and the `absolute` field defaults to
 		// False.
-		absolute := widgetStyles != nil && widgetStyles.HasRule("position") && styles.Position() == PositionAbsolute
+		absolute := widgetStyles != nil && widgetStyles.HasRule("position") && styles.Position() == txcsstypes.PositionAbsolute
 		placementMargin := margin
 		if gutterSpacing != nil {
 			placementMargin = margin.GrowMaximum(*gutterSpacing)

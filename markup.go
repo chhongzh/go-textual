@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -192,7 +196,7 @@ func markupRestoreBrackets(text string, openSentinel, closeSentinel rune) string
 
 // markupTokenize tokenizes markup (or a style) with state, restoring escaped
 // brackets in token values.
-func markupTokenize(state *TokenizerState, code string, readFrom CSSLocation) ([]Token, error) {
+func markupTokenize(state *TokenizerState, code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	transformed, openSentinel, closeSentinel := markupTransformEscapedBrackets(code)
 	tokens, err := state.Tokenize(transformed, readFrom)
 	for i := range tokens {
@@ -272,7 +276,7 @@ type styleTokenStream struct {
 	done          bool
 }
 
-func newStyleTokenStream(code string, readFrom CSSLocation) *styleTokenStream {
+func newStyleTokenStream(code string, readFrom txcsstypes.CSSLocation) *styleTokenStream {
 	transformed, openSentinel, closeSentinel := markupTransformEscapedBrackets(code)
 	initial := expectStyle.ExpectEOF(true)
 	return &styleTokenStream{
@@ -335,7 +339,7 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 		referenceTokens = map[string][]Token{}
 	}
 
-	styleStream := newStyleTokenStream(style, CSSLocation{Path: "inline style", Variable: ""})
+	styleStream := newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
 	stream := newSubstituteTokenStream(styleStream, referenceTokens)
 	nextToken := func() (Token, bool, error) {
 		return stream.next()
@@ -677,7 +681,7 @@ func ToContent(markup string, style any, templateVariables map[string]any) (*Con
 // toContent is the internal implementation of ToContent (Python's
 // _to_content).
 func toContent(markup string, style any, templateVariables map[string]any) (*Content, error) {
-	tokens, err := markupTokenize(newMarkupTokenizer(), markup, CSSLocation{Path: "inline", Variable: ""})
+	tokens, err := markupTokenize(newMarkupTokenizer(), markup, txcsstypes.CSSLocation{Path: "inline", Variable: ""})
 	if err != nil {
 		return nil, err
 	}

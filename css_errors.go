@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
 // This file is a faithful Go port of textual/css/errors.py.
 //
 // Python exceptions are represented as error types implementing the standard
@@ -76,7 +80,7 @@ func (e *StyleTypeError) Error() string { return e.Message }
 // The tokenizer port defines TokenError separately; these fields mirror it so
 // that the error can be created without importing that type.
 type UnresolvedVariableError struct {
-	ReadFrom CSSLocation
+	ReadFrom txcsstypes.CSSLocation
 	Code     string
 	Start    [2]int
 	End      [2]int
@@ -86,7 +90,7 @@ type UnresolvedVariableError struct {
 // NewUnresolvedVariableError creates an UnresolvedVariableError.
 //
 // As with Python's TokenError, when end is not supplied it defaults to start.
-func NewUnresolvedVariableError(readFrom CSSLocation, code string, start [2]int, message string, end ...[2]int) *UnresolvedVariableError {
+func NewUnresolvedVariableError(readFrom txcsstypes.CSSLocation, code string, start [2]int, message string, end ...[2]int) *UnresolvedVariableError {
 	err := &UnresolvedVariableError{
 		ReadFrom: readFrom,
 		Code:     code,

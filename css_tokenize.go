@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
 // This file is a faithful Go port of textual/css/tokenize.py.
 //
 // It defines the regular expressions and Expect tables of the Textual CSS
@@ -354,7 +358,7 @@ func (s *TokenizerState) Expect(expect *Expect) {
 // Tokenize tokenizes code according to the state machine (Python's
 // TokenizerState.__call__). On error the tokens produced so far are returned
 // along with the error.
-func (s *TokenizerState) Tokenize(code string, readFrom CSSLocation) ([]Token, error) {
+func (s *TokenizerState) Tokenize(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	stream := &pushdownTokenStream{
 		state:     s,
 		tokenizer: NewTokenizer(code, readFrom),
@@ -464,7 +468,7 @@ func NewTCSSTokenizerState() *TCSSTokenizerState {
 
 // Tokenize tokenizes code (Python's TCSSTokenizerState.__call__). On error the
 // tokens produced so far are returned along with the error.
-func (s *TCSSTokenizerState) Tokenize(code string, readFrom CSSLocation) ([]Token, error) {
+func (s *TCSSTokenizerState) Tokenize(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	stream := newTCSSTokenStream(s, code, readFrom)
 	var tokens []Token
 	for {
@@ -534,7 +538,7 @@ type tcssTokenStream struct {
 	done      bool
 }
 
-func newTCSSTokenStream(state *TCSSTokenizerState, code string, readFrom CSSLocation) *tcssTokenStream {
+func newTCSSTokenStream(state *TCSSTokenizerState, code string, readFrom txcsstypes.CSSLocation) *tcssTokenStream {
 	initial := state.Expect
 	if initial == nil {
 		initial = ExpectRootScope
@@ -598,24 +602,24 @@ var (
 
 // Tokenize tokenizes Textual CSS, returning its tokens
 // (Python's tokenize).
-func Tokenize(code string, readFrom CSSLocation) ([]Token, error) {
+func Tokenize(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	return defaultTCSSState.Tokenize(code, readFrom)
 }
 
 // TokenizeDeclarations tokenizes a list of declarations, without a rule set
 // (Python's tokenize_declarations).
-func TokenizeDeclarations(code string, readFrom CSSLocation) ([]Token, error) {
+func TokenizeDeclarations(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	return defaultDeclarationState.Tokenize(code, readFrom)
 }
 
 // TokenizeValue tokenizes the value of a CSS variable (Python's
 // tokenize_value).
-func TokenizeValue(code string, readFrom CSSLocation) ([]Token, error) {
+func TokenizeValue(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	return defaultValueState.Tokenize(code, readFrom)
 }
 
 // TokenizeStyle tokenizes an inline visual style (Python's tokenize_style).
-func TokenizeStyle(code string, readFrom CSSLocation) ([]Token, error) {
+func TokenizeStyle(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
 	return defaultStyleState.Tokenize(code, readFrom)
 }
 
@@ -632,7 +636,7 @@ func TokenizeValues(values map[string]string) (map[string][]Token, error) {
 	sort.Strings(names)
 	valueTokens := make(map[string][]Token, len(values))
 	for _, name := range names {
-		tokens, err := TokenizeValue(values[name], CSSLocation{Path: "__name__", Variable: ""})
+		tokens, err := TokenizeValue(values[name], txcsstypes.CSSLocation{Path: "__name__", Variable: ""})
 		if err != nil {
 			return nil, err
 		}

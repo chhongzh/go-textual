@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -295,8 +299,8 @@ func AlignStrips(
 	style rich.Style,
 	width int,
 	height *int,
-	horizontal AlignHorizontal,
-	vertical AlignVertical,
+	horizontal txcsstypes.AlignHorizontal,
+	vertical txcsstypes.AlignVertical,
 ) []*Strip {
 	if len(strips) == 0 {
 		return nil
@@ -328,12 +332,12 @@ func AlignStrips(
 			verticalExcessSpace = 0
 		}
 		switch vertical {
-		case AlignVerticalTop:
+		case txcsstypes.AlignVerticalTop:
 			bottomBlankLines = verticalExcessSpace
-		case AlignVerticalMiddle:
+		case txcsstypes.AlignVerticalMiddle:
 			topBlankLines = verticalExcessSpace / 2
 			bottomBlankLines = verticalExcessSpace - topBlankLines
-		case AlignVerticalBottom:
+		case txcsstypes.AlignVerticalBottom:
 			topBlankLines = verticalExcessSpace
 		}
 	}
@@ -344,7 +348,7 @@ func AlignStrips(
 	}
 
 	switch horizontal {
-	case AlignHorizontalLeft:
+	case txcsstypes.AlignHorizontalLeft:
 		for index, strip := range strips {
 			if lineLengths[index] == width {
 				result = append(result, strip)
@@ -355,7 +359,7 @@ func AlignStrips(
 				))
 			}
 		}
-	case AlignHorizontalCenter:
+	case txcsstypes.AlignHorizontalCenter:
 		leftSpace := width - shapeWidth
 		if leftSpace < 0 {
 			leftSpace = 0
@@ -371,7 +375,7 @@ func AlignStrips(
 				))
 			}
 		}
-	case AlignHorizontalRight:
+	case txcsstypes.AlignHorizontalRight:
 		for index, strip := range strips {
 			if lineLengths[index] == width {
 				result = append(result, strip)
@@ -396,8 +400,8 @@ func StripAlign(
 	style rich.Style,
 	width int,
 	height *int,
-	horizontal AlignHorizontal,
-	vertical AlignVertical,
+	horizontal txcsstypes.AlignHorizontal,
+	vertical txcsstypes.AlignVertical,
 ) []*Strip {
 	return AlignStrips(strips, style, width, height, horizontal, vertical)
 }
@@ -961,10 +965,10 @@ func (s *Strip) CropPad(cellLength, left, right int, style rich.Style) *Strip {
 }
 
 // TextAlign aligns the strip to the given width (Python's Strip.text_align).
-func (s *Strip) TextAlign(width int, align AlignHorizontal) *Strip {
+func (s *Strip) TextAlign(width int, align txcsstypes.AlignHorizontal) *Strip {
 	nullStyle := rich.NullStyle()
 	switch align {
-	case AlignHorizontalLeft:
+	case txcsstypes.AlignHorizontalLeft:
 		if s.CellLength() == width {
 			return s
 		}
@@ -972,7 +976,7 @@ func (s *Strip) TextAlign(width int, align AlignHorizontal) *Strip {
 			LinePad(s.Segments, 0, width-s.CellLength(), nullStyle),
 			width,
 		)
-	case AlignHorizontalCenter:
+	case txcsstypes.AlignHorizontalCenter:
 		leftSpace := width - s.CellLength()
 		if leftSpace < 0 {
 			leftSpace = 0
@@ -985,7 +989,7 @@ func (s *Strip) TextAlign(width int, align AlignHorizontal) *Strip {
 			LinePad(s.Segments, leftSpace, width-s.CellLength()-leftSpace, nullStyle),
 			width,
 		)
-	case AlignHorizontalRight:
+	case txcsstypes.AlignHorizontalRight:
 		if s.CellLength() == width {
 			return s
 		}

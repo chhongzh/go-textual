@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 )
 
@@ -459,7 +463,7 @@ func NewCssSource(content string, isDefaults bool, options ...CssSourceOption) C
 // stylesheetParseCacheKey is the key of Stylesheet._parse_cache.
 type stylesheetParseCacheKey struct {
 	css            string
-	readFrom       CSSLocation
+	readFrom       txcsstypes.CSSLocation
 	isDefaultRules bool
 	tieBreaker     int
 	scope          string
@@ -494,9 +498,9 @@ type Stylesheet struct {
 
 	// Source holds the CSS sources in insertion order (Python's source dict;
 	// the order of keys is tracked separately because Go maps are unordered).
-	Source map[CSSLocation]CssSource
+	Source map[txcsstypes.CSSLocation]CssSource
 	// sourceOrder tracks the insertion order of Source keys.
-	sourceOrder []CSSLocation
+	sourceOrder []txcsstypes.CSSLocation
 
 	// fsys is the filesystem used by Read/ReadAll (nil means the OS
 	// filesystem). See WithStylesheetFS and Stylesheet.SetFS in fs.go.
@@ -539,7 +543,7 @@ func WithStylesheetVariables(variables map[string]string) StylesheetOption {
 // NewStylesheet creates an empty Stylesheet (Python's Stylesheet()).
 func NewStylesheet(options ...StylesheetOption) *Stylesheet {
 	stylesheet := &Stylesheet{
-		Source:          map[CSSLocation]CssSource{},
+		Source:          map[txcsstypes.CSSLocation]CssSource{},
 		rules:           make([]RuleSet, 0),
 		variables:       map[string]string{},
 		invalidCSS:      map[string]struct{}{},
@@ -568,9 +572,9 @@ func (s *Stylesheet) ensureCaches() {
 }
 
 // setSourceLocked adds or replaces a CSS source. Callers must hold s.mu.
-func (s *Stylesheet) setSourceLocked(location CSSLocation, source CssSource) {
+func (s *Stylesheet) setSourceLocked(location txcsstypes.CSSLocation, source CssSource) {
 	if s.Source == nil {
-		s.Source = map[CSSLocation]CssSource{}
+		s.Source = map[txcsstypes.CSSLocation]CssSource{}
 	}
 	if _, exists := s.Source[location]; !exists {
 		s.sourceOrder = append(s.sourceOrder, location)
@@ -581,9 +585,9 @@ func (s *Stylesheet) setSourceLocked(location CSSLocation, source CssSource) {
 // sourceLocations returns the keys of Source in insertion order, with any
 // keys added directly to the map appended in sorted order for determinism.
 // Callers must hold s.mu.
-func (s *Stylesheet) sourceLocations() []CSSLocation {
-	seen := make(map[CSSLocation]struct{}, len(s.Source))
-	locations := make([]CSSLocation, 0, len(s.Source))
+func (s *Stylesheet) sourceLocations() []txcsstypes.CSSLocation {
+	seen := make(map[txcsstypes.CSSLocation]struct{}, len(s.Source))
+	locations := make([]txcsstypes.CSSLocation, 0, len(s.Source))
 	for _, location := range s.sourceOrder {
 		if _, ok := s.Source[location]; !ok {
 			continue
@@ -594,7 +598,7 @@ func (s *Stylesheet) sourceLocations() []CSSLocation {
 		seen[location] = struct{}{}
 		locations = append(locations, location)
 	}
-	var remaining []CSSLocation
+	var remaining []txcsstypes.CSSLocation
 	for location := range s.Source {
 		if _, ok := seen[location]; !ok {
 			remaining = append(remaining, location)
@@ -715,11 +719,11 @@ func (s *Stylesheet) Copy() *Stylesheet {
 	for name, value := range s.variables {
 		variables[name] = value
 	}
-	source := make(map[CSSLocation]CssSource, len(s.Source))
+	source := make(map[txcsstypes.CSSLocation]CssSource, len(s.Source))
 	for location, value := range s.Source {
 		source[location] = value
 	}
-	sourceOrder := append([]CSSLocation(nil), s.sourceOrder...)
+	sourceOrder := append([]txcsstypes.CSSLocation(nil), s.sourceOrder...)
 	fsys := s.fsys
 	s.mu.Unlock()
 
@@ -777,7 +781,7 @@ func (s *Stylesheet) ParseStyle(styleText any) (any, error) {
 
 // parseRules parses CSS and returns rules (Python's _parse_rules). Callers
 // must hold s.mu.
-func (s *Stylesheet) parseRules(css string, readFrom CSSLocation, isDefaultRules bool, tieBreaker int, scope string) ([]RuleSet, error) {
+func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isDefaultRules bool, tieBreaker int, scope string) ([]RuleSet, error) {
 	s.ensureCaches()
 	cacheKey := stylesheetParseCacheKey{
 		css:            css,
@@ -862,7 +866,7 @@ func (s *Stylesheet) Read(filename string) error {
 	// newlines (\r\n and \r) to \n.
 	content := strings.ReplaceAll(string(data), "\r\n", "\n")
 	content = strings.ReplaceAll(content, "\r", "\n")
-	location := CSSLocation{Path: locationPath, Variable: ""}
+	location := txcsstypes.CSSLocation{Path: locationPath, Variable: ""}
 	s.mu.Lock()
 	s.setSourceLocked(location, CssSource{Content: content, IsDefaults: false, TieBreaker: 0, Scope: ""})
 	s.requireParse = true
@@ -889,7 +893,7 @@ func (s *Stylesheet) HasSource(path string, classVar ...string) bool {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	_, ok := s.Source[CSSLocation{Path: path, Variable: variable}]
+	_, ok := s.Source[txcsstypes.CSSLocation{Path: path, Variable: variable}]
 	return ok
 }
 
@@ -897,7 +901,7 @@ func (s *Stylesheet) HasSource(path string, classVar ...string) bool {
 type AddSourceOption func(*addSourceConfig)
 
 type addSourceConfig struct {
-	readFrom     CSSLocation
+	readFrom     txcsstypes.CSSLocation
 	hasReadFrom  bool
 	isDefaultCSS bool
 	tieBreaker   int
@@ -905,7 +909,7 @@ type addSourceConfig struct {
 }
 
 // WithSourceReadFrom sets the original source location of the CSS.
-func WithSourceReadFrom(readFrom CSSLocation) AddSourceOption {
+func WithSourceReadFrom(readFrom txcsstypes.CSSLocation) AddSourceOption {
 	return func(config *addSourceConfig) {
 		config.readFrom = readFrom
 		config.hasReadFrom = true
@@ -945,7 +949,7 @@ func (s *Stylesheet) AddSource(css string, options ...AddSourceOption) {
 	}
 	readFrom := config.readFrom
 	if !config.hasReadFrom {
-		readFrom = CSSLocation{Path: "", Variable: stylesheetSourceHash(css)}
+		readFrom = txcsstypes.CSSLocation{Path: "", Variable: stylesheetSourceHash(css)}
 	}
 
 	s.mu.Lock()
@@ -1165,8 +1169,8 @@ func WithApplyCache(cache StylesheetCache) ApplyOption {
 
 // stylesheetCheckRule returns the specificities of the selector sets of a rule
 // set that match the CSS path (Python's Stylesheet._check_rule).
-func (s *Stylesheet) checkRule(ruleSet *RuleSet, cssPathNodes []SelectorNode) []Specificity3 {
-	var specificities []Specificity3
+func (s *Stylesheet) checkRule(ruleSet *RuleSet, cssPathNodes []SelectorNode) []txcsstypes.Specificity3 {
+	var specificities []txcsstypes.Specificity3
 	for _, selectorSet := range ruleSet.SelectorSet {
 		if CheckSelectors(selectorSet.Selectors, cssPathNodes) {
 			specificities = append(specificities, selectorSet.Specificity)
@@ -1430,7 +1434,7 @@ func (s *Stylesheet) cacheKeyForNode(node any, rulesMap map[string][]*RuleSet) (
 // stylesheetSpecificityValue is a specificity and rule value pair used while
 // applying a stylesheet.
 type stylesheetSpecificityValue struct {
-	specificity Specificity6
+	specificity txcsstypes.Specificity6
 	value       any
 }
 

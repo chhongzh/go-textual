@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1088,7 +1092,7 @@ func (c *Compositor) arrangeRoot(root any, size txgeom.Size, visibleOnly bool) (
 			if visible {
 				// Add any scrollbars.
 				if (layoutWidgetShowVerticalScrollbar(widget) || layoutWidgetShowHorizontalScrollbar(widget)) &&
-					styles.ScrollbarVisibility() == ScrollbarVisibilityVisible {
+					styles.ScrollbarVisibility() == txcsstypes.ScrollbarVisibilityVisible {
 					scrollbars, err := layoutWidgetArrangeScrollbars(widget, containerRegion)
 					if err != nil {
 						return err
@@ -1155,8 +1159,8 @@ func (c *Compositor) arrangeRoot(root any, size txgeom.Size, visibleOnly bool) (
 // widget is visible.
 func layoutVisibilityIsVisible(value any) bool {
 	switch visibility := value.(type) {
-	case Visibility:
-		return visibility == VisibilityVisible
+	case txcsstypes.Visibility:
+		return visibility == txcsstypes.VisibilityVisible
 	case string:
 		return visibility == "visible"
 	}

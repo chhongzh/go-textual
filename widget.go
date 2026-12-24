@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -3414,10 +3418,10 @@ func (w *Widget) HasRelativeChildrenWidth() bool {
 		if styles == nil {
 			continue
 		}
-		if styles.Expand() == Expand("optimal") {
+		if styles.Expand() == txcsstypes.Expand("optimal") {
 			continue
 		}
-		if styles.Display() == DisplayNone {
+		if styles.Display() == txcsstypes.DisplayNone {
 			continue
 		}
 		width := styles.Width()
@@ -3454,7 +3458,7 @@ func (w *Widget) HasRelativeChildrenHeight() bool {
 		if styles == nil {
 			continue
 		}
-		if styles.Display() == DisplayNone {
+		if styles.Display() == txcsstypes.DisplayNone {
 			continue
 		}
 		height := styles.Height()
@@ -3627,33 +3631,33 @@ func (w *Widget) RefreshScrollbars() {
 
 	showHorizontal := false
 	switch overflowX {
-	case OverflowHidden:
+	case txcsstypes.OverflowHidden:
 		showHorizontal = false
-	case OverflowScroll:
+	case txcsstypes.OverflowScroll:
 		showHorizontal = true
-	case OverflowAuto:
+	case txcsstypes.OverflowAuto:
 		showHorizontal = virtualSize.Width > width
 	}
 
 	showVertical := false
 	switch overflowY {
-	case OverflowHidden:
+	case txcsstypes.OverflowHidden:
 		showVertical = false
-	case OverflowScroll:
+	case txcsstypes.OverflowScroll:
 		showVertical = true
-	case OverflowAuto:
+	case txcsstypes.OverflowAuto:
 		showVertical = virtualSize.Height > height
 	}
 
 	originalHorizontal, originalVertical := showHorizontal, showVertical
 	_, seen := w.scrollbarChanges[[2]bool{originalHorizontal, originalVertical}]
-	if !(overflowX == OverflowAuto && overflowY == OverflowAuto && seen) {
+	if !(overflowX == txcsstypes.OverflowAuto && overflowY == txcsstypes.OverflowAuto && seen) {
 		// When a single scrollbar is shown, the other dimension changes, so we
 		// need to recalculate.
-		if overflowX == OverflowAuto && showVertical && !showHorizontal {
+		if overflowX == txcsstypes.OverflowAuto && showVertical && !showHorizontal {
 			showHorizontal = virtualSize.Width > (width - styles.ScrollbarSizeVertical())
 		}
-		if overflowY == OverflowAuto && showHorizontal && !showVertical {
+		if overflowY == txcsstypes.OverflowAuto && showHorizontal && !showVertical {
 			showVertical = virtualSize.Height > (height - styles.ScrollbarSizeHorizontal())
 		}
 	}
@@ -3709,7 +3713,7 @@ func (w *Widget) ScrollbarsSpace() (int, int) {
 // (Python's scrollbar_size_vertical).
 func (w *Widget) ScrollbarSizeVertical() int {
 	styles := w.Styles()
-	if styles.ScrollbarGutter() == ScrollbarGutterStable && styles.OverflowY() == OverflowAuto {
+	if styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable && styles.OverflowY() == txcsstypes.OverflowAuto {
 		return styles.ScrollbarSizeVertical()
 	}
 	if w.ShowVerticalScrollbar() {
@@ -4121,7 +4125,7 @@ func (w *Widget) GetScrollableRegion(region txgeom.Region) txgeom.Region {
 	if !showHorizontal || scrollbarSizeHorizontal == 0 {
 		showHorizontal = false
 	}
-	if styles.ScrollbarGutter() == ScrollbarGutterStable {
+	if styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable {
 		// Always reserve space, whether the scrollbar is displayed or not.
 		showVertical = true
 		scrollbarSizeVertical = styles.ScrollbarSizeVertical()
@@ -4524,7 +4528,7 @@ func (w *Widget) CheckRefresh() {
 	}
 	if w.takeScrollRequired() {
 		if !w.layoutIsRequired() {
-			if styles := w.Styles(); styles != nil && styles.Keyline().Edge != EdgeTypeNone {
+			if styles := w.Styles(); styles != nil && styles.Keyline().Edge != txcsstypes.EdgeTypeNone {
 				w.SetDirty()
 			}
 			widgetScreenPost(screen, NewUpdateScroll())
@@ -4689,7 +4693,7 @@ func (w *Widget) VisualStyle() Style {
 func (w *Widget) Render() any {
 	if w.callIsContainer() {
 		styles := w.Styles()
-		if styles != nil && styles.Layout() != nil && styles.Keyline().Edge != EdgeTypeNone {
+		if styles != nil && styles.Layout() != nil && styles.Keyline().Edge != txcsstypes.EdgeTypeNone {
 			if keyline, err := w.Layout().RenderKeyline(w.outerSelf()); err == nil && keyline != nil {
 				return keyline
 			}
@@ -4897,17 +4901,17 @@ func (w *Widget) getJustifyMethod() *rich.JustifyMethod {
 	}
 	var method rich.JustifyMethod
 	switch align := styles.TextAlign(); align {
-	case TextAlignStart:
+	case txcsstypes.TextAlignStart:
 		method = rich.JustifyLeft
-	case TextAlignEnd:
+	case txcsstypes.TextAlignEnd:
 		method = rich.JustifyRight
-	case TextAlignJustify:
+	case txcsstypes.TextAlignJustify:
 		method = rich.JustifyFull
-	case TextAlignLeft:
+	case txcsstypes.TextAlignLeft:
 		method = rich.JustifyLeft
-	case TextAlignCenter:
+	case txcsstypes.TextAlignCenter:
 		method = rich.JustifyCenter
-	case TextAlignRight:
+	case txcsstypes.TextAlignRight:
 		method = rich.JustifyRight
 	default:
 		method = rich.JustifyMethod(string(align))
@@ -5641,7 +5645,7 @@ func (w *Widget) scrollToWidget(widget any, config scrollConfig) bool {
 		}
 		var scrollOffset txgeom.Offset
 		currentStyles := current.Styles()
-		if currentStyles != nil && currentStyles.Dock() != DockEdgeNone {
+		if currentStyles != nil && currentStyles.Dock() != txcsstypes.DockEdgeNone {
 			scrollOffset = txgeom.Offset{}
 		} else {
 			opts := scrollConfigOptions(config)
@@ -6284,10 +6288,10 @@ func (w *Widget) OnMount(event *Mount) {
 	if styles == nil {
 		return
 	}
-	if styles.OverflowY() == OverflowScroll {
+	if styles.OverflowY() == txcsstypes.OverflowScroll {
 		_ = w.SetShowVerticalScrollbar(true)
 	}
-	if styles.OverflowX() == OverflowScroll {
+	if styles.OverflowX() == txcsstypes.OverflowScroll {
 		_ = w.SetShowHorizontalScrollbar(true)
 	}
 }

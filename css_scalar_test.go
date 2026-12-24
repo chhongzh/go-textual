@@ -1232,9 +1232,9 @@ func TestCSSLocationString(t *testing.T) {
 		location CSSLocation
 		want     string
 	}{
-		{CSSLocation{"foo.tcss", ""}, "('foo.tcss', '')"},
-		{CSSLocation{"", ""}, "('', '')"},
-		{CSSLocation{"/tmp/a.tcss", "Widget.DEFAULT_CSS"}, "('/tmp/a.tcss', 'Widget.DEFAULT_CSS')"},
+		{CSSLocation{Path: "foo.tcss", Variable: ""}, "('foo.tcss', '')"},
+		{CSSLocation{Path: "", Variable: ""}, "('', '')"},
+		{CSSLocation{Path: "/tmp/a.tcss", Variable: "Widget.DEFAULT_CSS"}, "('/tmp/a.tcss', 'Widget.DEFAULT_CSS')"},
 	}
 	for _, test := range tests {
 		if got := test.location.String(); got != test.want {

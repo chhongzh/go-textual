@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -112,7 +116,7 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 			scrollSpacing = scrollSpacing.GrowMaximum(dockSpacing)
 			placementOffset := dockRegion.Offset()
 			// Perform any alignment of the widgets.
-			if styles != nil && (styles.AlignHorizontal() != AlignHorizontalLeft || styles.AlignVertical() != AlignVerticalTop) {
+			if styles != nil && (styles.AlignHorizontal() != txcsstypes.AlignHorizontalLeft || styles.AlignVertical() != txcsstypes.AlignVerticalTop) {
 				boundingRegion, err := WidgetPlacement{}.GetBounds(layoutPlacements)
 				if err != nil {
 					return DockArrangeResult{}, err
@@ -163,7 +167,7 @@ func arrangeDockWidgets(dockWidgets []any, region txgeom.Region, viewport txgeom
 
 	for _, dockWidget := range dockWidgets {
 		styles := layoutWidgetStyles(dockWidget)
-		edge := DockEdgeNone
+		edge := txcsstypes.DockEdgeNone
 		if styles != nil {
 			edge = styles.Dock()
 		}
@@ -185,22 +189,22 @@ func arrangeDockWidgets(dockWidgets []any, region txgeom.Region, viewport txgeom
 
 		var dockRegion txgeom.Region
 		switch edge {
-		case DockEdgeBottom:
+		case txcsstypes.DockEdgeBottom:
 			dockRegion = txgeom.Region{X: 0, Y: height - widgetHeight, Width: widgetWidth, Height: widgetHeight}
 			if widgetHeight > bottom {
 				bottom = widgetHeight
 			}
-		case DockEdgeTop:
+		case txcsstypes.DockEdgeTop:
 			dockRegion = txgeom.Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetHeight > top {
 				top = widgetHeight
 			}
-		case DockEdgeLeft:
+		case txcsstypes.DockEdgeLeft:
 			dockRegion = txgeom.Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetWidth > left {
 				left = widgetWidth
 			}
-		case DockEdgeRight:
+		case txcsstypes.DockEdgeRight:
 			dockRegion = txgeom.Region{X: width - widgetWidth, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetWidth > right {
 				right = widgetWidth
@@ -242,7 +246,7 @@ func arrangeSplitWidgets(splitWidgets []any, size txgeom.Size, viewport txgeom.S
 
 	for _, splitWidget := range splitWidgets {
 		styles := layoutWidgetStyles(splitWidget)
-		split := DockEdgeNone
+		split := txcsstypes.DockEdgeNone
 		if styles != nil {
 			split = styles.Split()
 		}
@@ -260,16 +264,16 @@ func arrangeSplitWidgets(splitWidgets []any, size txgeom.Size, viewport txgeom.S
 		}
 		var splitRegion txgeom.Region
 		switch split {
-		case DockEdgeBottom:
+		case txcsstypes.DockEdgeBottom:
 			widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
 			viewRegion, splitRegion = viewRegion.SplitHorizontal(-widgetHeight)
-		case DockEdgeTop:
+		case txcsstypes.DockEdgeTop:
 			widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
 			splitRegion, viewRegion = viewRegion.SplitHorizontal(widgetHeight)
-		case DockEdgeLeft:
+		case txcsstypes.DockEdgeLeft:
 			widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
 			splitRegion, viewRegion = viewRegion.SplitVertical(widgetWidth)
-		case DockEdgeRight:
+		case txcsstypes.DockEdgeRight:
 			widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
 			viewRegion, splitRegion = viewRegion.SplitVertical(-widgetWidth)
 		default:

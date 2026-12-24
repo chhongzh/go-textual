@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
 // This file is a faithful Go port of textual/css/model.py.
 //
 // It defines the CSS model objects produced by the parser: SelectorType,
@@ -128,7 +132,7 @@ type Selector struct {
 	// PseudoClasses is the set of pseudo-classes applied to the selector.
 	PseudoClasses map[string]struct{}
 	// Specificity is the CSS specificity triple.
-	Specificity Specificity3
+	Specificity txcsstypes.Specificity3
 	// Advance is the number of nodes to advance when matching (0 when the next
 	// selector is combined with this one, 1 otherwise).
 	Advance int
@@ -154,7 +158,7 @@ func WithPseudoClasses(pseudoClasses map[string]struct{}) SelectorOption {
 }
 
 // WithSpecificity sets the selector specificity.
-func WithSpecificity(specificity Specificity3) SelectorOption {
+func WithSpecificity(specificity txcsstypes.Specificity3) SelectorOption {
 	return func(s *Selector) { s.Specificity = specificity }
 }
 
@@ -171,7 +175,7 @@ func NewSelector(name string, options ...SelectorOption) Selector {
 		Name:        name,
 		Combinator:  CombinatorDescendent,
 		Type:        SelectorTypeType,
-		Specificity: Specificity3{},
+		Specificity: txcsstypes.Specificity3{},
 		Advance:     1,
 	}
 	for _, option := range options {
@@ -241,7 +245,7 @@ func (s *Selector) AddPseudoClass(pseudoClass string) {
 		s.PseudoClasses = make(map[string]struct{})
 	}
 	s.PseudoClasses[pseudoClass] = struct{}{}
-	s.Specificity = Specificity3{s.Specificity[0], s.Specificity[1] + 1, s.Specificity[2]}
+	s.Specificity = txcsstypes.Specificity3{s.Specificity[0], s.Specificity[1] + 1, s.Specificity[2]}
 }
 
 // Check reports whether a given node matches the selector (Python's
@@ -301,7 +305,7 @@ type SelectorSet struct {
 	// Selectors are the selectors in this set.
 	Selectors []Selector
 	// Specificity is the combined specificity of the selectors.
-	Specificity Specificity3
+	Specificity txcsstypes.Specificity3
 }
 
 // NewSelectorSet creates a SelectorSet, setting each selector's advance as
@@ -310,7 +314,7 @@ type SelectorSet struct {
 // keeps its existing advance value.
 //
 // The selectors are copied, so the caller's slice is not mutated.
-func NewSelectorSet(selectors []Selector, specificity Specificity3) SelectorSet {
+func NewSelectorSet(selectors []Selector, specificity txcsstypes.Specificity3) SelectorSet {
 	advance := make([]Selector, len(selectors))
 	copy(advance, selectors)
 	for index := 0; index+1 < len(advance); index++ {
@@ -349,7 +353,7 @@ func (s *SelectorSet) TotalSpecificity() *SelectorSet {
 		classTotal += selector.Specificity[1]
 		typeTotal += selector.Specificity[2]
 	}
-	s.Specificity = Specificity3{idTotal, classTotal, typeTotal}
+	s.Specificity = txcsstypes.Specificity3{idTotal, classTotal, typeTotal}
 	return s
 }
 
@@ -365,7 +369,7 @@ func SelectorSetFromSelectors(lists [][]Selector) []SelectorSet {
 			classTotal += selector.Specificity[1]
 			typeTotal += selector.Specificity[2]
 		}
-		selectorSets = append(selectorSets, NewSelectorSet(selectorList, Specificity3{idTotal, classTotal, typeTotal}))
+		selectorSets = append(selectorSets, NewSelectorSet(selectorList, txcsstypes.Specificity3{idTotal, classTotal, typeTotal}))
 	}
 	return selectorSets
 }

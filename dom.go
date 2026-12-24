@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 )
 
@@ -2802,7 +2806,7 @@ func (d *DOMNode) NewComponentNode(component string) any {
 func (d *DOMNode) SetStyles(css string, updateStyles ...map[string]any) (*DOMNode, error) {
 	d.ensureDOMInit()
 	if css != "" {
-		newStyles, err := ParseDeclarations(css, CSSLocation{Path: "set_styles", Variable: ""})
+		newStyles, err := ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
 		if err != nil {
 			var declarationError *DeclarationError
 			if errorsAsDeclarationError(err, &declarationError) {
@@ -3059,7 +3063,7 @@ func (d *DOMNode) RefreshBindings() {
 // Display reports whether the node should be displayed (Python's display
 // property).
 func (d *DOMNode) Display() bool {
-	if d.styles != nil && d.styles.Display() == DisplayNone {
+	if d.styles != nil && d.styles.Display() == txcsstypes.DisplayNone {
 		return false
 	}
 	return !(d.IsClosing() || d.IsClosed() || d.IsPruning())
@@ -3088,7 +3092,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 			d.ensureDOMInit()
 			return d.styles.SetDisplay(typed)
 		}
-	case Display:
+	case txcsstypes.Display:
 		return d.SetDisplayValue(string(typed))
 	}
 	return NewStyleValueError(fmt.Sprintf(
@@ -3151,7 +3155,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 			d.ensureDOMInit()
 			return d.styles.SetVisibility(typed)
 		}
-	case Visibility:
+	case txcsstypes.Visibility:
 		return d.SetVisibleValue(string(typed))
 	}
 	return NewStyleValueError(fmt.Sprintf(
@@ -3558,7 +3562,7 @@ func (d *DOMNode) NodeBases() []reflect.Type {
 // `(location, source, specificity, scope)` tuple from _get_default_css).
 type DefaultCSSRule struct {
 	// Location is the source location of the DEFAULT_CSS.
-	Location CSSLocation
+	Location txcsstypes.CSSLocation
 	// CSS is the DEFAULT_CSS source.
 	CSS string
 	// Specificity is the tie-breaker specificity (-tie_breaker).
@@ -3602,7 +3606,7 @@ func domTypeCSSTypeNameFor(node typeNode) string {
 }
 
 // domTypeCSSLocation returns the CSSLocation for a type's class variable.
-func domTypeCSSLocation(node typeNode, variableSuffix string) CSSLocation {
+func domTypeCSSLocation(node typeNode, variableSuffix string) txcsstypes.CSSLocation {
 	path := ""
 	if config, ok := domLookupClassConfig(node.typ); ok {
 		path = config.LocationPath
@@ -3615,7 +3619,7 @@ func domTypeCSSLocation(node typeNode, variableSuffix string) CSSLocation {
 			}
 		}
 	}
-	return CSSLocation{Path: path, Variable: domClassName(node.typ) + "." + variableSuffix}
+	return txcsstypes.CSSLocation{Path: path, Variable: domClassName(node.typ) + "." + variableSuffix}
 }
 
 // MergedBindings computes the bindings merged from the base types (Python's

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 )
 
@@ -45,7 +49,7 @@ import (
 // (Python's TokenError).
 type TokenError struct {
 	// ReadFrom is the location where the CSS was read from.
-	ReadFrom CSSLocation
+	ReadFrom txcsstypes.CSSLocation
 	// Code is the code being parsed.
 	Code string
 	// Start is the line and column number of the error (1-indexed).
@@ -58,7 +62,7 @@ type TokenError struct {
 
 // NewTokenError creates a TokenError. As in Python, when end is not supplied
 // it defaults to start.
-func NewTokenError(readFrom CSSLocation, code string, start [2]int, message string, end ...[2]int) *TokenError {
+func NewTokenError(readFrom txcsstypes.CSSLocation, code string, start [2]int, message string, end ...[2]int) *TokenError {
 	err := &TokenError{
 		ReadFrom: readFrom,
 		Code:     code,
@@ -82,7 +86,7 @@ type UnexpectedEnd struct {
 }
 
 // NewUnexpectedEnd creates an UnexpectedEnd error.
-func NewUnexpectedEnd(readFrom CSSLocation, code string, start [2]int, message string, end ...[2]int) *UnexpectedEnd {
+func NewUnexpectedEnd(readFrom txcsstypes.CSSLocation, code string, start [2]int, message string, end ...[2]int) *UnexpectedEnd {
 	return &UnexpectedEnd{TokenError: *NewTokenError(readFrom, code, start, message, end...)}
 }
 
@@ -403,7 +407,7 @@ type Token struct {
 	// Value is the text of the token.
 	Value string
 	// ReadFrom is the location the CSS was read from.
-	ReadFrom CSSLocation
+	ReadFrom txcsstypes.CSSLocation
 	// Code is the code the token came from.
 	Code string
 	// Location is the token starting location, 0-indexed (line, column in
@@ -502,7 +506,7 @@ func cssSplitLines(text string) []string {
 // Tokenizer tokenizes Textual CSS (Python's Tokenizer).
 type Tokenizer struct {
 	// ReadFrom is the location the CSS was read from.
-	ReadFrom CSSLocation
+	ReadFrom txcsstypes.CSSLocation
 	// Code is the text being tokenized.
 	Code string
 	// Lines holds the lines of Code, with line endings (Python's
@@ -516,8 +520,8 @@ type Tokenizer struct {
 
 // NewTokenizer creates a Tokenizer for text. readFrom is the location the CSS
 // was read from and defaults to the empty location.
-func NewTokenizer(text string, readFrom ...CSSLocation) *Tokenizer {
-	location := CSSLocation{}
+func NewTokenizer(text string, readFrom ...txcsstypes.CSSLocation) *Tokenizer {
+	location := txcsstypes.CSSLocation{}
 	if len(readFrom) > 0 {
 		location = readFrom[0]
 	}

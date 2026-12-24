@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -4342,7 +4346,7 @@ func (a *App) loadScreenCSS(screen any) error {
 			}
 			stylesheet.AddSource(
 				css,
-				WithSourceReadFrom(CSSLocation{Path: "", Variable: classVar}),
+				WithSourceReadFrom(txcsstypes.CSSLocation{Path: "", Variable: classVar}),
 				WithSourceIsDefaultCSS(false),
 				WithSourceScope(scope),
 			)
@@ -5018,7 +5022,7 @@ func (a *App) GetDefaultCSS() []DefaultCSSRule {
 	}
 	if !hasCSS(result, AppDefaultCSS) {
 		result = append(result, DefaultCSSRule{
-			Location:    CSSLocation{Path: "", Variable: "App.DEFAULT_CSS"},
+			Location:    txcsstypes.CSSLocation{Path: "", Variable: "App.DEFAULT_CSS"},
 			CSS:         AppDefaultCSS,
 			Specificity: -1,
 			Scope:       "App",
@@ -5033,7 +5037,7 @@ func (a *App) GetDefaultCSS() []DefaultCSSRule {
 	}
 	if !hasCSS(result, css) {
 		result = append(result, DefaultCSSRule{
-			Location:    CSSLocation{Path: "", Variable: userTypeName + ".DEFAULT_CSS"},
+			Location:    txcsstypes.CSSLocation{Path: "", Variable: userTypeName + ".DEFAULT_CSS"},
 			CSS:         css,
 			Specificity: 1,
 			Scope:       userTypeName,
@@ -7958,7 +7962,7 @@ func (a *App) appPreludeCSS() error {
 	}
 	if a.config.css != nil && *a.config.css != "" {
 		className := domClassName(reflect.TypeOf(a.outerSelf()))
-		readFrom := CSSLocation{Path: "", Variable: className + ".CSS"}
+		readFrom := txcsstypes.CSSLocation{Path: "", Variable: className + ".CSS"}
 		a.stylesheet.AddSource(*a.config.css, WithSourceReadFrom(readFrom), WithSourceIsDefaultCSS(false))
 	}
 	if a.watchCSS {

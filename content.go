@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -1357,8 +1361,8 @@ func (c *Content) GetHeight(rules RulesMap, width int) int {
 	}
 	lines := c.WithoutSpans().wrapAndFormat(contentWrapConfig{
 		width:    width - linePad,
-		align:    TextAlignLeft,
-		overflow: TextOverflow(overflow),
+		align:    txcsstypes.TextAlignLeft,
+		overflow: txcsstypes.TextOverflow(overflow),
 		noWrap:   noWrap,
 		tabSize:  8,
 		getStyle: contentDefaultGetStyle,
@@ -1378,12 +1382,12 @@ type formattedLine struct {
 	width     int
 	x         int
 	y         int
-	align     TextAlign
+	align     txcsstypes.TextAlign
 	lineEnd   bool
 	linkStyle *Style
 }
 
-func newFormattedLine(getStyle func(StyleOrString) Style, content *Content, width, x, y int, align TextAlign, lineEnd bool) *formattedLine {
+func newFormattedLine(getStyle func(StyleOrString) Style, content *Content, width, x, y int, align txcsstypes.TextAlign, lineEnd bool) *formattedLine {
 	if getStyle == nil {
 		getStyle = contentDefaultGetStyle
 	}
@@ -1406,8 +1410,8 @@ func (line *formattedLine) plain() string {
 // contentWrapConfig holds the arguments of Content._wrap_and_format.
 type contentWrapConfig struct {
 	width          int
-	align          TextAlign
-	overflow       TextOverflow
+	align          txcsstypes.TextAlign
+	overflow       txcsstypes.TextOverflow
 	noWrap         bool
 	linePad        int
 	tabSize        int
@@ -1518,7 +1522,7 @@ func (c *Content) wrapAndFormat(config contentWrapConfig) []*formattedLine {
 
 		var newLines []*formattedLine
 		if config.noWrap {
-			if config.overflow == TextOverflowFold {
+			if config.overflow == txcsstypes.TextOverflowFold {
 				cuts := make([]int, 0)
 				if config.width > 0 {
 					for cut := config.width; cut < line.CellLength(); cut += config.width {
@@ -1529,14 +1533,14 @@ func (c *Content) wrapAndFormat(config contentWrapConfig) []*formattedLine {
 					newLines = append(newLines, newFormattedLine(config.getStyle, part, config.width, 0, y, config.align, false))
 				}
 			} else {
-				line = line.Truncate(config.width, WithTruncateEllipsis(config.overflow == TextOverflowEllipsis))
+				line = line.Truncate(config.width, WithTruncateEllipsis(config.overflow == txcsstypes.TextOverflowEllipsis))
 				newLines = []*formattedLine{newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)}
 			}
 		} else {
 			contentLine := newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)
-			offsets := rich.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == TextOverflowFold)
+			offsets := rich.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
 			dividedLines := contentLine.content.Divide(offsets)
-			ellipsis := config.overflow == TextOverflowEllipsis
+			ellipsis := config.overflow == txcsstypes.TextOverflowEllipsis
 			truncatedLines := make([]*Content, len(dividedLines))
 			for index, item := range rich.LoopLast(dividedLines) {
 				if item.Last {
@@ -1576,8 +1580,8 @@ func (c *Content) RenderStrips(width int, height *int, style Style, options Rend
 	}
 	lines := c.wrapAndFormat(contentWrapConfig{
 		width:          width,
-		align:          TextAlign(getRule("text_align", "left")),
-		overflow:       TextOverflow(getRule("text_overflow", "fold")),
+		align:          txcsstypes.TextAlign(getRule("text_align", "left")),
+		overflow:       txcsstypes.TextOverflow(getRule("text_overflow", "fold")),
 		noWrap:         getRule("text_wrap", "wrap") == "nowrap",
 		linePad:        contentRulesInt(options.Rules, "line_pad", 0),
 		tabSize:        8,
@@ -1619,15 +1623,15 @@ func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
 		getStyle = contentDefaultGetStyle
 	}
 
-	if align == TextAlignStart || align == TextAlignLeft || (align == TextAlignJustify && line.lineEnd) {
+	if align == txcsstypes.TextAlignStart || align == txcsstypes.TextAlignLeft || (align == txcsstypes.TextAlignJustify && line.lineEnd) {
 		// No padding.
-	} else if align == TextAlignCenter {
+	} else if align == txcsstypes.TextAlignCenter {
 		excessSpace := width - content.CellLength()
 		padLeft = contentFloorDiv(excessSpace, 2)
 		padRight = excessSpace - padLeft
-	} else if align == TextAlignEnd || align == TextAlignRight {
+	} else if align == txcsstypes.TextAlignEnd || align == txcsstypes.TextAlignRight {
 		padLeft = width - content.CellLength()
-	} else if align == TextAlignJustify {
+	} else if align == txcsstypes.TextAlignJustify {
 		words := content.Split(" ", WithSplitIncludeSeparator(false))
 		wordsSize := 0
 		for _, word := range words {
@@ -2030,12 +2034,12 @@ func (c *Content) Join(lines []any) *Content {
 type WrapOption func(*contentWrapConfig)
 
 // WithWrapAlign sets the alignment of wrapped lines (default "left").
-func WithWrapAlign(align TextAlign) WrapOption {
+func WithWrapAlign(align txcsstypes.TextAlign) WrapOption {
 	return func(config *contentWrapConfig) { config.align = align }
 }
 
 // WithWrapOverflow sets the overflow method of wrapped lines (default "fold").
-func WithWrapOverflow(overflow TextOverflow) WrapOption {
+func WithWrapOverflow(overflow txcsstypes.TextOverflow) WrapOption {
 	return func(config *contentWrapConfig) { config.overflow = overflow }
 }
 
@@ -2044,8 +2048,8 @@ func WithWrapOverflow(overflow TextOverflow) WrapOption {
 func (c *Content) Wrap(width int, opts ...WrapOption) []*Content {
 	config := contentWrapConfig{
 		width:    width,
-		align:    TextAlignLeft,
-		overflow: TextOverflowFold,
+		align:    txcsstypes.TextAlignLeft,
+		overflow: txcsstypes.TextOverflowFold,
 		tabSize:  8,
 		getStyle: contentDefaultGetStyle,
 	}

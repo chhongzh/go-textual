@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
 // border.go is a Go port of textual/_border.py.
 //
 // It defines the border character and background location tables for every
@@ -19,7 +23,7 @@ const (
 )
 
 // BorderType is an alias for EdgeType, the type of border / outline edge.
-type BorderType = EdgeType
+type BorderType = txcsstypes.EdgeType
 
 // BorderLocation holds the background locations for a border's characters.
 // 0 indicates the widget background, 1 selects the parent, and 2 and 3 reverse
@@ -29,7 +33,7 @@ type BorderLocation = [3][3]int
 
 // BorderValue is an edge type paired with its color (Python:
 // _border.BorderValue).
-type BorderValue = EdgeStyle
+type BorderValue = txcsstypes.EdgeStyle
 
 // BoxSegments is a tuple of 3 segment triplets: the top, middle and bottom
 // rows of a box (Python: _border.BoxSegments).
@@ -37,7 +41,7 @@ type BoxSegments = [3][3]rich.Segment
 
 // Borders is a tuple of four edge styles: top, right, bottom and left
 // (Python: _border.Borders).
-type Borders = [4]EdgeStyle
+type Borders = [4]txcsstypes.EdgeStyle
 
 // ReverseStyle is a style with the reverse attribute set (Python:
 // _border.REVERSE_STYLE).
@@ -46,7 +50,7 @@ var ReverseStyle = NewStyle(WithStyleReverse(true))
 // BorderChars maps a border type on to its characters: three rows for the
 // top, middle and bottom rows, each with the characters for the left, center
 // and right borders (Python: _border.BORDER_CHARS).
-var BorderChars = map[EdgeType][3][3]string{
+var BorderChars = map[txcsstypes.EdgeType][3][3]string{
 	"": {
 		{" ", " ", " "},
 		{" ", " ", " "},
@@ -151,7 +155,7 @@ var BorderChars = map[EdgeType][3][3]string{
 
 // BorderLocations maps a border type on to the background locations of its
 // characters (Python: _border.BORDER_LOCATIONS).
-var BorderLocations = map[EdgeType][3][3]int{
+var BorderLocations = map[txcsstypes.EdgeType][3][3]int{
 	"": {
 		{0, 0, 0},
 		{0, 0, 0},
@@ -264,7 +268,7 @@ var BorderTitleFlip = map[string][2]bool{
 
 // BorderLabelLocations maps a border type on to the (title location, subtitle
 // location) pair (Python: _border.BORDER_LABEL_LOCATIONS).
-var BorderLabelLocations = map[EdgeType][2]int{
+var BorderLabelLocations = map[txcsstypes.EdgeType][2]int{
 	"":       {0, 0},
 	"ascii":  {0, 0},
 	"none":   {0, 0},
@@ -289,7 +293,7 @@ var BorderLabelLocations = map[EdgeType][2]int{
 
 // InvisibleEdgeTypes are the edge types that render no visible border
 // (Python: _border.INVISIBLE_EDGE_TYPES).
-var InvisibleEdgeTypes = map[EdgeType]struct{}{
+var InvisibleEdgeTypes = map[txcsstypes.EdgeType]struct{}{
 	"":       {},
 	"hidden": {},
 	"none":   {},
@@ -301,7 +305,7 @@ var InvisibleEdgeTypes = map[EdgeType]struct{}{
 // innerStyle is the inner style (widget background), outerStyle is the outer
 // style (parent background) and style is the widget style. It mirrors
 // _border.get_box.
-func GetBox(name EdgeType, innerStyle, outerStyle, style Style) BoxSegments {
+func GetBox(name txcsstypes.EdgeType, innerStyle, outerStyle, style Style) BoxSegments {
 	chars, ok := BorderChars[name]
 	if !ok {
 		panic("textual: unknown border type " + string(name))
@@ -347,9 +351,9 @@ func RenderRow(
 	left bool,
 	right bool,
 	labelSegments []rich.Segment,
-	labelAlignment ...AlignHorizontal,
+	labelAlignment ...txcsstypes.AlignHorizontal,
 ) []rich.Segment {
-	alignment := AlignHorizontalLeft
+	alignment := txcsstypes.AlignHorizontalLeft
 	if len(labelAlignment) > 0 {
 		alignment = labelAlignment[0]
 	}
@@ -384,12 +388,12 @@ func RenderRow(
 			Text:  renderablesRepeat(box2.Text, spaceAvailable),
 			Style: box2.Style,
 		})
-	case alignment == AlignHorizontalLeft || alignment == AlignHorizontalRight:
+	case alignment == txcsstypes.AlignHorizontalLeft || alignment == txcsstypes.AlignHorizontalRight:
 		edge := rich.Segment{
 			Text:  renderablesRepeat(box2.Text, spaceAvailable-1),
 			Style: box2.Style,
 		}
-		if alignment == AlignHorizontalLeft {
+		if alignment == txcsstypes.AlignHorizontalLeft {
 			result = append(result, rich.Segment{Text: box2.Text, Style: box2.Style})
 			result = append(result, labelSegmentsList...)
 			result = append(result, edge)
@@ -398,7 +402,7 @@ func RenderRow(
 			result = append(result, labelSegmentsList...)
 			result = append(result, rich.Segment{Text: box2.Text, Style: box2.Style})
 		}
-	case alignment == AlignHorizontalCenter:
+	case alignment == txcsstypes.AlignHorizontalCenter:
 		lengthOnLeft := spaceAvailable / 2
 		lengthOnRight := spaceAvailable - lengthOnLeft
 		result = append(result, rich.Segment{
@@ -422,9 +426,9 @@ func RenderRow(
 
 // edgeTypeNormalizationTable normalizes "none" and "hidden" borders to the
 // empty border type.
-var edgeTypeNormalizationTable = map[EdgeType]EdgeType{
-	EdgeTypeNone:   EdgeTypeEmpty,
-	EdgeTypeHidden: EdgeTypeEmpty,
+var edgeTypeNormalizationTable = map[txcsstypes.EdgeType]txcsstypes.EdgeType{
+	txcsstypes.EdgeTypeNone:   txcsstypes.EdgeTypeEmpty,
+	txcsstypes.EdgeTypeHidden: txcsstypes.EdgeTypeEmpty,
 }
 
 // NormalizeBorderValue normalizes a border value so that "none" and "hidden"
@@ -458,7 +462,7 @@ type BorderLabel struct {
 func RenderBorderLabel(
 	label BorderLabel,
 	isTitle bool,
-	name EdgeType,
+	name txcsstypes.EdgeType,
 	width int,
 	innerStyle, outerStyle, style Style,
 	hasLeftCorner, hasRightCorner bool,

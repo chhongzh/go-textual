@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -39,7 +43,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 	}
 	boxMargins := make([]txgeom.Spacing, 0, len(childStyles))
 	for _, styles := range childStyles {
-		if styles != nil && styles.Overlay() != OverlayScreen {
+		if styles != nil && styles.Overlay() != txcsstypes.OverlayScreen {
 			boxMargins = append(boxMargins, styles.Margin())
 		}
 	}
@@ -102,7 +106,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 	y := new(big.Rat)
 	for index := 0; index < len(boxModels) && index < len(children); index++ {
 		styles := layoutWidgetStyles(children[index])
-		if styles != nil && styles.Overlay() != OverlayScreen {
+		if styles != nil && styles.Overlay() != txcsstypes.OverlayScreen {
 			y = resolveRatFromInt(boxModels[index].Margin.Top)
 			break
 		}
@@ -113,7 +117,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 		boxModel := boxModels[index]
 		margin := margins[index]
 		styles := layoutWidgetStyles(widget)
-		overlay := styles != nil && styles.Overlay() == OverlayScreen
+		overlay := styles != nil && styles.Overlay() == txcsstypes.OverlayScreen
 		contentWidth := boxModel.Width
 		contentHeight := boxModel.Height
 		nextY := new(big.Rat).Add(y, contentHeight)
@@ -135,7 +139,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 			Width:  ratFloorInt(contentWidth),
 			Height: ratFloorInt(nextY) - ratFloorInt(y),
 		}
-		absolute := styles != nil && styles.HasRule("position") && styles.Position() == PositionAbsolute
+		absolute := styles != nil && styles.HasRule("position") && styles.Position() == txcsstypes.PositionAbsolute
 		placements = append(placements, WidgetPlacement{
 			Region:   region,
 			Offset:   offset,

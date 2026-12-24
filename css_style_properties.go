@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+)
+
+import (
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 )
 
@@ -952,26 +956,26 @@ func (p *ScalarListProperty) SetProperty(base *StylesBase, value any) error {
 // BorderSpec is a border or outline edge definition whose color may be a
 // Color or a color string (Python's tuple[EdgeType, str | Color]).
 type BorderSpec struct {
-	Edge  EdgeType
+	Edge  txcsstypes.EdgeType
 	Color any
 }
 
 // styleNormalizeEdgeType maps "none" and "hidden" to the empty edge type
 // (Python's _border.normalize_border_value).
-func styleNormalizeEdgeType(edge EdgeType) EdgeType {
-	if edge == EdgeTypeNone || edge == EdgeTypeHidden {
-		return EdgeTypeEmpty
+func styleNormalizeEdgeType(edge txcsstypes.EdgeType) txcsstypes.EdgeType {
+	if edge == txcsstypes.EdgeTypeNone || edge == txcsstypes.EdgeTypeHidden {
+		return txcsstypes.EdgeTypeEmpty
 	}
 	return edge
 }
 
 // styleSplitBorderValue unpacks a single border definition (EdgeStyle,
 // BorderSpec, or a 2-element pair) into an edge and raw color.
-func styleSplitBorderValue(value any) (EdgeType, any, error) {
+func styleSplitBorderValue(value any) (txcsstypes.EdgeType, any, error) {
 	switch typed := value.(type) {
-	case EdgeStyle:
+	case txcsstypes.EdgeStyle:
 		return typed.Edge, typed.Color, nil
-	case *EdgeStyle:
+	case *txcsstypes.EdgeStyle:
 		if typed == nil {
 			return "", nil, NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
@@ -988,9 +992,9 @@ func styleSplitBorderValue(value any) (EdgeType, any, error) {
 		if !ok {
 			return "", nil, NewStyleValueError("edge type must be a string")
 		}
-		return EdgeType(edge), typed[1], nil
+		return txcsstypes.EdgeType(edge), typed[1], nil
 	case [2]string:
-		return EdgeType(typed[0]), typed[1], nil
+		return txcsstypes.EdgeType(typed[0]), typed[1], nil
 	}
 	if text, ok := styleAsString(value); ok {
 		runes := []rune(text)
@@ -998,7 +1002,7 @@ func styleSplitBorderValue(value any) (EdgeType, any, error) {
 		case 0, 1:
 			return "", nil, fmt.Errorf("not enough values to unpack (expected 2, got %d)", len(runes))
 		case 2:
-			return EdgeType(runes[0]), string(runes[1]), nil
+			return txcsstypes.EdgeType(runes[0]), string(runes[1]), nil
 		default:
 			return "", nil, fmt.Errorf("too many values to unpack (expected 2)")
 		}
@@ -1012,7 +1016,7 @@ func styleSplitBorderValue(value any) (EdgeType, any, error) {
 			if !ok {
 				return "", nil, NewStyleValueError("edge type must be a string")
 			}
-			return EdgeType(edge), items[1], nil
+			return txcsstypes.EdgeType(edge), items[1], nil
 		default:
 			return "", nil, fmt.Errorf("too many values to unpack (expected 2)")
 		}
@@ -1045,35 +1049,35 @@ func styleParseBorderColor(color any) (txcolor.Color, error) {
 
 // styleNormalizeBorderValue normalizes a single border definition: it unpacks
 // the edge and color, normalizes the edge type and parses the color.
-func styleNormalizeBorderValue(value any) (EdgeStyle, error) {
+func styleNormalizeBorderValue(value any) (txcsstypes.EdgeStyle, error) {
 	edge, color, err := styleSplitBorderValue(value)
 	if err != nil {
-		return EdgeStyle{}, err
+		return txcsstypes.EdgeStyle{}, err
 	}
 	parsedColor, err := styleParseBorderColor(color)
 	if err != nil {
-		return EdgeStyle{}, err
+		return txcsstypes.EdgeStyle{}, err
 	}
-	return EdgeStyle{Edge: styleNormalizeEdgeType(edge), Color: parsedColor}, nil
+	return txcsstypes.EdgeStyle{Edge: styleNormalizeEdgeType(edge), Color: parsedColor}, nil
 }
 
 // styleAsEdgeStyle converts a stored rule value to an EdgeStyle without
 // normalizing (used by getters and CSS rendering).
-func styleAsEdgeStyle(value any) (EdgeStyle, bool) {
+func styleAsEdgeStyle(value any) (txcsstypes.EdgeStyle, bool) {
 	switch typed := value.(type) {
-	case EdgeStyle:
+	case txcsstypes.EdgeStyle:
 		return typed, true
-	case *EdgeStyle:
+	case *txcsstypes.EdgeStyle:
 		if typed != nil {
 			return *typed, true
 		}
 	case BorderSpec:
 		if color, ok := typed.Color.(txcolor.Color); ok {
-			return EdgeStyle{Edge: typed.Edge, Color: color}, true
+			return txcsstypes.EdgeStyle{Edge: typed.Edge, Color: color}, true
 		}
 		if text, ok := styleAsString(typed.Color); ok {
 			if color, err := txcolor.ParseColor(text); err == nil {
-				return EdgeStyle{Edge: typed.Edge, Color: color}, true
+				return txcsstypes.EdgeStyle{Edge: typed.Edge, Color: color}, true
 			}
 		}
 	}
@@ -1083,28 +1087,28 @@ func styleAsEdgeStyle(value any) (EdgeStyle, bool) {
 	if edge, color, err := styleSplitBorderValue(value); err == nil {
 		switch typedColor := color.(type) {
 		case txcolor.Color:
-			return EdgeStyle{Edge: edge, Color: typedColor}, true
+			return txcsstypes.EdgeStyle{Edge: edge, Color: typedColor}, true
 		case *txcolor.Color:
 			if typedColor != nil {
-				return EdgeStyle{Edge: edge, Color: *typedColor}, true
+				return txcsstypes.EdgeStyle{Edge: edge, Color: *typedColor}, true
 			}
 		default:
 			if text, ok := styleAsString(color); ok {
 				if parsed, err := txcolor.ParseColor(text); err == nil {
-					return EdgeStyle{Edge: edge, Color: parsed}, true
+					return txcsstypes.EdgeStyle{Edge: edge, Color: parsed}, true
 				}
 			}
 		}
 	}
-	return EdgeStyle{}, false
+	return txcsstypes.EdgeStyle{}, false
 }
 
 // Edges stores the edges for a border or outline (Python's Edges NamedTuple).
 type Edges struct {
-	Top    EdgeStyle
-	Right  EdgeStyle
-	Bottom EdgeStyle
-	Left   EdgeStyle
+	Top    txcsstypes.EdgeStyle
+	Right  txcsstypes.EdgeStyle
+	Bottom txcsstypes.EdgeStyle
+	Left   txcsstypes.EdgeStyle
 }
 
 // Bool returns the truth value of the edges: true when any edge type is set
@@ -1157,15 +1161,15 @@ func NewBoxProperty(name string, defaultColor txcolor.Color) *BoxProperty {
 func (p *BoxProperty) PropertyName() string { return p.Name }
 
 // Get returns the edge type and color (Python's BoxProperty.__get__).
-func (p *BoxProperty) Get(base *StylesBase) EdgeStyle {
+func (p *BoxProperty) Get(base *StylesBase) txcsstypes.EdgeStyle {
 	raw, ok := base.rawRule(p.Name)
 	if !ok || raw == nil {
-		return EdgeStyle{Edge: EdgeTypeEmpty, Color: p.DefaultColor}
+		return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: p.DefaultColor}
 	}
 	if value, ok := styleAsEdgeStyle(raw); ok {
 		return value
 	}
-	return EdgeStyle{Edge: EdgeTypeEmpty, Color: p.DefaultColor}
+	return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: p.DefaultColor}
 }
 
 // GetProperty returns the EdgeStyle value.
@@ -1188,7 +1192,7 @@ func (p *BoxProperty) Set(base *StylesBase, border any) error {
 		if !ok {
 			return NewStyleTypeError("'NoneType' object is not subscriptable")
 		}
-		base.SetRule(p.Name, EdgeStyle{Edge: EdgeTypeEmpty, Color: current.Color})
+		base.SetRule(p.Name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
 		return nil
 	}
 
@@ -1235,15 +1239,15 @@ func (p *BorderProperty) boxPropertyName(edge string) string {
 	return p.Name + "_" + edge
 }
 
-func (p *BorderProperty) boxGet(base *StylesBase, edge string) EdgeStyle {
+func (p *BorderProperty) boxGet(base *StylesBase, edge string) txcsstypes.EdgeStyle {
 	raw, ok := base.rawRule(p.boxPropertyName(edge))
 	if !ok || raw == nil {
-		return EdgeStyle{Edge: EdgeTypeEmpty, Color: defaultBoxColor}
+		return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: defaultBoxColor}
 	}
 	if value, ok := styleAsEdgeStyle(raw); ok {
 		return value
 	}
-	return EdgeStyle{Edge: EdgeTypeEmpty, Color: defaultBoxColor}
+	return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: defaultBoxColor}
 }
 
 // Get returns the Edges for this border/outline (Python's BorderProperty.__get__).
@@ -1259,7 +1263,7 @@ func (p *BorderProperty) Get(base *StylesBase) Edges {
 // GetProperty returns the Edges value.
 func (p *BorderProperty) GetProperty(base *StylesBase) any { return p.Get(base) }
 
-func (p *BorderProperty) setEdge(base *StylesBase, edge string, spec EdgeStyle) error {
+func (p *BorderProperty) setEdge(base *StylesBase, edge string, spec txcsstypes.EdgeStyle) error {
 	box := NewBoxProperty(p.boxPropertyName(edge), defaultBoxColor)
 	return box.Set(base, spec)
 }
@@ -1295,7 +1299,7 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 			if !ok {
 				return NewStyleTypeError("'NoneType' object is not subscriptable")
 			}
-			base.SetRule(name, EdgeStyle{Edge: EdgeTypeEmpty, Color: current.Color})
+			base.SetRule(name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
 		}
 		checkRefresh()
 		return nil
@@ -1309,7 +1313,7 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 	}
 	var candidate singleCandidate
 	switch typed := border.(type) {
-	case EdgeStyle, *EdgeStyle, BorderSpec, *BorderSpec:
+	case txcsstypes.EdgeStyle, *txcsstypes.EdgeStyle, BorderSpec, *BorderSpec:
 		candidate = singleCandidate{isSingle: true, items: []any{border}}
 	case [2]any:
 		if _, ok := styleAsString(typed[0]); ok {
@@ -1357,7 +1361,7 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 	}
 
 	count := len(candidate.items)
-	normalized := make([]EdgeStyle, count)
+	normalized := make([]txcsstypes.EdgeStyle, count)
 	for index, item := range candidate.items {
 		value, err := styleNormalizeBorderValue(item)
 		if err != nil {
@@ -1428,15 +1432,15 @@ func (p *KeylineProperty) PropertyName() string {
 }
 
 // Get returns the keyline edge and color (Python's KeylineProperty.__get__).
-func (p *KeylineProperty) Get(base *StylesBase) EdgeStyle {
+func (p *KeylineProperty) Get(base *StylesBase) txcsstypes.EdgeStyle {
 	raw, ok := base.rawRule(p.PropertyName())
 	if !ok || raw == nil {
-		return EdgeStyle{Edge: EdgeTypeNone, Color: txcolor.Transparent}
+		return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeNone, Color: txcolor.Transparent}
 	}
 	if value, ok := styleAsEdgeStyle(raw); ok {
 		return value
 	}
-	return EdgeStyle{Edge: EdgeTypeNone, Color: txcolor.Transparent}
+	return txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeNone, Color: txcolor.Transparent}
 }
 
 // GetProperty returns the keyline EdgeStyle.
@@ -1458,7 +1462,7 @@ func (p *KeylineProperty) Set(base *StylesBase, keyline any) error {
 	if err != nil {
 		return err
 	}
-	if base.SetRule(p.PropertyName(), EdgeStyle{Edge: edge, Color: parsedColor}) {
+	if base.SetRule(p.PropertyName(), txcsstypes.EdgeStyle{Edge: edge, Color: parsedColor}) {
 		base.Refresh(WithRefreshLayout(true))
 	}
 	return nil
@@ -1595,12 +1599,12 @@ func NewDockProperty() *DockProperty { return &DockProperty{} }
 func (p *DockProperty) PropertyName() string { return "dock" }
 
 // Get returns the dock edge, or "none" when unset.
-func (p *DockProperty) Get(base *StylesBase) DockEdge {
+func (p *DockProperty) Get(base *StylesBase) txcsstypes.DockEdge {
 	value := base.getRuleOrDefault("dock", "none")
 	if text, ok := styleAsString(value); ok {
-		return DockEdge(text)
+		return txcsstypes.DockEdge(text)
 	}
-	return DockEdgeNone
+	return txcsstypes.DockEdgeNone
 }
 
 // GetProperty returns the dock edge as a string.
@@ -1625,12 +1629,12 @@ func NewSplitProperty() *SplitProperty { return &SplitProperty{} }
 func (p *SplitProperty) PropertyName() string { return "split" }
 
 // Get returns the split edge, or "none" when unset.
-func (p *SplitProperty) Get(base *StylesBase) DockEdge {
+func (p *SplitProperty) Get(base *StylesBase) txcsstypes.DockEdge {
 	value := base.getRuleOrDefault("split", "none")
 	if text, ok := styleAsString(value); ok {
-		return DockEdge(text)
+		return txcsstypes.DockEdge(text)
 	}
-	return DockEdgeNone
+	return txcsstypes.DockEdgeNone
 }
 
 // GetProperty returns the split edge as a string.
