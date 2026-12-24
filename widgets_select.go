@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
 // widgets_select.go is a faithful Go port of textual/widgets/_select.py (and
 // the re-export shim textual/widgets/select.py).
 //
@@ -580,7 +584,7 @@ func (o *SelectOverlay) OnKey(event *Key) {
 // CheckConsumeKey reports whether the widget may consume the given key
 // (Python's SelectOverlay.check_consume_key).
 func (o *SelectOverlay) CheckConsumeKey(key string, character *string) bool {
-	return o.typeToSearch && character != nil && isPrintableString(*character)
+	return o.typeToSearch && character != nil && txkeys.IsPrintableString(*character)
 }
 
 // Select moves the overlay selection (Python's SelectOverlay.select).

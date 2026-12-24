@@ -1,4 +1,4 @@
-package textual
+package keys
 
 // keys.go is a Go port of textual/keys.py.
 //
@@ -315,7 +315,7 @@ func FormatKey(key string) string {
 		originalKey = replaced
 	}
 	tentativeUnicodeName := GetUnicodeNameFromKey(originalKey)
-	if unicodeName, ok := unicodeLookup(tentativeUnicodeName); ok && isPrintableString(unicodeName) {
+	if unicodeName, ok := UnicodeLookup(tentativeUnicodeName); ok && IsPrintableString(unicodeName) {
 		return unicodeName
 	}
 	return tentativeUnicodeName
@@ -336,11 +336,11 @@ func KeyToCharacter(key string) (string, bool) {
 		return key, true
 	}
 	if name, ok := KeyToUnicodeName[key]; ok {
-		if character, found := unicodeLookup(name); found {
+		if character, found := UnicodeLookup(name); found {
 			return character, true
 		}
 	}
-	if character, found := unicodeLookup(strings.ToUpper(strings.ReplaceAll(key, "_", " "))); found {
+	if character, found := UnicodeLookup(strings.ToUpper(strings.ReplaceAll(key, "_", " "))); found {
 		return character, true
 	}
 	return "", false
@@ -355,8 +355,8 @@ func CharacterToKey(character string) string {
 	runes := []rune(character)
 	if len(runes) == 1 {
 		r := runes[0]
-		if !isAlnum(r) {
-			if name, ok := unicodeName(r); ok {
+		if !IsAlnum(r) {
+			if name, ok := UnicodeName(r); ok {
 				key = strings.ReplaceAll(strings.ReplaceAll(strings.ToLower(name), "-", "_"), " ", "_")
 			} else if ascii, ok := ASCIIKeyNames[character]; ok {
 				key = ascii
@@ -396,12 +396,12 @@ func NormalizeKeyList(keys string) string {
 
 // isAlnum reports whether r is alphanumeric, matching Python's str.isalnum
 // for a single character (Unicode letters and numbers).
-func isAlnum(r rune) bool {
+func IsAlnum(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsNumber(r)
 }
 
 // isPrintableString mirrors Python's str.isprintable.
-func isPrintableString(s string) bool {
+func IsPrintableString(s string) bool {
 	for _, r := range s {
 		if r == ' ' {
 			continue
@@ -3556,7 +3556,7 @@ v8nXbBP/q1FEUtSfmvDyldnb6lei4rDy1W69VP4bHdBgPA==`
 
 // unicodeAlgorithmicRanges lists inclusive code point ranges whose Unicode
 // name is an algorithmic prefix plus the code point in uppercase hex.
-var unicodeAlgorithmicRanges = []struct {
+var UnicodeAlgorithmicRanges = []struct {
 	Prefix string
 	Start  rune
 	End    rune
@@ -4074,8 +4074,8 @@ func loadUnicodeNames() {
 
 // algorithmicUnicodeName returns the algorithmic Unicode name for a code
 // point (CJK ideographs, Tangut, Nushu, Khitan, ...), if it has one.
-func algorithmicUnicodeName(r rune) (string, bool) {
-	for _, rng := range unicodeAlgorithmicRanges {
+func AlgorithmicUnicodeName(r rune) (string, bool) {
+	for _, rng := range UnicodeAlgorithmicRanges {
 		if r >= rng.Start && r <= rng.End {
 			return fmt.Sprintf("%s%04X", rng.Prefix, r), true
 		}
@@ -4086,11 +4086,11 @@ func algorithmicUnicodeName(r rune) (string, bool) {
 // unicodeName returns the Unicode character name for r, like Python's
 // unicodedata.name. The second return value is false when the code point
 // has no name.
-func unicodeName(r rune) (string, bool) {
+func UnicodeName(r rune) (string, bool) {
 	if r < 0 || r > utf8.MaxRune {
 		return "", false
 	}
-	if name, ok := algorithmicUnicodeName(r); ok {
+	if name, ok := AlgorithmicUnicodeName(r); ok {
 		return name, true
 	}
 	loadUnicodeNames()
@@ -4102,7 +4102,7 @@ func unicodeName(r rune) (string, bool) {
 
 // asciiUpper uppercases ASCII letters only, matching CPython's Unicode name
 // lookup (which is case-insensitive for ASCII letters only).
-func asciiUpper(s string) string {
+func AsciiUpper(s string) string {
 	b := []byte(s)
 	for i, c := range b {
 		if c >= 'a' && c <= 'z' {
@@ -4115,7 +4115,7 @@ func asciiUpper(s string) string {
 // lookupAlgorithmicName resolves an already upper-cased algorithmic name
 // such as "CJK UNIFIED IDEOGRAPH-4E2D".
 func lookupAlgorithmicName(upper string) (string, bool) {
-	for _, rng := range unicodeAlgorithmicRanges {
+	for _, rng := range UnicodeAlgorithmicRanges {
 		if !strings.HasPrefix(upper, rng.Prefix) {
 			continue
 		}
@@ -4128,7 +4128,7 @@ func lookupAlgorithmicName(upper string) (string, bool) {
 			return "", false
 		}
 		r := rune(codepoint)
-		if name, ok := algorithmicUnicodeName(r); ok && name == upper {
+		if name, ok := AlgorithmicUnicodeName(r); ok && name == upper {
 			return string(r), true
 		}
 		return "", false
@@ -4139,11 +4139,11 @@ func lookupAlgorithmicName(upper string) (string, bool) {
 // unicodeLookup returns the character for a Unicode character name or name
 // alias, like Python's unicodedata.lookup. The second return value is false
 // when the name is not found.
-func unicodeLookup(name string) (string, bool) {
+func UnicodeLookup(name string) (string, bool) {
 	if name == "" {
 		return "", false
 	}
-	upper := asciiUpper(name)
+	upper := AsciiUpper(name)
 	loadUnicodeNames()
 	if codepoint, ok := unicodeNameToRune[upper]; ok {
 		return string(codepoint), true

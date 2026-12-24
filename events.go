@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -296,11 +300,11 @@ func (k *Key) IsPrintable() bool {
 	if k.Character == nil {
 		return false
 	}
-	return isPrintableString(*k.Character)
+	return txkeys.IsPrintableString(*k.Character)
 }
 
 // Aliases returns the aliases for the key, including the key itself.
-func (k *Key) Aliases() []string { return GetKeyAliases(k.Key) }
+func (k *Key) Aliases() []string { return txkeys.GetKeyAliases(k.Key) }
 
 // MouseEvent is sent in response to a mouse event.
 type MouseEvent struct {

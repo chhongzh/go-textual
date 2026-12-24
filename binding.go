@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
 // binding.go is a faithful Go port of textual/binding.py.
 //
 // Python's Binding is a frozen dataclass and BindingsMap stores bindings in an
@@ -378,7 +382,7 @@ func MakeBindings(bindings []BindingType) ([]Binding, error) {
 				return nil, NewInvalidBinding("Can not bind empty string in " + pyStrRepr(binding.Key))
 			}
 			if utf8.RuneCountInString(key) == 1 {
-				key = CharacterToKey(key)
+				key = txkeys.CharacterToKey(key)
 			}
 			result = append(result, Binding{
 				Key:         key,

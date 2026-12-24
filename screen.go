@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1138,7 +1142,7 @@ func (s *Screen) BindingChain() []ScreenBinding {
 		for _, filterNamespace := range filterNamespaces {
 			for _, key := range namespace.Bindings.Keys() {
 				var character *string
-				if ch, ok := KeyToCharacter(key); ok {
+				if ch, ok := txkeys.KeyToCharacter(key); ok {
 					copied := ch
 					character = &copied
 				}

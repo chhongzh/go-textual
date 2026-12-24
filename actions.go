@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
 // actions.go is a faithful Go port of textual/actions.py.
 //
 // Python's parse() extracts an action name, optional namespace and an argument
@@ -1033,7 +1037,7 @@ func decodeStrEscape(src string, pos int) (string, int, error) {
 				return "", pos, errActionLiteral
 			}
 			name := src[pos+3 : pos+3+end]
-			character, found := unicodeLookup(name)
+			character, found := txkeys.UnicodeLookup(name)
 			if !found {
 				return "", pos, errActionLiteral
 			}

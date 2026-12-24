@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -584,7 +588,7 @@ func (p *XTermParser) emit(events *[]TerminalEvent, event TerminalEvent) {
 
 // onKeyToken delivers a key event, filtering out keys that should be ignored.
 func (p *XTermParser) onKeyToken(event *Key, events *[]TerminalEvent) {
-	if event.Key == string(KeysIgnore) {
+	if event.Key == string(txkeys.KeysIgnore) {
 		p.debugLog("ignored=" + pyRepr(derefString(event.Character)))
 	} else {
 		p.emit(events, event)
@@ -594,7 +598,7 @@ func (p *XTermParser) onKeyToken(event *Key, events *[]TerminalEvent) {
 // sendSequence sends the escape key and reissues the sequence as keys.
 func (p *XTermParser) sendSequence(events *[]TerminalEvent, processAlt bool) {
 	if p.sequence == "\x1b" {
-		p.emit(events, NewKey(string(KeysEscape), strPtr("\x1b")))
+		p.emit(events, NewKey(string(txkeys.KeysEscape), strPtr("\x1b")))
 	} else {
 		p.reissueSequenceAsKeys(p.sequence, processAlt, events)
 	}
@@ -768,9 +772,9 @@ func parseExtendedKeySequence(sequence string) []*Key {
 		key, ok := FunctionalKeys[strconv.Itoa(codepoint)+end]
 		if !ok || key == "" {
 			if text.valid {
-				key = CharacterToKey(string(text.r))
+				key = txkeys.CharacterToKey(string(text.r))
 			} else {
-				key = CharacterToKey(string(runeOrReplacement(codepoint)))
+				key = txkeys.CharacterToKey(string(runeOrReplacement(codepoint)))
 			}
 		}
 		var keyTokens []string
@@ -851,7 +855,7 @@ func (p *XTermParser) sequenceToKeyEvents(sequence string, alt bool) []*Key {
 		case ANSISequenceKindIgnore:
 			// Build a special ignore key event, which has the ignore name as
 			// the key and the sequence that was ignored as the character.
-			return []*Key{NewKey(string(KeysIgnore), strPtr(sequence))}
+			return []*Key{NewKey(string(txkeys.KeysIgnore), strPtr(sequence))}
 		case ANSISequenceKindKeys:
 			events := make([]*Key, 0, len(entry.Keys))
 			for _, key := range entry.Keys {
@@ -873,10 +877,10 @@ func (p *XTermParser) sequenceToKeyEvents(sequence string, alt bool) []*Key {
 	if utf8.RuneCountInString(sequence) == 1 {
 		name := sequence
 		r, _ := utf8.DecodeRuneInString(sequence)
-		if !isAlnum(r) {
-			name = CharacterToKey(sequence)
+		if !txkeys.IsAlnum(r) {
+			name = txkeys.CharacterToKey(sequence)
 		}
-		if replaced, exists := KeyNameReplacements[name]; exists {
+		if replaced, exists := txkeys.KeyNameReplacements[name]; exists {
 			name = replaced
 		}
 		if utf8.RuneCountInString(name) == 1 && alt {

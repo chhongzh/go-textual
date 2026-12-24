@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -6047,7 +6051,7 @@ func (a *App) UpdateKeymap(keymap Keymap) {
 func (a *App) normalizeKeymap(keymap Keymap) Keymap {
 	normalized := make(Keymap, len(keymap))
 	for id, keys := range keymap {
-		normalized[id] = NormalizeKeyList(keys)
+		normalized[id] = txkeys.NormalizeKeyList(keys)
 	}
 	return normalized
 }
@@ -6089,7 +6093,7 @@ func (a *App) GetKeyDisplay(binding Binding) string {
 		return *binding.KeyDisplay
 	}
 	modifiers, key := binding.ParseKey()
-	key = FormatKey(key)
+	key = txkeys.FormatKey(key)
 	for index, modifier := range modifiers {
 		if modifier == "ctrl" {
 			modifiers = append(modifiers[:index], modifiers[index+1:]...)
@@ -8269,16 +8273,16 @@ func (a *App) PressKeys(keys []string) error {
 		}
 		if utf8.RuneCountInString(key) == 1 {
 			runes := []rune(key)
-			if !isAlnum(runes[0]) {
-				key = CharacterToKey(key)
+			if !txkeys.IsAlnum(runes[0]) {
+				key = txkeys.CharacterToKey(key)
 			}
 		}
 		originalKey := key
-		if replaced, ok := ReplacedKeys[key]; ok {
+		if replaced, ok := txkeys.ReplacedKeys[key]; ok {
 			originalKey = replaced
 		}
 		var character *string
-		if value, ok := KeyToCharacter(originalKey); ok {
+		if value, ok := txkeys.KeyToCharacter(originalKey); ok {
 			copied := value
 			character = &copied
 		} else if utf8.RuneCountInString(key) == 1 {

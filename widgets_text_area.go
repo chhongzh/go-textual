@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -591,7 +595,7 @@ func taLStripSpace(s string) (string, int) {
 // taIsPrintableString reports whether s is a Python `str.isprintable()` string
 // (the empty string is printable, as in Python).
 func taIsPrintableString(s string) bool {
-	return isPrintableString(s)
+	return txkeys.IsPrintableString(s)
 }
 
 // taSliceLines splits text using Python's str.splitlines(keepends=False).

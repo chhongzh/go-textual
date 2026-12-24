@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txkeys "github.com/chhongzh/go-textualize/keys"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -261,7 +265,7 @@ func (p *Pilot) timerUpdate() error {
 
 // pilotCharacterIsAlnum mirrors Python str.isalnum for a single character.
 func pilotCharacterIsAlnum(r rune) bool {
-	return isAlnum(r)
+	return txkeys.IsAlnum(r)
 }
 
 // Press simulates key-presses (Python Pilot.press).
@@ -336,15 +340,15 @@ func (p *Pilot) pressKeysViaDriver(keys []string) error {
 		if utf8.RuneCountInString(key) == 1 {
 			r, _ := utf8.DecodeRuneInString(key)
 			if !pilotCharacterIsAlnum(r) {
-				key = CharacterToKey(key)
+				key = txkeys.CharacterToKey(key)
 			}
 		}
 		originalKey := key
-		if replaced, ok := ReplacedKeys[key]; ok {
+		if replaced, ok := txkeys.ReplacedKeys[key]; ok {
 			originalKey = replaced
 		}
 		var character *string
-		if value, ok := unicodeLookup(GetUnicodeNameFromKey(originalKey)); ok {
+		if value, ok := txkeys.UnicodeLookup(txkeys.GetUnicodeNameFromKey(originalKey)); ok {
 			character = &value
 		} else if utf8.RuneCountInString(key) == 1 {
 			value := key
