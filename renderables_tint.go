@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_tint.go is a Go port of textual/renderables/tint.py.
 
 import (
@@ -13,11 +17,11 @@ type Tint struct {
 	// Renderable is the wrapped renderable.
 	Renderable any
 	// Color is the tint color (presumably with alpha).
-	Color Color
+	Color txcolor.Color
 }
 
 // NewTint wraps a renderable to apply a tint color.
-func NewTint(renderable any, color Color) *Tint {
+func NewTint(renderable any, color txcolor.Color) *Tint {
 	return &Tint{Renderable: renderable, Color: color}
 }
 
@@ -27,11 +31,11 @@ func NewTint(renderable any, color Color) *Tint {
 // defaults to transparent. It mirrors Tint.process_segments.
 func TintProcessSegments(
 	segments []rich.Segment,
-	color Color,
+	color txcolor.Color,
 	ansiTheme *rich.TerminalTheme,
-	background ...Color,
+	background ...txcolor.Color,
 ) []rich.Segment {
-	bg := Transparent
+	bg := txcolor.Transparent
 	if len(background) > 0 {
 		bg = background[0]
 	}
@@ -80,6 +84,6 @@ func TintProcessSegments(
 }
 
 // ProcessSegments applies a tint to segments using the given ANSI theme.
-func (t *Tint) ProcessSegments(segments []rich.Segment, ansiTheme *rich.TerminalTheme, background ...Color) []rich.Segment {
+func (t *Tint) ProcessSegments(segments []rich.Segment, ansiTheme *rich.TerminalTheme, background ...txcolor.Color) []rich.Segment {
 	return TintProcessSegments(segments, t.Color, ansiTheme, background...)
 }

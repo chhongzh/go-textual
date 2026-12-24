@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/_opacity.py.
 
 import (
@@ -13,7 +17,7 @@ import (
 // It mirrors textual._opacity._apply_opacity. A value of 1.0 means output
 // segments will have identical foreground and background colors to the input
 // segments.
-func ApplyOpacity(segments []rich.Segment, baseBackground Color, opacity float64) []rich.Segment {
+func ApplyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity float64) []rich.Segment {
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
 		text := segment.Text
@@ -44,7 +48,7 @@ func ApplyOpacity(segments []rich.Segment, baseBackground Color, opacity float64
 }
 
 // applyOpacity is the unexported name matching Python's _apply_opacity.
-func applyOpacity(segments []rich.Segment, baseBackground Color, opacity float64) []rich.Segment {
+func applyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity float64) []rich.Segment {
 	return ApplyOpacity(segments, baseBackground, opacity)
 }
 
@@ -53,29 +57,29 @@ func applyOpacity(segments []rich.Segment, baseBackground Color, opacity float64
 //
 // In Python both are rich.color.Color; in Go they are distinct types, so the
 // conversion goes through the textual RichColor type.
-func stripColorFromRich(richColor *rich.Color) Color {
+func stripColorFromRich(richColor *rich.Color) txcolor.Color {
 	if richColor == nil {
-		return Transparent
+		return txcolor.Transparent
 	}
-	local := &RichColor{Name: richColor.Name, Type: RichColorType(richColor.Type)}
+	local := &txcolor.RichColor{Name: richColor.Name, Type: txcolor.RichColorType(richColor.Type)}
 	if richColor.Type != rich.ColorTypeTruecolor {
 		number := richColor.Number
 		local.Number = &number
 	}
 	if richColor.HasTriplet {
-		triplet := RichColorTriplet{
+		triplet := txcolor.RichColorTriplet{
 			Red:   int(richColor.Triplet.Red),
 			Green: int(richColor.Triplet.Green),
 			Blue:  int(richColor.Triplet.Blue),
 		}
 		local.Triplet = &triplet
 	}
-	return FromRichColor(local)
+	return txcolor.FromRichColor(local)
 }
 
 // stripRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color property).
-func stripRichColor(color Color) *rich.Color {
+func stripRichColor(color txcolor.Color) *rich.Color {
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
 			converted := rich.DefaultColor()

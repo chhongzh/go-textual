@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -2466,8 +2470,8 @@ func (w *Widget) getVisualStyle(partial bool, componentClasses ...string) Style 
 	if ok {
 		return cached
 	}
-	background := NewColorAlpha(0, 0, 0, 0)
-	color := NewColorAlpha(255, 255, 255, 0)
+	background := txcolor.NewColorAlpha(0, 0, 0, 0)
+	color := txcolor.NewColorAlpha(255, 255, 255, 0)
 	style := rich.NullStyle()
 	opacity := 1.0
 
@@ -2476,7 +2480,7 @@ func (w *Widget) getVisualStyle(partial bool, componentClasses ...string) Style 
 			return
 		}
 		opacity *= styles.Opacity()
-		var textBackground Color
+		var textBackground txcolor.Color
 		if styles.HasRule("background") {
 			tinted := styles.Background().Tint(styles.BackgroundTint())
 			textBackground = background.Add(tinted)
@@ -2622,9 +2626,9 @@ func (w *Widget) RenderStr(textContent any) *Content {
 
 // widgetColorFromRich converts a rich Color to a textual Color (Python's
 // Color.from_rich_color).
-func widgetColorFromRich(richColor *rich.Color) Color {
+func widgetColorFromRich(richColor *rich.Color) txcolor.Color {
 	if richColor == nil {
-		return Transparent
+		return txcolor.Transparent
 	}
 	r, g, b := 0, 0, 0
 	if richColor.HasTriplet {
@@ -2634,12 +2638,12 @@ func widgetColorFromRich(richColor *rich.Color) Color {
 	}
 	switch richColor.Type {
 	case rich.ColorTypeDefault:
-		return Color{R: r, G: g, B: b, ANSI: ANSIIndex{Set: true, Index: -1}}
+		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	case rich.ColorTypeStandard:
-		return Color{R: r, G: g, B: b, ANSI: ANSIIndex{Set: true, Index: richColor.Number}}
+		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
 	}
 	triplet := richColor.GetTruecolor(nil, true)
-	return NewColor(int(triplet.Red), int(triplet.Green), int(triplet.Blue))
+	return txcolor.NewColor(int(triplet.Red), int(triplet.Green), int(triplet.Blue))
 }
 
 // ---------------------------------------------------------------------------
@@ -3962,7 +3966,7 @@ func (w *Widget) LinkStyle() rich.Style {
 	styles := w.Styles()
 	_, background := w.BackgroundColors()
 	linkBackground := background.Add(styles.LinkBackground())
-	var linkColor Color
+	var linkColor txcolor.Color
 	if styles.AutoLinkColor() {
 		linkColor = linkBackground.Add(linkBackground.GetContrastText(styles.LinkColor().A))
 	} else {
@@ -3983,7 +3987,7 @@ func (w *Widget) LinkStyleHover() rich.Style {
 	styles := w.Styles()
 	_, background := w.BackgroundColors()
 	hoverBackground := background.Add(styles.LinkBackgroundHover())
-	var hoverColor Color
+	var hoverColor txcolor.Color
 	if styles.AutoLinkColorHover() {
 		hoverColor = hoverBackground.Add(hoverBackground.GetContrastText(styles.LinkColorHover().A))
 	} else {
@@ -4616,8 +4620,8 @@ func (w *Widget) VisualStyle() Style {
 	cachedKey := w.visualStyleCacheKey
 	w.cacheMu.Unlock()
 	if cached == nil || cachedKey != cacheKey {
-		background := NewColorAlpha(0, 0, 0, 0)
-		color := NewColorAlpha(255, 255, 255, 0)
+		background := txcolor.NewColorAlpha(0, 0, 0, 0)
+		color := txcolor.NewColorAlpha(255, 255, 255, 0)
 		style := rich.NullStyle()
 		opacity := 1.0
 		ancestors := w.AncestorsWithSelf()
@@ -4631,7 +4635,7 @@ func (w *Widget) VisualStyle() Style {
 				continue
 			}
 			opacity *= nodeStyles.Opacity()
-			var textBackground Color
+			var textBackground txcolor.Color
 			if nodeStyles.HasRule("background") {
 				tinted := nodeStyles.Background().Tint(nodeStyles.BackgroundTint())
 				textBackground = background.Add(tinted)

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -964,19 +968,19 @@ func (s *StylesBase) AutoColor() bool { return propAutoColor.Get(s) }
 func (s *StylesBase) SetAutoColor(value any) error { return propAutoColor.Set(s, value) }
 
 // Color returns the foreground (text) color.
-func (s *StylesBase) Color() Color { return propColor.Get(s) }
+func (s *StylesBase) Color() txcolor.Color { return propColor.Get(s) }
 
 // SetColor sets the foreground color.
 func (s *StylesBase) SetColor(value any) error { return propColor.Set(s, value) }
 
 // Background returns the background color.
-func (s *StylesBase) Background() Color { return propBackground.Get(s) }
+func (s *StylesBase) Background() txcolor.Color { return propBackground.Get(s) }
 
 // SetBackground sets the background color.
 func (s *StylesBase) SetBackground(value any) error { return propBackground.Set(s, value) }
 
 // BackgroundTint returns the background tint color.
-func (s *StylesBase) BackgroundTint() Color { return propBackgroundTint.Get(s) }
+func (s *StylesBase) BackgroundTint() txcolor.Color { return propBackgroundTint.Get(s) }
 
 // SetBackgroundTint sets the background tint color.
 func (s *StylesBase) SetBackgroundTint(value any) error { return propBackgroundTint.Set(s, value) }
@@ -1194,19 +1198,19 @@ func (s *StylesBase) Transitions() Transitions { return propTransitions.Get(s) }
 func (s *StylesBase) SetTransitions(value any) error { return propTransitions.Set(s, value) }
 
 // Tint returns the tint color.
-func (s *StylesBase) Tint() Color { return propTint.Get(s) }
+func (s *StylesBase) Tint() txcolor.Color { return propTint.Get(s) }
 
 // SetTint sets the tint color.
 func (s *StylesBase) SetTint(value any) error { return propTint.Set(s, value) }
 
 // ScrollbarColor returns the scrollbar handle color.
-func (s *StylesBase) ScrollbarColor() Color { return propScrollbarColor.Get(s) }
+func (s *StylesBase) ScrollbarColor() txcolor.Color { return propScrollbarColor.Get(s) }
 
 // SetScrollbarColor sets the scrollbar handle color.
 func (s *StylesBase) SetScrollbarColor(value any) error { return propScrollbarColor.Set(s, value) }
 
 // ScrollbarColorHover returns the hovered scrollbar handle color.
-func (s *StylesBase) ScrollbarColorHover() Color { return propScrollbarColorHover.Get(s) }
+func (s *StylesBase) ScrollbarColorHover() txcolor.Color { return propScrollbarColorHover.Get(s) }
 
 // SetScrollbarColorHover sets the hovered scrollbar handle color.
 func (s *StylesBase) SetScrollbarColorHover(value any) error {
@@ -1214,7 +1218,7 @@ func (s *StylesBase) SetScrollbarColorHover(value any) error {
 }
 
 // ScrollbarColorActive returns the active scrollbar handle color.
-func (s *StylesBase) ScrollbarColorActive() Color { return propScrollbarColorActive.Get(s) }
+func (s *StylesBase) ScrollbarColorActive() txcolor.Color { return propScrollbarColorActive.Get(s) }
 
 // SetScrollbarColorActive sets the active scrollbar handle color.
 func (s *StylesBase) SetScrollbarColorActive(value any) error {
@@ -1222,7 +1226,7 @@ func (s *StylesBase) SetScrollbarColorActive(value any) error {
 }
 
 // ScrollbarCornerColor returns the scrollbar corner color.
-func (s *StylesBase) ScrollbarCornerColor() Color { return propScrollbarCornerColor.Get(s) }
+func (s *StylesBase) ScrollbarCornerColor() txcolor.Color { return propScrollbarCornerColor.Get(s) }
 
 // SetScrollbarCornerColor sets the scrollbar corner color.
 func (s *StylesBase) SetScrollbarCornerColor(value any) error {
@@ -1230,7 +1234,7 @@ func (s *StylesBase) SetScrollbarCornerColor(value any) error {
 }
 
 // ScrollbarBackground returns the scrollbar track color.
-func (s *StylesBase) ScrollbarBackground() Color { return propScrollbarBackground.Get(s) }
+func (s *StylesBase) ScrollbarBackground() txcolor.Color { return propScrollbarBackground.Get(s) }
 
 // SetScrollbarBackground sets the scrollbar track color.
 func (s *StylesBase) SetScrollbarBackground(value any) error {
@@ -1238,7 +1242,7 @@ func (s *StylesBase) SetScrollbarBackground(value any) error {
 }
 
 // ScrollbarBackgroundHover returns the hovered scrollbar track color.
-func (s *StylesBase) ScrollbarBackgroundHover() Color {
+func (s *StylesBase) ScrollbarBackgroundHover() txcolor.Color {
 	return propScrollbarBackgroundHover.Get(s)
 }
 
@@ -1248,7 +1252,7 @@ func (s *StylesBase) SetScrollbarBackgroundHover(value any) error {
 }
 
 // ScrollbarBackgroundActive returns the active scrollbar track color.
-func (s *StylesBase) ScrollbarBackgroundActive() Color {
+func (s *StylesBase) ScrollbarBackgroundActive() txcolor.Color {
 	return propScrollbarBackgroundActive.Get(s)
 }
 
@@ -1416,7 +1420,7 @@ func (s *StylesBase) TextAlign() TextAlign { return TextAlign(propTextAlign.Get(
 func (s *StylesBase) SetTextAlign(value any) error { return propTextAlign.Set(s, value) }
 
 // LinkColor returns the link color.
-func (s *StylesBase) LinkColor() Color { return propLinkColor.Get(s) }
+func (s *StylesBase) LinkColor() txcolor.Color { return propLinkColor.Get(s) }
 
 // SetLinkColor sets the link color.
 func (s *StylesBase) SetLinkColor(value any) error { return propLinkColor.Set(s, value) }
@@ -1428,7 +1432,7 @@ func (s *StylesBase) AutoLinkColor() bool { return propAutoLinkColor.Get(s) }
 func (s *StylesBase) SetAutoLinkColor(value any) error { return propAutoLinkColor.Set(s, value) }
 
 // LinkBackground returns the link background color.
-func (s *StylesBase) LinkBackground() Color { return propLinkBackground.Get(s) }
+func (s *StylesBase) LinkBackground() txcolor.Color { return propLinkBackground.Get(s) }
 
 // SetLinkBackground sets the link background color.
 func (s *StylesBase) SetLinkBackground(value any) error { return propLinkBackground.Set(s, value) }
@@ -1440,7 +1444,7 @@ func (s *StylesBase) LinkStyle() rich.Style { return propLinkStyle.Get(s) }
 func (s *StylesBase) SetLinkStyle(value any) error { return propLinkStyle.Set(s, value) }
 
 // LinkColorHover returns the hovered link color.
-func (s *StylesBase) LinkColorHover() Color { return propLinkColorHover.Get(s) }
+func (s *StylesBase) LinkColorHover() txcolor.Color { return propLinkColorHover.Get(s) }
 
 // SetLinkColorHover sets the hovered link color.
 func (s *StylesBase) SetLinkColorHover(value any) error { return propLinkColorHover.Set(s, value) }
@@ -1455,7 +1459,7 @@ func (s *StylesBase) SetAutoLinkColorHover(value any) error {
 }
 
 // LinkBackgroundHover returns the hovered link background color.
-func (s *StylesBase) LinkBackgroundHover() Color { return propLinkBackgroundHover.Get(s) }
+func (s *StylesBase) LinkBackgroundHover() txcolor.Color { return propLinkBackgroundHover.Get(s) }
 
 // SetLinkBackgroundHover sets the hovered link background color.
 func (s *StylesBase) SetLinkBackgroundHover(value any) error {
@@ -1482,7 +1486,7 @@ func (s *StylesBase) SetAutoBorderTitleColor(value any) error {
 }
 
 // BorderTitleColor returns the border title color.
-func (s *StylesBase) BorderTitleColor() Color { return propBorderTitleColor.Get(s) }
+func (s *StylesBase) BorderTitleColor() txcolor.Color { return propBorderTitleColor.Get(s) }
 
 // SetBorderTitleColor sets the border title color.
 func (s *StylesBase) SetBorderTitleColor(value any) error {
@@ -1490,7 +1494,7 @@ func (s *StylesBase) SetBorderTitleColor(value any) error {
 }
 
 // BorderTitleBackground returns the border title background color.
-func (s *StylesBase) BorderTitleBackground() Color {
+func (s *StylesBase) BorderTitleBackground() txcolor.Color {
 	return propBorderTitleBackground.Get(s)
 }
 
@@ -1519,7 +1523,7 @@ func (s *StylesBase) SetAutoBorderSubtitleColor(value any) error {
 }
 
 // BorderSubtitleColor returns the border subtitle color.
-func (s *StylesBase) BorderSubtitleColor() Color { return propBorderSubtitleColor.Get(s) }
+func (s *StylesBase) BorderSubtitleColor() txcolor.Color { return propBorderSubtitleColor.Get(s) }
 
 // SetBorderSubtitleColor sets the border subtitle color.
 func (s *StylesBase) SetBorderSubtitleColor(value any) error {
@@ -1527,7 +1531,7 @@ func (s *StylesBase) SetBorderSubtitleColor(value any) error {
 }
 
 // BorderSubtitleBackground returns the border subtitle background color.
-func (s *StylesBase) BorderSubtitleBackground() Color {
+func (s *StylesBase) BorderSubtitleBackground() txcolor.Color {
 	return propBorderSubtitleBackground.Get(s)
 }
 
@@ -1727,7 +1731,7 @@ func (s *StylesBase) AlignSize(child, parent txgeom.Size) txgeom.Offset {
 
 // styleRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func styleRichColor(color Color) *rich.Color {
+func styleRichColor(color txcolor.Color) *rich.Color {
 	var parsed rich.Color
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {

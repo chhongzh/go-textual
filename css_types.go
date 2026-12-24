@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -122,7 +126,7 @@ const (
 // `EdgeStyle = Tuple[EdgeType, Color]`).
 type EdgeStyle struct {
 	Edge  EdgeType
-	Color Color
+	Color txcolor.Color
 }
 
 // TextAlign is the text alignment (Python's TextAlign literal).

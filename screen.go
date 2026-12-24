@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -1350,7 +1354,7 @@ func (s *Screen) maximizeWidgets(maximized any) []any {
 
 // Render renders the screen's background (Python Screen.render).
 func (s *Screen) Render() any {
-	var background Color
+	var background txcolor.Color
 	if styles := s.Styles(); styles != nil {
 		background = styles.Background()
 	}

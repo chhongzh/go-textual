@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -57,7 +61,7 @@ func canvasLineTypeValue(lineType CanvasLineType) int {
 type canvasSpan struct {
 	Start int
 	End   int // exclusive
-	Color Color
+	Color txcolor.Color
 }
 
 // Primitive is the base interface for a canvas primitive
@@ -72,13 +76,13 @@ type Primitive interface {
 type HorizontalLine struct {
 	Origin   txgeom.Offset
 	Length   int
-	Color    Color
+	Color    txcolor.Color
 	LineType CanvasLineType
 }
 
 // NewHorizontalLine creates a HorizontalLine. The optional line type defaults
 // to "thin".
-func NewHorizontalLine(origin txgeom.Offset, length int, color Color, lineType ...CanvasLineType) *HorizontalLine {
+func NewHorizontalLine(origin txgeom.Offset, length int, color txcolor.Color, lineType ...CanvasLineType) *HorizontalLine {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -119,13 +123,13 @@ func (h HorizontalLine) Render(canvas *Canvas) {
 type VerticalLine struct {
 	Origin   txgeom.Offset
 	Length   int
-	Color    Color
+	Color    txcolor.Color
 	LineType CanvasLineType
 }
 
 // NewVerticalLine creates a VerticalLine. The optional line type defaults to
 // "thin".
-func NewVerticalLine(origin txgeom.Offset, length int, color Color, lineType ...CanvasLineType) *VerticalLine {
+func NewVerticalLine(origin txgeom.Offset, length int, color txcolor.Color, lineType ...CanvasLineType) *VerticalLine {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -170,13 +174,13 @@ type Rectangle struct {
 	Origin   txgeom.Offset
 	Width    int
 	Height   int
-	Color    Color
+	Color    txcolor.Color
 	LineType CanvasLineType
 }
 
 // NewRectangle creates a Rectangle. The optional line type defaults to
 // "thin".
-func NewRectangle(origin txgeom.Offset, width, height int, color Color, lineType ...CanvasLineType) *Rectangle {
+func NewRectangle(origin txgeom.Offset, width, height int, color txcolor.Color, lineType ...CanvasLineType) *Rectangle {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -313,7 +317,7 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 	}
 
 	width := c.width
-	color := Transparent
+	color := txcolor.Transparent
 	if baseStyle.Bgcolor != nil {
 		color = stripColorFromRich(baseStyle.Bgcolor)
 	}
@@ -324,7 +328,7 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 		text := string(line)
 
 		if len(rawSpans) > 0 {
-			colors := make([]Color, 0, len(rawSpans)+1)
+			colors := make([]txcolor.Color, 0, len(rawSpans)+1)
 			colors = append(colors, color)
 			for _, span := range rawSpans {
 				colors = append(colors, span.Color)

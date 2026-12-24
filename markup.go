@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // markup.go is a faithful Go port of textual/markup.py.
 //
 // It defines MarkupError, the markup tokenizer and style tokenizer (built on
@@ -315,7 +319,7 @@ func (s *styleTokenStream) next() (Token, bool, error) {
 // available (Python would use the active app's stylesheet variables).
 func parseStyle(style string, variables map[string]string) (Style, error) {
 	styles := map[string]bool{}
-	var color, background *Color
+	var color, background *txcolor.Color
 	isBackground := false
 	styleState := true
 	meta := map[string]any{}
@@ -399,7 +403,7 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 			meta[key] = valueText.String()
 
 		case "color":
-			parsed, err := ParseColor(tokenValue)
+			parsed, err := txcolor.ParseColor(tokenValue)
 			if err != nil {
 				return NullStyle, err
 			}
@@ -418,7 +422,7 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 			case tokenValue == "on":
 				isBackground = true
 			case tokenValue == "auto":
-				automatic := Automatic()
+				automatic := txcolor.Automatic()
 				if isBackground {
 					background = &automatic
 				} else {
@@ -434,7 +438,7 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 					styles[fullName] = styleState
 					styleState = true
 				} else {
-					parsed, err := ParseColor(tokenValue)
+					parsed, err := txcolor.ParseColor(tokenValue)
 					if err != nil {
 						return NullStyle, err
 					}
@@ -507,7 +511,7 @@ func parseIntStrict(text string) (int, error) {
 	text = strings.TrimSpace(text)
 	value, err := strconv.Atoi(text)
 	if err != nil {
-		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", colorPyRepr(text))
+		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", txcolor.ColorPyRepr(text))
 	}
 	return value, nil
 }

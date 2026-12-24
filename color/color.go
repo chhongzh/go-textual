@@ -1,4 +1,4 @@
-package textual
+package color
 
 // This file is a faithful Go port of textual/color.py.
 //
@@ -249,7 +249,7 @@ func (c Color) CSS() string {
 		if alphaPercentage == 100 {
 			return "auto"
 		}
-		if colorPyMod(alphaPercentage, 1) == 0 {
+		if ColorPyMod(alphaPercentage, 1) == 0 {
 			return fmt.Sprintf("auto %d%%", int(alphaPercentage))
 		}
 		return fmt.Sprintf("auto %.1f%%", alphaPercentage)
@@ -263,7 +263,7 @@ func (c Color) CSS() string {
 	if c.A == 1 {
 		return fmt.Sprintf("rgb(%d,%d,%d)", c.R, c.G, c.B)
 	}
-	return fmt.Sprintf("rgba(%d,%d,%d,%s)", c.R, c.G, c.B, colorPyFloatStr(c.A))
+	return fmt.Sprintf("rgba(%d,%d,%d,%s)", c.R, c.G, c.B, ColorPyFloatStr(c.A))
 }
 
 // Monochrome returns a monochrome (black and white) version of this color.
@@ -446,7 +446,7 @@ type colorNameEntry struct {
 // significant: it matches the insertion order of Python's COLOR_NAME_TO_RGB
 // dict, which affects the order (and therefore tie-breaking) of close-match
 // suggestions.
-var colorNameTable = [...]colorNameEntry{
+var ColorNameTable = [...]colorNameEntry{
 	{"transparent", [4]int{0, 0, 0, 0}, 4},
 	{"ansi_black", [4]int{0, 0, 0}, 3},
 	{"ansi_red", [4]int{128, 0, 0}, 3},
@@ -615,9 +615,9 @@ var colorNameTable = [...]colorNameEntry{
 }
 
 var colorNameMap, colorNameOrder = func() (map[string]colorNameEntry, []string) {
-	table := make(map[string]colorNameEntry, len(colorNameTable))
-	order := make([]string, 0, len(colorNameTable))
-	for _, entry := range colorNameTable {
+	table := make(map[string]colorNameEntry, len(ColorNameTable))
+	order := make([]string, 0, len(ColorNameTable))
+	for _, entry := range ColorNameTable {
 		table[entry.name] = entry
 		order = append(order, entry.name)
 	}
@@ -696,11 +696,11 @@ func ParseColor(colorText string) (Color, error) {
 	}
 	match := colorRegex.FindStringSubmatch(colorText)
 	if match == nil {
-		errorMessage := "failed to parse " + colorPyRepr(colorText) + " as a color"
+		errorMessage := "failed to parse " + ColorPyRepr(colorText) + " as a color"
 		suggestedColor := ""
 		if !strings.HasPrefix(colorText, "#") && !strings.HasPrefix(colorText, "rgb") && !strings.HasPrefix(colorText, "hsl") {
 			// Seems like we tried to use a color name: look for one that is close enough.
-			suggestedColor = colorGetSuggestion(colorText, colorNameOrder)
+			suggestedColor = ColorGetSuggestion(colorText, colorNameOrder)
 			if suggestedColor != "" {
 				errorMessage += "; did you mean '" + suggestedColor + "'?"
 			}
@@ -759,13 +759,13 @@ func ParseColor(colorText string) (Color, error) {
 		}, nil
 	case match[7] != "":
 		parts := strings.Split(match[7], ",")
-		h := colorPyMod(colorParseFloat(parts[0]), 360) / 360
+		h := ColorPyMod(colorParseFloat(parts[0]), 360) / 360
 		s := colorPercentageStringToFloat(parts[1])
 		l := colorPercentageStringToFloat(parts[2])
 		return FromHSL(h, s, l), nil
 	case match[8] != "":
 		parts := strings.Split(match[8], ",")
-		h := colorPyMod(colorParseFloat(parts[0]), 360) / 360
+		h := ColorPyMod(colorParseFloat(parts[0]), 360) / 360
 		s := colorPercentageStringToFloat(parts[1])
 		l := colorPercentageStringToFloat(parts[2])
 		a := colorClampFloat(colorParseFloat(parts[3]), 0.0, 1.0)
@@ -1080,7 +1080,7 @@ func (g *Gradient) GetColor(position float64) Color {
 	colorPosition := position * float64(g.quality-1)
 	colorIndex := int(colorPosition)
 	color1, color2 := colors[colorIndex], colors[colorIndex+1]
-	return color1.Blend(color2, colorPyMod(colorPosition, 1))
+	return color1.Blend(color2, ColorPyMod(colorPosition, 1))
 }
 
 // GetRichColor gets a Rich color from the gradient at a position between 0 and 1.
@@ -1382,7 +1382,7 @@ const (
 )
 
 func colorV(m1, m2, hue float64) float64 {
-	hue = colorPyMod(hue, 1.0)
+	hue = ColorPyMod(hue, 1.0)
 	if hue < colorOneSixth {
 		return m1 + (m2-m1)*hue*6.0
 	}
@@ -1435,7 +1435,7 @@ func colorRGBToHLS(r, g, b float64) (h, l, s float64) {
 	} else {
 		h = 4.0 + gc - rc
 	}
-	h = colorPyMod(h/6.0, 1.0)
+	h = ColorPyMod(h/6.0, 1.0)
 	return h, l, s
 }
 
@@ -1458,7 +1458,7 @@ func colorRGBToHSV(r, g, b float64) (h, s, v float64) {
 	} else {
 		h = 4.0 + gc - rc
 	}
-	h = colorPyMod(h/6.0, 1.0)
+	h = ColorPyMod(h/6.0, 1.0)
 	return h, s, v
 }
 
@@ -1521,7 +1521,7 @@ func colorClampFloat(value, minimum, maximum float64) float64 {
 
 // colorPyMod implements Python's float modulo operator (the result has the
 // sign of the divisor).
-func colorPyMod(x, y float64) float64 {
+func ColorPyMod(x, y float64) float64 {
 	mod := math.Mod(x, y)
 	if mod != 0 {
 		if (y < 0) != (mod < 0) {
@@ -1535,7 +1535,7 @@ func colorPyMod(x, y float64) float64 {
 // colorPyFloatStr formats a float like Python's str(float) / repr(float):
 // the shortest representation that round-trips, switching to scientific
 // notation for exponents below -4 or at least 16.
-func colorPyFloatStr(f float64) string {
+func ColorPyFloatStr(f float64) string {
 	if math.IsNaN(f) {
 		return "nan"
 	}
@@ -1583,7 +1583,7 @@ func colorPyFloatStr(f float64) string {
 }
 
 // colorPyRepr formats a string like Python's repr().
-func colorPyRepr(s string) string {
+func ColorPyRepr(s string) string {
 	quote := byte('\'')
 	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
 		quote = '"'
@@ -1834,7 +1834,7 @@ func colorGetCloseMatches(word string, possibilities []string, n int, cutoff flo
 
 // colorGetSuggestion returns the closest match of word amongst possibilities,
 // or "" if no close matches could be found (port of suggestions.get_suggestion).
-func colorGetSuggestion(word string, possibilities []string) string {
+func ColorGetSuggestion(word string, possibilities []string) string {
 	matches := colorGetCloseMatches(word, possibilities, 1, 0.6)
 	if len(matches) == 0 {
 		return ""

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/css/_help_text.py.
 //
 // Each function builds a *HelpText describing a style error, with the same
@@ -263,7 +267,7 @@ func ColorPropertyHelpText(propertyName string, context StylingContext, options 
 		summary = "Invalid value (" + scalarPyReprString(config.value) + ") for the [i]" + propertyName + "[/] property"
 	}
 	if config.err != nil {
-		var colorError *ColorParseError
+		var colorError *txcolor.ColorParseError
 		if errors.As(config.err, &colorError) && colorError.SuggestedColor != "" {
 			summary += ". Did you mean '" + colorError.SuggestedColor + "'?"
 		}

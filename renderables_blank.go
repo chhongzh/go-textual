@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_blank.go is a Go port of textual/renderables/blank.py.
 
 import (
@@ -17,27 +21,27 @@ type Blank struct {
 // string). When no color is given, or it is nil, the color defaults to
 // "transparent".
 func NewBlank(color ...any) (*Blank, error) {
-	var parsed Color
+	var parsed txcolor.Color
 	if len(color) == 0 || color[0] == nil {
-		parsed = Transparent
+		parsed = txcolor.Transparent
 	} else {
 		switch value := color[0].(type) {
-		case Color:
+		case txcolor.Color:
 			parsed = value
-		case *Color:
+		case *txcolor.Color:
 			if value == nil {
-				parsed = Transparent
+				parsed = txcolor.Transparent
 			} else {
 				parsed = *value
 			}
 		case string:
-			c, err := ParseColor(value)
+			c, err := txcolor.ParseColor(value)
 			if err != nil {
 				return nil, err
 			}
 			parsed = c
 		default:
-			return nil, &ColorParseError{Message: "unable to parse color"}
+			return nil, &txcolor.ColorParseError{Message: "unable to parse color"}
 		}
 	}
 	richStyle := rich.StyleFromColor(nil, renderablesRichColor(parsed))

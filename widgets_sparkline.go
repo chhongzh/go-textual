@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // widgets_sparkline.go is a faithful Go port of textual/widgets/_sparkline.py
 // (and the re-export shim textual/widgets/sparkline.py).
 //
@@ -67,21 +71,21 @@ func sparklineWidgetMax(values []float64) float64 {
 
 // sparklineWidgetParseColor parses a min_color/max_color value: nil, a Color,
 // a *Color, or a color definition string.
-func sparklineWidgetParseColor(value any) (*Color, error) {
+func sparklineWidgetParseColor(value any) (*txcolor.Color, error) {
 	switch typed := value.(type) {
 	case nil:
 		return nil, nil
-	case Color:
+	case txcolor.Color:
 		copied := typed
 		return &copied, nil
-	case *Color:
+	case *txcolor.Color:
 		if typed == nil {
 			return nil, nil
 		}
 		copied := *typed
 		return &copied, nil
 	case string:
-		parsed, err := ParseColor(typed)
+		parsed, err := txcolor.ParseColor(typed)
 		if err != nil {
 			return nil, err
 		}
@@ -136,8 +140,8 @@ type SparklineWidget struct {
 	dataReactive            *Reactive[[]float64]
 	summaryFunctionReactive *Reactive[func([]float64) float64]
 
-	minColor *Color
-	maxColor *Color
+	minColor *txcolor.Color
+	maxColor *txcolor.Color
 }
 
 // DOMCSSTypeName returns the CSS type name of the widget ("Sparkline").
@@ -237,7 +241,7 @@ func (s *SparklineWidget) SummaryFunctionReactive() *Reactive[func([]float64) fl
 
 // MinColor returns the explicit minimum color, or nil to take it from CSS
 // (Python's Sparkline.min_color).
-func (s *SparklineWidget) MinColor() *Color { return s.minColor }
+func (s *SparklineWidget) MinColor() *txcolor.Color { return s.minColor }
 
 // SetMinColor sets the explicit minimum color, or nil to take it from CSS.
 func (s *SparklineWidget) SetMinColor(color any) error {
@@ -251,7 +255,7 @@ func (s *SparklineWidget) SetMinColor(color any) error {
 
 // MaxColor returns the explicit maximum color, or nil to take it from CSS
 // (Python's Sparkline.max_color).
-func (s *SparklineWidget) MaxColor() *Color { return s.maxColor }
+func (s *SparklineWidget) MaxColor() *txcolor.Color { return s.maxColor }
 
 // SetMaxColor sets the explicit maximum color, or nil to take it from CSS.
 func (s *SparklineWidget) SetMaxColor(color any) error {

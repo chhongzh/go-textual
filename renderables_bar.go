@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_bar.go is a Go port of textual/renderables/bar.py.
 
 import (
@@ -33,7 +37,7 @@ type Bar struct {
 	// Width is the width of the bar, or nil to fill the available width.
 	Width *int
 	// Gradient is an optional gradient object.
-	Gradient *Gradient
+	Gradient *txcolor.Gradient
 
 	// clickableOrder preserves the insertion order of clickable ranges.
 	clickableOrder []string
@@ -98,7 +102,7 @@ func WithBarWidth(width int) BarOption {
 }
 
 // WithBarGradient sets the gradient applied to the highlighted range.
-func WithBarGradient(gradient *Gradient) BarOption {
+func WithBarGradient(gradient *txcolor.Gradient) BarOption {
 	return func(bar *Bar) { bar.Gradient = gradient }
 }
 
@@ -269,7 +273,7 @@ func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.
 }
 
 // barApplyGradient applies a gradient to a Rich Text instance.
-func barApplyGradient(text *rich.Text, gradient *Gradient, width int) {
+func barApplyGradient(text *rich.Text, gradient *txcolor.Gradient, width int) {
 	if width == 0 {
 		return
 	}

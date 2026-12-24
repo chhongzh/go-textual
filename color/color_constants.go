@@ -1,4 +1,4 @@
-package textual
+package color
 
 // color_constants.go is a faithful Go port of textual/_color_constants.py.
 //
@@ -33,8 +33,8 @@ var ANSIColors = []string{
 //
 // Python: COLOR_NAME_TO_RGB.
 var ColorNameToRGB = func() map[string][]int {
-	table := make(map[string][]int, len(colorNameTable))
-	for _, entry := range colorNameTable {
+	table := make(map[string][]int, len(ColorNameTable))
+	for _, entry := range ColorNameTable {
 		if entry.n == 4 {
 			table[entry.name] = []int{entry.rgba[0], entry.rgba[1], entry.rgba[2], entry.rgba[3]}
 		} else {

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // filter.go is a faithful Go port of textual/filter.py.
 //
 // Filters are used internally to process terminal output after it has been
@@ -13,7 +17,7 @@ import (
 // Filter is the interface implemented by line filters.
 type Filter interface {
 	// Apply transforms a list of segments.
-	Apply(segments []rich.Segment, background Color) []rich.Segment
+	Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment
 	// IsEnabled reports whether the filter is enabled.
 	IsEnabled() bool
 }
@@ -44,9 +48,9 @@ func (f *LineFilter) IsEnabled() bool {
 // filterColorFromRich converts a rich color to a textual Color, mirroring
 // Color.from_rich_color(rich_color) with the default arguments (ansi=True,
 // theme=None, foreground=True).
-func filterColorFromRich(richColor *rich.Color) Color {
+func filterColorFromRich(richColor *rich.Color) txcolor.Color {
 	if richColor == nil {
-		return Transparent
+		return txcolor.Transparent
 	}
 	r, g, b := 0, 0, 0
 	if richColor.HasTriplet {
@@ -54,14 +58,14 @@ func filterColorFromRich(richColor *rich.Color) Color {
 	}
 	switch richColor.Type {
 	case rich.ColorTypeDefault:
-		return Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: -1}}
+		return txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	case rich.ColorTypeStandard:
-		return Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: richColor.Number}}
+		return txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
 	}
 	triplet := richColor.GetTruecolor(nil, true)
-	color := Color{R: int(triplet.Red), G: int(triplet.Green), B: int(triplet.Blue), A: 1.0}
+	color := txcolor.Color{R: int(triplet.Red), G: int(triplet.Green), B: int(triplet.Blue), A: 1.0}
 	if richColor.IsSystemDefined() {
-		color.ANSI = ANSIIndex{Set: true, Index: richColor.Number}
+		color.ANSI = txcolor.ANSIIndex{Set: true, Index: richColor.Number}
 	}
 	return color
 }
@@ -108,7 +112,7 @@ func NewMonochrome(enabled ...bool) *Monochrome {
 //
 // Segments without a style are passed through unchanged (Python raises an
 // AttributeError in this case).
-func (m *Monochrome) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (m *Monochrome) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if segment.Style == nil {
@@ -137,7 +141,7 @@ func NewNoColor(enabled ...bool) *NoColor {
 }
 
 // Apply transforms a list of segments (Python's NoColor.apply).
-func (n *NoColor) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (n *NoColor) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	defaultColors := NoColorDefaultColors
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
@@ -186,7 +190,7 @@ func DimColor(background, color *rich.Color, factor ...float64) *rich.Color {
 // DimStyle replaces the dim attribute with a dim color (Python's dim_style).
 //
 // background is the textual background color and factor is the blend factor.
-func DimStyle(style rich.Style, background Color, factor float64) rich.Style {
+func DimStyle(style rich.Style, background txcolor.Color, factor float64) rich.Style {
 	var backgroundColor *rich.Color
 	if style.Bgcolor == nil || style.Bgcolor.IsDefault() {
 		backgroundColor = styleRichColor(background)
@@ -229,7 +233,7 @@ func NewDimFilter(dimFactor ...float64) *DimFilter {
 func (d *DimFilter) SetEnabled(enabled bool) { d.Enabled = enabled }
 
 // Apply transforms a list of segments (Python's DimFilter.apply).
-func (d *DimFilter) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (d *DimFilter) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if segment.Style != nil && segment.Style.Dim != nil && *segment.Style.Dim {
@@ -303,7 +307,7 @@ func (a *ANSIToTruecolor) TruecolorStyle(style rich.Style, background *rich.Colo
 }
 
 // Apply transforms a list of segments (Python's ANSIToTruecolor.apply).
-func (a *ANSIToTruecolor) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (a *ANSIToTruecolor) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	backgroundRichColor := styleRichColor(background)
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {

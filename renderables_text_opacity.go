@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_text_opacity.go is a Go port of
 // textual/renderables/text_opacity.py.
 
@@ -120,7 +124,7 @@ func TextOpacityProcessSegments(
 		// calculate the foreground color.
 		dim := true
 		dimStyle := rich.Style{Dim: &dim}
-		converted := filter.apply(segments, Transparent)
+		converted := filter.apply(segments, txcolor.Transparent)
 		result := make([]rich.Segment, 0, len(segments))
 		for index, originalSegment := range segments {
 			segment := converted[index]
@@ -166,7 +170,7 @@ func TextOpacityProcessSegments(
 		return result
 	}
 
-	converted := filter.apply(segments, Transparent)
+	converted := filter.apply(segments, txcolor.Transparent)
 	result := make([]rich.Segment, 0, len(converted))
 	for _, segment := range converted {
 		style := segment.Style

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_gradient.go is a Go port of textual/renderables/gradient.py.
 
 import (
@@ -13,19 +17,19 @@ import (
 // It mirrors textual.renderables.gradient.VerticalGradient.
 type VerticalGradient struct {
 	// Color1 is the color at the top of the gradient.
-	Color1 Color
+	Color1 txcolor.Color
 	// Color2 is the color at the bottom of the gradient.
-	Color2 Color
+	Color2 txcolor.Color
 }
 
 // NewVerticalGradient creates a VerticalGradient from two color definition
 // strings (Python: VerticalGradient(color1, color2)).
 func NewVerticalGradient(color1, color2 string) (*VerticalGradient, error) {
-	first, err := ParseColor(color1)
+	first, err := txcolor.ParseColor(color1)
 	if err != nil {
 		return nil, err
 	}
-	second, err := ParseColor(color2)
+	second, err := txcolor.ParseColor(color2)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +42,7 @@ func (g *VerticalGradient) Render(console *rich.Console, options rich.ConsoleOpt
 	height := renderablesOptionsHeight(options)
 	color1 := g.Color1
 	color2 := g.Color2
-	defaultColor := NewColor(0, 0, 0)
+	defaultColor := txcolor.NewColor(0, 0, 0)
 	defaultRichColor := renderablesRichColor(defaultColor)
 	richColor1 := renderablesRichColor(color1)
 
@@ -67,19 +71,19 @@ type LinearGradient struct {
 	// Angle is the angle of rotation in degrees.
 	Angle float64
 	// Stops are the gradient stops (Python: _stops).
-	Stops []GradientStop
+	Stops []txcolor.GradientStop
 	// ColorGradient is the underlying gradient (Python: _color_gradient).
-	ColorGradient *Gradient
+	ColorGradient *txcolor.Gradient
 }
 
 // NewLinearGradient creates a LinearGradient with the given angle (in
 // degrees) and stops. Stops consist of a position between 0 and 1 and a
 // parsed Color; Python's constructor also accepts color strings, which may be
 // parsed with [ParseColor] or [ParseGradientStop].
-func NewLinearGradient(angle float64, stops []GradientStop) (*LinearGradient, error) {
-	normalized := make([]GradientStop, len(stops))
+func NewLinearGradient(angle float64, stops []txcolor.GradientStop) (*LinearGradient, error) {
+	normalized := make([]txcolor.GradientStop, len(stops))
 	copy(normalized, stops)
-	colorGradient, err := NewGradient(normalized)
+	colorGradient, err := txcolor.NewGradient(normalized)
 	if err != nil {
 		return nil, err
 	}

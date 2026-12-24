@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_background_screen.go is a Go port of
 // textual/renderables/background_screen.py.
 
@@ -16,11 +20,11 @@ type BackgroundScreen struct {
 	// Screen is the screen to process.
 	Screen any
 	// Color is the color to apply (should have alpha).
-	Color Color
+	Color txcolor.Color
 }
 
 // NewBackgroundScreen creates a BackgroundScreen for a screen and color.
-func NewBackgroundScreen(screen any, color Color) *BackgroundScreen {
+func NewBackgroundScreen(screen any, color txcolor.Color) *BackgroundScreen {
 	return &BackgroundScreen{Screen: screen, Color: color}
 }
 
@@ -28,7 +32,7 @@ func NewBackgroundScreen(screen any, color Color) *BackgroundScreen {
 // and links. Control segments are passed through unchanged.
 //
 // It mirrors BackgroundScreen.process_segments.
-func BackgroundScreenProcessSegments(segments []rich.Segment, color Color) []rich.Segment {
+func BackgroundScreenProcessSegments(segments []rich.Segment, color txcolor.Color) []rich.Segment {
 	nullStyle := rich.NullStyle()
 	result := make([]rich.Segment, 0, len(segments))
 
@@ -86,7 +90,7 @@ func BackgroundScreenProcessSegments(segments []rich.Segment, color Color) []ric
 
 // ProcessSegments applies the tint to segments. It is a convenience wrapper
 // around [BackgroundScreenProcessSegments].
-func (b *BackgroundScreen) ProcessSegments(segments []rich.Segment, color Color) []rich.Segment {
+func (b *BackgroundScreen) ProcessSegments(segments []rich.Segment, color txcolor.Color) []rich.Segment {
 	return BackgroundScreenProcessSegments(segments, color)
 }
 

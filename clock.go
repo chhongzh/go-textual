@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/clock.py.
 
 // Clock is an object to get relative time.
@@ -42,7 +46,7 @@ func (c *Clock) Time() float64 {
 
 // String returns the rich repr of the clock.
 func (c *Clock) String() string {
-	return "<Clock " + colorPyFloatStr(c.Time()) + ">"
+	return "<Clock " + txcolor.ColorPyFloatStr(c.Time()) + ">"
 }
 
 // MockClock is a mock clock object where the time may be explicitly set.
@@ -91,5 +95,5 @@ func (m *MockClock) Time() float64 {
 
 // String returns the rich repr of the mock clock.
 func (m *MockClock) String() string {
-	return "<MockClock " + colorPyFloatStr(m.Time()) + ">"
+	return "<MockClock " + txcolor.ColorPyFloatStr(m.Time()) + ">"
 }

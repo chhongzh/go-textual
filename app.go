@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -5916,7 +5920,7 @@ func reverseAnySlice(values []any) []any {
 
 // Render returns the background renderable for the app (Python's App.render).
 func (a *App) Render() any {
-	var background Color
+	var background txcolor.Color
 	if styles := a.Styles(); styles != nil {
 		background = styles.Background()
 	}

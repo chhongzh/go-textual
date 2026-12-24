@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/timer.py.
 //
 // Python's Timer runs as an asyncio Task; in Go it runs as a goroutine and is
@@ -186,7 +190,7 @@ func NewTimer(target MessageTarget, interval float64, opts ...TimerOption) *Time
 func (t *Timer) String() string {
 	var builder strings.Builder
 	builder.WriteString("Timer(")
-	builder.WriteString(colorPyFloatStr(t.interval))
+	builder.WriteString(txcolor.ColorPyFloatStr(t.interval))
 	builder.WriteString(", name=")
 	builder.WriteString(pyRepr(t.Name))
 	if t.repeat != nil {

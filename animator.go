@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // animator.go is a faithful Go port of textual/_animator.py.
 //
 // Python's Animator drives attribute animations from a paused Timer that is
@@ -915,9 +919,9 @@ func animatorParseValue(startValue, value any) (any, error) {
 		return value, nil
 	}
 	switch typed := startValue.(type) {
-	case Color:
+	case txcolor.Color:
 		return typed.Parse(text)
-	case *Color:
+	case *txcolor.Color:
 		if typed != nil {
 			return typed.Parse(text)
 		}

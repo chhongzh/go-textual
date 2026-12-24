@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -146,10 +150,10 @@ func (m *ScrollTo) Repr() string {
 	}
 	parts := make([]string, 0, 3)
 	if m.X != nil {
-		parts = append(parts, "x="+colorPyFloatStr(*m.X))
+		parts = append(parts, "x="+txcolor.ColorPyFloatStr(*m.X))
 	}
 	if m.Y != nil {
-		parts = append(parts, "y="+colorPyFloatStr(*m.Y))
+		parts = append(parts, "y="+txcolor.ColorPyFloatStr(*m.Y))
 	}
 	if !m.Animate {
 		parts = append(parts, "animate=False")
@@ -925,7 +929,7 @@ func scrollbarFloatRepr(value float64) string {
 	if value == 0 {
 		return "0"
 	}
-	return colorPyFloatStr(value)
+	return txcolor.ColorPyFloatStr(value)
 }
 
 // Repr returns the rich repr of the scrollbar (Python's ScrollBar.__rich_repr__
@@ -970,11 +974,11 @@ func (s *ScrollBar) rendererFactory() ScrollBarRendererFactory {
 func (s *ScrollBar) Render() any {
 	parent := s.ParentDOMNode()
 	if parent == nil {
-		blank, _ := NewBlank(Transparent)
+		blank, _ := NewBlank(txcolor.Transparent)
 		return blank
 	}
 	styles := parent.Styles()
-	var background, color Color
+	var background, color txcolor.Color
 	if s.IsGrabbed() {
 		background = styles.ScrollbarBackgroundActive()
 		color = styles.ScrollbarColorActive()
@@ -1282,7 +1286,7 @@ func NewScrollBarCorner(options ...WidgetOption) *ScrollBarCorner {
 func (c *ScrollBarCorner) Render() any {
 	parent := c.ParentDOMNode()
 	if parent == nil {
-		blank, _ := NewBlank(Transparent)
+		blank, _ := NewBlank(txcolor.Transparent)
 		return blank
 	}
 	color := parent.Styles().ScrollbarCornerColor()

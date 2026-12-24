@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // widgets_progress_bar.go is a faithful Go port of
 // textual/widgets/_progress_bar.py (and the re-export shim
 // textual/widgets/progress_bar.py).
@@ -134,7 +138,7 @@ func init() {
 // progressBarBarConfig holds the keyword arguments of Python's Bar.__init__.
 type progressBarBarConfig struct {
 	clock         any
-	gradient      *Gradient
+	gradient      *txcolor.Gradient
 	barRenderable func(...BarOption) *Bar
 }
 
@@ -148,7 +152,7 @@ func WithProgressBarBarClock(clock any) ProgressBarBarOption {
 }
 
 // WithProgressBarBarGradient sets the gradient of the bar.
-func WithProgressBarBarGradient(gradient *Gradient) ProgressBarBarOption {
+func WithProgressBarBarGradient(gradient *txcolor.Gradient) ProgressBarBarOption {
 	return func(config *progressBarBarConfig) { config.gradient = gradient }
 }
 
@@ -171,7 +175,7 @@ type ProgressBarBar struct {
 	period float64
 
 	percentageReactive *Reactive[widgetOptFloat]
-	gradientReactive   *Reactive[*Gradient]
+	gradientReactive   *Reactive[*txcolor.Gradient]
 }
 
 // Init initializes the embedded ProgressBarBar for a type that embeds it
@@ -219,7 +223,7 @@ func (b *ProgressBarBar) initProgressBarBar(owner any, options ...any) {
 	b.percentageReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
 		b.dispatchWatchPercentage(oldValue, value)
 	})
-	b.gradientReactive = NewReactive[*Gradient](nil)
+	b.gradientReactive = NewReactive[*txcolor.Gradient](nil)
 	if host, ok := owner.(ReactiveHost); ok {
 		_ = b.percentageReactive.Bind(host, "percentage")
 		_ = b.gradientReactive.Bind(host, "gradient")
@@ -266,7 +270,7 @@ func (b *ProgressBarBar) PercentageReactive() *Reactive[widgetOptFloat] {
 
 // Gradient returns the optional gradient of the bar (Python's gradient
 // reactive).
-func (b *ProgressBarBar) Gradient() *Gradient {
+func (b *ProgressBarBar) Gradient() *txcolor.Gradient {
 	if b == nil || b.gradientReactive == nil {
 		return nil
 	}
@@ -274,7 +278,7 @@ func (b *ProgressBarBar) Gradient() *Gradient {
 }
 
 // SetGradient sets the optional gradient of the bar.
-func (b *ProgressBarBar) SetGradient(gradient *Gradient) error {
+func (b *ProgressBarBar) SetGradient(gradient *txcolor.Gradient) error {
 	if b == nil || b.gradientReactive == nil {
 		return nil
 	}
@@ -282,7 +286,7 @@ func (b *ProgressBarBar) SetGradient(gradient *Gradient) error {
 }
 
 // GradientReactive returns the bound gradient reactive descriptor.
-func (b *ProgressBarBar) GradientReactive() *Reactive[*Gradient] { return b.gradientReactive }
+func (b *ProgressBarBar) GradientReactive() *Reactive[*txcolor.Gradient] { return b.gradientReactive }
 
 // validatePercentageValue implements Python's Bar._validate_percentage.
 func (b *ProgressBarBar) validatePercentageValue(percentage widgetOptFloat) widgetOptFloat {
@@ -629,7 +633,7 @@ type progressBarConfig struct {
 	showPercentage bool
 	showEta        bool
 	clock          any
-	gradient       *Gradient
+	gradient       *txcolor.Gradient
 	barRenderable  func(...BarOption) *Bar
 }
 
@@ -666,7 +670,7 @@ func WithProgressBarClock(clock any) ProgressBarOption {
 }
 
 // WithProgressBarGradient sets the optional gradient.
-func WithProgressBarGradient(gradient *Gradient) ProgressBarOption {
+func WithProgressBarGradient(gradient *txcolor.Gradient) ProgressBarOption {
 	return func(config *progressBarConfig) { config.gradient = gradient }
 }
 
@@ -740,7 +744,7 @@ type ProgressBar struct {
 	totalReactive      *Reactive[widgetOptFloat]
 	percentageReactive *Reactive[widgetOptFloat]
 	displayEtaReactive *Reactive[widgetOptInt]
-	gradientReactive   *Reactive[*Gradient]
+	gradientReactive   *Reactive[*txcolor.Gradient]
 
 	barWidget        *ProgressBarBar
 	percentageWidget *PercentageStatus
@@ -844,10 +848,10 @@ func (p *ProgressBar) initProgressBar(owner any, options ...any) {
 	p.displayEtaReactive.PrivateWatch(func(value widgetOptInt) {
 		p.syncEtaChild()
 	})
-	p.gradientReactive = NewReactive[*Gradient](nil, WithReactiveInit(true))
-	p.gradientReactive.PrivateWatch(func(gradient *Gradient) {
+	p.gradientReactive = NewReactive[*txcolor.Gradient](nil, WithReactiveInit(true))
+	p.gradientReactive.PrivateWatch(func(gradient *txcolor.Gradient) {
 		p.syncGradientChild()
-		if override, ok := p.outerSelf().(interface{ WatchGradient(*Gradient) }); ok {
+		if override, ok := p.outerSelf().(interface{ WatchGradient(*txcolor.Gradient) }); ok {
 			override.WatchGradient(gradient)
 		}
 	})
@@ -955,7 +959,7 @@ func (p *ProgressBar) DisplayETA() *int {
 }
 
 // Gradient returns the optional gradient (Python's gradient reactive).
-func (p *ProgressBar) Gradient() *Gradient {
+func (p *ProgressBar) Gradient() *txcolor.Gradient {
 	if p == nil || p.gradientReactive == nil {
 		return nil
 	}
@@ -963,7 +967,7 @@ func (p *ProgressBar) Gradient() *Gradient {
 }
 
 // SetGradient sets the optional gradient.
-func (p *ProgressBar) SetGradient(gradient *Gradient) error {
+func (p *ProgressBar) SetGradient(gradient *txcolor.Gradient) error {
 	if p == nil || p.gradientReactive == nil {
 		return nil
 	}
@@ -971,7 +975,7 @@ func (p *ProgressBar) SetGradient(gradient *Gradient) error {
 }
 
 // GradientReactive returns the bound gradient reactive descriptor.
-func (p *ProgressBar) GradientReactive() *Reactive[*Gradient] { return p.gradientReactive }
+func (p *ProgressBar) GradientReactive() *Reactive[*txcolor.Gradient] { return p.gradientReactive }
 
 // ValidateTotal ensures the total is not negative (Python's
 // ProgressBar._validate_total).

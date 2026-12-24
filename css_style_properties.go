@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -41,9 +45,9 @@ func stylePyRepr(value any) string {
 		}
 		return "False"
 	case float64:
-		return colorPyFloatStr(v)
+		return txcolor.ColorPyFloatStr(v)
 	case float32:
-		return colorPyFloatStr(float64(v))
+		return txcolor.ColorPyFloatStr(float64(v))
 	case fmt.Stringer:
 		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && rv.IsNil() {
 			return "None"
@@ -60,7 +64,7 @@ func stylePyRepr(value any) string {
 		}
 		return "False"
 	case reflect.Float32, reflect.Float64:
-		return colorPyFloatStr(rv.Float())
+		return txcolor.ColorPyFloatStr(rv.Float())
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return fmt.Sprintf("%d", rv.Int())
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
@@ -82,9 +86,9 @@ func stylePyStr(value any) string {
 		}
 		return "False"
 	case float64:
-		return colorPyFloatStr(v)
+		return txcolor.ColorPyFloatStr(v)
 	case float32:
-		return colorPyFloatStr(float64(v))
+		return txcolor.ColorPyFloatStr(float64(v))
 	case fmt.Stringer:
 		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && rv.IsNil() {
 			return "None"
@@ -101,7 +105,7 @@ func stylePyStr(value any) string {
 		}
 		return "False"
 	case reflect.Float32, reflect.Float64:
-		return colorPyFloatStr(rv.Float())
+		return txcolor.ColorPyFloatStr(rv.Float())
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return fmt.Sprintf("%d", rv.Int())
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
@@ -1010,24 +1014,24 @@ func styleSplitBorderValue(value any) (EdgeType, any, error) {
 
 // styleParseBorderColor converts the raw color component of a border
 // definition to a Color, wrapping color parse errors in StyleValueError.
-func styleParseBorderColor(color any) (Color, error) {
+func styleParseBorderColor(color any) (txcolor.Color, error) {
 	switch typed := color.(type) {
-	case Color:
+	case txcolor.Color:
 		return typed, nil
-	case *Color:
+	case *txcolor.Color:
 		if typed == nil {
-			return Color{}, NewStyleValueError("Invalid color value None")
+			return txcolor.Color{}, NewStyleValueError("Invalid color value None")
 		}
 		return *typed, nil
 	default:
 		if text, ok := styleAsString(color); ok {
-			parsed, err := ParseColor(text)
+			parsed, err := txcolor.ParseColor(text)
 			if err != nil {
-				return Color{}, NewStyleValueError(err.Error())
+				return txcolor.Color{}, NewStyleValueError(err.Error())
 			}
 			return parsed, nil
 		}
-		return Color{}, NewStyleValueError("Invalid color value " + stylePyStr(color))
+		return txcolor.Color{}, NewStyleValueError("Invalid color value " + stylePyStr(color))
 	}
 }
 
@@ -1056,11 +1060,11 @@ func styleAsEdgeStyle(value any) (EdgeStyle, bool) {
 			return *typed, true
 		}
 	case BorderSpec:
-		if color, ok := typed.Color.(Color); ok {
+		if color, ok := typed.Color.(txcolor.Color); ok {
 			return EdgeStyle{Edge: typed.Edge, Color: color}, true
 		}
 		if text, ok := styleAsString(typed.Color); ok {
-			if color, err := ParseColor(text); err == nil {
+			if color, err := txcolor.ParseColor(text); err == nil {
 				return EdgeStyle{Edge: typed.Edge, Color: color}, true
 			}
 		}
@@ -1070,15 +1074,15 @@ func styleAsEdgeStyle(value any) (EdgeStyle, bool) {
 	}
 	if edge, color, err := styleSplitBorderValue(value); err == nil {
 		switch typedColor := color.(type) {
-		case Color:
+		case txcolor.Color:
 			return EdgeStyle{Edge: edge, Color: typedColor}, true
-		case *Color:
+		case *txcolor.Color:
 			if typedColor != nil {
 				return EdgeStyle{Edge: edge, Color: *typedColor}, true
 			}
 		default:
 			if text, ok := styleAsString(color); ok {
-				if parsed, err := ParseColor(text); err == nil {
+				if parsed, err := txcolor.ParseColor(text); err == nil {
 					return EdgeStyle{Edge: edge, Color: parsed}, true
 				}
 			}
@@ -1124,19 +1128,19 @@ func (e Edges) Spacing() txgeom.Spacing {
 
 // defaultBoxColor is the default color for border and outline edges
 // (Color(0, 255, 0)).
-var defaultBoxColor = NewColor(0, 255, 0)
+var defaultBoxColor = txcolor.NewColor(0, 255, 0)
 
 // BoxProperty is a descriptor for a single border or outline edge (Python's
 // BoxProperty).
 type BoxProperty struct {
 	Name         string
-	DefaultColor Color
+	DefaultColor txcolor.Color
 	Kind         string
 	Edge         string
 }
 
 // NewBoxProperty creates a BoxProperty for a rule name such as "border_top".
-func NewBoxProperty(name string, defaultColor Color) *BoxProperty {
+func NewBoxProperty(name string, defaultColor txcolor.Color) *BoxProperty {
 	kind, edge, _ := strings.Cut(name, "_")
 	return &BoxProperty{Name: name, DefaultColor: defaultColor, Kind: kind, Edge: edge}
 }
@@ -1419,12 +1423,12 @@ func (p *KeylineProperty) PropertyName() string {
 func (p *KeylineProperty) Get(base *StylesBase) EdgeStyle {
 	raw, ok := base.rawRule(p.PropertyName())
 	if !ok || raw == nil {
-		return EdgeStyle{Edge: EdgeTypeNone, Color: Transparent}
+		return EdgeStyle{Edge: EdgeTypeNone, Color: txcolor.Transparent}
 	}
 	if value, ok := styleAsEdgeStyle(raw); ok {
 		return value
 	}
-	return EdgeStyle{Edge: EdgeTypeNone, Color: Transparent}
+	return EdgeStyle{Edge: EdgeTypeNone, Color: txcolor.Transparent}
 }
 
 // GetProperty returns the keyline EdgeStyle.
@@ -2177,17 +2181,17 @@ func (p *NameListProperty) SetProperty(base *StylesBase, value any) error {
 // ColorProperty is a descriptor for color properties (Python's ColorProperty).
 type ColorProperty struct {
 	Name         string
-	DefaultColor Color
+	DefaultColor txcolor.Color
 }
 
 // NewColorProperty creates a ColorProperty. defaultColor may be a Color or a
 // color string (as in Python's ColorProperty(default_color)).
 func NewColorProperty(name string, defaultColor any) (*ColorProperty, error) {
-	var color Color
+	var color txcolor.Color
 	switch typed := defaultColor.(type) {
-	case Color:
+	case txcolor.Color:
 		color = typed
-	case *Color:
+	case *txcolor.Color:
 		if typed == nil {
 			return nil, NewStyleValueError("Invalid color value None")
 		}
@@ -2197,7 +2201,7 @@ func NewColorProperty(name string, defaultColor any) (*ColorProperty, error) {
 		if !ok {
 			return nil, NewStyleValueError("Invalid color value " + stylePyStr(defaultColor))
 		}
-		parsed, err := ParseColor(text)
+		parsed, err := txcolor.ParseColor(text)
 		if err != nil {
 			return nil, err
 		}
@@ -2218,21 +2222,21 @@ func mustColorProperty(name string, defaultColor any) *ColorProperty {
 func (p *ColorProperty) PropertyName() string { return p.Name }
 
 // Get returns the Color, or the default when unset.
-func (p *ColorProperty) Get(base *StylesBase) Color {
+func (p *ColorProperty) Get(base *StylesBase) txcolor.Color {
 	raw, ok := base.rawRule(p.Name)
 	if !ok || raw == nil {
 		return p.DefaultColor
 	}
 	switch value := raw.(type) {
-	case Color:
+	case txcolor.Color:
 		return value
-	case *Color:
+	case *txcolor.Color:
 		if value != nil {
 			return *value
 		}
 	default:
 		if text, ok := styleAsString(raw); ok {
-			if parsed, err := ParseColor(text); err == nil {
+			if parsed, err := txcolor.ParseColor(text); err == nil {
 				return parsed
 			}
 		}
@@ -2253,12 +2257,12 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 	}
 
 	switch typed := value.(type) {
-	case Color:
+	case txcolor.Color:
 		if base.SetRule(p.Name, typed) {
 			base.Refresh(WithRefreshChildren(true))
 		}
 		return nil
-	case *Color:
+	case *txcolor.Color:
 		if typed == nil {
 			return NewStyleValueError("Invalid color value None")
 		}
@@ -2274,7 +2278,7 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 	}
 
 	alpha := 1.0
-	parsedColor := NewColor(255, 255, 255)
+	parsedColor := txcolor.NewColor(255, 255, 255)
 	for _, token := range strings.Fields(text) {
 		if strings.HasSuffix(token, "%") {
 			parsedAlpha, err := PercentageStringToFloat(token)
@@ -2284,7 +2288,7 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 			alpha = parsedAlpha
 			continue
 		}
-		parsed, err := ParseColor(token)
+		parsed, err := txcolor.ParseColor(token)
 		if err != nil {
 			return NewStyleValueError("Invalid color value '" + token + "'")
 		}
@@ -2648,7 +2652,7 @@ func (p *AlignProperty) SetProperty(base *StylesBase, value any) error {
 // tuple[str, Color]).
 type HatchStyle struct {
 	Character string
-	Color     Color
+	Color     txcolor.Color
 }
 
 // HatchProperty is a descriptor for the hatch property (Python's
@@ -2740,18 +2744,18 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		return fmt.Errorf("Hatch character must have a cell length of 1")
 	}
 
-	var color Color
+	var color txcolor.Color
 	switch typedColor := colorValue.(type) {
-	case Color:
+	case txcolor.Color:
 		color = typedColor
-	case *Color:
+	case *txcolor.Color:
 		if typedColor == nil {
 			return NewStyleTypeError("hatch color must be a Color or str")
 		}
 		color = *typedColor
 	default:
 		if text, ok := styleAsString(colorValue); ok {
-			parsed, err := ParseColor(text)
+			parsed, err := txcolor.ParseColor(text)
 			if err != nil {
 				return err
 			}
@@ -2791,9 +2795,9 @@ var (
 	)
 	propLayout         = NewLayoutProperty()
 	propAutoColor      = NewBooleanProperty("auto_color", false)
-	propColor          = mustColorProperty("color", NewColor(255, 255, 255))
-	propBackground     = mustColorProperty("background", NewColorAlpha(0, 0, 0, 0))
-	propBackgroundTint = mustColorProperty("background_tint", NewColorAlpha(0, 0, 0, 0))
+	propColor          = mustColorProperty("color", txcolor.NewColor(255, 255, 255))
+	propBackground     = mustColorProperty("background", txcolor.NewColorAlpha(0, 0, 0, 0))
+	propBackgroundTint = mustColorProperty("background_tint", txcolor.NewColorAlpha(0, 0, 0, 0))
 	propTextStyle      = NewStyleFlagsProperty("text_style")
 	propOpacity        = NewFractionalProperty("opacity", 1.0, true)
 	propTextOpacity    = NewFractionalProperty("text_opacity", 1.0, false)
@@ -2909,13 +2913,13 @@ var (
 	propLinkStyleHover      = NewStyleFlagsProperty("link_style_hover")
 
 	propAutoBorderTitleColor  = NewBooleanProperty("auto_border_title_color", false)
-	propBorderTitleColor      = mustColorProperty("border_title_color", NewColorAlpha(255, 255, 255, 0))
-	propBorderTitleBackground = mustColorProperty("border_title_background", NewColorAlpha(0, 0, 0, 0))
+	propBorderTitleColor      = mustColorProperty("border_title_color", txcolor.NewColorAlpha(255, 255, 255, 0))
+	propBorderTitleBackground = mustColorProperty("border_title_background", txcolor.NewColorAlpha(0, 0, 0, 0))
 	propBorderTitleStyle      = NewStyleFlagsProperty("border_title_style")
 
 	propAutoBorderSubtitleColor  = NewBooleanProperty("auto_border_subtitle_color", false)
-	propBorderSubtitleColor      = mustColorProperty("border_subtitle_color", NewColorAlpha(255, 255, 255, 0))
-	propBorderSubtitleBackground = mustColorProperty("border_subtitle_background", NewColorAlpha(0, 0, 0, 0))
+	propBorderSubtitleColor      = mustColorProperty("border_subtitle_color", txcolor.NewColorAlpha(255, 255, 255, 0))
+	propBorderSubtitleBackground = mustColorProperty("border_subtitle_background", txcolor.NewColorAlpha(0, 0, 0, 0))
 	propBorderSubtitleStyle      = NewStyleFlagsProperty("border_subtitle_style")
 
 	propHatch = NewHatchProperty()

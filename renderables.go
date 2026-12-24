@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables.go contains shared helpers for the textual.renderables port.
 //
 // In Python, textual/renderables/__init__.py only declares the public module
@@ -50,30 +54,30 @@ func renderablesPyRound(value float64) float64 {
 
 // renderablesRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func renderablesRichColor(color Color) *rich.Color {
+func renderablesRichColor(color txcolor.Color) *rich.Color {
 	return richColorFromTextual(color)
 }
 
 // renderablesColorFromRich converts a go-rich Color to a textual Color
 // (Python's Color.from_rich_color with its default arguments).
-func renderablesColorFromRich(color *rich.Color) Color {
+func renderablesColorFromRich(color *rich.Color) txcolor.Color {
 	if color == nil {
-		return Transparent
+		return txcolor.Transparent
 	}
-	local := &RichColor{Name: color.Name, Type: RichColorType(color.Type)}
+	local := &txcolor.RichColor{Name: color.Name, Type: txcolor.RichColorType(color.Type)}
 	if color.Number >= 0 {
 		number := color.Number
 		local.Number = &number
 	}
 	if color.HasTriplet {
-		triplet := RichColorTriplet{
+		triplet := txcolor.RichColorTriplet{
 			Red:   int(color.Triplet.Red),
 			Green: int(color.Triplet.Green),
 			Blue:  int(color.Triplet.Blue),
 		}
 		local.Triplet = &triplet
 	}
-	return FromRichColor(local)
+	return txcolor.FromRichColor(local)
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +151,7 @@ func (f renderablesANSIToTruecolor) truecolorStyle(style rich.Style, background 
 
 // apply transforms segments, converting ANSI colors to truecolor. Control
 // codes are dropped, as in Python.
-func (f renderablesANSIToTruecolor) apply(segments []rich.Segment, background Color) []rich.Segment {
+func (f renderablesANSIToTruecolor) apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	backgroundRichColor := renderablesRichColor(background)
 	if backgroundRichColor == nil {
 		defaultColor := rich.DefaultColor()
@@ -205,7 +209,7 @@ func renderablesBlendedStyle(bgColor, fgColor rich.Color, opacity float64) rich.
 	}
 	renderablesBlendCacheMu.Unlock()
 
-	blended := BlendColors(bgColor, fgColor, opacity)
+	blended := txcolor.BlendColors(bgColor, fgColor, opacity)
 	style := rich.StyleFromColor(blended, bgColor)
 
 	renderablesBlendCacheMu.Lock()

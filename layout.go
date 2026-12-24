@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -1339,21 +1343,23 @@ func layoutWidgetRichStyle(widget any) rich.Style {
 }
 
 // layoutWidgetBackgroundColors returns widget.background_colors.
-func layoutWidgetBackgroundColors(widget any) (Color, Color) {
+func layoutWidgetBackgroundColors(widget any) (txcolor.Color, txcolor.Color) {
 	if w := widgetOf(widget); w != nil {
 		return w.BackgroundColors()
 	}
 	if dn := domNodeOf(widget); dn != nil {
 		return dn.BackgroundColors()
 	}
-	if provider, ok := widget.(interface{ BackgroundColors() (Color, Color) }); ok {
+	if provider, ok := widget.(interface {
+		BackgroundColors() (txcolor.Color, txcolor.Color)
+	}); ok {
 		return provider.BackgroundColors()
 	}
 	styles := layoutWidgetStyles(widget)
 	if styles != nil {
-		return Transparent, styles.Background()
+		return txcolor.Transparent, styles.Background()
 	}
-	return Transparent, Transparent
+	return txcolor.Transparent, txcolor.Transparent
 }
 
 // layoutWidgetOpacity returns widget.opacity (Python's Widget.opacity, which
@@ -1451,37 +1457,37 @@ func layoutWidgetBorderSubtitle(widget any) *Content {
 // layoutWidgetTitleStyleInformation returns
 // widget._get_title_style_information(background) as (color, background,
 // style).
-func layoutWidgetTitleStyleInformation(widget any, background Color) (Color, Color, Style) {
+func layoutWidgetTitleStyleInformation(widget any, background txcolor.Color) (txcolor.Color, txcolor.Color, Style) {
 	return layoutWidgetLabelStyleInformation(widget, background, true)
 }
 
 // layoutWidgetSubtitleStyleInformation returns
 // widget._get_subtitle_style_information(background).
-func layoutWidgetSubtitleStyleInformation(widget any, background Color) (Color, Color, Style) {
+func layoutWidgetSubtitleStyleInformation(widget any, background txcolor.Color) (txcolor.Color, txcolor.Color, Style) {
 	return layoutWidgetLabelStyleInformation(widget, background, false)
 }
 
 // layoutWidgetLabelStyleInformation implements the title/subtitle style
 // information lookup, falling back to the styles rules.
-func layoutWidgetLabelStyleInformation(widget any, background Color, title bool) (Color, Color, Style) {
+func layoutWidgetLabelStyleInformation(widget any, background txcolor.Color, title bool) (txcolor.Color, txcolor.Color, Style) {
 	if title {
 		if hook, ok := domOverride[interface {
-			GetTitleStyleInformation(Color) (Color, Color, Style)
+			GetTitleStyleInformation(txcolor.Color) (txcolor.Color, txcolor.Color, Style)
 		}](widget); ok {
 			return hook.GetTitleStyleInformation(background)
 		}
 	} else {
 		if hook, ok := domOverride[interface {
-			GetSubtitleStyleInformation(Color) (Color, Color, Style)
+			GetSubtitleStyleInformation(txcolor.Color) (txcolor.Color, txcolor.Color, Style)
 		}](widget); ok {
 			return hook.GetSubtitleStyleInformation(background)
 		}
 	}
 	styles := layoutWidgetStyles(widget)
 	if styles == nil {
-		return Transparent, Transparent, NullStyle
+		return txcolor.Transparent, txcolor.Transparent, NullStyle
 	}
-	var color, bg Color
+	var color, bg txcolor.Color
 	var textStyle rich.Style
 	if title {
 		if styles.AutoBorderTitleColor() {
@@ -1525,7 +1531,7 @@ type filterAdapter struct {
 	applier LineFilterApplier
 }
 
-func (f filterAdapter) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (f filterAdapter) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
 	return f.applier.Apply(segments, background)
 }
 

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/eta.py.
 
 import (
@@ -56,7 +60,7 @@ func NewETA(opts ...ETAOption) *ETA {
 func (e *ETA) String() string {
 	speedText := "None"
 	if speed, ok := e.Speed(); ok {
-		speedText = colorPyFloatStr(speed)
+		speedText = txcolor.ColorPyFloatStr(speed)
 	}
 	etaText := "None"
 	if eta, ok := e.GetETA(GetTime()); ok {

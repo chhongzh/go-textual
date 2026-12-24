@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // text_area_theme.go is a faithful Go port of textual/_text_area_theme.py.
 //
 // TextAreaTheme allows theming the general TextArea widget (gutter,
@@ -291,11 +295,11 @@ func taRichColorFromThemeString(value string) *rich.Color {
 
 // taColorFromThemeString parses a theme color string into a textual Color,
 // returning fallback when the string cannot be parsed.
-func taColorFromThemeString(value string, fallback Color) Color {
+func taColorFromThemeString(value string, fallback txcolor.Color) txcolor.Color {
 	if value == "" {
 		return fallback
 	}
-	parsed, err := ParseColor(value)
+	parsed, err := txcolor.ParseColor(value)
 	if err != nil {
 		return fallback
 	}
@@ -389,7 +393,7 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 		if !selectionStyle.IsNull() {
 			t.SelectionStyle = &selectionStyle
 		} else {
-			primary := taColorFromThemeString(appTheme.Primary, Black)
+			primary := taColorFromThemeString(appTheme.Primary, txcolor.Black)
 			selectionBackgroundColor := backgroundColor.Blend(primary, 0.5)
 			style := rich.StyleFromColor(nil, richColorFromTextual(selectionBackgroundColor))
 			t.SelectionStyle = &style

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -37,9 +41,9 @@ import (
 // attribute was explicitly turned off ("not bold").
 type Style struct {
 	// Background is the background color, or nil if not set.
-	Background *Color
+	Background *txcolor.Color
 	// Foreground is the foreground (text) color, or nil if not set.
-	Foreground *Color
+	Foreground *txcolor.Color
 	// Bold enables bold text.
 	Bold *bool
 	// Dim enables dim text.
@@ -76,7 +80,7 @@ var NullStyle = Style{}
 type StyleOption func(*Style)
 
 // WithStyleBackground sets the background color.
-func WithStyleBackground(color Color) StyleOption {
+func WithStyleBackground(color txcolor.Color) StyleOption {
 	return func(style *Style) {
 		c := color
 		style.Background = &c
@@ -84,7 +88,7 @@ func WithStyleBackground(color Color) StyleOption {
 }
 
 // WithStyleBackgroundPtr sets the background color from an optional color.
-func WithStyleBackgroundPtr(color *Color) StyleOption {
+func WithStyleBackgroundPtr(color *txcolor.Color) StyleOption {
 	return func(style *Style) {
 		if color == nil {
 			style.Background = nil
@@ -96,7 +100,7 @@ func WithStyleBackgroundPtr(color *Color) StyleOption {
 }
 
 // WithStyleForeground sets the foreground color.
-func WithStyleForeground(color Color) StyleOption {
+func WithStyleForeground(color txcolor.Color) StyleOption {
 	return func(style *Style) {
 		c := color
 		style.Foreground = &c
@@ -104,7 +108,7 @@ func WithStyleForeground(color Color) StyleOption {
 }
 
 // WithStyleForegroundPtr sets the foreground color from an optional color.
-func WithStyleForegroundPtr(color *Color) StyleOption {
+func WithStyleForegroundPtr(color *txcolor.Color) StyleOption {
 	return func(style *Style) {
 		if color == nil {
 			style.Foreground = nil
@@ -224,7 +228,7 @@ func StyleFromStyles(styles *StylesBase) Style {
 	textStyle := styles.TextStyle()
 	foreground := styles.Color()
 	if styles.AutoColor() {
-		foreground = Color{R: 0, G: 0, B: 0, A: foreground.A, Auto: true}
+		foreground = txcolor.Color{R: 0, G: 0, B: 0, A: foreground.A, Auto: true}
 	}
 	background := styles.Background()
 	return Style{
@@ -356,14 +360,14 @@ func (s Style) Hash() uint64 {
 	return h.Sum64()
 }
 
-func styleWriteColorKey(b *strings.Builder, name string, color *Color) {
+func styleWriteColorKey(b *strings.Builder, name string, color *txcolor.Color) {
 	b.WriteString(name)
 	if color == nil {
 		b.WriteString(":nil;")
 		return
 	}
 	fmt.Fprintf(b, ":%d,%d,%d,%s,%v,%d,%v;", color.R, color.G, color.B,
-		colorPyFloatStr(color.A), color.ANSI.Set, color.ANSI.Index, color.Auto)
+		txcolor.ColorPyFloatStr(color.A), color.ANSI.Set, color.ANSI.Index, color.Auto)
 }
 
 func styleWriteBoolKey(b *strings.Builder, name string, value *bool) {
@@ -434,9 +438,9 @@ func styleWriteMetaValue(b *strings.Builder, value any) {
 	case uint64:
 		b.WriteString(strconv.FormatUint(v, 10))
 	case float64:
-		b.WriteString(colorPyFloatStr(v))
+		b.WriteString(txcolor.ColorPyFloatStr(v))
 	case float32:
-		b.WriteString(colorPyFloatStr(float64(v)))
+		b.WriteString(txcolor.ColorPyFloatStr(float64(v)))
 	case []any:
 		b.WriteByte('[')
 		for i, item := range v {
@@ -453,7 +457,7 @@ func styleWriteMetaValue(b *strings.Builder, value any) {
 	}
 }
 
-func styleColorPtrEqual(a, b *Color) bool {
+func styleColorPtrEqual(a, b *txcolor.Color) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
@@ -520,7 +524,7 @@ func styleCloneString(value *string) *string {
 	return &v
 }
 
-func styleCloneColor(value *Color) *Color {
+func styleCloneColor(value *txcolor.Color) *txcolor.Color {
 	if value == nil {
 		return nil
 	}
@@ -598,7 +602,7 @@ func (s Style) StyleDefinition() string {
 				} else if !strings.Contains(key, "\"") {
 					output = append(output, fmt.Sprintf("%s=\"%s\"", key, text))
 				} else {
-					output = append(output, fmt.Sprintf("%s=%s", key, colorPyRepr(text)))
+					output = append(output, fmt.Sprintf("%s=%s", key, txcolor.ColorPyRepr(text)))
 				}
 			} else {
 				output = append(output, fmt.Sprintf("%s=%s", key, styleMetaPyRepr(value)))
@@ -674,7 +678,7 @@ func styleMetaPyRepr(value any) string {
 	case nil:
 		return "None"
 	case string:
-		return colorPyRepr(v)
+		return txcolor.ColorPyRepr(v)
 	case bool:
 		if v {
 			return "True"
@@ -685,9 +689,9 @@ func styleMetaPyRepr(value any) string {
 	case int64:
 		return strconv.FormatInt(v, 10)
 	case float64:
-		return colorPyFloatStr(v)
+		return txcolor.ColorPyFloatStr(v)
 	case float32:
-		return colorPyFloatStr(float64(v))
+		return txcolor.ColorPyFloatStr(float64(v))
 	case []any:
 		parts := make([]string, len(v))
 		for i, item := range v {
@@ -698,7 +702,7 @@ func styleMetaPyRepr(value any) string {
 		keys := styleSortedMetaKeys(v)
 		parts := make([]string, len(keys))
 		for i, key := range keys {
-			parts[i] = colorPyRepr(key) + ": " + styleMetaPyRepr(v[key])
+			parts[i] = txcolor.ColorPyRepr(key) + ": " + styleMetaPyRepr(v[key])
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	default:
@@ -723,7 +727,7 @@ func (s Style) Add(other Style) Style {
 		return s
 	}
 
-	var background *Color
+	var background *txcolor.Color
 	if s.Background == nil || s.Background.A == 0 {
 		background = styleCloneColor(other.Background)
 	} else if other.Background == nil {
@@ -733,7 +737,7 @@ func (s Style) Add(other Style) Style {
 		background = &blended
 	}
 
-	var foreground *Color
+	var foreground *txcolor.Color
 	if other.Foreground == nil || other.Foreground.A == 0 {
 		foreground = styleCloneColor(s.Foreground)
 	} else {
@@ -827,7 +831,7 @@ func (s Style) RichStyleWithOffset(x, y int) rich.Style {
 }
 
 func (s Style) richStyle(withOffset bool, x, y int) rich.Style {
-	var color *Color
+	var color *txcolor.Color
 	if s.Foreground != nil {
 		if s.Background != nil {
 			blended := s.Background.Add(*s.Foreground)
@@ -910,7 +914,7 @@ func (s Style) MetaMap() map[string]any {
 
 // styleColorToRich converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func styleColorToRich(color *Color) *rich.Color {
+func styleColorToRich(color *txcolor.Color) *rich.Color {
 	if color == nil {
 		return nil
 	}
@@ -929,7 +933,7 @@ func styleColorToRich(color *Color) *rich.Color {
 
 // styleColorFromRich converts a go-rich Color to a textual Color, mirroring
 // Python's Color.from_rich_color (with ansi=True).
-func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foreground bool) *Color {
+func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foreground bool) *txcolor.Color {
 	if richColor == nil {
 		return nil
 	}
@@ -939,14 +943,14 @@ func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foregr
 	}
 	switch richColor.Type {
 	case rich.ColorTypeDefault:
-		return &Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: -1}}
+		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	case rich.ColorTypeStandard:
-		return &Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: richColor.Number}}
+		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
 	}
 	triplet := richColor.GetTruecolor(theme, foreground)
-	color := Color{R: int(triplet.Red), G: int(triplet.Green), B: int(triplet.Blue), A: 1.0}
+	color := txcolor.Color{R: int(triplet.Red), G: int(triplet.Green), B: int(triplet.Blue), A: 1.0}
 	if richColor.IsSystemDefined() {
-		color.ANSI = ANSIIndex{Set: true, Index: richColor.Number}
+		color.ANSI = txcolor.ANSIIndex{Set: true, Index: richColor.Number}
 	}
 	return &color
 }

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // content.go is a faithful Go port of textual/content.py.
 //
 // Content is a container for text, with spans marked up with color / style.
@@ -43,7 +47,7 @@ type StyleOrString = any
 // ANSIDefaultStyle is a Style for ANSI default background and foreground
 // (Python's ANSI_DEFAULT).
 var ANSIDefaultStyle = func() Style {
-	background := Color{R: 0, G: 0, B: 0, A: 0, ANSI: ANSIIndex{Set: true, Index: -1}}
+	background := txcolor.Color{R: 0, G: 0, B: 0, A: 0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	foreground := background
 	return Style{Background: &background, Foreground: &foreground}
 }()

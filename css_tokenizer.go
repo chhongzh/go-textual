@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // This file is a faithful Go port of textual/css/tokenizer.py.
 //
 // It provides the low-level CSS tokenizer: Token, ReferencedBy, TokenError,
@@ -726,5 +730,5 @@ func cssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 // It reuses the difflib.SequenceMatcher port written for color suggestions,
 // which reproduces difflib.get_close_matches(word, possible_words, n=1).
 func cssGetSuggestion(word string, possibilities []string) string {
-	return colorGetSuggestion(word, possibilities)
+	return txcolor.ColorGetSuggestion(word, possibilities)
 }

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -617,7 +621,7 @@ func (b *StylesBuilder) processSpacePartial(name string, tokens []Token) error {
 // parseBorder parses a border or outline value (Python's _parse_border).
 func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, error) {
 	borderType := "solid"
-	borderColor := NewColor(0, 255, 0)
+	borderColor := txcolor.NewColor(0, 255, 0)
 	var borderAlpha *float64
 
 	borderValueError := func(token Token) error {
@@ -630,14 +634,14 @@ func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, err
 			if _, valid := ValidBorder[token.Value]; valid {
 				borderType = token.Value
 			} else {
-				color, err := ParseColor(token.Value)
+				color, err := txcolor.ParseColor(token.Value)
 				if err != nil {
 					return EdgeStyle{}, borderValueError(token)
 				}
 				borderColor = color
 			}
 		case "color":
-			color, err := ParseColor(token.Value)
+			color, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return EdgeStyle{}, borderValueError(token)
 			}
@@ -747,15 +751,15 @@ func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
 		return declarationError(name, tokens[0], KeylineHelpText())
 	}
 	keylineStyle := "none"
-	keylineColor, err := ParseColor("green")
+	keylineColor, err := txcolor.ParseColor("green")
 	if err != nil {
-		keylineColor = NewColor(0, 128, 0)
+		keylineColor = txcolor.NewColor(0, 128, 0)
 	}
 	keylineAlpha := 1.0
 	for _, token := range tokens {
 		switch token.Name {
 		case "color":
-			color, err := ParseColor(token.Value)
+			color, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return declarationError(
 					name,
@@ -770,7 +774,7 @@ func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
 			}
 			keylineColor = color
 		case "token":
-			color, err := ParseColor(token.Value)
+			color, err := txcolor.ParseColor(token.Value)
 			if err == nil {
 				keylineColor = color
 			} else {
@@ -897,7 +901,7 @@ func (b *StylesBuilder) processLayout(name string, tokens []Token) error {
 func (b *StylesBuilder) processColor(name string, tokens []Token) error {
 	name = strings.ReplaceAll(name, "-", "_")
 
-	var color *Color
+	var color *txcolor.Color
 	var alpha *float64
 
 	b.setRule("auto_"+name, false)
@@ -915,7 +919,7 @@ func (b *StylesBuilder) processColor(name string, tokens []Token) error {
 			value := alphaScalar.Value / 100.0
 			alpha = &value
 		} else if token.Name == "color" || token.Name == "token" {
-			parsed, err := ParseColor(token.Value)
+			parsed, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return declarationError(
 					name,
@@ -940,7 +944,7 @@ func (b *StylesBuilder) processColor(name string, tokens []Token) error {
 
 	if color != nil || alpha != nil {
 		if alpha != nil {
-			base := NewColor(255, 255, 255)
+			base := txcolor.NewColor(255, 255, 255)
 			if color != nil {
 				base = *color
 			}
@@ -1449,7 +1453,7 @@ func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
 		return nil
 	}
 	character := ""
-	color := Transparent
+	color := txcolor.Transparent
 	opacity := 1.0
 
 	if len(tokens) == 1 && tokens[0].Value == "none" {
@@ -1494,7 +1498,7 @@ func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
 	}
 
 	if colorToken.Name == "color" || colorToken.Name == "token" {
-		parsed, err := ParseColor(colorToken.Value)
+		parsed, err := txcolor.ParseColor(colorToken.Value)
 		if err != nil {
 			return declarationError(
 				name,

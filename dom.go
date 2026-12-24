@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // dom.go is a faithful Go port of textual/dom.py.
 //
 // DOMNode is the base class for every object in the Textual DOM (App, Screen
@@ -3297,7 +3301,7 @@ func (d *DOMNode) SelectionStyle() rich.Style {
 }
 
 // richColorFromTextual converts a textual Color to a rich *Color.
-func richColorFromTextual(color Color) *rich.Color {
+func richColorFromTextual(color txcolor.Color) *rich.Color {
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
 			value := rich.DefaultColor()
@@ -3317,8 +3321,8 @@ func richColorFromTextual(color Color) *rich.Color {
 // RichStyle returns a Rich Style object for this DOMNode (Python's rich_style
 // property).
 func (d *DOMNode) RichStyle() rich.Style {
-	background := Color{}
-	color := Color{R: 255, G: 255, B: 255, A: 0}
+	background := txcolor.Color{}
+	color := txcolor.Color{R: 255, G: 255, B: 255, A: 0}
 	style := rich.Style{}
 	opacity := 1.0
 
@@ -3330,7 +3334,7 @@ func (d *DOMNode) RichStyle() rich.Style {
 		}
 		styles := node.styles
 		opacity *= styles.Opacity()
-		var textBackground Color
+		var textBackground txcolor.Color
 		if styles.HasRule("background") {
 			tinted := styles.Background().Tint(styles.BackgroundTint())
 			textBackground = background.Add(tinted)
@@ -3363,9 +3367,9 @@ func (d *DOMNode) RichStyle() rich.Style {
 
 // BackgroundColors returns background colors adjusted for opacity (Python's
 // background_colors property): (base background, background).
-func (d *DOMNode) BackgroundColors() (Color, Color) {
-	baseBackground := Color{}
-	background := Color{}
+func (d *DOMNode) BackgroundColors() (txcolor.Color, txcolor.Color) {
+	baseBackground := txcolor.Color{}
+	background := txcolor.Color{}
 	opacity := 1.0
 	ancestors := d.AncestorsWithSelf()
 	for index := len(ancestors) - 1; index >= 0; index-- {
@@ -3384,11 +3388,11 @@ func (d *DOMNode) BackgroundColors() (Color, Color) {
 // Colors returns the widget's background and foreground colors and the
 // parent's background and foreground colors (Python's colors property):
 // (parent background, parent color, background, color).
-func (d *DOMNode) Colors() (Color, Color, Color, Color) {
-	baseBackground := White
-	background := White
-	baseColor := Black
-	color := Black
+func (d *DOMNode) Colors() (txcolor.Color, txcolor.Color, txcolor.Color, txcolor.Color) {
+	baseBackground := txcolor.White
+	background := txcolor.White
+	baseColor := txcolor.Black
+	color := txcolor.Black
 	ancestors := d.AncestorsWithSelf()
 	for index := len(ancestors) - 1; index >= 0; index-- {
 		node := domNodeOf(ancestors[index])

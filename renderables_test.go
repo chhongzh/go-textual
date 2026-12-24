@@ -742,10 +742,10 @@ func TestNewVerticalGradientErrors(t *testing.T) {
 }
 
 func TestNewLinearGradientErrors(t *testing.T) {
-	if _, err := NewLinearGradient(0, []GradientStop{{0, Black}}); err == nil {
+	if _, err := NewLinearGradient(0, []GradientStop{{Position: 0, Color: Black}}); err == nil {
 		t.Errorf("expected error for too few stops")
 	}
-	if _, err := NewLinearGradient(0, []GradientStop{{0.5, Black}, {1, White}}); err == nil {
+	if _, err := NewLinearGradient(0, []GradientStop{{Position: 0.5, Color: Black}, {Position: 1, Color: White}}); err == nil {
 		t.Errorf("expected error for first stop not 0")
 	}
 }

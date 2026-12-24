@@ -1,4 +1,4 @@
-package textual
+package color
 
 import (
 	"crypto/sha256"
@@ -262,11 +262,11 @@ func TestColorParseNamedColors(t *testing.T) {
 func TestColorNamedTableIntegrity(t *testing.T) {
 	// The named color table must match textual's COLOR_NAME_TO_RGB exactly,
 	// including dict insertion order (which affects suggestion tie-breaking).
-	if len(colorNameTable) != 165 {
-		t.Fatalf("colorNameTable has %d entries, want 165", len(colorNameTable))
+	if len(ColorNameTable) != 165 {
+		t.Fatalf("colorNameTable has %d entries, want 165", len(ColorNameTable))
 	}
 	var builder strings.Builder
-	for _, entry := range colorNameTable {
+	for _, entry := range ColorNameTable {
 		builder.WriteString(entry.name)
 		builder.WriteByte(':')
 		for i := 0; i < entry.n; i++ {
@@ -293,7 +293,7 @@ func TestColorNamedTableIntegrity(t *testing.T) {
 	}
 
 	// Every name in the table must parse to the corresponding color.
-	for _, entry := range colorNameTable {
+	for _, entry := range ColorNameTable {
 		want := Color{R: entry.rgba[0], G: entry.rgba[1], B: entry.rgba[2], A: 1.0}
 		if entry.n == 4 {
 			want.A = float64(entry.rgba[3])
@@ -1876,7 +1876,7 @@ func TestColorPyFloatStr(t *testing.T) {
 		{math.NaN(), "nan"},
 	}
 	for _, test := range tests {
-		if got := colorPyFloatStr(test.value); got != test.want {
+		if got := ColorPyFloatStr(test.value); got != test.want {
 			t.Errorf("colorPyFloatStr(%v) = %q, want %q", test.value, got, test.want)
 		}
 	}
@@ -1900,15 +1900,15 @@ func TestColorPyMod(t *testing.T) {
 		{7.5, 2.5, 0},
 	}
 	for _, test := range tests {
-		if got := colorPyMod(test.x, test.y); got != test.want {
+		if got := ColorPyMod(test.x, test.y); got != test.want {
 			t.Errorf("colorPyMod(%v, %v) = %v, want %v", test.x, test.y, got, test.want)
 		}
 	}
 	// Zero result takes the sign of the divisor, like Python.
-	if got := colorPyMod(math.Copysign(0, -1), 1); got != 0 || math.Signbit(got) {
+	if got := ColorPyMod(math.Copysign(0, -1), 1); got != 0 || math.Signbit(got) {
 		t.Errorf("colorPyMod(-0.0, 1) = %v (signbit %v), want +0.0", got, math.Signbit(got))
 	}
-	if got := colorPyMod(0, -1); got != 0 || !math.Signbit(got) {
+	if got := ColorPyMod(0, -1); got != 0 || !math.Signbit(got) {
 		t.Errorf("colorPyMod(0, -1) = %v (signbit %v), want -0.0", got, math.Signbit(got))
 	}
 }
@@ -1937,7 +1937,7 @@ func TestColorPyRepr(t *testing.T) {
 		{"😀", "'😀'"},
 	}
 	for _, test := range tests {
-		if got := colorPyRepr(test.value); got != test.want {
+		if got := ColorPyRepr(test.value); got != test.want {
 			t.Errorf("colorPyRepr(%q) = %q, want %q", test.value, got, test.want)
 		}
 	}
@@ -2164,23 +2164,23 @@ func TestColorCloseMatches(t *testing.T) {
 }
 
 func TestColorGetSuggestion(t *testing.T) {
-	if got := colorGetSuggestion("redu", colorNameOrder); got != "red" {
+	if got := ColorGetSuggestion("redu", colorNameOrder); got != "red" {
 		t.Errorf("colorGetSuggestion(redu) = %q, want red", got)
 	}
-	if got := colorGetSuggestion("transparnt", colorNameOrder); got != "transparent" {
+	if got := ColorGetSuggestion("transparnt", colorNameOrder); got != "transparent" {
 		t.Errorf("colorGetSuggestion(transparnt) = %q, want transparent", got)
 	}
-	if got := colorGetSuggestion("zzzzzz", colorNameOrder); got != "" {
+	if got := ColorGetSuggestion("zzzzzz", colorNameOrder); got != "" {
 		t.Errorf("colorGetSuggestion(zzzzzz) = %q, want empty", got)
 	}
-	if got := colorGetSuggestion("", colorNameOrder); got != "" {
+	if got := ColorGetSuggestion("", colorNameOrder); got != "" {
 		t.Errorf("colorGetSuggestion(empty) = %q, want empty", got)
 	}
 	// Suggestions are case-sensitive.
-	if got := colorGetSuggestion("Red", colorNameOrder); got != "red" {
+	if got := ColorGetSuggestion("Red", colorNameOrder); got != "red" {
 		t.Errorf("colorGetSuggestion(Red) = %q, want red", got)
 	}
-	if got := colorGetSuggestion("RED", colorNameOrder); got != "" {
+	if got := ColorGetSuggestion("RED", colorNameOrder); got != "" {
 		t.Errorf("colorGetSuggestion(RED) = %q, want empty", got)
 	}
 }

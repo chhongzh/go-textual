@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -48,7 +52,7 @@ func GetLineLength(segments []rich.Segment) int {
 // this file does not depend on the concrete filter types defined by the
 // filter module.
 type LineFilterApplier interface {
-	Apply(segments []rich.Segment, background Color) []rich.Segment
+	Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment
 }
 
 // StripRenderable is a renderable which renders a list of strips into lines.
@@ -145,7 +149,7 @@ type stripStyleKey struct {
 
 type stripFilterKey struct {
 	filter     any
-	background Color
+	background txcolor.Color
 }
 
 type stripLengthKey struct {
@@ -638,7 +642,7 @@ func (s *Strip) DiscardMeta() *Strip {
 
 // ApplyFilter applies a line filter to all segments in the strip
 // (Python's Strip.apply_filter). The result is cached.
-func (s *Strip) ApplyFilter(filter LineFilterApplier, background Color) *Strip {
+func (s *Strip) ApplyFilter(filter LineFilterApplier, background txcolor.Color) *Strip {
 	if s.filterCache == nil {
 		s.filterCache = NewFIFOCache[stripFilterKey, *Strip](4)
 	}

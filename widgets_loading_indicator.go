@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // widgets_loading_indicator.go is a faithful Go port of
 // textual/widgets/_loading_indicator.py (and the re-export shim
 // textual/widgets/loading_indicator.py).
@@ -113,7 +117,7 @@ func (l *LoadingIndicator) Render() any {
 	const dot = "\u25cf"
 	_, _, background, color := l.Colors()
 
-	gradient, err := NewGradient([]GradientStop{
+	gradient, err := txcolor.NewGradient([]txcolor.GradientStop{
 		{Position: 0.0, Color: background.Blend(color, 0.1)},
 		{Position: 0.7, Color: color},
 		{Position: 1.0, Color: color.Lighten(0.1)},
@@ -124,7 +128,7 @@ func (l *LoadingIndicator) Render() any {
 
 	indicator := rich.NewText("")
 	for dotNumber := 0; dotNumber < 5; dotNumber++ {
-		blend := colorPyMod(elapsed*speed-float64(dotNumber)/8, 1)
+		blend := txcolor.ColorPyMod(elapsed*speed-float64(dotNumber)/8, 1)
 		dotColor := gradient.GetColor(math.Pow(1-blend, 2))
 		style := rich.StyleFromColor(richColorFromTextual(dotColor))
 		indicator.Append(dot+" ", style)

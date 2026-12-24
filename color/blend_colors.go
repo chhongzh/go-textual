@@ -1,4 +1,4 @@
-package textual
+package color
 
 // blend_colors.go is a Go port of textual/renderables/_blend_colors.py.
 

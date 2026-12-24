@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -25,9 +29,9 @@ type BorderLabelInfo struct {
 	// Content is the label content.
 	Content *Content
 	// Color is the label foreground color.
-	Color Color
+	Color txcolor.Color
 	// Background is the label background color.
-	Background Color
+	Background txcolor.Color
 	// Style is the label style.
 	Style Style
 }
@@ -236,8 +240,8 @@ func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*Strip, er
 func (c *StylesCache) Render(
 	styles *RenderStyles,
 	size txgeom.Size,
-	baseBackground Color,
-	background Color,
+	baseBackground txcolor.Color,
+	background txcolor.Color,
 	renderContentLine func(int) *Strip,
 	filters []Filter,
 	borderTitle *BorderLabelInfo,
@@ -332,12 +336,12 @@ func (c *StylesCache) Render(
 
 // stylesCacheInnerOuterCache caches the inner and outer background styles
 // (Python's StylesCache.get_inner_outer @lru_cache(1024)).
-var stylesCacheInnerOuterCache = NewLRUCache[[2]Color, [2]Style](1024)
+var stylesCacheInnerOuterCache = NewLRUCache[[2]txcolor.Color, [2]Style](1024)
 
 // GetInnerOuter gets inner and outer background styles (Python's
 // StylesCache.get_inner_outer).
-func (c *StylesCache) GetInnerOuter(baseBackground Color, background Color) (Style, Style) {
-	key := [2]Color{baseBackground, background}
+func (c *StylesCache) GetInnerOuter(baseBackground txcolor.Color, background txcolor.Color) (Style, Style) {
+	key := [2]txcolor.Color{baseBackground, background}
 	if cached, ok := stylesCacheInnerOuterCache.Get(key); ok {
 		return cached[0], cached[1]
 	}
@@ -354,8 +358,8 @@ func (c *StylesCache) RenderLine(
 	size txgeom.Size,
 	contentSize txgeom.Size,
 	padding txgeom.Spacing,
-	baseBackground Color,
-	background Color,
+	baseBackground txcolor.Color,
+	background txcolor.Color,
 	renderContentLine func(int) *Strip,
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
@@ -391,8 +395,8 @@ func (c *StylesCache) renderLineWithContext(
 	size txgeom.Size,
 	contentSize txgeom.Size,
 	padding txgeom.Spacing,
-	baseBackground Color,
-	background Color,
+	baseBackground txcolor.Color,
+	background txcolor.Color,
 	renderContentLine func(int) *Strip,
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
@@ -488,11 +492,11 @@ func (c *StylesCache) renderLineWithContext(
 		var labelSegments []rich.Segment
 		if borderLabel != nil && borderLabel.Content != nil {
 			baseLabelBackground := baseBackground.Add(background)
-			labelBackground := Transparent
+			labelBackground := txcolor.Transparent
 			if borderLabel.Background.A != 0 {
 				labelBackground = baseLabelBackground.Add(borderLabel.Background)
 			}
-			labelColor := Transparent
+			labelColor := txcolor.Transparent
 			if borderLabel.Color.A != 0 {
 				labelColor = baseLabelBackground.Add(borderLabel.Color)
 			}

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // renderables_sparkline.go is a Go port of textual/renderables/sparkline.py.
 
 import (
@@ -227,7 +231,7 @@ func (s *Sparkline[T]) Render(console *rich.Console, options rich.ConsoleOptions
 
 			var style *rich.Style
 			if withColor {
-				barColor := BlendColors(*minColor, *maxColor, heightRatio)
+				barColor := txcolor.BlendColors(*minColor, *maxColor, heightRatio)
 				colorStyle := rich.StyleFromColor(barColor)
 				style = &colorStyle
 			}

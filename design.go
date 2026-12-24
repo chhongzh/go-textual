@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcolor "github.com/chhongzh/go-textualize/color"
+)
+
 // design.go is a faithful Go port of textual/design.py.
 //
 // It defines the ColorSystem, a standard set of colors and derived shades for
@@ -52,27 +56,27 @@ var ColorSystemColorNames = []string{
 type DesignColorSystem struct {
 	// Primary is the main theme color. It is always set when constructed with
 	// NewColorSystem.
-	Primary *Color
+	Primary *txcolor.Color
 	// Secondary is a second theme color, or nil.
-	Secondary *Color
+	Secondary *txcolor.Color
 	// Warning is the warning color, or nil.
-	Warning *Color
+	Warning *txcolor.Color
 	// Error is the error color, or nil.
-	Error *Color
+	Error *txcolor.Color
 	// Success is the success color, or nil.
-	Success *Color
+	Success *txcolor.Color
 	// Accent is the accent color, or nil.
-	Accent *Color
+	Accent *txcolor.Color
 	// Foreground is the text color, or nil.
-	Foreground *Color
+	Foreground *txcolor.Color
 	// Background is the background color, or nil.
-	Background *Color
+	Background *txcolor.Color
 	// Surface is the surface color, or nil.
-	Surface *Color
+	Surface *txcolor.Color
 	// Panel is the panel color, or nil.
-	Panel *Color
+	Panel *txcolor.Color
 	// Boost is the boost color, or nil.
-	Boost *Color
+	Boost *txcolor.Color
 	// Dark selects a dark color scheme when true.
 	Dark bool
 	// LuminositySpread controls the luminosity delta of generated shades.
@@ -181,11 +185,11 @@ func WithColorSystemANSI(ansi bool) ColorSystemOption {
 	return func(config *colorSystemConfig) { config.ansi = ansi }
 }
 
-func parseOptionalColor(text *string) (*Color, error) {
+func parseOptionalColor(text *string) (*txcolor.Color, error) {
 	if text == nil {
 		return nil, nil
 	}
-	color, err := ParseColor(*text)
+	color, err := txcolor.ParseColor(*text)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +211,7 @@ func NewColorSystem(primary string, options ...ColorSystemOption) (*DesignColorS
 			option(&config)
 		}
 	}
-	primaryColor, err := ParseColor(primary)
+	primaryColor, err := txcolor.ParseColor(primary)
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +232,7 @@ func NewColorSystem(primary string, options ...ColorSystemOption) (*DesignColorS
 	}
 	for _, target := range []struct {
 		text *string
-		dest **Color
+		dest **txcolor.Color
 	}{
 		{config.secondary, &system.Secondary},
 		{config.warning, &system.Warning},
@@ -291,15 +295,15 @@ func (c *DesignColorSystem) Generate() map[string]string {
 
 // colorSystemPrimary returns the primary color, or a zero color if a
 // ColorSystem was constructed without NewColorSystem.
-func (c *DesignColorSystem) colorSystemPrimary() Color {
+func (c *DesignColorSystem) colorSystemPrimary() txcolor.Color {
 	if c.Primary == nil {
-		return Color{}
+		return txcolor.Color{}
 	}
 	return *c.Primary
 }
 
 // colorSystemOr returns *value if set, otherwise fallback.
-func colorSystemOr(value *Color, fallback Color) Color {
+func colorSystemOr(value *txcolor.Color, fallback txcolor.Color) txcolor.Color {
 	if value == nil {
 		return fallback
 	}
@@ -307,10 +311,10 @@ func colorSystemOr(value *Color, fallback Color) Color {
 }
 
 // colorSystemMustParse parses a color known to be valid.
-func colorSystemMustParse(text string) Color {
-	color, err := ParseColor(text)
+func colorSystemMustParse(text string) txcolor.Color {
+	color, err := txcolor.ParseColor(text)
 	if err != nil {
-		return Color{}
+		return txcolor.Color{}
 	}
 	return color
 }
@@ -491,7 +495,7 @@ func (c *DesignColorSystem) generate() map[string]string {
 
 	colors := map[string]string{}
 
-	var background, surface Color
+	var background, surface txcolor.Color
 	if dark {
 		background = colorSystemOr(c.Background, colorSystemMustParse(DefaultDarkBackground))
 		surface = colorSystemOr(c.Surface, colorSystemMustParse(DefaultDarkSurface))
@@ -505,8 +509,8 @@ func (c *DesignColorSystem) generate() map[string]string {
 		foreground = *c.Foreground
 	}
 
-	boost := Transparent
-	var panel Color
+	boost := txcolor.Transparent
+	var panel txcolor.Color
 	if background.ANSI.Set {
 		colors["text-primary"] = primary.Hex()
 		colors["text-secondary"] = secondary.Hex()
@@ -514,7 +518,7 @@ func (c *DesignColorSystem) generate() map[string]string {
 		colors["text-error"] = errorColor.Hex()
 		colors["text-success"] = success.Hex()
 		colors["text-accent"] = accent.Hex()
-		panel = Transparent
+		panel = txcolor.Transparent
 		if c.Panel != nil {
 			panel = *c.Panel
 		}
@@ -543,7 +547,7 @@ func (c *DesignColorSystem) generate() map[string]string {
 
 	type namedColor struct {
 		name  string
-		color Color
+		color txcolor.Color
 	}
 	baseColors := []namedColor{
 		{"primary", primary},
@@ -578,7 +582,7 @@ func (c *DesignColorSystem) generate() map[string]string {
 			case isDarkShade:
 				darkBackground := background.Blend(named.color, 0.15, 1.0)
 				if _, ok := c.Variables[key]; !ok {
-					shadeColor := darkBackground.Blend(White, spread+luminosityDelta, 1.0).Clamped()
+					shadeColor := darkBackground.Blend(txcolor.White, spread+luminosityDelta, 1.0).Clamped()
 					colors[key] = shadeColor.Hex()
 				} else {
 					colors[key] = c.Variables[key]
