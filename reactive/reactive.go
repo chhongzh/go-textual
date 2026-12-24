@@ -326,9 +326,9 @@ type ReactiveAttribute interface {
 	// attrSetAlwaysAny sets the attribute using SetAlways semantics, converting
 	// value to the descriptor's type.
 	AttrSetAlwaysAny(value any) error
-	// attrSetRawAny sets the stored value without validators or watchers,
+	// AttrSetRawAny sets the stored value without validators or watchers,
 	// converting value to the descriptor's type.
-	attrSetRawAny(value any) error
+	AttrSetRawAny(value any) error
 	// attrWatchInvoker adapts callback (func(), func(T), func(old, new T) and
 	// their error/Awaitable variants, including `any`-typed parameters) into a
 	// typed invocation closure.
@@ -1199,8 +1199,8 @@ func (r *Reactive[T]) AttrSetAlwaysAny(value any) error {
 	return r.SetAlways(typed)
 }
 
-// attrSetRawAny implements reactiveAttribute.
-func (r *Reactive[T]) attrSetRawAny(value any) error {
+// AttrSetRawAny implements reactiveAttribute.
+func (r *Reactive[T]) AttrSetRawAny(value any) error {
 	typed, ok := ReactiveCastValue[T](value)
 	if !ok {
 		return txtexterrors.NewDOMTypeError(fmt.Sprintf("cannot set reactive value of type %T to %T", value, typed))

@@ -3735,11 +3735,11 @@ func domReactiveOwnerType(reactive any) (reflect.Type, bool) {
 
 // domSetReactiveRaw sets a reactive value without validators or watchers.
 func domSetReactiveRaw(reactive any, value any) error {
-	setter, ok := reactive.(interface{ attrSetRawAny(any) error })
+	setter, ok := reactive.(interface{ AttrSetRawAny(any) error })
 	if !ok {
 		return NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
 	}
-	return setter.attrSetRawAny(value)
+	return setter.AttrSetRawAny(value)
 }
 
 // setReactiveAlwaysByName sets the reactive attribute called name with
