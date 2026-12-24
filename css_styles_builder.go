@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -329,13 +333,13 @@ func (b *StylesBuilder) processDisplay(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidDisplay[value]; valid {
+			if _, valid := txcssconstants.ValidDisplay[value]; valid {
 				b.setRule("display", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(ValidDisplay), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(txcssconstants.ValidDisplay), StylingContextCSS))
 			}
 		} else {
-			return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(ValidDisplay), StylingContextCSS))
+			return declarationError(token.Name, token, StringEnumHelpText("display", mapKeys(txcssconstants.ValidDisplay), StylingContextCSS))
 		}
 	}
 	return nil
@@ -345,13 +349,13 @@ func (b *StylesBuilder) processBoxSizing(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidBoxSizing[value]; valid {
+			if _, valid := txcssconstants.ValidBoxSizing[value]; valid {
 				b.setRule("box_sizing", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(ValidBoxSizing), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(txcssconstants.ValidBoxSizing), StylingContextCSS))
 			}
 		} else {
-			return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(ValidBoxSizing), StylingContextCSS))
+			return declarationError(token.Name, token, StringEnumHelpText("box-sizing", mapKeys(txcssconstants.ValidBoxSizing), StylingContextCSS))
 		}
 	}
 	return nil
@@ -404,7 +408,7 @@ func (b *StylesBuilder) processMaxHeight(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processOverflow(name string, tokens []Token) error {
-	values, err := b.processEnumMultiple(name, tokens, ValidOverflow, 2)
+	values, err := b.processEnumMultiple(name, tokens, txcssconstants.ValidOverflow, 2)
 	if err != nil {
 		return err
 	}
@@ -415,7 +419,7 @@ func (b *StylesBuilder) processOverflow(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processOverflowX(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidOverflow)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidOverflow)
 	if err != nil {
 		return err
 	}
@@ -424,7 +428,7 @@ func (b *StylesBuilder) processOverflowX(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processOverflowY(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidOverflow)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidOverflow)
 	if err != nil {
 		return err
 	}
@@ -436,10 +440,10 @@ func (b *StylesBuilder) processVisibility(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidVisibility[value]; valid {
+			if _, valid := txcssconstants.ValidVisibility[value]; valid {
 				b.setRule("visibility", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("visibility", mapKeys(ValidVisibility), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("visibility", mapKeys(txcssconstants.ValidVisibility), StylingContextCSS))
 			}
 		}
 		// Note: upstream computes the help text for non-token tokens but does
@@ -452,10 +456,10 @@ func (b *StylesBuilder) processTextWrap(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidTextWrap[value]; valid {
+			if _, valid := txcssconstants.ValidTextWrap[value]; valid {
 				b.setRule("text_wrap", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("text-wrap", mapKeys(ValidTextWrap), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("text-wrap", mapKeys(txcssconstants.ValidTextWrap), StylingContextCSS))
 			}
 		}
 	}
@@ -466,10 +470,10 @@ func (b *StylesBuilder) processTextOverflow(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidTextOverflow[value]; valid {
+			if _, valid := txcssconstants.ValidTextOverflow[value]; valid {
 				b.setRule("text_overflow", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("text-overflow", mapKeys(ValidTextOverflow), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("text-overflow", mapKeys(txcssconstants.ValidTextOverflow), StylingContextCSS))
 			}
 		}
 	}
@@ -635,7 +639,7 @@ func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, err
 	for _, token := range tokens {
 		switch token.Name {
 		case "token":
-			if _, valid := ValidBorder[token.Value]; valid {
+			if _, valid := txcssconstants.ValidBorder[token.Value]; valid {
 				borderType = token.Value
 			} else {
 				color, err := txcolor.ParseColor(token.Value)
@@ -783,7 +787,7 @@ func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
 				keylineColor = color
 			} else {
 				keylineStyle = token.Value
-				if _, valid := ValidKeyline[keylineStyle]; !valid {
+				if _, valid := txcssconstants.ValidKeyline[keylineStyle]; !valid {
 					return declarationError(name, token, KeylineHelpText())
 				}
 			}
@@ -879,7 +883,7 @@ func (b *StylesBuilder) processPosition(name string, tokens []Token) error {
 		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
 	}
 	token := tokens[0]
-	if _, valid := ValidPosition[token.Value]; !valid {
+	if _, valid := txcssconstants.ValidPosition[token.Value]; !valid {
 		return declarationError(name, tokens[0], PositionHelpText(name))
 	}
 	b.setRule("position", token.Value)
@@ -961,7 +965,7 @@ func (b *StylesBuilder) processColor(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processScrollbarVisibility(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidScrollbarVisibility)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidScrollbarVisibility)
 	if err != nil {
 		return err
 	}
@@ -971,7 +975,7 @@ func (b *StylesBuilder) processScrollbarVisibility(name string, tokens []Token) 
 
 func (b *StylesBuilder) processTextStyle(name string, tokens []Token) error {
 	for _, token := range tokens {
-		if _, valid := ValidStyleFlags[token.Value]; !valid {
+		if _, valid := txcssconstants.ValidStyleFlags[token.Value]; !valid {
 			return declarationError(name, token, StyleFlagsPropertyHelpText(name, token.Value, StylingContextCSS))
 		}
 	}
@@ -990,7 +994,7 @@ func (b *StylesBuilder) processTextAlign(name string, tokens []Token) error {
 	if len(tokens) > 1 {
 		return declarationError(name, tokens[0], TextAlignHelpText())
 	}
-	if _, valid := ValidTextAlign[tokens[0].Value]; !valid {
+	if _, valid := txcssconstants.ValidTextAlign[tokens[0].Value]; !valid {
 		return declarationError(name, tokens[0], TextAlignHelpText())
 	}
 	b.setRule("text_align", tokens[0].Value)
@@ -1004,7 +1008,7 @@ func (b *StylesBuilder) processDock(name string, tokens []Token) error {
 	if len(tokens) > 1 {
 		return declarationError(name, tokens[0], DockPropertyHelpText(name, StylingContextCSS))
 	}
-	if _, valid := ValidEdge[tokens[0].Value]; !valid {
+	if _, valid := txcssconstants.ValidEdge[tokens[0].Value]; !valid {
 		return declarationError(name, tokens[0], DockPropertyHelpText(name, StylingContextCSS))
 	}
 	b.setRule("dock", tokens[0].Value)
@@ -1018,7 +1022,7 @@ func (b *StylesBuilder) processSplit(name string, tokens []Token) error {
 	if len(tokens) > 1 {
 		return declarationError(name, tokens[0], SplitPropertyHelpText(name, StylingContextCSS))
 	}
-	if _, valid := ValidEdge[tokens[0].Value]; !valid {
+	if _, valid := txcssconstants.ValidEdge[tokens[0].Value]; !valid {
 		return declarationError(name, tokens[0], SplitPropertyHelpText(name, StylingContextCSS))
 	}
 	b.setRule("split", tokens[0].Value)
@@ -1147,13 +1151,13 @@ func (b *StylesBuilder) processAlign(name string, tokens []Token) error {
 	if tokenHorizontal.Name != "token" {
 		return alignError(tokenHorizontal)
 	}
-	if _, valid := ValidAlignHorizontal[tokenHorizontal.Value]; !valid {
+	if _, valid := txcssconstants.ValidAlignHorizontal[tokenHorizontal.Value]; !valid {
 		return alignError(tokenHorizontal)
 	}
 	if tokenVertical.Name != "token" {
 		return alignError(tokenVertical)
 	}
-	if _, valid := ValidAlignVertical[tokenVertical.Value]; !valid {
+	if _, valid := txcssconstants.ValidAlignVertical[tokenVertical.Value]; !valid {
 		// Upstream reports the horizontal token here.
 		return alignError(tokenHorizontal)
 	}
@@ -1166,7 +1170,7 @@ func (b *StylesBuilder) processAlign(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processAlignHorizontal(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidAlignHorizontal)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidAlignHorizontal)
 	if err != nil {
 		return err
 	}
@@ -1175,7 +1179,7 @@ func (b *StylesBuilder) processAlignHorizontal(name string, tokens []Token) erro
 }
 
 func (b *StylesBuilder) processAlignVertical(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidAlignVertical)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidAlignVertical)
 	if err != nil {
 		return err
 	}
@@ -1184,7 +1188,7 @@ func (b *StylesBuilder) processAlignVertical(name string, tokens []Token) error 
 }
 
 func (b *StylesBuilder) processScrollbarGutter(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidScrollbarGutter)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidScrollbarGutter)
 	if err != nil {
 		return err
 	}
@@ -1397,7 +1401,7 @@ func (b *StylesBuilder) processGridSize(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processOverlay(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidOverlay)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidOverlay)
 	if err != nil {
 		return err
 	}
@@ -1408,14 +1412,14 @@ func (b *StylesBuilder) processOverlay(name string, tokens []Token) error {
 func (b *StylesBuilder) processConstrain(name string, tokens []Token) error {
 	switch len(tokens) {
 	case 1:
-		value, err := b.processEnum(name, tokens, ValidConstrain)
+		value, err := b.processEnum(name, tokens, txcssconstants.ValidConstrain)
 		if err != nil {
 			return err
 		}
 		b.setRule("constrain_x", value)
 		b.setRule("constrain_y", value)
 	case 2:
-		values, err := b.processEnumMultiple(name, tokens, ValidConstrain, 2)
+		values, err := b.processEnumMultiple(name, tokens, txcssconstants.ValidConstrain, 2)
 		if err != nil {
 			return err
 		}
@@ -1431,7 +1435,7 @@ func (b *StylesBuilder) processConstrain(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processConstrainX(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidConstrain)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidConstrain)
 	if err != nil {
 		return err
 	}
@@ -1442,7 +1446,7 @@ func (b *StylesBuilder) processConstrainX(name string, tokens []Token) error {
 }
 
 func (b *StylesBuilder) processConstrainY(name string, tokens []Token) error {
-	value, err := b.processEnum(name, tokens, ValidConstrain)
+	value, err := b.processEnum(name, tokens, txcssconstants.ValidConstrain)
 	if err != nil {
 		return err
 	}
@@ -1477,10 +1481,10 @@ func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
 
 	switch characterToken.Name {
 	case "token":
-		if _, valid := ValidHatch[characterToken.Value]; !valid {
-			return declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(ValidHatch), StylingContextCSS))
+		if _, valid := txcssconstants.ValidHatch[characterToken.Value]; !valid {
+			return declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(txcssconstants.ValidHatch), StylingContextCSS))
 		}
-		character = Hatches[characterToken.Value]
+		character = txcssconstants.Hatches[characterToken.Value]
 	case "string":
 		if len(characterToken.Value) >= 2 {
 			character = characterToken.Value[1 : len(characterToken.Value)-1]
@@ -1552,7 +1556,7 @@ func (b *StylesBuilder) processExpand(name string, tokens []Token) error {
 		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
 	}
 	token := tokens[0]
-	if _, valid := ValidExpand[token.Value]; !valid {
+	if _, valid := txcssconstants.ValidExpand[token.Value]; !valid {
 		return declarationError(name, tokens[0], ExpandHelpText(name))
 	}
 	b.setRule("expand", token.Value)
@@ -1563,10 +1567,10 @@ func (b *StylesBuilder) processPointer(name string, tokens []Token) error {
 	for _, token := range tokens {
 		if token.Name == "token" {
 			value := strings.ToLower(token.Value)
-			if _, valid := ValidPointer[value]; valid {
+			if _, valid := txcssconstants.ValidPointer[value]; valid {
 				b.setRule("pointer", value)
 			} else {
-				return declarationError(token.Name, token, StringEnumHelpText("pointer", mapKeys(ValidPointer), StylingContextCSS))
+				return declarationError(token.Name, token, StringEnumHelpText("pointer", mapKeys(txcssconstants.ValidPointer), StylingContextCSS))
 			}
 		}
 	}

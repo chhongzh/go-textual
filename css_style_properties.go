@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -2417,7 +2421,7 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 	words := strings.Split(text, " ")
 	for index, word := range words {
 		words[index] = strings.TrimSpace(word)
-		if _, valid := ValidStyleFlags[words[index]]; !valid {
+		if _, valid := txcssconstants.ValidStyleFlags[words[index]]; !valid {
 			return NewStyleValueError("unknown word " + txcssscalar.ScalarPyReprString(words[index]) + " in style flags")
 		}
 	}
@@ -2738,7 +2742,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		return NewStyleTypeError("hatch character must be a str")
 	}
 	if utf8.RuneCountInString(character) != 1 {
-		mapped, found := Hatches[character]
+		mapped, found := txcssconstants.Hatches[character]
 		if !found {
 			return fmt.Errorf("Expected a character or hatch value here; found %s", stylePyRepr(character))
 		}
@@ -2790,11 +2794,11 @@ var styleRuleProperties map[string]StyleProperty
 
 var (
 	propDisplay = NewStringEnumProperty(
-		"display", ValidDisplay, "block",
+		"display", txcssconstants.ValidDisplay, "block",
 		WithPropertyLayout(), WithPropertyDisplay(),
 	)
 	propVisibility = NewStringEnumProperty(
-		"visibility", ValidVisibility, "visible",
+		"visibility", txcssconstants.ValidVisibility, "visible",
 		WithPropertyLayout(),
 	)
 	propLayout         = NewLayoutProperty()
@@ -2808,7 +2812,7 @@ var (
 	propPadding        = NewSpacingProperty("padding")
 	propMargin         = NewSpacingProperty("margin")
 	propOffset         = NewOffsetProperty()
-	propPosition       = NewStringEnumProperty("position", ValidPosition, "relative")
+	propPosition       = NewStringEnumProperty("position", txcssconstants.ValidPosition, "relative")
 
 	propBorder       = NewBorderProperty("border", true)
 	propBorderTop    = NewBoxProperty("border_top", defaultBoxColor)
@@ -2816,8 +2820,8 @@ var (
 	propBorderBottom = NewBoxProperty("border_bottom", defaultBoxColor)
 	propBorderLeft   = NewBoxProperty("border_left", defaultBoxColor)
 
-	propBorderTitleAlign    = NewStringEnumProperty("border_title_align", ValidAlignHorizontal, "left")
-	propBorderSubtitleAlign = NewStringEnumProperty("border_subtitle_align", ValidAlignHorizontal, "right")
+	propBorderTitleAlign    = NewStringEnumProperty("border_title_align", txcssconstants.ValidAlignHorizontal, "left")
+	propBorderSubtitleAlign = NewStringEnumProperty("border_subtitle_align", txcssconstants.ValidAlignHorizontal, "right")
 
 	propOutline       = NewBorderProperty("outline", false)
 	propOutlineTop    = NewBoxProperty("outline_top", defaultBoxColor)
@@ -2826,7 +2830,7 @@ var (
 	propOutlineLeft   = NewBoxProperty("outline_left", defaultBoxColor)
 
 	propKeyline   = NewKeylineProperty()
-	propBoxSizing = NewStringEnumProperty("box_sizing", ValidBoxSizing, "border-box", WithPropertyLayout())
+	propBoxSizing = NewStringEnumProperty("box_sizing", txcssconstants.ValidBoxSizing, "border-box", WithPropertyLayout())
 	propWidth     = NewScalarProperty("width", txcssscalar.UnitWidth)
 	propHeight    = NewScalarProperty("height", txcssscalar.UnitHeight)
 	propMinWidth  = NewScalarProperty("min_width", txcssscalar.UnitWidth, WithScalarAllowAuto(false))
@@ -2836,8 +2840,8 @@ var (
 	propDock      = NewDockProperty()
 	propSplit     = NewSplitProperty()
 
-	propOverflowX = NewOverflowProperty("overflow_x", ValidOverflow, "hidden")
-	propOverflowY = NewOverflowProperty("overflow_y", ValidOverflow, "hidden")
+	propOverflowX = NewOverflowProperty("overflow_x", txcssconstants.ValidOverflow, "hidden")
+	propOverflowY = NewOverflowProperty("overflow_y", txcssconstants.ValidOverflow, "hidden")
 
 	propLayer       = NewNameProperty("layer")
 	propLayers      = NewNameListProperty("layers")
@@ -2853,31 +2857,31 @@ var (
 	propScrollbarBackgroundActive = mustScrollbarColorProperty("scrollbar_background_active", "black")
 
 	propScrollbarGutter = NewStringEnumProperty(
-		"scrollbar_gutter", ValidScrollbarGutter, "auto",
+		"scrollbar_gutter", txcssconstants.ValidScrollbarGutter, "auto",
 		WithPropertyLayout(), WithPropertyRefreshChildren(),
 	)
 	propScrollbarSizeVertical   = NewIntegerProperty("scrollbar_size_vertical", 2, WithPropertyLayout())
 	propScrollbarSizeHorizontal = NewIntegerProperty("scrollbar_size_horizontal", 1, WithPropertyLayout())
 	propScrollbarVisibility     = NewStringEnumProperty(
-		"scrollbar_visibility", ValidScrollbarVisibility, "visible",
+		"scrollbar_visibility", txcssconstants.ValidScrollbarVisibility, "visible",
 		WithPropertyLayout(),
 	)
 
 	propAlignHorizontal = NewStringEnumProperty(
-		"align_horizontal", ValidAlignHorizontal, "left",
+		"align_horizontal", txcssconstants.ValidAlignHorizontal, "left",
 		WithPropertyLayout(), WithPropertyRefreshChildren(),
 	)
 	propAlignVertical = NewStringEnumProperty(
-		"align_vertical", ValidAlignVertical, "top",
+		"align_vertical", txcssconstants.ValidAlignVertical, "top",
 		WithPropertyLayout(), WithPropertyRefreshChildren(),
 	)
 	propAlign = NewAlignProperty("align")
 
 	propContentAlignHorizontal = NewStringEnumProperty(
-		"content_align_horizontal", ValidAlignHorizontal, "left",
+		"content_align_horizontal", txcssconstants.ValidAlignHorizontal, "left",
 	)
 	propContentAlignVertical = NewStringEnumProperty(
-		"content_align_vertical", ValidAlignVertical, "top",
+		"content_align_vertical", txcssconstants.ValidAlignVertical, "top",
 	)
 	propContentAlign = NewAlignProperty("content_align")
 
@@ -2904,7 +2908,7 @@ var (
 	propRowSpan    = NewIntegerProperty("row_span", 1, WithPropertyLayout())
 	propColumnSpan = NewIntegerProperty("column_span", 1, WithPropertyLayout())
 
-	propTextAlign = NewStringEnumProperty("text_align", ValidTextAlign, "start")
+	propTextAlign = NewStringEnumProperty("text_align", txcssconstants.ValidTextAlign, "start")
 
 	propLinkColor      = mustColorProperty("link_color", "transparent")
 	propAutoLinkColor  = NewBooleanProperty("auto_link_color", false)
@@ -2929,16 +2933,16 @@ var (
 	propHatch = NewHatchProperty()
 
 	propOverlay = NewStringEnumProperty(
-		"overlay", ValidOverlay, "none",
+		"overlay", txcssconstants.ValidOverlay, "none",
 		WithPropertyLayout(), WithPropertyRefreshParent(),
 	)
-	propConstrainX   = NewStringEnumProperty("constrain_x", ValidConstrain, "none")
-	propConstrainY   = NewStringEnumProperty("constrain_y", ValidConstrain, "none")
-	propTextWrap     = NewStringEnumProperty("text_wrap", ValidTextWrap, "wrap")
-	propTextOverflow = NewStringEnumProperty("text_overflow", ValidTextOverflow, "fold")
-	propExpand       = NewStringEnumProperty("expand", ValidExpand, "greedy")
+	propConstrainX   = NewStringEnumProperty("constrain_x", txcssconstants.ValidConstrain, "none")
+	propConstrainY   = NewStringEnumProperty("constrain_y", txcssconstants.ValidConstrain, "none")
+	propTextWrap     = NewStringEnumProperty("text_wrap", txcssconstants.ValidTextWrap, "wrap")
+	propTextOverflow = NewStringEnumProperty("text_overflow", txcssconstants.ValidTextOverflow, "fold")
+	propExpand       = NewStringEnumProperty("expand", txcssconstants.ValidExpand, "greedy")
 	propLinePad      = NewIntegerProperty("line_pad", 0, WithPropertyLayout())
-	propPointer      = NewStringEnumProperty("pointer", ValidPointer, "default", WithPropertyPointer())
+	propPointer      = NewStringEnumProperty("pointer", txcssconstants.ValidPointer, "default", WithPropertyPointer())
 )
 
 func init() {

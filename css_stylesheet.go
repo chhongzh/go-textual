@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -1382,7 +1386,7 @@ func stylesheetNodePseudoKey(node any) string {
 		return ""
 	}
 	var present []string
-	for name := range ValidPseudoClasses {
+	for name := range txcssconstants.ValidPseudoClasses {
 		if selectorNode.HasPseudoClasses(map[string]struct{}{name: {}}) {
 			present = append(present, name)
 		}

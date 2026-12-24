@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -3080,7 +3084,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 		d.SetDisplay(typed)
 		return nil
 	case string:
-		if _, ok := ValidDisplay[typed]; ok {
+		if _, ok := txcssconstants.ValidDisplay[typed]; ok {
 			d.ensureDOMInit()
 			return d.styles.SetDisplay(typed)
 		}
@@ -3143,7 +3147,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 		d.SetVisible(typed)
 		return nil
 	case string:
-		if _, ok := ValidVisibility[typed]; ok {
+		if _, ok := txcssconstants.ValidVisibility[typed]; ok {
 			d.ensureDOMInit()
 			return d.styles.SetVisibility(typed)
 		}

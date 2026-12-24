@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -612,8 +616,8 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 
 	if token.Name == "pseudo_class" {
 		pseudoClass := strings.Trim(token.Value, ":")
-		if _, valid := ValidPseudoClasses[pseudoClass]; !valid {
-			validNames := cssSortedKeys(ValidPseudoClasses)
+		if _, valid := txcssconstants.ValidPseudoClasses[pseudoClass]; !valid {
+			validNames := cssSortedKeys(txcssconstants.ValidPseudoClasses)
 			allValid := "must be one of " + cssFriendlyList(validNames, "or")
 			suggestion := cssGetSuggestion(pseudoClass, validNames)
 			var message string

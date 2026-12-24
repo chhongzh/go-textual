@@ -1,4 +1,4 @@
-package textual
+package cssconstants
 
 // This file is a faithful Go port of textual/css/constants.py.
 //

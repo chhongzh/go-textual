@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -307,7 +311,7 @@ func ColorPropertyHelpText(propertyName string, context StylingContext, options 
 // (Python's border_property_help_text).
 func BorderPropertyHelpText(propertyName string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	borderList := FriendlyList(mapKeys(ValidBorder))
+	borderList := FriendlyList(mapKeys(txcssconstants.ValidBorder))
 	bullets := ContextSpecificBullets{
 		Inline: []Bullet{
 			*NewBullet(
@@ -338,7 +342,7 @@ func LayoutPropertyHelpText(propertyName string, context StylingContext) *HelpTe
 	propertyName = contextualizePropertyName(propertyName, context)
 	return NewHelpText(
 		"Invalid value for [i]"+propertyName+"[/] property",
-		*NewBullet("The [i]" + propertyName + "[/] property expects a value of " + FriendlyList(mapKeys(ValidLayout))),
+		*NewBullet("The [i]" + propertyName + "[/] property expects a value of " + FriendlyList(mapKeys(txcssconstants.ValidLayout))),
 	)
 }
 
@@ -494,8 +498,8 @@ func AlignHelpText() *HelpText {
 			*NewExample("align: center middle;  [dim]# Center vertically & horizontally within parent"),
 			*NewExample("align: left middle;    [dim]# Align on the middle left of the parent"),
 		),
-		*NewBullet("Valid values for <horizontal> are " + FriendlyList(mapKeys(ValidAlignHorizontal))),
-		*NewBullet("Valid values for <vertical> are " + FriendlyList(mapKeys(ValidAlignVertical))),
+		*NewBullet("Valid values for <horizontal> are " + FriendlyList(mapKeys(txcssconstants.ValidAlignHorizontal))),
+		*NewBullet("Valid values for <vertical> are " + FriendlyList(mapKeys(txcssconstants.ValidAlignVertical))),
 	)
 }
 
@@ -508,7 +512,7 @@ func KeylineHelpText() *HelpText {
 			"The [i]keyline[/] property expects exactly 2 values",
 			*NewExample("keyline: <type> <color>"),
 		),
-		*NewBullet("Valid values for <type> are " + FriendlyList(mapKeys(ValidKeyline))),
+		*NewBullet("Valid values for <type> are " + FriendlyList(mapKeys(txcssconstants.ValidKeyline))),
 	)
 }
 
@@ -518,7 +522,7 @@ func TextAlignHelpText() *HelpText {
 	return NewHelpText(
 		"Invalid value for the [i]text-align[/] property.",
 		*NewBullet(
-			"The [i]text-align[/] property must be one of "+FriendlyList(mapKeys(ValidTextAlign)),
+			"The [i]text-align[/] property must be one of "+FriendlyList(mapKeys(txcssconstants.ValidTextAlign)),
 			*NewExample("text-align: center;"),
 			*NewExample("text-align: right;"),
 		),
@@ -545,7 +549,7 @@ func OffsetSingleAxisHelpText(propertyName string) *HelpText {
 func PositionHelpText(propertyName string) *HelpText {
 	return NewHelpText(
 		"Invalid value for [i]"+propertyName+"[/]",
-		*NewBullet("Valid values are " + FriendlyList(mapKeys(ValidPosition))),
+		*NewBullet("Valid values are " + FriendlyList(mapKeys(txcssconstants.ValidPosition))),
 	)
 }
 
@@ -554,7 +558,7 @@ func PositionHelpText(propertyName string) *HelpText {
 func ExpandHelpText(propertyName string) *HelpText {
 	return NewHelpText(
 		"Invalid value for [i]"+propertyName+"[/]",
-		*NewBullet("Valid values are " + FriendlyList(mapKeys(ValidExpand))),
+		*NewBullet("Valid values are " + FriendlyList(mapKeys(txcssconstants.ValidExpand))),
 	)
 }
 
@@ -565,7 +569,7 @@ func StyleFlagsPropertyHelpText(propertyName string, value string, context Styli
 	propertyName = contextualizePropertyName(propertyName, context)
 	bullets := []Bullet{
 		*NewBullet("Style flag values such as [i]" + propertyName + "[/] expect space-separated values"),
-		*NewBullet("Permitted values are " + FriendlyList(mapKeys(ValidStyleFlags))),
+		*NewBullet("Permitted values are " + FriendlyList(mapKeys(txcssconstants.ValidStyleFlags))),
 		*NewBullet("The value 'none' cannot be mixed with others"),
 	}
 	bullets = append(bullets, ContextSpecificBullets{
