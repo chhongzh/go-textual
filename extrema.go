@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // extrema.go is a faithful Go port of textual/_extrema.py.
 //
 // Python uses fractions.Fraction for the extrema; Go uses *big.Rat (the same
@@ -75,10 +79,10 @@ func (e Extrema) ApplyHeight(height *big.Rat) *big.Rat {
 // Extrema.apply_dimensions).
 //
 // As in Python's int(Fraction), the rational result is truncated toward zero.
-func (e Extrema) ApplyDimensions(width, height int) Size {
+func (e Extrema) ApplyDimensions(width, height int) txgeom.Size {
 	widthRat := e.ApplyWidth(big.NewRat(int64(width), 1))
 	heightRat := e.ApplyHeight(big.NewRat(int64(height), 1))
-	return Size{
+	return txgeom.Size{
 		Width:  ratTruncInt(widthRat),
 		Height: ratTruncInt(heightRat),
 	}

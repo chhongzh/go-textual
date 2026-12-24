@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // xterm_parser.go is a Go port of textual/_xterm_parser.py (together with the
 // small tables from textual/_keyboard_protocol.py that the parser needs).
 //
@@ -292,9 +296,9 @@ type XTermParser struct {
 	// pixels (in-band window resize protocol).
 	MousePixels bool
 	// TerminalSize is the most recently reported terminal size in cells, or nil.
-	TerminalSize *Size
+	TerminalSize *txgeom.Size
 	// TerminalPixelSize is the most recently reported terminal size in pixels, or nil.
-	TerminalPixelSize *Size
+	TerminalPixelSize *txgeom.Size
 	// Debug enables writing a debug log to "keys.log".
 	Debug bool
 	// EscapeDelay is how long to wait for the rest of an escape sequence
@@ -488,8 +492,8 @@ func (p *XTermParser) handleSequenceCharacter(newCharacter rune, events *[]Termi
 		width := parseIntColonPrefix(match[2])
 		pixelHeight := parseIntColonPrefix(match[3])
 		pixelWidth := parseIntColonPrefix(match[4])
-		pixelSize := Size{Width: pixelWidth, Height: pixelHeight}
-		resizeEvent := ResizeFromDimensions(Size{Width: width, Height: height}, &pixelSize)
+		pixelSize := txgeom.Size{Width: pixelWidth, Height: pixelHeight}
+		resizeEvent := ResizeFromDimensions(txgeom.Size{Width: width, Height: height}, &pixelSize)
 		p.TerminalSize = sizePtr(resizeEvent.Size)
 		p.TerminalPixelSize = resizeEvent.PixelSize
 		p.MousePixels = true
@@ -909,7 +913,7 @@ func parseIntColonPrefix(group string) int {
 }
 
 // sizePtr returns a pointer to a copy of size.
-func sizePtr(size Size) *Size {
+func sizePtr(size txgeom.Size) *txgeom.Size {
 	s := size
 	return &s
 }

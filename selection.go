@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // selection.go is a faithful Go port of textual/selection.py.
 //
 // It defines Selection (a selected range of lines), SELECT_ALL and the
@@ -24,19 +28,19 @@ import (
 // text" / "end of text" respectively (Python's None).
 type Selection struct {
 	// Start is the start offset, or nil.
-	Start *Offset
+	Start *txgeom.Offset
 	// End is the end offset, or nil.
-	End *Offset
+	End *txgeom.Offset
 }
 
 // NewSelection creates a Selection from optional start and end offsets.
-func NewSelection(start, end *Offset) Selection {
+func NewSelection(start, end *txgeom.Offset) Selection {
 	return Selection{Start: start, End: end}
 }
 
 // SelectionFromOffsets creates a selection from two offsets, ordered so that
 // the first comes before the second (Python's Selection.from_offsets).
-func SelectionFromOffsets(offset1, offset2 Offset) Selection {
+func SelectionFromOffsets(offset1, offset2 txgeom.Offset) Selection {
 	first, second := offset1, offset2
 	if selectionOffsetLess(second, first) {
 		first, second = second, first
@@ -52,14 +56,14 @@ var SelectAll = Selection{}
 
 // selectionOffsetLess compares offsets in (y, x) order (Python's
 // `offset.transpose` tuple comparison).
-func selectionOffsetLess(a, b Offset) bool {
+func selectionOffsetLess(a, b txgeom.Offset) bool {
 	if a.Y != b.Y {
 		return a.Y < b.Y
 	}
 	return a.X < b.X
 }
 
-func selectionOffsetLessEqual(a, b Offset) bool {
+func selectionOffsetLessEqual(a, b txgeom.Offset) bool {
 	if a.Y != b.Y {
 		return a.Y < b.Y
 	}
@@ -242,21 +246,21 @@ type SelectStart struct {
 	Container any
 	// ContainerPointerDelta is the delta between the initial container offset
 	// and the pointer.
-	ContainerPointerDelta Offset
+	ContainerPointerDelta txgeom.Offset
 	// ContainerInitialOffset is the initial offset of the container.
-	ContainerInitialOffset Offset
+	ContainerInitialOffset txgeom.Offset
 	// ContainerInitialScrollOffset is the initial scroll offset of the
 	// container.
-	ContainerInitialScrollOffset Offset
+	ContainerInitialScrollOffset txgeom.Offset
 	// ContentWidget is the content widget under the pointer (if any).
 	ContentWidget any
 	// ContentOffset is the content offset of the widget under the pointer.
-	ContentOffset *Offset
+	ContentOffset *txgeom.Offset
 }
 
 // PointerStartOffset returns the pointer start offset adjusted for scroll
 // (Python's SelectStart.pointer_start_offset).
-func (s SelectStart) PointerStartOffset() Offset {
+func (s SelectStart) PointerStartOffset() txgeom.Offset {
 	region, _ := selectionGetRegion(s.Container, "Region")
 	scrollOffset, _ := selectionGetOffset(s.Container, "ScrollOffset")
 	return region.Offset().
@@ -271,13 +275,13 @@ type SelectEnd struct {
 	// ContentWidget is the content widget under the pointer (if any).
 	ContentWidget any
 	// ContentOffset is the content offset of the widget under the pointer.
-	ContentOffset *Offset
+	ContentOffset *txgeom.Offset
 }
 
 // SelectState describes the current select state (Python's SelectState).
 type SelectState struct {
 	// ScreenOffset is the current mouse position, in screen space.
-	ScreenOffset Offset
+	ScreenOffset txgeom.Offset
 	// Start describes the select start.
 	Start SelectStart
 	// End describes the select end, or nil if there is none.
@@ -285,7 +289,7 @@ type SelectState struct {
 }
 
 // NewSelectState creates a SelectState.
-func NewSelectState(screenOffset Offset, start SelectStart, end *SelectEnd) SelectState {
+func NewSelectState(screenOffset txgeom.Offset, start SelectStart, end *SelectEnd) SelectState {
 	return SelectState{ScreenOffset: screenOffset, Start: start, End: end}
 }
 
@@ -318,9 +322,9 @@ func (s SelectState) IsSingleContentWidget() bool {
 // ContentOffsets gets the content offset in select order (Python's
 // SelectState.content_offsets). ok is false if the selection has no end or
 // the offsets are not set.
-func (s SelectState) ContentOffsets() (startOffset, endOffset Offset, ok bool) {
+func (s SelectState) ContentOffsets() (startOffset, endOffset txgeom.Offset, ok bool) {
 	if s.End == nil || s.Start.ContentOffset == nil || s.End.ContentOffset == nil {
-		return Offset{}, Offset{}, false
+		return txgeom.Offset{}, txgeom.Offset{}, false
 	}
 	start := *s.Start.ContentOffset
 	end := *s.End.ContentOffset
@@ -361,15 +365,15 @@ func (s SelectState) SelectContainer() any {
 
 // SelectionBounds gets a shape which overlays the area of selected text
 // (Python's SelectState.selection_bounds).
-func (s SelectState) SelectionBounds() Shape {
+func (s SelectState) SelectionBounds() txgeom.Shape {
 	container := s.SelectContainer()
 	region, _ := selectionGetRegion(container, "Region")
-	return ShapeSelectionBounds(region, s.Start.PointerStartOffset(), s.ScreenOffset)
+	return txgeom.ShapeSelectionBounds(region, s.Start.PointerStartOffset(), s.ScreenOffset)
 }
 
 // OrderedOffsets returns the offsets used in selection bounds, in selection
 // order (Python's SelectState.ordered_offsets).
-func (s SelectState) OrderedOffsets() (Offset, Offset) {
+func (s SelectState) OrderedOffsets() (txgeom.Offset, txgeom.Offset) {
 	startOffset := s.Start.PointerStartOffset()
 	endOffset := s.ScreenOffset
 	if selectionOffsetLess(endOffset, startOffset) {
@@ -380,7 +384,7 @@ func (s SelectState) OrderedOffsets() (Offset, Offset) {
 
 // UpdateEnd updates the state with the selection end (Python's
 // SelectState.update_end).
-func (s SelectState) UpdateEnd(pointerOffset Offset, selectEnd SelectEnd) SelectState {
+func (s SelectState) UpdateEnd(pointerOffset txgeom.Offset, selectEnd SelectEnd) SelectState {
 	end := selectEnd
 	return SelectState{ScreenOffset: pointerOffset, Start: s.Start, End: &end}
 }
@@ -674,34 +678,34 @@ func selectionGetInt(w any, name string) (int, bool) {
 	return 0, false
 }
 
-func selectionGetRegion(w any, name string) (Region, bool) {
+func selectionGetRegion(w any, name string) (txgeom.Region, bool) {
 	value, ok := selectionGet(w, name)
 	if !ok {
-		return Region{}, false
+		return txgeom.Region{}, false
 	}
 	value, ok = selectionDeref(value)
 	if !ok {
-		return Region{}, false
+		return txgeom.Region{}, false
 	}
-	if value.Type() == reflect.TypeOf(Region{}) {
-		return value.Interface().(Region), true
+	if value.Type() == reflect.TypeOf(txgeom.Region{}) {
+		return value.Interface().(txgeom.Region), true
 	}
-	return Region{}, false
+	return txgeom.Region{}, false
 }
 
-func selectionGetOffset(w any, name string) (Offset, bool) {
+func selectionGetOffset(w any, name string) (txgeom.Offset, bool) {
 	value, ok := selectionGet(w, name)
 	if !ok {
-		return Offset{}, false
+		return txgeom.Offset{}, false
 	}
 	value, ok = selectionDeref(value)
 	if !ok {
-		return Offset{}, false
+		return txgeom.Offset{}, false
 	}
-	if value.Type() == reflect.TypeOf(Offset{}) {
-		return value.Interface().(Offset), true
+	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
+		return value.Interface().(txgeom.Offset), true
 	}
-	return Offset{}, false
+	return txgeom.Offset{}, false
 }
 
 func selectionGetChildren(w any) []any {
@@ -749,8 +753,8 @@ func selectionOrderKey(w any) (int, int) {
 			}
 		}
 	}
-	if value.Type() == reflect.TypeOf(Offset{}) {
-		offset := value.Interface().(Offset)
+	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
+		offset := value.Interface().(txgeom.Offset)
 		return offset.Y, offset.X
 	}
 	return 0, 0

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_tree.go is a faithful Go port of textual/widgets/_tree.py and the
 // re-export shim textual/widgets/tree.py.
 //
@@ -1424,13 +1428,13 @@ func (t *Tree) dispatchValidateGuideDepth(value int) int {
 // ValidateCursorLine prevents the cursor line from going outside of range
 // (Python's validate_cursor_line).
 func (t *Tree) ValidateCursorLine(value int) int {
-	return Clamp(value, 0, len(t.treeLines())-1)
+	return txgeom.Clamp(value, 0, len(t.treeLines())-1)
 }
 
 // ValidateGuideDepth restricts the guide depth to a reasonable range (Python's
 // validate_guide_depth: 2..10).
 func (t *Tree) ValidateGuideDepth(value int) int {
-	return Clamp(value, 2, 10)
+	return txgeom.Clamp(value, 2, 10)
 }
 
 // WatchShowRoot resets the cursor and invalidates caches when show_root changes
@@ -1793,14 +1797,14 @@ func (t *Tree) GetNodeByID(nodeID NodeID) (*TreeNode, error) {
 
 // getLabelRegion returns the region occupied by the label of the node at line,
 // or nil if the line is not in the tree (Python's Tree._get_label_region).
-func (t *Tree) getLabelRegion(line int) *Region {
+func (t *Tree) getLabelRegion(line int) *txgeom.Region {
 	treeLine, ok := t.treeLineAt(line)
 	if !ok {
 		return nil
 	}
 	regionX := treeLine.guideWidth(t.GuideDepth(), t.ShowRoot())
 	regionWidth := t.callGetLabelWidth(treeLine.node())
-	region := Region{X: regionX, Y: line, Width: regionWidth, Height: 1}
+	region := txgeom.Region{X: regionX, Y: line, Width: regionWidth, Height: 1}
 	return &region
 }
 
@@ -1839,8 +1843,8 @@ func (t *Tree) ScrollToNode(node *TreeNode, animate ...bool) {
 // Tree._refresh_line).
 func (t *Tree) refreshLine(line int) {
 	size := t.Size()
-	region := Region{X: 0, Y: line - t.ScrollOffset().Y, Width: size.Width, Height: 1}
-	t.RefreshRegions([]Region{region})
+	region := txgeom.Region{X: 0, Y: line - t.ScrollOffset().Y, Width: size.Width, Height: 1}
+	t.RefreshRegions([]txgeom.Region{region})
 }
 
 // refreshNodeLine refreshes the node at line (Python's Tree._refresh_node_line).
@@ -1936,7 +1940,7 @@ func (t *Tree) build() {
 		width = t.Size().Width
 	}
 
-	_ = t.SetVirtualSize(Size{Width: width, Height: len(lines)})
+	_ = t.SetVirtualSize(txgeom.Size{Width: width, Height: len(lines)})
 	if t.CursorLine() != -1 {
 		if cursorNode := t.CursorNode(); cursorNode != nil {
 			_ = t.SetCursorLine(cursorNode.line)
@@ -1962,7 +1966,7 @@ func (t *Tree) OnIdle(event *Idle) {
 
 // RenderLines renders the tree into lines, refreshing the cached pseudo class
 // state (Python's Tree.render_lines).
-func (t *Tree) RenderLines(crop Region) []*Strip {
+func (t *Tree) RenderLines(crop txgeom.Region) []*Strip {
 	t.pseudoClassState = t.GetPseudoClassState()
 	return t.ScrollView.RenderLines(crop)
 }

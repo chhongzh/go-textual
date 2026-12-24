@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // scrollbar.go is a faithful Go port of textual/scrollbar.py.
 //
 // It provides the scrollbar messages (ScrollMessage, ScrollUp, ScrollDown,
@@ -749,7 +753,7 @@ type ScrollBar struct {
 	windowSize        *Reactive[int]
 	position          *Reactive[float64]
 	mouseOver         *Reactive[bool]
-	grabbed           *Reactive[*Offset]
+	grabbed           *Reactive[*txgeom.Offset]
 }
 
 // NewScrollBar creates a ScrollBar (Python's ScrollBar(vertical=True,
@@ -769,7 +773,7 @@ func NewScrollBar(options ...ScrollBarOption) *ScrollBar {
 		windowSize:        NewReactive(0),
 		position:          NewReactive(0.0),
 		mouseOver:         NewReactive(false),
-		grabbed:           NewReactive[*Offset](nil),
+		grabbed:           NewReactive[*txgeom.Offset](nil),
 	}
 	// Python's validate_position: position has a granularity of 1/8 of a cell.
 	scrollbar.position.Validate(func(value float64) float64 {
@@ -889,7 +893,7 @@ func (s *ScrollBar) SetMouseOver(value bool) error {
 
 // Grabbed returns the position where the scrollbar was grabbed, or nil
 // (Python's grabbed reactive).
-func (s *ScrollBar) Grabbed() *Offset {
+func (s *ScrollBar) Grabbed() *txgeom.Offset {
 	if s == nil || s.grabbed == nil {
 		return nil
 	}
@@ -905,7 +909,7 @@ func (s *ScrollBar) IsGrabbed() bool {
 }
 
 // SetGrabbed sets the grabbed position.
-func (s *ScrollBar) SetGrabbed(value *Offset) error {
+func (s *ScrollBar) SetGrabbed(value *txgeom.Offset) error {
 	if s == nil || s.grabbed == nil {
 		return nil
 	}

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // compositor.go is a faithful Go port of textual/_compositor.py.
 //
 // The compositor handles combining widgets into a single screen (i.e.
@@ -52,7 +56,7 @@ type LayoutUpdate struct {
 	// Strips is the rendered strips per line.
 	Strips [][]*Strip
 	// Region is the region the update covers.
-	Region Region
+	Region txgeom.Region
 }
 
 // Render implements rich.Renderable (Python's LayoutUpdate.__rich_console__).
@@ -366,7 +370,7 @@ type CompositorMapEntry struct {
 	// Widget is the widget.
 	Widget any
 	// Geometry is the widget's composition information.
-	Geometry MapGeometry
+	Geometry txgeom.MapGeometry
 }
 
 // CompositorMap maps a widget on to its geometry, preserving insertion order
@@ -381,7 +385,7 @@ func newCompositorMap() *CompositorMap {
 }
 
 // Set adds or updates a widget's geometry.
-func (m *CompositorMap) Set(widget any, geometry MapGeometry) {
+func (m *CompositorMap) Set(widget any, geometry txgeom.MapGeometry) {
 	if index, ok := m.index[widget]; ok {
 		m.entries[index].Geometry = geometry
 		return
@@ -391,13 +395,13 @@ func (m *CompositorMap) Set(widget any, geometry MapGeometry) {
 }
 
 // Get gets a widget's geometry.
-func (m *CompositorMap) Get(widget any) (MapGeometry, bool) {
+func (m *CompositorMap) Get(widget any) (txgeom.MapGeometry, bool) {
 	if m == nil {
-		return MapGeometry{}, false
+		return txgeom.MapGeometry{}, false
 	}
 	index, ok := m.index[widget]
 	if !ok {
-		return MapGeometry{}, false
+		return txgeom.MapGeometry{}, false
 	}
 	return m.entries[index].Geometry, true
 }
@@ -447,7 +451,7 @@ func (m *CompositorMap) Clear() {
 
 // mapGeometryEqual reports whether two MapGeometry values are equal (Python
 // NamedTuple equality).
-func mapGeometryEqual(a, b MapGeometry) bool {
+func mapGeometryEqual(a, b txgeom.MapGeometry) bool {
 	if a.Region != b.Region ||
 		a.Clip != b.Clip ||
 		a.VirtualSize != b.VirtualSize ||
@@ -488,9 +492,9 @@ func compositorMapChanges(newMap, oldMap *CompositorMap) []CompositorMapEntry {
 // order.
 type visibleWidgetEntry struct {
 	widget any
-	region Region
-	clip   Region
-	order  []PaintOrder
+	region txgeom.Region
+	clip   txgeom.Region
+	order  []txgeom.PaintOrder
 }
 
 // CompositorVisibleWidgets maps visible widgets on to their region and clip
@@ -504,7 +508,7 @@ func newCompositorVisibleWidgets() *CompositorVisibleWidgets {
 	return &CompositorVisibleWidgets{index: make(map[any]int)}
 }
 
-func (v *CompositorVisibleWidgets) set(widget any, region, clip Region, order []PaintOrder) {
+func (v *CompositorVisibleWidgets) set(widget any, region, clip txgeom.Region, order []txgeom.PaintOrder) {
 	if _, ok := v.index[widget]; ok {
 		return
 	}
@@ -513,13 +517,13 @@ func (v *CompositorVisibleWidgets) set(widget any, region, clip Region, order []
 }
 
 // Get gets the region and clip for a widget.
-func (v *CompositorVisibleWidgets) Get(widget any) (Region, Region, bool) {
+func (v *CompositorVisibleWidgets) Get(widget any) (txgeom.Region, txgeom.Region, bool) {
 	if v == nil {
-		return Region{}, Region{}, false
+		return txgeom.Region{}, txgeom.Region{}, false
 	}
 	index, ok := v.index[widget]
 	if !ok {
-		return Region{}, Region{}, false
+		return txgeom.Region{}, txgeom.Region{}, false
 	}
 	entry := v.entries[index]
 	return entry.region, entry.clip, true
@@ -559,7 +563,7 @@ type CompositorLayer struct {
 	// Widget is the widget.
 	Widget any
 	// Geometry is the widget's composition information.
-	Geometry MapGeometry
+	Geometry txgeom.MapGeometry
 }
 
 // LayerVisibleEntry is a visible widget in layers order (Python's
@@ -568,9 +572,9 @@ type LayerVisibleEntry struct {
 	// Widget is the widget.
 	Widget any
 	// CroppedRegion is the region clipped by the container.
-	CroppedRegion Region
+	CroppedRegion txgeom.Region
 	// Region is the widget's region.
-	Region Region
+	Region txgeom.Region
 }
 
 // WidgetRegion is a widget paired with its region.
@@ -578,7 +582,7 @@ type WidgetRegion struct {
 	// Widget is the widget.
 	Widget any
 	// Region is the widget's region.
-	Region Region
+	Region txgeom.Region
 }
 
 // Compositor is responsible for storing information regarding the relative
@@ -601,13 +605,13 @@ type Compositor struct {
 	Root any
 
 	// Size is the size of the arrangement.
-	Size Size
+	Size txgeom.Size
 
 	cuts    [][]int
 	cutsSet bool
 
 	// dirtyRegions are regions that require an update.
-	dirtyRegions map[Region]struct{}
+	dirtyRegions map[txgeom.Region]struct{}
 
 	layersVisible    [][]LayerVisibleEntry
 	layersVisibleSet bool
@@ -619,7 +623,7 @@ func NewCompositor() *Compositor {
 		fullMap:            newCompositorMap(),
 		fullMapInvalidated: true,
 		Widgets:            make(map[any]struct{}),
-		dirtyRegions:       make(map[Region]struct{}),
+		dirtyRegions:       make(map[txgeom.Region]struct{}),
 	}
 }
 
@@ -638,7 +642,7 @@ func (c *Compositor) Clear() {
 
 // DirtyRegions returns the (live) set of regions that require an update
 // (Python's Compositor._dirty_regions).
-func (c *Compositor) DirtyRegions() map[Region]struct{} { return c.dirtyRegions }
+func (c *Compositor) DirtyRegions() map[txgeom.Region]struct{} { return c.dirtyRegions }
 
 // ClearDirtyRegions clears the regions that require an update.
 func (c *Compositor) ClearDirtyRegions() { clear(c.dirtyRegions) }
@@ -648,7 +652,7 @@ func (c *Compositor) ClearDirtyRegions() { clear(c.dirtyRegions) }
 // (Python's Compositor._regions_to_spans).
 //
 // It yields CompositorSpan values of (Y, X1, X2), sorted by Y.
-func RegionsToSpans(regions []Region) iter.Seq[CompositorSpan] {
+func RegionsToSpans(regions []txgeom.Region) iter.Seq[CompositorSpan] {
 	return func(yield func(CompositorSpan) bool) {
 		inlineRanges := make(map[int][][2]int)
 		lines := make([]int, 0)
@@ -698,7 +702,7 @@ func RegionsToSpans(regions []Region) iter.Seq[CompositorSpan] {
 
 // RegionsToSpans is a method wrapper for RegionsToSpans (Python's
 // Compositor._regions_to_spans classmethod).
-func (c *Compositor) RegionsToSpans(regions []Region) iter.Seq[CompositorSpan] {
+func (c *Compositor) RegionsToSpans(regions []txgeom.Region) iter.Seq[CompositorSpan] {
 	return RegionsToSpans(regions)
 }
 
@@ -706,7 +710,7 @@ func (c *Compositor) RegionsToSpans(regions []Region) iter.Seq[CompositorSpan] {
 // Compositor.reflow).
 //
 // It returns hidden, shown and resized widgets.
-func (c *Compositor) Reflow(parent any, size Size) (ReflowResult, error) {
+func (c *Compositor) Reflow(parent any, size txgeom.Size) (ReflowResult, error) {
 	c.cuts = nil
 	c.cutsSet = false
 	c.layers = nil
@@ -791,7 +795,7 @@ func (c *Compositor) Reflow(parent any, size Size) (ReflowResult, error) {
 // scrolling (Python's Compositor.reflow_visible).
 //
 // It returns the set of widgets that were exposed by the scroll.
-func (c *Compositor) ReflowVisible(parent any, size Size) (map[any]struct{}, error) {
+func (c *Compositor) ReflowVisible(parent any, size txgeom.Size) (map[any]struct{}, error) {
 	c.cuts = nil
 	c.cutsSet = false
 	c.layers = nil
@@ -897,7 +901,7 @@ func (c *Compositor) VisibleWidgets() *CompositorVisibleWidgets {
 
 // arrangeRoot arranges a widget's children based on its layout attribute
 // (Python's Compositor._arrange_root).
-func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*CompositorMap, map[any]struct{}, error) {
+func (c *Compositor) arrangeRoot(root any, size txgeom.Size, visibleOnly bool) (*CompositorMap, map[any]struct{}, error) {
 	result := newCompositorMap()
 	widgets := make(map[any]struct{})
 	invisibleWidgets := make(map[any]struct{})
@@ -906,24 +910,24 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 
 	var addWidget func(
 		widget any,
-		virtualRegion Region,
-		region Region,
-		order []PaintOrder,
+		virtualRegion txgeom.Region,
+		region txgeom.Region,
+		order []txgeom.PaintOrder,
 		layerOrder int,
-		clip Region,
+		clip txgeom.Region,
 		visible bool,
-		dockGutter Spacing,
+		dockGutter txgeom.Spacing,
 	) error
 
 	addWidget = func(
 		widget any,
-		virtualRegion Region,
-		region Region,
-		order []PaintOrder,
+		virtualRegion txgeom.Region,
+		region txgeom.Region,
+		order []txgeom.PaintOrder,
 		layerOrder int,
-		clip Region,
+		clip txgeom.Region,
 		visible bool,
-		dockGutter Spacing,
+		dockGutter txgeom.Spacing,
 	) error {
 		if !layoutWidgetIsMounted(widget) {
 			return nil
@@ -952,7 +956,7 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 		if layoutWidgetIsScrollable(widget) {
 			// The region that contains the content (container region minus
 			// scrollbars).
-			var childRegion Region
+			var childRegion txgeom.Region
 			if layoutWidgetLoading(widget) {
 				childRegion = containerRegion
 			} else {
@@ -1016,7 +1020,7 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 
 				coverWidget := layoutWidgetCoverWidget(widget)
 				if coverWidget != nil {
-					result.Set(coverWidget, MapGeometry{
+					result.Set(coverWidget, txgeom.MapGeometry{
 						Region:        region.Shrink(styles.Gutter()),
 						Order:         order,
 						Clip:          clip,
@@ -1038,20 +1042,20 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 					overlay := placement.Overlay
 
 					layerIndex := layersToIndex[layoutWidgetLayer(subWidget)]
-					var widgetRegion Region
+					var widgetRegion txgeom.Region
 					if fixed {
 						widgetRegion = subRegion.Add(subRegionOffset).Add(placementOffset)
 					} else {
 						widgetRegion = subRegion.Add(subRegionOffset).Add(placementScrollOffset)
 					}
 
-					widgetOrder := append(append([]PaintOrder{}, order...), PaintOrder{layerIndex, z, layerOrder})
+					widgetOrder := append(append([]txgeom.PaintOrder{}, order...), txgeom.PaintOrder{layerIndex, z, layerOrder})
 
 					if coverWidget == nil {
 						childOrder := widgetOrder
 						childClip := subClip
 						if overlay {
-							childOrder = []PaintOrder{{1, 0, 0}}
+							childOrder = []txgeom.PaintOrder{{1, 0, 0}}
 							childClip = noClip
 						}
 						if err := addWidget(
@@ -1090,7 +1094,7 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 						return err
 					}
 					for _, chrome := range scrollbars {
-						result.Set(chrome.Widget, MapGeometry{
+						result.Set(chrome.Widget, txgeom.MapGeometry{
 							Region:        chrome.Region,
 							Order:         order,
 							Clip:          clip,
@@ -1102,7 +1106,7 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 					}
 				}
 
-				result.Set(layoutWidgetRenderWidget(widget), MapGeometry{
+				result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
 					Region:        region,
 					Order:         order,
 					Clip:          clip,
@@ -1114,7 +1118,7 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 			}
 		} else if visible {
 			// Add the widget to the map.
-			result.Set(layoutWidgetRenderWidget(widget), MapGeometry{
+			result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
 				Region:        region,
 				Order:         order,
 				Clip:          clip,
@@ -1132,11 +1136,11 @@ func (c *Compositor) arrangeRoot(root any, size Size, visibleOnly bool) (*Compos
 		root,
 		size.Region(),
 		size.Region(),
-		[]PaintOrder{{0, 0, 0}},
+		[]txgeom.PaintOrder{{0, 0, 0}},
 		layerOrder,
 		size.Region(),
 		true,
-		Spacing{},
+		txgeom.Spacing{},
 	)
 	if err != nil {
 		return nil, nil, err
@@ -1229,7 +1233,7 @@ func (c *Compositor) Contains(widget any) bool {
 // GetOffset gets the offset of a widget (Python's Compositor.get_offset).
 //
 // It returns a *NoWidget error when the widget is not in the layout.
-func (c *Compositor) GetOffset(widget any) (Offset, error) {
+func (c *Compositor) GetOffset(widget any) (txgeom.Offset, error) {
 	if c.visibleMap != nil {
 		if geometry, ok := c.visibleMap.Get(widget); ok {
 			return geometry.Region.Offset(), nil
@@ -1237,11 +1241,11 @@ func (c *Compositor) GetOffset(widget any) (Offset, error) {
 	}
 	fullMap, err := c.FullMap()
 	if err != nil {
-		return Offset{}, err
+		return txgeom.Offset{}, err
 	}
 	geometry, ok := fullMap.Get(widget)
 	if !ok {
-		return Offset{}, NewNoWidget("Widget is not in layout")
+		return txgeom.Offset{}, NewNoWidget("Widget is not in layout")
 	}
 	return geometry.Region.Offset(), nil
 }
@@ -1250,7 +1254,7 @@ func (c *Compositor) GetOffset(widget any) (Offset, error) {
 // Compositor.get_widget_at).
 //
 // It returns a *NoWidget error if there is no widget underneath (x, y).
-func (c *Compositor) GetWidgetAt(x int, y int) (any, Region, error) {
+func (c *Compositor) GetWidgetAt(x int, y int) (any, txgeom.Region, error) {
 	layersVisible := c.LayersVisible()
 	if y >= 0 && y < len(layersVisible) {
 		for _, entry := range layersVisible[y] {
@@ -1259,7 +1263,7 @@ func (c *Compositor) GetWidgetAt(x int, y int) (any, Region, error) {
 			}
 		}
 	}
-	return nil, Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
+	return nil, txgeom.Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
 }
 
 // GetWidgetsAt gets all widgets under a given coordinate (Python's
@@ -1292,7 +1296,7 @@ func (c *Compositor) GetStyleAt(x int, y int) rich.Style {
 	}
 	x -= region.X
 	y -= region.Y
-	lines, err := layoutWidgetRenderLines(widget, Region{X: 0, Y: y, Width: region.Width, Height: 1})
+	lines, err := layoutWidgetRenderLines(widget, txgeom.Region{X: 0, Y: y, Width: region.Width, Height: 1})
 	if err != nil || len(lines) == 0 {
 		return rich.NullStyle()
 	}
@@ -1313,7 +1317,7 @@ func (c *Compositor) GetStyleAt(x int, y int) rich.Style {
 // the content (Python's Compositor.get_widget_and_offset_at).
 //
 // It returns (nil, nil) when there is no widget at (x, y).
-func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
+func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 	widget, region, err := c.GetWidgetAt(x, y)
 	if err != nil {
 		return nil, nil
@@ -1337,7 +1341,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
 		if y < 0 {
 			y = 0
 		}
-		offset := Offset{X: x, Y: y}
+		offset := txgeom.Offset{X: x, Y: y}
 		return widget, &offset
 	}
 
@@ -1353,7 +1357,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
 	offsetX := 0
 	offsetX2 := 0
 
-	var result *Offset
+	var result *txgeom.Offset
 	for _, segment := range line.Segments {
 		end += segment.CellLength()
 		style := segment.Style
@@ -1379,7 +1383,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
 						segmentCellLength += rich.GetCharacterCellSize(character)
 						segmentOffset++
 					}
-					offset := Offset{X: offsetX + segmentOffset, Y: offsetY}
+					offset := txgeom.Offset{X: offsetX + segmentOffset, Y: offsetY}
 					result = &offset
 					break
 				}
@@ -1389,7 +1393,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
 	}
 
 	if result == nil && hasOffsetY {
-		offset := Offset{X: offsetX2, Y: offsetY}
+		offset := txgeom.Offset{X: offsetX2, Y: offsetY}
 		result = &offset
 	}
 	return widget, result
@@ -1400,9 +1404,9 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *Offset) {
 // fields. y may be nil in Python (represented by hasY == false).
 func compositorMetaOffset(value any) (x int, y int, hasY bool, ok bool) {
 	switch typed := value.(type) {
-	case Offset:
+	case txgeom.Offset:
 		return typed.X, typed.Y, true, true
-	case *Offset:
+	case *txgeom.Offset:
 		if typed == nil {
 			return 0, 0, false, false
 		}
@@ -1508,9 +1512,9 @@ func compositorIntValue(value any) (int, bool) {
 // the Compositor (Python's Compositor.find_widget).
 //
 // It returns a *NoWidget error if the widget is not contained in this layout.
-func (c *Compositor) FindWidget(widget any) (MapGeometry, error) {
+func (c *Compositor) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	if c.Root == nil {
-		return MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
 	}
 	if !c.fullMapInvalidated {
 		if geometry, ok := c.fullMap.Get(widget); ok {
@@ -1524,11 +1528,11 @@ func (c *Compositor) FindWidget(widget any) (MapGeometry, error) {
 	}
 	fullMap, err := c.FullMap()
 	if err != nil {
-		return MapGeometry{}, err
+		return txgeom.MapGeometry{}, err
 	}
 	geometry, ok := fullMap.Get(widget)
 	if !ok {
-		return MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
 	}
 	return geometry, nil
 }
@@ -1577,14 +1581,14 @@ func (c *Compositor) Cuts() [][]int {
 
 // compositorRender is a rendered widget: its region, clip region and strips.
 type compositorRender struct {
-	region Region
-	clip   Region
+	region txgeom.Region
+	clip   txgeom.Region
 	strips []*Strip
 }
 
 // getRenders gets rendered widgets (lists of segments) in the composition
 // (Python's Compositor._get_renders).
-func (c *Compositor) getRenders(crop *Region) ([]compositorRender, error) {
+func (c *Compositor) getRenders(crop *txgeom.Region) ([]compositorRender, error) {
 	visibleWidgets := c.VisibleWidgets()
 	widgetRegions := make([]visibleWidgetEntry, 0, len(visibleWidgets.entries))
 	if crop != nil && !crop.IsZero() {
@@ -1600,7 +1604,7 @@ func (c *Compositor) getRenders(crop *Region) ([]compositorRender, error) {
 	renders := make([]compositorRender, 0, len(widgetRegions))
 	for _, entry := range widgetRegions {
 		if entry.clip.ContainsRegion(entry.region) {
-			strips, err := layoutWidgetRenderLines(entry.widget, Region{
+			strips, err := layoutWidgetRenderLines(entry.widget, txgeom.Region{
 				X:      0,
 				Y:      0,
 				Width:  entry.region.Width,
@@ -1613,7 +1617,7 @@ func (c *Compositor) getRenders(crop *Region) ([]compositorRender, error) {
 		} else {
 			intersection := entry.region.Intersection(entry.clip)
 			if intersection.Width != 0 && intersection.Height != 0 {
-				strips, err := layoutWidgetRenderLines(entry.widget, Region{
+				strips, err := layoutWidgetRenderLines(entry.widget, txgeom.Region{
 					X:      intersection.X - entry.region.X,
 					Y:      intersection.Y - entry.region.Y,
 					Width:  intersection.Width,
@@ -1649,7 +1653,7 @@ func (c *Compositor) RenderUpdate(full bool, screenStack []any, simplify bool) (
 }
 
 // RenderInline renders an inline update (Python's Compositor.render_inline).
-func (c *Compositor) RenderInline(size Size, screenStack []any, clear bool) (*InlineUpdate, error) {
+func (c *Compositor) RenderInline(size txgeom.Size, screenStack []any, clear bool) (*InlineUpdate, error) {
 	strips, err := c.RenderStrips(&size)
 	if err != nil {
 		return nil, err
@@ -1686,7 +1690,7 @@ func (c *Compositor) RenderFullUpdate(simplify bool) (*LayoutUpdate, error) {
 // It returns nil when there is nothing to update.
 func (c *Compositor) RenderPartialUpdate() (*ChopsUpdate, error) {
 	screenRegion := c.Size.Region()
-	updateRegions := make([]Region, 0, len(c.dirtyRegions))
+	updateRegions := make([]txgeom.Region, 0, len(c.dirtyRegions))
 	for region := range c.dirtyRegions {
 		updateRegions = append(updateRegions, region)
 	}
@@ -1695,7 +1699,7 @@ func (c *Compositor) RenderPartialUpdate() (*ChopsUpdate, error) {
 		return nil, nil
 	}
 	// Create a crop region that surrounds all updates.
-	union, err := RegionFromUnion(updateRegions)
+	union, err := txgeom.RegionFromUnion(updateRegions)
 	if err != nil {
 		return nil, err
 	}
@@ -1728,7 +1732,7 @@ func (c *Compositor) RenderPartialUpdate() (*ChopsUpdate, error) {
 // RenderStrips renders to a list of strips (Python's Compositor.render_strips).
 //
 // size is the size of the render, or nil to use the compositor size.
-func (c *Compositor) RenderStrips(size *Size) ([]*Strip, error) {
+func (c *Compositor) RenderStrips(size *txgeom.Size) ([]*Strip, error) {
 	renderSize := c.Size
 	if size != nil {
 		renderSize = *size
@@ -1756,7 +1760,7 @@ func (c *Compositor) RenderStrips(size *Size) ([]*Strip, error) {
 }
 
 // renderChops renders update 'chops' (Python's Compositor._render_chops).
-func (c *Compositor) renderChops(crop Region, isRenderedLine func(int) bool) ([]*ChopLine, error) {
+func (c *Compositor) renderChops(crop txgeom.Region, isRenderedLine func(int) bool) ([]*ChopLine, error) {
 	cuts := c.Cuts()
 	chops := make([]*ChopLine, len(cuts))
 	for index, cutSet := range cuts {
@@ -1846,7 +1850,7 @@ func (c *Compositor) UpdateWidgets(widgets map[any]struct{}) {
 		}
 	}
 
-	regions := make([]Region, 0)
+	regions := make([]txgeom.Region, 0)
 	for _, entry := range visibleWidgets.entries {
 		if _, ok := widgets[entry.widget]; !ok {
 			continue

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/canvas.py.
 //
 // A Canvas is used to render keylines (box drawing characters). Primitives
@@ -66,7 +70,7 @@ type Primitive interface {
 
 // HorizontalLine is a horizontal line primitive.
 type HorizontalLine struct {
-	Origin   Offset
+	Origin   txgeom.Offset
 	Length   int
 	Color    Color
 	LineType CanvasLineType
@@ -74,7 +78,7 @@ type HorizontalLine struct {
 
 // NewHorizontalLine creates a HorizontalLine. The optional line type defaults
 // to "thin".
-func NewHorizontalLine(origin Offset, length int, color Color, lineType ...CanvasLineType) *HorizontalLine {
+func NewHorizontalLine(origin txgeom.Offset, length int, color Color, lineType ...CanvasLineType) *HorizontalLine {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -113,7 +117,7 @@ func (h HorizontalLine) Render(canvas *Canvas) {
 
 // VerticalLine is a vertical line primitive.
 type VerticalLine struct {
-	Origin   Offset
+	Origin   txgeom.Offset
 	Length   int
 	Color    Color
 	LineType CanvasLineType
@@ -121,7 +125,7 @@ type VerticalLine struct {
 
 // NewVerticalLine creates a VerticalLine. The optional line type defaults to
 // "thin".
-func NewVerticalLine(origin Offset, length int, color Color, lineType ...CanvasLineType) *VerticalLine {
+func NewVerticalLine(origin txgeom.Offset, length int, color Color, lineType ...CanvasLineType) *VerticalLine {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -163,7 +167,7 @@ func (v VerticalLine) Render(canvas *Canvas) {
 
 // Rectangle is a rectangle primitive.
 type Rectangle struct {
-	Origin   Offset
+	Origin   txgeom.Offset
 	Width    int
 	Height   int
 	Color    Color
@@ -172,7 +176,7 @@ type Rectangle struct {
 
 // NewRectangle creates a Rectangle. The optional line type defaults to
 // "thin".
-func NewRectangle(origin Offset, width, height int, color Color, lineType ...CanvasLineType) *Rectangle {
+func NewRectangle(origin txgeom.Offset, width, height int, color Color, lineType ...CanvasLineType) *Rectangle {
 	lt := CanvasLineThin
 	if len(lineType) > 0 {
 		lt = lineType[0]
@@ -189,14 +193,14 @@ func (r Rectangle) Render(canvas *Canvas) {
 	lineType := r.LineType
 	HorizontalLine{Origin: origin, Length: width, Color: color, LineType: lineType}.Render(canvas)
 	HorizontalLine{
-		Origin:   origin.Add(Offset{0, height - 1}),
+		Origin:   origin.Add(txgeom.Offset{X: 0, Y: height - 1}),
 		Length:   width,
 		Color:    color,
 		LineType: lineType,
 	}.Render(canvas)
 	VerticalLine{Origin: origin, Length: height, Color: color, LineType: lineType}.Render(canvas)
 	VerticalLine{
-		Origin:   origin.Add(Offset{width - 1, 0}),
+		Origin:   origin.Add(txgeom.Offset{X: width - 1, Y: 0}),
 		Length:   height,
 		Color:    color,
 		LineType: lineType,
@@ -243,26 +247,26 @@ func (c *Canvas) Height() int { return c.height }
 
 // xBounds returns the clipped bounds of a horizontal range.
 func (c *Canvas) xBounds(start, end int) (int, int) {
-	return Clamp(start, 0, c.width), Clamp(end, 0, c.width)
+	return txgeom.Clamp(start, 0, c.width), txgeom.Clamp(end, 0, c.width)
 }
 
 // yBounds returns the clipped bounds of a vertical range.
 func (c *Canvas) yBounds(start, end int) (int, int) {
-	return Clamp(start, 0, c.height), Clamp(end, 0, c.height)
+	return txgeom.Clamp(start, 0, c.height), txgeom.Clamp(end, 0, c.height)
 }
 
 // XRange returns an iterator over x values clipped to the canvas dimensions
 // (Python's Canvas.x_range).
 func (c *Canvas) XRange(start, end int) iter.Seq[int] {
 	lo, hi := c.xBounds(start, end)
-	return geomIntRange(lo, hi)
+	return txgeom.GeomIntRange(lo, hi)
 }
 
 // YRange returns an iterator over y values clipped to the canvas dimensions
 // (Python's Canvas.y_range).
 func (c *Canvas) YRange(start, end int) iter.Seq[int] {
 	lo, hi := c.yBounds(start, end)
-	return geomIntRange(lo, hi)
+	return txgeom.GeomIntRange(lo, hi)
 }
 
 // canvasBoxGet returns the quad stored for offset in a box row, or the zero

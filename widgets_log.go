@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_log.go is a faithful Go port of textual/widgets/_log.py.
 //
 // Log is a scrollable widget to log plain text (with optional Rich
@@ -330,7 +334,7 @@ func (l *Log) updateMaximumWidth(updates int, size int) {
 	if size > l.width {
 		l.width = size
 	}
-	_ = l.SetVirtualSize(Size{Width: l.width, Height: l.LineCount()})
+	_ = l.SetVirtualSize(txgeom.Size{Width: l.width, Height: l.LineCount()})
 }
 
 // updateSize updates the maximum width from newly added lines (Python's
@@ -395,7 +399,7 @@ func (l *Log) Write(data string, scrollEnd ...*bool) *Log {
 				l.lines = append(l.lines, "")
 			}
 		}
-		_ = l.SetVirtualSize(Size{Width: l.width, Height: l.LineCount()})
+		_ = l.SetVirtualSize(txgeom.Size{Width: l.width, Height: l.LineCount()})
 	}
 
 	if maxLines := l.MaxLines(); maxLines != nil && len(l.lines) > *maxLines {
@@ -434,7 +438,7 @@ func (l *Log) WriteLines(lines []string, scrollEnd ...*bool) *Log {
 	if maxLines := l.MaxLines(); maxLines != nil && len(l.lines) > *maxLines {
 		l.pruneMaxLines()
 	}
-	_ = l.SetVirtualSize(Size{Width: l.width, Height: len(l.lines)})
+	_ = l.SetVirtualSize(txgeom.Size{Width: l.width, Height: len(l.lines)})
 	l.updateSize(l.updates, newLines)
 	l.RefreshLines(startLine, len(newLines))
 	if autoScroll && !l.IsVerticalScrollbarGrabbed() && isVerticalScrollEnd {
@@ -451,7 +455,7 @@ func (l *Log) Clear() *Log {
 	l.width = 0
 	l.renderLineCache.Clear()
 	l.updates++
-	_ = l.SetVirtualSize(Size{})
+	_ = l.SetVirtualSize(txgeom.Size{})
 	l.clearY = 0
 	return l
 }

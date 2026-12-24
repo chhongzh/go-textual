@@ -1,4 +1,4 @@
-package textual
+package geometry
 
 import (
 	"errors"

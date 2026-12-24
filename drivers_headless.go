@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // drivers_headless.go is a Go port of textual/drivers/headless_driver.py.
 
 import "os"
@@ -19,7 +23,7 @@ func (d *HeadlessDriver) IsHeadless() bool { return true }
 
 // getTerminalSize returns the driver size, or the detected terminal size
 // (Python's HeadlessDriver._get_terminal_size).
-func (d *HeadlessDriver) getTerminalSize() Size {
+func (d *HeadlessDriver) getTerminalSize() txgeom.Size {
 	if size := d.Size(); size != nil {
 		return *size
 	}
@@ -34,7 +38,7 @@ func (d *HeadlessDriver) getTerminalSize() Size {
 }
 
 // GetTerminalSize returns the terminal size used by the headless driver.
-func (d *HeadlessDriver) GetTerminalSize() Size { return d.getTerminalSize() }
+func (d *HeadlessDriver) GetTerminalSize() txgeom.Size { return d.getTerminalSize() }
 
 // Write writes data to the output device. Nothing is written in headless mode.
 func (d *HeadlessDriver) Write(data string) {}

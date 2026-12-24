@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_rule.go is a Go port of textual/widgets/_rule.py.
 //
 // Rule is a widget to separate content, similar to an HTML <hr> tag. It has
@@ -461,7 +465,7 @@ func (r *Rule) Render() any {
 
 // GetContentWidth returns the content width (Python's get_content_width): the
 // container width for horizontal rules, 1 for vertical rules.
-func (r *Rule) GetContentWidth(container Size, viewport Size) int {
+func (r *Rule) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	if r.Orientation() == RuleOrientationHorizontal {
 		return container.Width
 	}
@@ -470,7 +474,7 @@ func (r *Rule) GetContentWidth(container Size, viewport Size) int {
 
 // GetContentHeight returns the content height (Python's get_content_height): 1
 // for horizontal rules, the container height for vertical rules.
-func (r *Rule) GetContentHeight(container Size, viewport Size, width int) int {
+func (r *Rule) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	if r.Orientation() == RuleOrientationHorizontal {
 		return 1
 	}

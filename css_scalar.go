@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/scalar.py.
 //
 // It provides the Unit enum, the Scalar value type (a number paired with a
@@ -179,7 +183,7 @@ func GetSymbols(units ...Unit) []string {
 // ScalarResolver resolves a scalar value of a single unit into an exact number
 // of cells. fractionUnit is the size of 1fr (never nil when called via
 // Scalar.Resolve).
-type ScalarResolver func(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error)
+type ScalarResolver func(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error)
 
 // scalarFraction converts a scalar value into an exact rational number, as
 // Python's Fraction(value) does.
@@ -208,12 +212,12 @@ func scalarFractionUnitOrOne(fractionUnit *big.Rat) *big.Rat {
 }
 
 // ResolveCells resolves an explicit cell size, e.g. width: 10.
-func ResolveCells(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveCells(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	return scalarFraction(value)
 }
 
 // ResolveFraction resolves a fraction unit, e.g. width: 2fr.
-func ResolveFraction(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveFraction(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -226,7 +230,7 @@ func ResolveFraction(value float64, size Size, viewport Size, fractionUnit *big.
 }
 
 // ResolveWidth resolves a width unit, e.g. width: 50w.
-func ResolveWidth(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveWidth(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -235,7 +239,7 @@ func ResolveWidth(value float64, size Size, viewport Size, fractionUnit *big.Rat
 }
 
 // ResolveHeight resolves a height unit, e.g. height: 12h.
-func ResolveHeight(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveHeight(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -244,7 +248,7 @@ func ResolveHeight(value float64, size Size, viewport Size, fractionUnit *big.Ra
 }
 
 // ResolveViewWidth resolves a view width unit, e.g. width: 25vw.
-func ResolveViewWidth(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveViewWidth(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -253,7 +257,7 @@ func ResolveViewWidth(value float64, size Size, viewport Size, fractionUnit *big
 }
 
 // ResolveViewHeight resolves a view height unit, e.g. height: 25vh.
-func ResolveViewHeight(value float64, size Size, viewport Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveViewHeight(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -579,7 +583,7 @@ func ParseScalar(token string, percentUnit ...Unit) (Scalar, error) {
 //
 // It returns a *ScalarResolveError if the unit cannot be resolved, for example
 // UnitAuto, or a percent scalar whose PercentUnit is itself a percent.
-func (s Scalar) Resolve(size Size, viewport Size, fractionUnit ...*big.Rat) (*big.Rat, error) {
+func (s Scalar) Resolve(size txgeom.Size, viewport txgeom.Size, fractionUnit ...*big.Rat) (*big.Rat, error) {
 	unit := s.Unit
 	if unit == UnitPercent {
 		unit = s.PercentUnit
@@ -635,7 +639,7 @@ func scalarRoundHalfEven(value *big.Rat) *big.Int {
 // ResolveInt resolves the scalar and truncates the result toward zero, as
 // Python's int(scalar.resolve(...)) does. Values outside the range of int
 // saturate.
-func (s Scalar) ResolveInt(size Size, viewport Size, fractionUnit ...*big.Rat) (int, error) {
+func (s Scalar) ResolveInt(size txgeom.Size, viewport txgeom.Size, fractionUnit ...*big.Rat) (int, error) {
 	value, err := s.Resolve(size, viewport, fractionUnit...)
 	if err != nil {
 		return 0, err
@@ -647,7 +651,7 @@ func (s Scalar) ResolveInt(size Size, viewport Size, fractionUnit ...*big.Rat) (
 // ResolveRound resolves the scalar and rounds the result to the nearest
 // integer with ties to even, as Python's round(scalar.resolve(...)) does.
 // Values outside the range of int saturate.
-func (s Scalar) ResolveRound(size Size, viewport Size, fractionUnit ...*big.Rat) (int, error) {
+func (s Scalar) ResolveRound(size txgeom.Size, viewport txgeom.Size, fractionUnit ...*big.Rat) (int, error) {
 	value, err := s.Resolve(size, viewport, fractionUnit...)
 	if err != nil {
 		return 0, err
@@ -657,7 +661,7 @@ func (s Scalar) ResolveRound(size Size, viewport Size, fractionUnit ...*big.Rat)
 
 // ResolveFloat resolves the scalar and converts the exact result to the
 // nearest float64.
-func (s Scalar) ResolveFloat(size Size, viewport Size, fractionUnit ...*big.Rat) (float64, error) {
+func (s Scalar) ResolveFloat(size txgeom.Size, viewport txgeom.Size, fractionUnit ...*big.Rat) (float64, error) {
 	value, err := s.Resolve(size, viewport, fractionUnit...)
 	if err != nil {
 		return 0, err
@@ -729,7 +733,7 @@ func NewScalarOffset(x, y Scalar) ScalarOffset {
 
 // ScalarOffsetFromOffset creates a ScalarOffset from an Offset in cells
 // (Python's ScalarOffset.from_offset).
-func ScalarOffsetFromOffset(offset Offset) ScalarOffset {
+func ScalarOffsetFromOffset(offset txgeom.Offset) ScalarOffset {
 	return ScalarOffset{
 		X: Scalar{Value: float64(offset.X), Unit: UnitCells, PercentUnit: UnitWidth},
 		Y: Scalar{Value: float64(offset.Y), Unit: UnitCells, PercentUnit: UnitHeight},
@@ -752,16 +756,16 @@ func (so ScalarOffset) IsZero() bool {
 //
 // Both scales are resolved without a fraction unit and rounded to the nearest
 // integer with ties to even, matching Python's round().
-func (so ScalarOffset) Resolve(size Size, viewport Size) (Offset, error) {
+func (so ScalarOffset) Resolve(size txgeom.Size, viewport txgeom.Size) (txgeom.Offset, error) {
 	x, err := so.X.Resolve(size, viewport)
 	if err != nil {
-		return Offset{}, err
+		return txgeom.Offset{}, err
 	}
 	y, err := so.Y.Resolve(size, viewport)
 	if err != nil {
-		return Offset{}, err
+		return txgeom.Offset{}, err
 	}
-	return Offset{
+	return txgeom.Offset{
 		X: scalarBigIntToInt(scalarRoundHalfEven(x)),
 		Y: scalarBigIntToInt(scalarRoundHalfEven(y)),
 	}, nil
@@ -792,7 +796,7 @@ func PercentageStringToFloat(value string) (float64, error) {
 		if err != nil {
 			return 0, err
 		}
-		return Clamp(number/100.0, 0.0, 1.0), nil
+		return txgeom.Clamp(number/100.0, 0.0, 1.0), nil
 	}
 	return scalarParsePyFloat(value)
 }

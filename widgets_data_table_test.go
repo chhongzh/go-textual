@@ -2626,10 +2626,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name:        "base",
-			size:        Size{30, 8},
+			size:        Size{Width: 30, Height: 8},
 			setup:       dtBaseSetup,
-			wantSize:    Size{30, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 30, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantColumns: dtBaseColumns,
 			wantRows:    dtBaseRows,
 			wantLines: []string{
@@ -2640,10 +2640,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name:        "focused_cursor_styles",
-			size:        Size{30, 8},
+			size:        Size{Width: 30, Height: 8},
 			setup:       dtBaseSetup,
-			wantSize:    Size{30, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 30, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" Name   Age                   ",
 				" Alice  30                    ",
@@ -2669,13 +2669,13 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_row",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeRow)
 				dtBaseSetup(d)
 			},
-			wantSize:    Size{30, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 30, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" Name   Age                   ",
 				" Alice  30                    ",
@@ -2701,7 +2701,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_cell_positioned",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("AA", "BB", "CC")
 				_, _ = d.AddRow([]any{"1", "2", "3"})
@@ -2710,8 +2710,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCursorCoordinate(Coordinate{Row: 1, Column: 2})
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "AA", width: 2, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "BB", width: 2, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -2746,7 +2746,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_column",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeColumn)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -2756,8 +2756,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCursorCoordinate(Coordinate{Row: 0, Column: 1})
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -2780,7 +2780,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_column_hidden",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeColumn)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -2790,8 +2790,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowCursor(false)
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -2808,14 +2808,14 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_none",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetShowCursor(false)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{30, 2},
-			wantVirtual: Size{6, 2},
+			wantSize:    Size{Width: 30, Height: 2},
+			wantVirtual: Size{Width: 6, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -2827,7 +2827,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "fixed_rows_and_columns",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2836,8 +2836,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 				_, _ = d.AddRow([]any{"7", "8", "9"})
 			},
-			wantSize:    Size{30, 4},
-			wantVirtual: Size{9, 4},
+			wantSize:    Size{Width: 30, Height: 4},
+			wantVirtual: Size{Width: 9, Height: 4},
 			wantLines: []string{
 				" A  B  C                      ",
 				" 1  2  3                      ",
@@ -2868,7 +2868,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		{
 			name: "fixed_scroll",
 			css:  "DataTable { height: 100%; }",
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2885,8 +2885,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCursorCoordinate(Coordinate{Row: 8, Column: 2})
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{16, 11},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 16, Height: 11},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "B", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -2911,7 +2911,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "fixed_rows_cursor",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2922,8 +2922,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCursorCoordinate(Coordinate{Row: 1, Column: 2})
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{9, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 9, Height: 3},
 			wantLines: []string{
 				" A  B  C                ",
 				" 1  2  3                ",
@@ -2946,7 +2946,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "zebra_stripes",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetZebraStripes(true)
 				_, _ = d.AddColumns("A", "B")
@@ -2954,8 +2954,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"3", "4"})
 				_, _ = d.AddRow([]any{"5", "6"})
 			},
-			wantSize:    Size{30, 4},
-			wantVirtual: Size{6, 4},
+			wantSize:    Size{Width: 30, Height: 4},
+			wantVirtual: Size{Width: 6, Height: 4},
 			wantLines: []string{
 				" A  B                         ",
 				" 1  2                         ",
@@ -2995,14 +2995,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name: "row_labels",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"}, WithDataTableRowLabel("L1"))
 				_, _ = d.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{7, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 7, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 			},
@@ -3036,7 +3036,7 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		{
 			name: "labels_and_fixed_columns",
 			css:  "DataTable { height: 100%; }",
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedColumns(1)
 				_, _ = d.AddColumns("A", "B", "C")
@@ -3054,8 +3054,8 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCursorCoordinate(Coordinate{Row: 4, Column: 2})
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{16, 6},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 16, Height: 6},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "B", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -3079,21 +3079,21 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "no_header",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"})
 			},
-			wantSize:    Size{30, 1},
-			wantVirtual: Size{3, 1},
+			wantSize:    Size{Width: 30, Height: 1},
+			wantVirtual: Size{Width: 3, Height: 1},
 			wantLines: []string{
 				" x                            ",
 			},
 		},
 		{
 			name: "no_header_constructor_option",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			makeTable: func() *DataTable {
 				return NewDataTable(WithID("table"), WithDataTableShowHeader(false))
 			},
@@ -3101,22 +3101,22 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"})
 			},
-			wantSize:    Size{30, 1},
-			wantVirtual: Size{3, 1},
+			wantSize:    Size{Width: 30, Height: 1},
+			wantVirtual: Size{Width: 3, Height: 1},
 			wantLines: []string{
 				" x                            ",
 			},
 		},
 		{
 			name: "padding_zero",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCellPadding(0)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{30, 2},
-			wantVirtual: Size{2, 2},
+			wantSize:    Size{Width: 30, Height: 2},
+			wantVirtual: Size{Width: 2, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 1},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 1},
@@ -3128,14 +3128,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "padding_two",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCellPadding(2)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{30, 2},
-			wantVirtual: Size{10, 2},
+			wantSize:    Size{Width: 30, Height: 2},
+			wantVirtual: Size{Width: 10, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 5},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 5},
@@ -3147,14 +3147,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "header_height_two",
-			size: Size{30, 8},
+			size: Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetHeaderHeight(2)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{30, 3},
-			wantVirtual: Size{6, 3},
+			wantSize:    Size{Width: 30, Height: 3},
+			wantVirtual: Size{Width: 6, Height: 3},
 			wantLines: []string{
 				" A  B                         ",
 				"                              ",
@@ -3163,7 +3163,7 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "auto_height_rows",
-			size: Size{30, 10},
+			size: Size{Width: 30, Height: 10},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("C", WithDataTableColumnWidth(10))
 				_, _ = d.AddRow([]any{"hey there"}, WithDataTableRowAutoHeight())
@@ -3171,8 +3171,8 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				text := rich.NewText("long string lol", rich.WithTextOverflow("fold"))
 				_, _ = d.AddRow([]any{text}, WithDataTableRowAutoHeight())
 			},
-			wantSize:    Size{30, 7},
-			wantVirtual: Size{12, 7},
+			wantSize:    Size{Width: 30, Height: 7},
+			wantVirtual: Size{Width: 12, Height: 7},
 			wantColumns: []dtWantColumn{
 				{label: "C", width: 10, contentWidth: 15, autoWidth: false, renderWidth: 12},
 			},
@@ -3193,14 +3193,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "row_height_two",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(4))
 				_, _ = d.AddRow([]any{"abcdef"}, WithDataTableRowHeight(2))
 				_, _ = d.AddRow([]any{"xy"}, WithDataTableRowHeight(2))
 			},
-			wantSize:    Size{24, 5},
-			wantVirtual: Size{6, 5},
+			wantSize:    Size{Width: 24, Height: 5},
+			wantVirtual: Size{Width: 6, Height: 5},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 4, contentWidth: 6, autoWidth: false, renderWidth: 6},
 			},
@@ -3215,7 +3215,7 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "hover_row",
-			size: Size{24, 8},
+			size: Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeRow)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -3227,8 +3227,8 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				d.showHoverCursor = true
 				_ = d.SetHoverCoordinate(Coordinate{Row: 1, Column: 1})
 			},
-			wantSize:    Size{24, 3},
-			wantVirtual: Size{12, 3},
+			wantSize:    Size{Width: 24, Height: 3},
+			wantVirtual: Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -3267,7 +3267,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "sort_rows",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				keys, err := d.AddColumns("A", "B", "C")
 				if err != nil {
@@ -3276,8 +3276,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddRows([][]any{{1, 3, 8}, {2, 9, 5}, {1, 1, 9}})
 				d.Sort(keys)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{9, 4},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 9, Height: 4},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3296,7 +3296,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_header_off",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRows([][]any{{"1", "2"}, {"3", "4"}})
@@ -3304,8 +3304,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{6, 2},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 6, Height: 2},
 			wantLines: []string{
 				" 1  2               ",
 				" 3  4               ",
@@ -3318,7 +3318,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_header_on",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 				_, _ = d.AddColumns("A", "B")
@@ -3327,8 +3327,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowHeader(true)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{6, 3},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 6, Height: 3},
 			wantLines: []string{
 				" A  B               ",
 				" 1  2               ",
@@ -3341,7 +3341,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_off",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRows([][]any{{"x"}, {"y"}})
@@ -3350,8 +3350,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{3, 4},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 3, Height: 4},
 			wantRows: []dtWantRow{
 				{height: 1},
 				{height: 1},
@@ -3369,7 +3369,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_on_before_idle",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 				_, _ = d.AddColumn("A")
@@ -3377,8 +3377,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 				_ = d.SetShowRowLabels(true)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{7, 3},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 7, Height: 3},
 			wantLines: []string{
 				"     A              ",
 				" L1  x              ",
@@ -3391,7 +3391,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_on_after_idle",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 				_, _ = d.AddColumn("A")
@@ -3401,8 +3401,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowRowLabels(true)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{5, 3},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 5, Height: 3},
 			wantLines: []string{
 				"   A                ",
 				"   x                ",
@@ -3415,7 +3415,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "header_height_after_rows",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"1", "2"})
@@ -3423,8 +3423,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetHeaderHeight(2)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{6, 2},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 6, Height: 2},
 			wantLines: []string{
 				" A  B               ",
 				"                    ",
@@ -3437,7 +3437,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "remove_row_and_column",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnKey("A"))
 				_, _ = d.AddColumn("B", WithDataTableColumnKey("B"))
@@ -3449,8 +3449,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_ = d.RemoveRow("R0")
 				_ = d.RemoveColumn("A")
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{3, 3},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 3, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 			},
@@ -3467,7 +3467,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "clear_and_reuse_keys",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnKey("A"))
 				_, _ = d.AddColumn("B", WithDataTableColumnKey("B"))
@@ -3478,8 +3478,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddColumn("D")
 				_, _ = d.AddRow([]any{"4", "5"}, WithDataTableRowKey("R1"))
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{12, 2},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 12, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3499,7 +3499,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "update_cell_width",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("12345", "Column2")
 				_, _ = d.AddRows([][]any{{"0/0", "0/1"}, {"1/0", "1/1"}, {"2/0", "2/1"}})
@@ -3507,8 +3507,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "123456789", WithDataTableCellUpdateWidth(true))
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{20, 4},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 20, Height: 4},
 			wantColumns: []dtWantColumn{
 				{label: "12345", width: 5, contentWidth: 9, autoWidth: true, renderWidth: 11},
 				{label: "Column2", width: 7, contentWidth: 7, autoWidth: true, renderWidth: 9},
@@ -3526,7 +3526,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "update_cell_shrink_width",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"123456789", "x"})
@@ -3534,8 +3534,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "y", WithDataTableCellUpdateWidth(true))
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{6, 2},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 6, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3553,7 +3553,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "padding_change",
 			css:  fullHeightCSS,
-			size: Size{20, 6},
+			size: Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("First")
 				_, _ = d.AddColumn("Second", WithDataTableColumnWidth(10))
@@ -3562,8 +3562,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCellPadding(d.CellPadding() + 5)
 			},
-			wantSize:    Size{20, 6},
-			wantVirtual: Size{56, 1},
+			wantSize:    Size{Width: 20, Height: 6},
+			wantVirtual: Size{Width: 56, Height: 1},
 			wantColumns: []dtWantColumn{
 				{label: "First", width: 5, contentWidth: 5, autoWidth: true, renderWidth: 17},
 				{label: "Second", width: 10, contentWidth: 6, autoWidth: false, renderWidth: 22},
@@ -3629,7 +3629,7 @@ func dtCallAction(t *testing.T, pilot *Pilot, name string, action func() error) 
 func TestDataTableMessageEmission(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{80, 24}, "", func(pilot *Pilot) {
+	dtRun(t, app, Size{Width: 80, Height: 24}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		dtSettle(pilot)
 		if got := app.eventKinds(); len(got) != 0 {
@@ -3802,7 +3802,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 func TestDataTableEmptyTableInteractions(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{20, 6}, "", func(pilot *Pilot) {
+	dtRun(t, app, Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		dtSettle(pilot)
 		if err := pilot.Press("enter", "up", "down", "left", "right", "home", "end", "pagedown", "pageup"); err != nil {
@@ -3983,7 +3983,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			table := NewDataTable(WithID("table"))
 			app := dtNewTestApp(table)
-			dtRun(t, app, Size{20, 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+			dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 				app.SetFocus(table)
 				if err := table.SetCursorType(testCase.cursorType); err != nil {
 					t.Fatalf("SetCursorType: %v", err)
@@ -4038,7 +4038,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("cell", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{40, 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKeys, err := table.AddColumns("A", "B")
 			if err != nil {
@@ -4080,7 +4080,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("row", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{40, 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			if _, err := table.AddColumns("A", "B"); err != nil {
@@ -4120,7 +4120,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("column", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{40, 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columnKeys, err := table.AddColumns("A", "B")
@@ -4205,12 +4205,12 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("none_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeNone)
 			dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{20, 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
 			app.resetEvents()
 			callAllActions(t, pilot, table)
 			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
@@ -4225,12 +4225,12 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("row_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			columns, rows := dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{20, 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
 			dtWaitFor(t, pilot, "initial RowHighlighted", func() bool { return dtCountKind(app, "RowHighlighted") >= 1 })
 			app.resetEvents()
 
@@ -4289,12 +4289,12 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("column_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columns, _ := dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{20, 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
 			dtWaitFor(t, pilot, "initial ColumnHighlighted", func() bool { return dtCountKind(app, "ColumnHighlighted") >= 1 })
 			app.resetEvents()
 
@@ -4341,13 +4341,13 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("hidden_cell_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetShowCursor(false)
 			_ = table.SetCursorType(CursorTypeCell)
 			dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{20, 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
 			app.resetEvents()
 			callAllActions(t, pilot, table)
 			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
@@ -4368,7 +4368,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_cell", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKey, err := table.AddColumn("ABC")
 			if err != nil {
@@ -4403,7 +4403,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_row_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			_, _ = table.AddColumn("ABC")
@@ -4436,7 +4436,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_column_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columnKey, err := table.AddColumn("ABC")
@@ -4471,7 +4471,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("hover_and_leave", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_, _ = table.AddColumn("ABC")
 			_, _ = table.AddRow([]any{"123"})
@@ -4524,7 +4524,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("header_selected", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKey, err := table.AddColumn("number")
 			if err != nil {
@@ -4568,7 +4568,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("row_label_selected", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("number"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -4614,7 +4614,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 func TestDataTableDirectMouseHandlers(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{40, 10}, "", func(pilot *Pilot) {
+	dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		columnKeys, err := table.AddColumns("ABC", "DEF")
 		if err != nil {
@@ -4930,7 +4930,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("regions_and_offsets", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{24, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("A"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -5036,7 +5036,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("row_height_two_offsets", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("A"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -5094,7 +5094,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("empty_table_geometry", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{20, 6}, "", func(pilot *Pilot) {
+		dtRun(t, app, Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			dtSettle(pilot)
 			if got := table.getCellRegion(Coordinate{Row: 0, Column: 0}); got != (Region{}) {
@@ -5125,7 +5125,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 func TestDataTableRenderLineHelpers(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{24, 8}, "", func(pilot *Pilot) {
+	dtRun(t, app, Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		if _, err := table.AddColumn("A"); err != nil {
 			t.Fatalf("AddColumn: %v", err)
@@ -5240,7 +5240,7 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 func TestDataTableRowAndCellStyles(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{30, 10}, "", func(pilot *Pilot) {
+	dtRun(t, app, Size{Width: 30, Height: 10}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		if _, err := table.AddColumn("A"); err != nil {
 			t.Fatalf("AddColumn: %v", err)
@@ -5403,7 +5403,7 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name:      "default_css_renderable",
-			size:      Size{20, 6},
+			size:      Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
@@ -5412,8 +5412,8 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 					rich.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{20, 2},
-			wantVirtual: Size{7, 2},
+			wantSize:    Size{Width: 20, Height: 2},
+			wantVirtual: Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5426,14 +5426,14 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "renderable_fg",
-			size:      Size{20, 6},
+			size:      Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityRenderable, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
 				_, _ = d.AddRow([]any{cellText})
 			},
-			wantSize:    Size{20, 2},
-			wantVirtual: Size{7, 2},
+			wantSize:    Size{Width: 20, Height: 2},
+			wantVirtual: Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5446,7 +5446,7 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "css_bg",
-			size:      Size{20, 6},
+			size:      Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityCSS) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
@@ -5455,8 +5455,8 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 					rich.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{20, 2},
-			wantVirtual: Size{7, 2},
+			wantSize:    Size{Width: 20, Height: 2},
+			wantVirtual: Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5467,7 +5467,7 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "renderable_bg",
-			size:      Size{20, 6},
+			size:      Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
@@ -5476,8 +5476,8 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 					rich.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{20, 2},
-			wantVirtual: Size{7, 2},
+			wantSize:    Size{Width: 20, Height: 2},
+			wantVirtual: Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {

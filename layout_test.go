@@ -632,9 +632,9 @@ func TestLtVerticalLayoutBasic(t *testing.T) {
 		t.Fatalf("Arrange: %v", err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{1, 1, 1, 1}},
-		{Region: Region{X: 0, Y: 8, Width: 80, Height: 9}, Margin: Spacing{2, 0, 1, 0}},
-		{Region: Region{X: 1, Y: 18, Width: 78, Height: 3}, Margin: Spacing{0, 1, 0, 1}},
+		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: Region{X: 0, Y: 8, Width: 80, Height: 9}, Margin: Spacing{Top: 2, Right: 0, Bottom: 1, Left: 0}},
+		{Region: Region{X: 1, Y: 18, Width: 78, Height: 3}, Margin: Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
 		{Region: Region{X: 0, Y: 21, Width: 80, Height: 4}, Overlay: true},
 		{Region: Region{X: 0, Y: 21, Width: 80, Height: 3}, Offset: Offset{X: 2, Y: 3}, Absolute: true},
 	})
@@ -670,9 +670,9 @@ func TestLtVerticalLayoutMarginsAndGreedy(t *testing.T) {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 4, Y: 1, Width: 74, Height: 2}, Margin: Spacing{1, 2, 3, 4}},
-		{Region: Region{X: 3, Y: 6, Width: 76, Height: 11}, Margin: Spacing{2, 1, 1, 3}},
-		{Region: Region{X: 0, Y: 22, Width: 80, Height: 2}, Margin: Spacing{5, 0, 0, 0}},
+		{Region: Region{X: 4, Y: 1, Width: 74, Height: 2}, Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
+		{Region: Region{X: 3, Y: 6, Width: 76, Height: 11}, Margin: Spacing{Top: 2, Right: 1, Bottom: 1, Left: 3}},
+		{Region: Region{X: 0, Y: 22, Width: 80, Height: 2}, Margin: Spacing{Top: 5, Right: 0, Bottom: 0, Left: 0}},
 	})
 
 	// Greedy false/true with fractional heights.
@@ -687,7 +687,7 @@ func TestLtVerticalLayoutMarginsAndGreedy(t *testing.T) {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{1, 1, 1, 1}},
+			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
 			{Region: Region{X: 0, Y: 13, Width: 80, Height: 11}},
 		})
 	}
@@ -732,9 +732,9 @@ func TestLtHorizontalLayoutBasic(t *testing.T) {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{1, 1, 1, 1}},
-		{Region: Region{X: 14, Y: 2, Width: 55, Height: 21}, Margin: Spacing{2, 0, 1, 3}},
-		{Region: Region{X: 70, Y: 0, Width: 6, Height: 24}, Margin: Spacing{0, 1, 0, 1}},
+		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: Region{X: 14, Y: 2, Width: 55, Height: 21}, Margin: Spacing{Top: 2, Right: 0, Bottom: 1, Left: 3}},
+		{Region: Region{X: 70, Y: 0, Width: 6, Height: 24}, Margin: Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
 		{Region: Region{X: 77, Y: 0, Width: 4, Height: 24}, Overlay: true},
 		{Region: Region{X: 77, Y: 0, Width: 3, Height: 24}, Offset: Offset{X: 2, Y: 3}, Absolute: true},
 	})
@@ -1177,8 +1177,8 @@ func TestLtStreamLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{1, 0, 1, 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{2, 1, 0, 1}},
+		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
 		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
 		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
 	})
@@ -1188,7 +1188,7 @@ func TestLtStreamLayout(t *testing.T) {
 	t.Run("inline styles ignored", func(t *testing.T) {
 		base := NewStyles()
 		inline := NewStyles()
-		if err := inline.SetMargin(Spacing{5, 5, 5, 5}); err != nil {
+		if err := inline.SetMargin(Spacing{Top: 5, Right: 5, Bottom: 5, Left: 5}); err != nil {
 			t.Fatal(err)
 		}
 		if err := inline.SetMaxHeight(1); err != nil {
@@ -1206,17 +1206,17 @@ func TestLtStreamLayout(t *testing.T) {
 	})
 
 	// Prepopulate from cached placements.
-	c4 := makeBase(Spacing{1, 1, 1, 1}, 0, nil, nil, 1)
+	c4 := makeBase(Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}, 0, nil, nil, 1)
 	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4}, Size{Width: 40, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{1, 0, 1, 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{2, 1, 0, 1}},
+		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
 		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
 		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
-		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{1, 1, 1, 1}},
+		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
 	})
 
 	// Widgets registered in screen._layout_widgets stop prepopulation.
@@ -1227,11 +1227,11 @@ func TestLtStreamLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{1, 0, 1, 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{2, 1, 0, 1}},
+		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
 		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
 		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
-		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{1, 1, 1, 1}},
+		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
 		{Region: Region{X: 0, Y: 22, Width: 40, Height: 2}},
 	})
 
@@ -1258,7 +1258,7 @@ func TestLtStreamLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 30, Height: 5}, Margin: Spacing{1, 0, 1, 0}},
+		{Region: Region{X: 0, Y: 1, Width: 30, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
 		{Region: Region{X: 0, Y: 7, Width: 30, Height: 2}},
 	})
 

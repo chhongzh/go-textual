@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // drivers_linux_inline.go is a Go port of
 // textual/drivers/linux_inline_driver.py.
 //
@@ -56,12 +60,12 @@ func (d *LinuxInlineDriver) disableBracketedPaste() {
 }
 
 // getTerminalSize detects the terminal size.
-func (d *LinuxInlineDriver) getTerminalSize() Size {
+func (d *LinuxInlineDriver) getTerminalSize() txgeom.Size {
 	return driverTerminalSize(d.fileno)
 }
 
 // GetTerminalSize returns the detected terminal size.
-func (d *LinuxInlineDriver) GetTerminalSize() Size { return d.getTerminalSize() }
+func (d *LinuxInlineDriver) GetTerminalSize() txgeom.Size { return d.getTerminalSize() }
 
 func (d *LinuxInlineDriver) enableMouseSupport() {
 	if !d.Mouse() {
@@ -129,7 +133,7 @@ func (d *LinuxInlineDriver) RunInputThread(reader InputReader) {
 			return
 		}
 		if cursor, isCursor := item.(*CursorPosition); isCursor {
-			d.SetCursorOrigin(&Offset{X: cursor.X, Y: cursor.Y})
+			d.SetCursorOrigin(&txgeom.Offset{X: cursor.X, Y: cursor.Y})
 			return
 		}
 		d.ProcessMessage(item)

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // scroll_view.go is a faithful Go port of textual/scroll_view.py.
 //
 // ScrollView is a base class for a Widget that handles its own scrolling (i.e.
@@ -55,7 +59,7 @@ func (s *ScrollView) WatchScrollX(oldValue, newValue float64) {
 		widgetSetScrollbarPosition(s.HorizontalScrollbar(), newValue)
 	}
 	if math.Round(oldValue) != math.Round(newValue) {
-		s.RefreshRegions([]Region{s.Size().Region()})
+		s.RefreshRegions([]txgeom.Region{s.Size().Region()})
 	}
 }
 
@@ -66,7 +70,7 @@ func (s *ScrollView) WatchScrollY(oldValue, newValue float64) {
 		widgetSetScrollbarPosition(s.VerticalScrollbar(), newValue)
 	}
 	if math.Round(oldValue) != math.Round(newValue) {
-		s.RefreshRegions([]Region{s.Size().Region()})
+		s.RefreshRegions([]txgeom.Region{s.Size().Region()})
 	}
 }
 
@@ -77,18 +81,18 @@ func (s *ScrollView) OnMount(event *Mount) {
 
 // GetContentWidth returns the width of the content area (Python's
 // get_content_width).
-func (s *ScrollView) GetContentWidth(container Size, viewport Size) int {
+func (s *ScrollView) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	return s.VirtualSize().Width
 }
 
 // GetContentHeight returns the number of lines in the content area (Python's
 // get_content_height).
-func (s *ScrollView) GetContentHeight(container Size, viewport Size, width int) int {
+func (s *ScrollView) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	return s.VirtualSize().Height
 }
 
 // SizeUpdated is called when the size is updated (Python's _size_updated).
-func (s *ScrollView) SizeUpdated(size Size, virtualSize Size, containerSize Size, layout ...bool) bool {
+func (s *ScrollView) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, layout ...bool) bool {
 	sizeChanged := s.size != size
 	if sizeChanged {
 		s.SetDirty()
@@ -98,7 +102,7 @@ func (s *ScrollView) SizeUpdated(size Size, virtualSize Size, containerSize Size
 		s.size = size
 		virtualSize = s.VirtualSize()
 		gutterWidth, gutterHeight := s.Styles().Gutter().Totals()
-		s.containerSize = Size{Width: size.Width - gutterWidth, Height: size.Height - gutterHeight}
+		s.containerSize = txgeom.Size{Width: size.Width - gutterWidth, Height: size.Height - gutterHeight}
 		s.ScrollUpdate(virtualSize)
 	}
 	return sizeChanged || s.containerSize != containerSize
@@ -128,7 +132,7 @@ func (s *ScrollView) RefreshLine(y int) {
 	if sizeWidth := s.Size().Width; sizeWidth > width {
 		width = sizeWidth
 	}
-	s.RefreshRegions([]Region{{
+	s.RefreshRegions([]txgeom.Region{{
 		X:      0,
 		Y:      y - s.ScrollOffset().Y,
 		Width:  width,
@@ -146,7 +150,7 @@ func (s *ScrollView) RefreshLines(yStart int, lineCount ...int) {
 	if sizeWidth := s.Size().Width; sizeWidth > width {
 		width = sizeWidth
 	}
-	s.RefreshRegions([]Region{{
+	s.RefreshRegions([]txgeom.Region{{
 		X:      0,
 		Y:      yStart - s.ScrollOffset().Y,
 		Width:  width,

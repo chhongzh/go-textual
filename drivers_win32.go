@@ -2,6 +2,10 @@
 
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // drivers_win32.go is a Go port of textual/drivers/win32.py.
 //
 // Python uses ctypes to call the Windows console API. The Go port uses the
@@ -280,6 +284,6 @@ func (m *Win32EventMonitor) OnSizeChange(width, height int) {
 	if m.app == nil {
 		return
 	}
-	size := Size{Width: width, Height: height}
+	size := txgeom.Size{Width: width, Height: height}
 	m.app.PostMessage(NewResize(size, size, nil, nil))
 }

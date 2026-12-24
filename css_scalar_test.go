@@ -321,8 +321,8 @@ func TestScalarCopyWith(t *testing.T) {
 }
 
 func TestScalarResolve(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	tests := []struct {
 		name         string
 		scalar       Scalar
@@ -371,8 +371,8 @@ func TestScalarResolve(t *testing.T) {
 
 func TestScalarResolveOddSizes(t *testing.T) {
 	// A size that doesn't divide evenly exercises exact rational arithmetic.
-	size := Size{21, 11}
-	viewport := Size{81, 25}
+	size := Size{Width: 21, Height: 11}
+	viewport := Size{Width: 81, Height: 25}
 	tests := []struct {
 		scalar Scalar
 		want   string
@@ -404,7 +404,7 @@ func TestScalarResolveOddSizes(t *testing.T) {
 
 	// Exact float conversion: Python Fraction(float) keeps the exact binary
 	// value, so 0.1w of a 20-cell width is the exact rational below.
-	got, err := (Scalar{0.1, UnitWidth, UnitWidth}).Resolve(Size{20, 10}, Size{80, 24})
+	got, err := (Scalar{0.1, UnitWidth, UnitWidth}).Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatalf("Resolve(0.1w) error: %v", err)
 	}
@@ -415,8 +415,8 @@ func TestScalarResolveOddSizes(t *testing.T) {
 }
 
 func TestScalarResolveIntFloatRound(t *testing.T) {
-	size := Size{21, 11}
-	viewport := Size{81, 25}
+	size := Size{Width: 21, Height: 11}
+	viewport := Size{Width: 81, Height: 25}
 	tests := []struct {
 		scalar    Scalar
 		fraction  *big.Rat
@@ -478,8 +478,8 @@ func TestScalarResolveIntFloatRound(t *testing.T) {
 }
 
 func TestScalarResolveErrors(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	tests := []struct {
 		name    string
 		scalar  Scalar
@@ -524,8 +524,8 @@ func TestScalarResolveErrors(t *testing.T) {
 }
 
 func TestScalarResolveNonFinite(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	tests := []struct {
 		name    string
 		scalar  Scalar
@@ -558,8 +558,8 @@ func TestScalarResolveNonFinite(t *testing.T) {
 }
 
 func TestResolveHelpers(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	fractionUnit := scalarTestRat(3, 2)
 
 	tests := []struct {
@@ -610,8 +610,8 @@ func TestResolveHelpers(t *testing.T) {
 }
 
 func TestResolveHelpersNonFinite(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	for _, fn := range []ScalarResolver{ResolveCells, ResolveFraction, ResolveWidth, ResolveHeight, ResolveViewWidth, ResolveViewHeight} {
 		if _, err := fn(math.Inf(1), size, viewport, nil); err == nil {
 			t.Errorf("resolver should reject infinity")
@@ -631,8 +631,8 @@ func TestResolveHelpersNonFinite(t *testing.T) {
 }
 
 func TestScalarResolveSaturation(t *testing.T) {
-	size := Size{20, 10}
-	viewport := Size{80, 24}
+	size := Size{Width: 20, Height: 10}
+	viewport := Size{Width: 80, Height: 24}
 	huge := Scalar{1e300, UnitCells, UnitWidth}
 	if got, err := huge.ResolveInt(size, viewport); err != nil || got != math.MaxInt {
 		t.Errorf("ResolveInt(1e300) = %d, %v; want MaxInt", got, err)
@@ -658,7 +658,7 @@ func TestScalarResolveSaturation(t *testing.T) {
 }
 
 func TestScalarOffsetFromOffset(t *testing.T) {
-	got := ScalarOffsetFromOffset(Offset{3, -4})
+	got := ScalarOffsetFromOffset(Offset{X: 3, Y: -4})
 	want := ScalarOffset{
 		X: Scalar{3, UnitCells, UnitWidth},
 		Y: Scalar{-4, UnitCells, UnitHeight},
@@ -729,8 +729,8 @@ func TestScalarOffsetBool(t *testing.T) {
 }
 
 func TestScalarOffsetResolve(t *testing.T) {
-	size := Size{21, 11}
-	viewport := Size{81, 25}
+	size := Size{Width: 21, Height: 11}
+	viewport := Size{Width: 81, Height: 25}
 	tests := []struct {
 		name   string
 		offset ScalarOffset
@@ -739,47 +739,47 @@ func TestScalarOffsetResolve(t *testing.T) {
 		{
 			name:   "cells",
 			offset: ScalarOffset{Scalar{1, UnitCells, UnitWidth}, Scalar{2, UnitCells, UnitWidth}},
-			want:   Offset{1, 2},
+			want:   Offset{X: 1, Y: 2},
 		},
 		{
 			name:   "percent width and height",
 			offset: ScalarOffset{Scalar{50, UnitPercent, UnitWidth}, Scalar{50, UnitPercent, UnitHeight}},
-			want:   Offset{10, 6},
+			want:   Offset{X: 10, Y: 6},
 		},
 		{
 			name:   "fraction uses one",
 			offset: ScalarOffset{Scalar{10, UnitFraction, UnitWidth}, Scalar{1, UnitFraction, UnitWidth}},
-			want:   Offset{10, 1},
+			want:   Offset{X: 10, Y: 1},
 		},
 		{
 			name:   "width height units",
 			offset: ScalarOffset{Scalar{10, UnitWidth, UnitWidth}, Scalar{10, UnitHeight, UnitWidth}},
-			want:   Offset{2, 1},
+			want:   Offset{X: 2, Y: 1},
 		},
 		{
 			name:   "view units",
 			offset: ScalarOffset{Scalar{25, UnitViewWidth, UnitWidth}, Scalar{25, UnitViewHeight, UnitWidth}},
-			want:   Offset{20, 6},
+			want:   Offset{X: 20, Y: 6},
 		},
 		{
 			name:   "bankers rounding negative",
 			offset: ScalarOffset{Scalar{-2.5, UnitCells, UnitWidth}, Scalar{-3.5, UnitCells, UnitWidth}},
-			want:   Offset{-2, -4},
+			want:   Offset{X: -2, Y: -4},
 		},
 		{
 			name:   "bankers rounding positive",
 			offset: ScalarOffset{Scalar{0.5, UnitCells, UnitWidth}, Scalar{1.5, UnitCells, UnitWidth}},
-			want:   Offset{0, 2},
+			want:   Offset{X: 0, Y: 2},
 		},
 		{
 			name:   "bankers rounding positive even",
 			offset: ScalarOffset{Scalar{2.5, UnitCells, UnitWidth}, Scalar{3.5, UnitCells, UnitWidth}},
-			want:   Offset{2, 4},
+			want:   Offset{X: 2, Y: 4},
 		},
 		{
 			name:   "percent of odd size",
 			offset: ScalarOffset{Scalar{33, UnitPercent, UnitWidth}, Scalar{33, UnitPercent, UnitHeight}},
-			want:   Offset{7, 4},
+			want:   Offset{X: 7, Y: 4},
 		},
 	}
 	for _, test := range tests {
@@ -797,7 +797,7 @@ func TestScalarOffsetResolve(t *testing.T) {
 
 func TestScalarOffsetResolveError(t *testing.T) {
 	offset := ScalarOffset{Scalar{1, UnitAuto, UnitAuto}, Scalar{10, UnitCells, UnitWidth}}
-	_, err := offset.Resolve(Size{20, 10}, Size{80, 24})
+	_, err := offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err == nil {
 		t.Fatalf("expected error resolving auto offset")
 	}
@@ -810,7 +810,7 @@ func TestScalarOffsetResolveError(t *testing.T) {
 	}
 
 	offset = ScalarOffset{Scalar{10, UnitCells, UnitWidth}, Scalar{1, UnitPercent, UnitPercent}}
-	_, err = offset.Resolve(Size{20, 10}, Size{80, 24})
+	_, err = offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err == nil || err.Error() != "expected dimensions; found '1%'" {
 		t.Errorf("error = %v, want expected dimensions; found '1%%'", err)
 	}

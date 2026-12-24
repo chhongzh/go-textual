@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // driver.go is a Go port of textual/driver.py.
 //
 // Python's Driver is an abstract base class. In Go the shared behaviour lives
@@ -46,7 +50,7 @@ type DriverConfig struct {
 	// Mouse enables mouse support.
 	Mouse bool
 	// Size is the initial size of the terminal, or nil to detect.
-	Size *Size
+	Size *txgeom.Size
 }
 
 // DriverOption configures a Driver.
@@ -65,12 +69,12 @@ func WithDriverMouse(mouse bool) DriverOption {
 // WithDriverSize sets the initial terminal size.
 func WithDriverSize(width, height int) DriverOption {
 	return func(config *DriverConfig) {
-		config.Size = &Size{Width: width, Height: height}
+		config.Size = &txgeom.Size{Width: width, Height: height}
 	}
 }
 
 // WithDriverSizeValue sets the initial terminal size from a *Size.
-func WithDriverSizeValue(size *Size) DriverOption {
+func WithDriverSizeValue(size *txgeom.Size) DriverOption {
 	return func(config *DriverConfig) {
 		if size == nil {
 			config.Size = nil
@@ -95,14 +99,14 @@ type BaseDriver struct {
 	app   *App
 	debug bool
 	mouse bool
-	size  *Size
+	size  *txgeom.Size
 
 	mu            sync.Mutex
 	downButtons   []int
 	lastMoveEvent *MouseMove
 
 	autoRestart  bool
-	cursorOrigin *Offset
+	cursorOrigin *txgeom.Offset
 }
 
 // NewDriver creates a Driver for app.
@@ -137,7 +141,7 @@ func (d *BaseDriver) Debug() bool { return d != nil && d.debug }
 func (d *BaseDriver) Mouse() bool { return d == nil || d.mouse }
 
 // Size returns the driver's terminal size, or nil if unknown.
-func (d *BaseDriver) Size() *Size {
+func (d *BaseDriver) Size() *txgeom.Size {
 	if d == nil {
 		return nil
 	}
@@ -151,7 +155,7 @@ func (d *BaseDriver) Size() *Size {
 }
 
 // SetSize sets the driver's terminal size.
-func (d *BaseDriver) SetSize(size *Size) {
+func (d *BaseDriver) SetSize(size *txgeom.Size) {
 	if d == nil {
 		return
 	}
@@ -167,7 +171,7 @@ func (d *BaseDriver) SetSize(size *Size) {
 
 // CursorOrigin returns the cursor origin used to translate mouse events, or
 // nil (Python's cursor_origin).
-func (d *BaseDriver) CursorOrigin() *Offset {
+func (d *BaseDriver) CursorOrigin() *txgeom.Offset {
 	if d == nil {
 		return nil
 	}
@@ -181,7 +185,7 @@ func (d *BaseDriver) CursorOrigin() *Offset {
 }
 
 // SetCursorOrigin sets the cursor origin (Python's cursor_origin attribute).
-func (d *BaseDriver) SetCursorOrigin(origin *Offset) {
+func (d *BaseDriver) SetCursorOrigin(origin *txgeom.Offset) {
 	if d == nil {
 		return
 	}
@@ -550,14 +554,14 @@ type DriverInterface interface {
 	Close()
 	OpenURL(url string, newTab bool)
 	DeliverBinary(binary io.Reader, options DeliverBinaryOptions)
-	Size() *Size
-	SetSize(size *Size)
+	Size() *txgeom.Size
+	SetSize(size *txgeom.Size)
 	Debug() bool
 	Mouse() bool
 	AutoRestart() bool
 	SetAutoRestart(value bool)
-	CursorOrigin() *Offset
-	SetCursorOrigin(origin *Offset)
+	CursorOrigin() *txgeom.Offset
+	SetCursorOrigin(origin *txgeom.Offset)
 	App() *App
 }
 

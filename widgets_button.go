@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_button.go is a faithful Go port of textual/widgets/_button.py
 // and textual/widgets/button.py.
 
@@ -592,7 +596,7 @@ func (b *Button) HasAction() bool { return b.actionSet || b.Action != "" }
 
 // GetContentWidth returns the width of the button's content (Python's
 // Button.get_content_width).
-func (b *Button) GetContentWidth(container Size, viewport Size) int {
+func (b *Button) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	label := b.Label()
 	if label == nil {
 		return 2

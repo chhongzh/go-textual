@@ -139,7 +139,7 @@ func TestCanvasRenderRectangleThin(t *testing.T) {
 	red := testColor(t, "red")
 	canvas := NewCanvas(8, 4)
 	renderable := canvas.Render([]Primitive{
-		NewRectangle(Offset{1, 1}, 5, 3, red),
+		NewRectangle(Offset{X: 1, Y: 1}, 5, 3, red),
 	}, rich.NullStyle())
 	got := renderableDump(renderable)
 	want := [][]string{
@@ -169,7 +169,7 @@ func TestCanvasRenderRectangleHeavyWithBackground(t *testing.T) {
 	canvas := NewCanvas(8, 4)
 	baseStyle := rich.NewStyle(rich.WithBgcolor("#123456"))
 	renderable := canvas.Render([]Primitive{
-		NewRectangle(Offset{0, 0}, 8, 4, blue, CanvasLineHeavy),
+		NewRectangle(Offset{X: 0, Y: 0}, 8, 4, blue, CanvasLineHeavy),
 	}, baseStyle)
 	got := renderableDump(renderable)
 	want := [][]string{
@@ -189,9 +189,9 @@ func TestCanvasRenderOverlappingPrimitives(t *testing.T) {
 	green := testColor(t, "green")
 	canvas := NewCanvas(10, 5)
 	renderable := canvas.Render([]Primitive{
-		NewRectangle(Offset{0, 0}, 10, 5, red, CanvasLineDouble),
-		NewHorizontalLine(Offset{2, 2}, 6, blue, CanvasLineThin),
-		NewVerticalLine(Offset{4, 1}, 3, green, CanvasLineThin),
+		NewRectangle(Offset{X: 0, Y: 0}, 10, 5, red, CanvasLineDouble),
+		NewHorizontalLine(Offset{X: 2, Y: 2}, 6, blue, CanvasLineThin),
+		NewVerticalLine(Offset{X: 4, Y: 1}, 3, green, CanvasLineThin),
 	}, rich.NewStyle(rich.WithBold(true)))
 	got := renderableDump(renderable)
 	want := [][]string{
@@ -211,8 +211,8 @@ func TestCanvasRenderCross(t *testing.T) {
 	blue := testColor(t, "blue")
 	canvas := NewCanvas(5, 5)
 	renderable := canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 2}, 5, red, CanvasLineHeavy),
-		NewVerticalLine(Offset{2, 0}, 5, blue, CanvasLineDouble),
+		NewHorizontalLine(Offset{X: 0, Y: 2}, 5, red, CanvasLineHeavy),
+		NewVerticalLine(Offset{X: 2, Y: 0}, 5, blue, CanvasLineDouble),
 	}, rich.NullStyle())
 	got := renderableDump(renderable)
 	want := [][]string{
@@ -238,7 +238,7 @@ func TestCanvasRenderOutOfBounds(t *testing.T) {
 	}{
 		{
 			name: "negative x", width: 5, height: 2,
-			primitives: []Primitive{NewHorizontalLine(Offset{-5, 0}, 10, red)},
+			primitives: []Primitive{NewHorizontalLine(Offset{X: -5, Y: 0}, 10, red)},
 			want: [][]string{
 				{"|#ff0000", "────╴|#ff0000"},
 				{"     |none"},
@@ -246,7 +246,7 @@ func TestCanvasRenderOutOfBounds(t *testing.T) {
 		},
 		{
 			name: "overflow x", width: 5, height: 2,
-			primitives: []Primitive{NewHorizontalLine(Offset{3, 0}, 10, red)},
+			primitives: []Primitive{NewHorizontalLine(Offset{X: 3, Y: 0}, 10, red)},
 			want: [][]string{
 				{"   |#000000", "╶─|#ff0000", "|#ff0000"},
 				{"     |none"},
@@ -254,7 +254,7 @@ func TestCanvasRenderOutOfBounds(t *testing.T) {
 		},
 		{
 			name: "negative y", width: 5, height: 2,
-			primitives: []Primitive{NewVerticalLine(Offset{2, -2}, 5, red)},
+			primitives: []Primitive{NewVerticalLine(Offset{X: 2, Y: -2}, 5, red)},
 			want: [][]string{
 				{"  |#000000", "│|#ff0000", "  |#000000"},
 				{"  |#000000", "│|#ff0000", "  |#000000"},
@@ -262,7 +262,7 @@ func TestCanvasRenderOutOfBounds(t *testing.T) {
 		},
 		{
 			name: "horizontal out of canvas", width: 4, height: 2,
-			primitives: []Primitive{NewHorizontalLine(Offset{0, 5}, 4, red)},
+			primitives: []Primitive{NewHorizontalLine(Offset{X: 0, Y: 5}, 4, red)},
 			want: [][]string{
 				{"    |none"},
 				{"    |none"},
@@ -270,7 +270,7 @@ func TestCanvasRenderOutOfBounds(t *testing.T) {
 		},
 		{
 			name: "vertical out of canvas", width: 4, height: 2,
-			primitives: []Primitive{NewVerticalLine(Offset{7, 0}, 2, red)},
+			primitives: []Primitive{NewVerticalLine(Offset{X: 7, Y: 0}, 2, red)},
 			want: [][]string{
 				{"    |none"},
 				{"    |none"},
@@ -315,8 +315,8 @@ func TestCanvasRenderSpans(t *testing.T) {
 	// Two overlapping spans on the same line: the later span wins.
 	canvas := NewCanvas(6, 1)
 	got := renderableDump(canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 0}, 4, red),
-		NewHorizontalLine(Offset{2, 0}, 4, blue),
+		NewHorizontalLine(Offset{X: 0, Y: 0}, 4, red),
+		NewHorizontalLine(Offset{X: 2, Y: 0}, 4, blue),
 	}, rich.NullStyle()))
 	want := [][]string{{"╶─|#ff0000", "──|#0000ff", "─╴|#0000ff"}}
 	if !reflect.DeepEqual(got, want) {
@@ -325,7 +325,7 @@ func TestCanvasRenderSpans(t *testing.T) {
 
 	// A 1x1 rectangle produces a crossing at its single cell.
 	canvas = NewCanvas(3, 3)
-	got = renderableDump(canvas.Render([]Primitive{NewRectangle(Offset{1, 1}, 1, 1, red)}, rich.NullStyle()))
+	got = renderableDump(canvas.Render([]Primitive{NewRectangle(Offset{X: 1, Y: 1}, 1, 1, red)}, rich.NullStyle()))
 	want = [][]string{
 		{"   |none"},
 		{" |#000000", "┼|#ff0000", " |#000000"},
@@ -337,7 +337,7 @@ func TestCanvasRenderSpans(t *testing.T) {
 
 	// A 4x1 double rectangle.
 	canvas = NewCanvas(4, 1)
-	got = renderableDump(canvas.Render([]Primitive{NewRectangle(Offset{0, 0}, 4, 1, red, CanvasLineDouble)}, rich.NullStyle()))
+	got = renderableDump(canvas.Render([]Primitive{NewRectangle(Offset{X: 0, Y: 0}, 4, 1, red, CanvasLineDouble)}, rich.NullStyle()))
 	want = [][]string{{"╠|#ff0000", "══|#ff0000", "╣|#ff0000"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("height 1:\n got  %#v\n want %#v", got, want)
@@ -345,13 +345,13 @@ func TestCanvasRenderSpans(t *testing.T) {
 
 	// A horizontal line of length 1 and length 0.
 	canvas = NewCanvas(4, 1)
-	got = renderableDump(canvas.Render([]Primitive{NewHorizontalLine(Offset{1, 0}, 1, red)}, rich.NullStyle()))
+	got = renderableDump(canvas.Render([]Primitive{NewHorizontalLine(Offset{X: 1, Y: 0}, 1, red)}, rich.NullStyle()))
 	want = [][]string{{" |#000000", "─|#ff0000", "  |#000000"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("len 1:\n got  %#v\n want %#v", got, want)
 	}
 	canvas = NewCanvas(4, 1)
-	got = renderableDump(canvas.Render([]Primitive{NewHorizontalLine(Offset{1, 0}, 0, red)}, rich.NullStyle()))
+	got = renderableDump(canvas.Render([]Primitive{NewHorizontalLine(Offset{X: 1, Y: 0}, 0, red)}, rich.NullStyle()))
 	want = [][]string{{" |#000000", "   |#000000"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("len 0:\n got  %#v\n want %#v", got, want)
@@ -361,15 +361,15 @@ func TestCanvasRenderSpans(t *testing.T) {
 func TestCanvasPrimitiveDefaultsAndStructLiterals(t *testing.T) {
 	red := testColor(t, "red")
 
-	horizontal := NewHorizontalLine(Offset{0, 0}, 3, red)
+	horizontal := NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red)
 	if horizontal.LineType != CanvasLineThin {
 		t.Errorf("default line type = %q, want thin", horizontal.LineType)
 	}
-	vertical := NewVerticalLine(Offset{0, 0}, 3, red, CanvasLineHeavy)
+	vertical := NewVerticalLine(Offset{X: 0, Y: 0}, 3, red, CanvasLineHeavy)
 	if vertical.LineType != CanvasLineHeavy {
 		t.Errorf("line type = %q, want heavy", vertical.LineType)
 	}
-	rectangle := NewRectangle(Offset{0, 0}, 3, 3, red, CanvasLineDouble)
+	rectangle := NewRectangle(Offset{X: 0, Y: 0}, 3, 3, red, CanvasLineDouble)
 	if rectangle.LineType != CanvasLineDouble || rectangle.Width != 3 || rectangle.Height != 3 {
 		t.Errorf("unexpected rectangle: %+v", rectangle)
 	}
@@ -378,7 +378,7 @@ func TestCanvasPrimitiveDefaultsAndStructLiterals(t *testing.T) {
 	// half-line end caps rather than corners.
 	canvas := NewCanvas(4, 1)
 	got := renderableDump(canvas.Render([]Primitive{
-		HorizontalLine{Origin: Offset{0, 0}, Length: 4, Color: red},
+		HorizontalLine{Origin: Offset{X: 0, Y: 0}, Length: 4, Color: red},
 	}, rich.NullStyle()))
 	want := [][]string{{"╶──╴|#ff0000"}}
 	if !reflect.DeepEqual(got, want) {
@@ -389,7 +389,7 @@ func TestCanvasPrimitiveDefaultsAndStructLiterals(t *testing.T) {
 func TestCanvasPrimitivesImplementPrimitive(t *testing.T) {
 	red := testColor(t, "red")
 	// Render directly through the Primitive interface.
-	var primitive Primitive = NewRectangle(Offset{0, 0}, 3, 2, red)
+	var primitive Primitive = NewRectangle(Offset{X: 0, Y: 0}, 3, 2, red)
 	canvas := NewCanvas(3, 2)
 	primitive.Render(canvas)
 	renderable := canvas.Render(nil, rich.NullStyle())
@@ -410,7 +410,7 @@ func TestCanvasRenderBaseStyleWithColor(t *testing.T) {
 	baseStyle := rich.NewStyle(rich.WithColor("#00ff00"), rich.WithItalic(true))
 	canvas := NewCanvas(3, 1)
 	got := renderableDump(canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 0}, 3, red),
+		NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red),
 	}, baseStyle))
 	// Row has spans covering [0, 3) so no base-only segment exists.
 	if len(got) != 1 || len(got[0]) != 1 {
@@ -453,7 +453,7 @@ func TestCanvasRenderCachesLines(t *testing.T) {
 	// Canvas.render mutates self.lines in place.
 	red := testColor(t, "red")
 	canvas := NewCanvas(3, 1)
-	canvas.Render([]Primitive{NewHorizontalLine(Offset{0, 0}, 3, red)}, rich.NullStyle())
+	canvas.Render([]Primitive{NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red)}, rich.NullStyle())
 	if got := string(canvas.lines[0]); got != "╶─╴" {
 		t.Errorf("canvas.lines[0] = %q, want %q", got, "╶─╴")
 	}
@@ -498,7 +498,7 @@ func TestCanvasRenderANSIColors(t *testing.T) {
 	red := testColor(t, "ansi_red")
 	canvas := NewCanvas(3, 1)
 	got := renderableDump(canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 0}, 3, red),
+		NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red),
 	}, rich.NullStyle()))
 	if want := [][]string{{"╶─╴|color(1)"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("ansi red:\n got  %#v\n want %#v", got, want)
@@ -508,7 +508,7 @@ func TestCanvasRenderANSIColors(t *testing.T) {
 	defaultColor := testColor(t, "ansi_default")
 	canvas = NewCanvas(3, 1)
 	got = renderableDump(canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 0}, 3, defaultColor),
+		NewHorizontalLine(Offset{X: 0, Y: 0}, 3, defaultColor),
 	}, rich.NewStyle(rich.WithBgcolor("default"))))
 	if want := [][]string{{"╶─╴|default on default"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("ansi default:\n got  %#v\n want %#v", got, want)
@@ -522,14 +522,14 @@ func TestCanvasRenderDegenerateSizes(t *testing.T) {
 	// styled segment.
 	canvas := NewCanvas(0, 1)
 	got := renderableDump(canvas.Render([]Primitive{
-		NewHorizontalLine(Offset{0, 0}, 3, red),
+		NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red),
 	}, rich.NullStyle()))
 	if want := [][]string{{"|#ff0000"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("0x1 horizontal:\n got  %#v\n want %#v", got, want)
 	}
 	canvas = NewCanvas(0, 1)
 	got = renderableDump(canvas.Render([]Primitive{
-		NewVerticalLine(Offset{0, 0}, 3, red),
+		NewVerticalLine(Offset{X: 0, Y: 0}, 3, red),
 	}, rich.NullStyle()))
 	if want := [][]string{{"|none"}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("0x1 vertical:\n got  %#v\n want %#v", got, want)
@@ -538,7 +538,7 @@ func TestCanvasRenderDegenerateSizes(t *testing.T) {
 	// Zero height: no rows at all.
 	for _, canvas := range []*Canvas{NewCanvas(1, 0), NewCanvas(0, 0)} {
 		got := renderableDump(canvas.Render([]Primitive{
-			NewRectangle(Offset{0, 0}, 2, 2, red),
+			NewRectangle(Offset{X: 0, Y: 0}, 2, 2, red),
 		}, rich.NullStyle()))
 		if len(got) != 0 {
 			t.Errorf("zero-height canvas render = %#v, want empty", got)

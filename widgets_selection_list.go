@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_selection_list.go is a faithful Go port of
 // textual/widgets/_selection_list.py (and the re-export shim
 // textual/widgets/selection_list.py).
@@ -1099,7 +1103,7 @@ func (m *SelectionList) selectionUpdateLines() {
 	}
 	m.OptionList.mu.Unlock()
 
-	virtualSize := Size{Width: width, Height: height}
+	virtualSize := txgeom.Size{Width: width, Height: height}
 	if virtualSize != m.VirtualSize() {
 		_ = m.SetVirtualSize(virtualSize)
 		m.ScrollUpdate(virtualSize)
@@ -1206,7 +1210,7 @@ func (m *SelectionList) selectionListOptionRenderLine(y int) *Strip {
 
 // RenderLines renders the selection list into lines (Python's render_lines,
 // preceded by OptionList._update_lines with the gutter-aware width).
-func (m *SelectionList) RenderLines(crop Region) []*Strip {
+func (m *SelectionList) RenderLines(crop txgeom.Region) []*Strip {
 	m.selectionUpdateLines()
 	return m.OptionList.ScrollView.RenderLines(crop)
 }
@@ -1264,7 +1268,7 @@ func (m *SelectionList) RenderLine(y int) *Strip {
 
 // GetContentWidth gets the maximum width of options, including the left gutter
 // (Python's OptionList.get_content_width with SelectionList's gutter).
-func (m *SelectionList) GetContentWidth(container Size, viewport Size) int {
+func (m *SelectionList) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	if m.OptionList.OptionCount() == 0 {
 		return 0
 	}

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // doc.go is a Go port of textual/_doc.py.
 //
 // This module defines the SVG screenshot helpers used by the documentation
@@ -36,7 +40,7 @@ type ScreenshotPilot interface {
 // used by TakeSVGScreenshot. autoPilot receives the pilot and performs key
 // presses / hover / waits before the screenshot is exported.
 type ScreenshotRunner interface {
-	RunScreenshot(size Size, autoPilot func(pilot ScreenshotPilot) error) (string, error)
+	RunScreenshot(size txgeom.Size, autoPilot func(pilot ScreenshotPilot) error) (string, error)
 }
 
 // ScreenshotExporter is optionally implemented by an app to export the
@@ -62,7 +66,7 @@ type SVGScreenshotConfig struct {
 	// title is used.
 	Title *string
 	// TerminalSize is the size of the terminal (Width=columns, Height=rows).
-	TerminalSize Size
+	TerminalSize txgeom.Size
 	// RunBefore runs before taking the screenshot.
 	RunBefore func(app any, pilot ScreenshotPilot) error
 	// WaitForAnimation waits for animations to complete before taking the
@@ -80,7 +84,7 @@ type ScreenshotOption func(*SVGScreenshotConfig)
 // wait_for_animation true, simplify true.
 func DefaultSVGScreenshotConfig() SVGScreenshotConfig {
 	return SVGScreenshotConfig{
-		TerminalSize:     Size{Width: 80, Height: 24},
+		TerminalSize:     txgeom.Size{Width: 80, Height: 24},
 		WaitForAnimation: true,
 		Simplify:         true,
 	}
@@ -107,7 +111,7 @@ func WithScreenshotTitle(title string) ScreenshotOption {
 // WithScreenshotTerminalSize sets the terminal size (columns, rows).
 func WithScreenshotTerminalSize(columns, rows int) ScreenshotOption {
 	return func(config *SVGScreenshotConfig) {
-		config.TerminalSize = Size{Width: columns, Height: rows}
+		config.TerminalSize = txgeom.Size{Width: columns, Height: rows}
 	}
 }
 
@@ -294,7 +298,7 @@ func pilotWaitForScheduledAnimations(pilot ScreenshotPilot) error {
 
 // screenshotCacheKey computes the cache file name for a screenshot (Python's
 // get_cache_key).
-func screenshotCacheKey(appPath string, cssPaths []string, press []string, hover, title string, size Size) (string, error) {
+func screenshotCacheKey(appPath string, cssPaths []string, press []string, hover, title string, size txgeom.Size) (string, error) {
 	hash := md5.New()
 	paths := append([]string{appPath}, cssPaths...)
 	for _, path := range paths {

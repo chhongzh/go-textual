@@ -121,7 +121,7 @@ func TestMiscResolveTable(t *testing.T) {
 			}
 			dimensions[index] = scalar
 		}
-		got, err := Resolve(dimensions, test.total, test.gutter, Size{40, 20}, Size{80, 24})
+		got, err := Resolve(dimensions, test.total, test.gutter, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24})
 		if err != nil {
 			t.Fatalf("Resolve(%v): %v", test.scalars, err)
 		}
@@ -129,7 +129,7 @@ func TestMiscResolveTable(t *testing.T) {
 			t.Errorf("Resolve(%v, %d, %d) = %v, want %v", test.scalars, test.total, test.gutter, got, test.want)
 		}
 	}
-	empty, err := Resolve(nil, 10, 1, Size{20, 10}, Size{80, 24})
+	empty, err := Resolve(nil, 10, 1, Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err != nil || len(empty) != 0 {
 		t.Errorf("Resolve(nil) = %v, %v; want empty, nil", empty, err)
 	}
@@ -146,7 +146,7 @@ func TestMiscResolveOptions(t *testing.T) {
 	// Expand: fixed widths grow to fill the total.
 	got, err := Resolve(
 		[]Scalar{parse("10"), parse("20")},
-		100, 0, Size{40, 20}, Size{80, 24},
+		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
 		WithResolveExpand(true),
 	)
 	if err != nil {
@@ -158,7 +158,7 @@ func TestMiscResolveOptions(t *testing.T) {
 	// Shrink: fixed widths shrink when they exceed the total.
 	shrunk, err := Resolve(
 		[]Scalar{parse("80"), parse("80")},
-		100, 0, Size{40, 20}, Size{80, 24},
+		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
 		WithResolveShrink(true),
 	)
 	if err != nil {
@@ -170,7 +170,7 @@ func TestMiscResolveOptions(t *testing.T) {
 	// Minimums: each dimension is at least the given minimum.
 	minimums, err := Resolve(
 		[]Scalar{parse("1fr"), parse("1fr")},
-		100, 0, Size{40, 20}, Size{80, 24},
+		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
 		WithResolveMinimums([]int{30, 10}),
 	)
 	if err != nil {
@@ -180,7 +180,7 @@ func TestMiscResolveOptions(t *testing.T) {
 		t.Errorf("Resolve minimums = %v", minimums)
 	}
 	// Gutter larger than total is an error (invalid dimensions).
-	if _, err := Resolve([]Scalar{parse("1fr")}, 0, 0, Size{40, 20}, Size{80, 24}); err != nil {
+	if _, err := Resolve([]Scalar{parse("1fr")}, 0, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}); err != nil {
 		t.Errorf("Resolve total 0: %v", err)
 	}
 }
@@ -203,8 +203,8 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 	for _, test := range tests {
 		got, err := ResolveFractionUnit(
 			styles,
-			Size{80, 24},
-			Size{80, 24},
+			Size{Width: 80, Height: 24},
+			Size{Width: 80, Height: 24},
 			miscRat(test.remaining),
 			"width",
 		)
@@ -219,7 +219,7 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 		for maxWidth := 1; maxWidth < remaining; maxWidth++ {
 			style := miscRenderStyles("1fr", nil, maxWidth)
 			for width := 1; width < remaining; width += 2 {
-				size := Size{width, 24}
+				size := Size{Width: width, Height: 24}
 				got, err := ResolveFractionUnit(
 					[]*RenderStyles{style, style, style},
 					size, size, miscRat(int64(remaining)), "width",
@@ -237,7 +237,7 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 	// Issue 2502: min_width greater than remaining space still returns a Rat.
 	issueStyles := []*RenderStyles{miscRenderStyles("1fr", 11, nil)}
 	got, err := ResolveFractionUnit(
-		issueStyles, Size{80, 24}, Size{80, 24}, miscRat(10), "width",
+		issueStyles, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(10), "width",
 	)
 	if err != nil || got == nil {
 		t.Errorf("issue 2502: got %v, %v", got, err)
@@ -249,14 +249,14 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscBoxModel(t *testing.T) {
-	model := NewBoxModel(big.NewRat(10, 1), big.NewRat(8, 1), Spacing{1, 2, 3, 4})
-	if !model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{1, 2, 3, 4}}) {
+	model := NewBoxModel(big.NewRat(10, 1), big.NewRat(8, 1), Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4})
+	if !model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
 		t.Errorf("BoxModel.Equal returned false")
 	}
-	if model.Equal(BoxModel{Width: miscRat(11), Height: miscRat(8), Margin: Spacing{1, 2, 3, 4}}) {
+	if model.Equal(BoxModel{Width: miscRat(11), Height: miscRat(8), Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
 		t.Errorf("BoxModel.Equal returned true for different width")
 	}
-	if model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{0, 0, 0, 0}}) {
+	if model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{Top: 0, Right: 0, Bottom: 0, Left: 0}}) {
 		t.Errorf("BoxModel.Equal returned true for different margin")
 	}
 	// Constructor clones rationals.
@@ -298,10 +298,10 @@ func TestMiscExtrema(t *testing.T) {
 	if got := extrema.ApplyWidth(fraction); got.Cmp(fraction) != 0 {
 		t.Errorf("ApplyWidth(11.5) = %s", got.String())
 	}
-	if got := extrema.ApplyDimensions(1, 100); got != (Size{10, 15}) {
+	if got := extrema.ApplyDimensions(1, 100); got != (Size{Width: 10, Height: 15}) {
 		t.Errorf("ApplyDimensions(1, 100) = %v, want {10 15}", got)
 	}
-	if got := extrema.ApplyDimensions(23, 11); got != (Size{23, 11}) {
+	if got := extrema.ApplyDimensions(23, 11); got != (Size{Width: 23, Height: 11}) {
 		t.Errorf("ApplyDimensions(23, 11) = %v, want {23 11}", got)
 	}
 	// Nil bounds are ignored.
@@ -676,10 +676,10 @@ func TestMiscGetAutoScrollRegions(t *testing.T) {
 		wantUp Region
 		wantDn Region
 	}{
-		{Region{0, 0, 100, 20}, 1, Region{0, 0, 100, 1}, Region{0, 19, 100, 1}},
-		{Region{0, 0, 100, 20}, 3, Region{0, 0, 100, 3}, Region{0, 17, 100, 3}},
-		{Region{0, 0, 100, 5}, 3, Region{0, 0, 100, 2}, Region{0, 2, 100, 3}},
-		{Region{0, 0, 100, 5}, 5, Region{0, 0, 100, 2}, Region{0, 2, 100, 3}},
+		{Region{X: 0, Y: 0, Width: 100, Height: 20}, 1, Region{X: 0, Y: 0, Width: 100, Height: 1}, Region{X: 0, Y: 19, Width: 100, Height: 1}},
+		{Region{X: 0, Y: 0, Width: 100, Height: 20}, 3, Region{X: 0, Y: 0, Width: 100, Height: 3}, Region{X: 0, Y: 17, Width: 100, Height: 3}},
+		{Region{X: 0, Y: 0, Width: 100, Height: 5}, 3, Region{X: 0, Y: 0, Width: 100, Height: 2}, Region{X: 0, Y: 2, Width: 100, Height: 3}},
+		{Region{X: 0, Y: 0, Width: 100, Height: 5}, 5, Region{X: 0, Y: 0, Width: 100, Height: 2}, Region{X: 0, Y: 2, Width: 100, Height: 3}},
 	}
 	for _, test := range tests {
 		up, down := GetAutoScrollRegions(test.region, test.lines)
@@ -695,18 +695,18 @@ func TestMiscGetAutoScrollRegions(t *testing.T) {
 
 func TestMiscMapGeometryVisibleRegion(t *testing.T) {
 	geometry := MapGeometry{
-		Region: Region{10, 10, 20, 20},
+		Region: Region{X: 10, Y: 10, Width: 20, Height: 20},
 		Order:  []PaintOrder{{1, 2, 3}},
-		Clip:   Region{15, 15, 20, 20},
+		Clip:   Region{X: 15, Y: 15, Width: 20, Height: 20},
 	}
-	if got := geometry.VisibleRegion(); got != (Region{15, 15, 15, 15}) {
+	if got := geometry.VisibleRegion(); got != (Region{X: 15, Y: 15, Width: 15, Height: 15}) {
 		t.Errorf("VisibleRegion = %v, want {15 15 15 15}", got)
 	}
-	noClip := MapGeometry{Region: Region{1, 2, 3, 4}}
+	noClip := MapGeometry{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}}
 	if got := noClip.VisibleRegion(); !got.IsEmpty() {
 		t.Errorf("VisibleRegion without clip = %v, want empty", got)
 	}
-	disjoint := MapGeometry{Region: Region{0, 0, 5, 5}, Clip: Region{10, 10, 5, 5}}
+	disjoint := MapGeometry{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Clip: Region{X: 10, Y: 10, Width: 5, Height: 5}}
 	if got := disjoint.VisibleRegion(); !got.IsEmpty() {
 		t.Errorf("VisibleRegion disjoint = %v, want empty", got)
 	}
@@ -717,19 +717,19 @@ func TestMiscCoordinate(t *testing.T) {
 	if origin.Row != 3 || origin.Column != 4 {
 		t.Fatalf("NewCoordinate = %+v", origin)
 	}
-	if got := origin.Left(); got != (Coordinate{3, 3}) {
+	if got := origin.Left(); got != (Coordinate{Row: 3, Column: 3}) {
 		t.Errorf("Left = %+v", got)
 	}
-	if got := origin.Right(); got != (Coordinate{3, 5}) {
+	if got := origin.Right(); got != (Coordinate{Row: 3, Column: 5}) {
 		t.Errorf("Right = %+v", got)
 	}
-	if got := origin.Up(); got != (Coordinate{2, 4}) {
+	if got := origin.Up(); got != (Coordinate{Row: 2, Column: 4}) {
 		t.Errorf("Up = %+v", got)
 	}
-	if got := origin.Down(); got != (Coordinate{4, 4}) {
+	if got := origin.Down(); got != (Coordinate{Row: 4, Column: 4}) {
 		t.Errorf("Down = %+v", got)
 	}
-	if !origin.Equal(Coordinate{3, 4}) || origin.Equal(Coordinate{4, 3}) {
+	if !origin.Equal(Coordinate{Row: 3, Column: 4}) || origin.Equal(Coordinate{Row: 4, Column: 3}) {
 		t.Errorf("Equal incorrect")
 	}
 }
@@ -743,11 +743,11 @@ func TestMiscSpatialMapRegionToGrid(t *testing.T) {
 		region Region
 		want   []GridCoordinate
 	}{
-		{Region{0, 0, 10, 10}, []GridCoordinate{{0, 0}}},
-		{Region{10, 10, 10, 10}, []GridCoordinate{{1, 1}}},
-		{Region{0, 0, 11, 11}, []GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}},
-		{Region{5, 5, 15, 3}, []GridCoordinate{{0, 0}, {1, 0}}},
-		{Region{5, 5, 2, 15}, []GridCoordinate{{0, 0}, {0, 1}}},
+		{Region{X: 0, Y: 0, Width: 10, Height: 10}, []GridCoordinate{{0, 0}}},
+		{Region{X: 10, Y: 10, Width: 10, Height: 10}, []GridCoordinate{{1, 1}}},
+		{Region{X: 0, Y: 0, Width: 11, Height: 11}, []GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}},
+		{Region{X: 5, Y: 5, Width: 15, Height: 3}, []GridCoordinate{{0, 0}, {1, 0}}},
+		{Region{X: 5, Y: 5, Width: 2, Height: 15}, []GridCoordinate{{0, 0}, {0, 1}}},
 	}
 	for _, test := range tests {
 		spatialMap := NewSpatialMap[int](10, 10)
@@ -768,19 +768,19 @@ func TestMiscSpatialMapRegionToGrid(t *testing.T) {
 func TestMiscSpatialMapGetValuesInRegion(t *testing.T) {
 	spatialMap := NewSpatialMap[string](20, 10)
 	spatialMap.Insert([]SpatialEntry[string]{
-		{Region: Region{10, 5, 5, 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "foo"},
-		{Region: Region{5, 20, 5, 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "bar"},
-		{Region: Region{0, 0, 40, 1}, Offset: Offset{}, Fixed: true, Overlay: false, Value: "title"},
+		{Region: Region{X: 10, Y: 5, Width: 5, Height: 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "foo"},
+		{Region: Region{X: 5, Y: 20, Width: 5, Height: 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "bar"},
+		{Region: Region{X: 0, Y: 0, Width: 40, Height: 1}, Offset: Offset{}, Fixed: true, Overlay: false, Value: "title"},
 	})
 	tests := []struct {
 		region Region
 		want   []string
 	}{
-		{Region{0, 0, 10, 5}, []string{"title", "foo"}},
-		{Region{0, 1, 10, 5}, []string{"title", "foo"}},
-		{Region{0, 10, 10, 5}, []string{"title"}},
-		{Region{0, 20, 10, 5}, []string{"title", "bar"}},
-		{Region{5, 5, 50, 50}, []string{"title", "foo", "bar"}},
+		{Region{X: 0, Y: 0, Width: 10, Height: 5}, []string{"title", "foo"}},
+		{Region{X: 0, Y: 1, Width: 10, Height: 5}, []string{"title", "foo"}},
+		{Region{X: 0, Y: 10, Width: 10, Height: 5}, []string{"title"}},
+		{Region{X: 0, Y: 20, Width: 10, Height: 5}, []string{"title", "bar"}},
+		{Region{X: 5, Y: 5, Width: 50, Height: 50}, []string{"title", "foo", "bar"}},
 	}
 	for _, test := range tests {
 		got := spatialMap.GetValuesInRegion(test.region)
@@ -1689,7 +1689,7 @@ func TestMiscMessages(t *testing.T) {
 	if !updateA.CanReplace(updateA2) || updateA.CanReplace(updateB) {
 		t.Error("Update.CanReplace incorrect")
 	}
-	region := Region{1, 2, 3, 4}
+	region := Region{X: 1, Y: 2, Width: 3, Height: 4}
 	scrollTo := NewScrollToRegion(region)
 	if scrollTo.Region != region || scrollTo.Bubble() {
 		t.Errorf("ScrollToRegion = %+v", scrollTo)
@@ -2301,11 +2301,11 @@ func newMiscSelectableNode(id string, order int, region Region, container, selec
 }
 
 func TestMiscWalkSelectableWidgets(t *testing.T) {
-	root := newMiscSelectableNode("root", 0, Region{0, 0, 20, 20}, true, false)
-	c2 := newMiscSelectableNode("c2", 1, Region{10, 0, 5, 5}, false, true)
-	c1 := newMiscSelectableNode("c1", 2, Region{0, 0, 5, 5}, false, true)
-	c3 := newMiscSelectableNode("c3", 3, Region{10, 10, 5, 5}, true, true)
-	c4 := newMiscSelectableNode("c4", 0, Region{10, 10, 5, 5}, false, true)
+	root := newMiscSelectableNode("root", 0, Region{X: 0, Y: 0, Width: 20, Height: 20}, true, false)
+	c2 := newMiscSelectableNode("c2", 1, Region{X: 10, Y: 0, Width: 5, Height: 5}, false, true)
+	c1 := newMiscSelectableNode("c1", 2, Region{X: 0, Y: 0, Width: 5, Height: 5}, false, true)
+	c3 := newMiscSelectableNode("c3", 3, Region{X: 10, Y: 10, Width: 5, Height: 5}, true, true)
+	c4 := newMiscSelectableNode("c4", 0, Region{X: 10, Y: 10, Width: 5, Height: 5}, false, true)
 	miscMustAddChild(t, root, c2)
 	miscMustAddChild(t, root, c1)
 	miscMustAddChild(t, root, c3)
@@ -2323,7 +2323,7 @@ func TestMiscWalkSelectableWidgets(t *testing.T) {
 
 	// With root in containers, children are filtered by selection bounds.
 	containers := map[*DOMNode]struct{}{domNodeOf(root): {}}
-	bounds := NewShape([]Region{{0, 0, 5, 5}})
+	bounds := NewShape([]Region{{X: 0, Y: 0, Width: 5, Height: 5}})
 	var filtered []any
 	for node := range WalkSelectableWidgets(root, bounds, containers) {
 		filtered = append(filtered, node)
@@ -3787,7 +3787,7 @@ func TestMiscTakeSVGScreenshot(t *testing.T) {
 	if svg != `<svg title="My App">` {
 		t.Errorf("svg = %q", svg)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{80, 24}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 80, Height: 24}) {
 		t.Errorf("default size = %v", app.sizes)
 	}
 	if len(app.exported) != 1 || app.exported[0] != "My App:true" {
@@ -3822,7 +3822,7 @@ func TestMiscTakeSVGScreenshot(t *testing.T) {
 	if svg != `<svg title="Custom">` || !runBeforeCalled {
 		t.Errorf("svg=%q runBeforeCalled=%v", svg, runBeforeCalled)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{100, 30}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 100, Height: 30}) {
 		t.Errorf("size = %v", app.sizes)
 	}
 	if len(app.exported) != 1 || app.exported[0] != "Custom:false" {
@@ -3890,19 +3890,19 @@ func TestMiscScreenshotCacheAndImport(t *testing.T) {
 	defer UnregisterAppImporter(absolute)
 
 	// Cache key is deterministic and ends in .svg.
-	key1, err := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{80, 24})
+	key1, err := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatalf("screenshotCacheKey: %v", err)
 	}
-	key2, _ := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{80, 24})
+	key2, _ := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{Width: 80, Height: 24})
 	if key1 != key2 || !strings.HasSuffix(key1, ".svg") || len(key1) != len("0123456789abcdef0123456789abcdef.svg") {
 		t.Errorf("cache key = %q", key1)
 	}
-	key3, _ := screenshotCacheKey(absolute, nil, []string{"a"}, "hover", "Title", Size{80, 24})
+	key3, _ := screenshotCacheKey(absolute, nil, []string{"a"}, "hover", "Title", Size{Width: 80, Height: 24})
 	if key1 == key3 {
 		t.Error("cache key did not depend on press")
 	}
-	if _, err := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", Size{80, 24}); err == nil {
+	if _, err := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", Size{Width: 80, Height: 24}); err == nil {
 		t.Error("screenshotCacheKey missing file expected error")
 	}
 
@@ -3970,7 +3970,7 @@ func TestMiscFormatSVGAndRich(t *testing.T) {
 	if svg != `<svg title="Doc Title">` {
 		t.Errorf("FormatSVG = %q", svg)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{30, 5}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 30, Height: 5}) {
 		t.Errorf("FormatSVG size = %v", app.sizes)
 	}
 	if len(app.pilots) != 1 || !reflect.DeepEqual(app.pilots[0].presses, []string{"a", "b", "x"}) {
@@ -4200,7 +4200,7 @@ func TestMiscExpandTextTabsFromWidths(t *testing.T) {
 
 func TestMiscSpatialMapHelpers(t *testing.T) {
 	spatialMap := NewSpatialMap[int](10, 10)
-	direct := spatialMap.regionToGridCoordinates(Region{0, 0, 11, 11})
+	direct := spatialMap.RegionToGridCoordinates(Region{X: 0, Y: 0, Width: 11, Height: 11})
 	want := []GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}
 	if !reflect.DeepEqual(direct, want) {
 		t.Errorf("regionToGridCoordinates = %v, want %v", direct, want)
@@ -4218,14 +4218,14 @@ func TestMiscSpatialMapHelpers(t *testing.T) {
 	// returned.
 	other := NewSpatialMap[string](10, 10)
 	other.Insert([]SpatialEntry[string]{
-		{Region: Region{0, 0, 5, 5}, Value: "a"},
-		{Region: Region{0, 0, 5, 5}, Overlay: true, Value: "overlay"},
-		{Region: Region{100, 100, 5, 5}, Fixed: true, Value: "fixed"},
+		{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Value: "a"},
+		{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Overlay: true, Value: "overlay"},
+		{Region: Region{X: 100, Y: 100, Width: 5, Height: 5}, Fixed: true, Value: "fixed"},
 	})
-	if other.TotalRegion != (Region{0, 0, 5, 5}) {
+	if other.TotalRegion != (Region{X: 0, Y: 0, Width: 5, Height: 5}) {
 		t.Errorf("TotalRegion = %v, want region of non-overlay entries", other.TotalRegion)
 	}
-	got := other.GetValuesInRegion(Region{0, 0, 5, 5})
+	got := other.GetValuesInRegion(Region{X: 0, Y: 0, Width: 5, Height: 5})
 	if !reflect.DeepEqual(got, []string{"fixed", "a", "overlay"}) && !reflect.DeepEqual(got, []string{"fixed", "overlay", "a"}) {
 		t.Errorf("GetValuesInRegion = %v", got)
 	}
@@ -4239,7 +4239,7 @@ type miscMethodSelectable struct{}
 
 func (miscMethodSelectable) IsContainer() bool      { return true }
 func (miscMethodSelectable) AllowSelect() bool      { return false }
-func (miscMethodSelectable) ContentRegion() Region  { return Region{1, 2, 3, 4} }
+func (miscMethodSelectable) ContentRegion() Region  { return Region{X: 1, Y: 2, Width: 3, Height: 4} }
 func (miscMethodSelectable) SelectionOrder() [2]int { return [2]int{7, 3} }
 
 func TestMiscWalkTypedHelpers(t *testing.T) {
@@ -4251,7 +4251,7 @@ func TestMiscWalkTypedHelpers(t *testing.T) {
 	if walkAllowSelect(method) {
 		t.Error("walkAllowSelect(method) = true")
 	}
-	if region, ok := walkContentRegion(method); !ok || region != (Region{1, 2, 3, 4}) {
+	if region, ok := walkContentRegion(method); !ok || region != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("walkContentRegion(method) = %v, %v", region, ok)
 	}
 	if order := walkSelectionOrder(method); order != [2]int{7, 3} {
@@ -4370,7 +4370,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		t.Errorf("ResolveBoxModels options = %+v", config)
 	}
 
-	viewport := Size{80, 24}
+	viewport := Size{Width: 80, Height: 24}
 
 	// Fixed dimensions (no fractions).
 	t.Run("fixed", func(t *testing.T) {
@@ -4379,7 +4379,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		results, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
 			[]BoxModelProvider{w1, w2},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4390,7 +4390,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		if !results[0].Equal(BoxModel{Width: miscRat(60), Height: miscRat(20), Margin: Spacing{}}) {
 			t.Errorf("results[0] = %+v", results[0])
 		}
-		if len(w1.calls) != 1 || w1.calls[0].size != (Size{60, 20}) || w1.calls[0].viewport != viewport || !w1.calls[0].greedy {
+		if len(w1.calls) != 1 || w1.calls[0].size != (Size{Width: 60, Height: 20}) || w1.calls[0].viewport != viewport || !w1.calls[0].greedy {
 			t.Errorf("w1 calls = %+v", w1.calls)
 		}
 		if w1.calls[0].widthFrac.Cmp(miscRat(60)) != 0 || w1.calls[0].heightFrac.Cmp(miscRat(20)) != 0 {
@@ -4411,7 +4411,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		_, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
 			[]BoxModelProvider{w1, w2},
-			Size{60, 20}, viewport, Size{2, 1},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 2, Height: 1},
 			WithResolveGreedy(false),
 		)
 		if err != nil {
@@ -4435,7 +4435,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		results, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
 			[]BoxModelProvider{w1, w2},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4462,7 +4462,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		results, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
 			[]BoxModelProvider{w1, w2},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 			WithResolveDimension("height"),
 		)
 		if err != nil {
@@ -4491,7 +4491,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		results, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
 			[]BoxModelProvider{wFixed, wFraction},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4527,7 +4527,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		_, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
 			[]BoxModelProvider{wOverlay, wFraction},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4549,7 +4549,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		if _, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10")},
 			[]BoxModelProvider{w},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		); !errors.Is(err, boom) {
 			t.Errorf("ResolveBoxModels error = %v, want boom", err)
 		}
@@ -4561,7 +4561,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		results, err := ResolveBoxModels(
 			[]*Scalar{miscBoxScalar(t, "10")},
 			[]BoxModelProvider{w1, w1},
-			Size{60, 20}, viewport, Size{0, 0},
+			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4572,10 +4572,10 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	})
 
 	// Zero or missing fraction unit guard.
-	if unit, err := ResolveFractionUnit(nil, Size{80, 24}, Size{80, 24}, miscRat(10)); err != nil || unit.Cmp(miscRat(1)) != 0 {
+	if unit, err := ResolveFractionUnit(nil, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(10)); err != nil || unit.Cmp(miscRat(1)) != 0 {
 		t.Errorf("ResolveFractionUnit(nil) = %v, %v", unit, err)
 	}
-	if unit, err := ResolveFractionUnit([]*RenderStyles{miscRenderStyles("1fr", nil, nil)}, Size{80, 24}, Size{80, 24}, miscRat(0)); err != nil || unit.Cmp(miscRat(1)) != 0 {
+	if unit, err := ResolveFractionUnit([]*RenderStyles{miscRenderStyles("1fr", nil, nil)}, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(0)); err != nil || unit.Cmp(miscRat(1)) != 0 {
 		t.Errorf("ResolveFractionUnit(0) = %v, %v", unit, err)
 	}
 }

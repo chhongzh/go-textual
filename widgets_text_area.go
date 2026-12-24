@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_text_area.go is a faithful Go port of textual/widgets/_text_area.py
 // (and the widgets/text_area.py re-export module).
 //
@@ -403,7 +407,7 @@ type DocumentBase interface {
 	// locations.
 	GetTextRange(start, end Location) string
 	// GetSize gets the size of the document.
-	GetSize(indentWidth int) Size
+	GetSize(indentWidth int) txgeom.Size
 	// QuerySyntaxTree queries the tree-sitter syntax tree. The default
 	// implementation returns an empty map.
 	QuerySyntaxTree(query any, startPoint, endPoint *Location) map[string][]SyntaxNode
@@ -701,7 +705,7 @@ func (d *Document) Newline() string { return d.newline }
 
 // GetSize returns the Size of the document, taking into account the tab
 // rendering width (Python's Document.get_size).
-func (d *Document) GetSize(tabWidth int) Size {
+func (d *Document) GetSize(tabWidth int) txgeom.Size {
 	maxCellLength := 0
 	for _, line := range d.lines {
 		cellLength := CellLen(taExpandTabs(line, tabWidth))
@@ -709,7 +713,7 @@ func (d *Document) GetSize(tabWidth int) Size {
 			maxCellLength = cellLength
 		}
 	}
-	return Size{Width: maxCellLength, Height: len(d.lines)}
+	return txgeom.Size{Width: maxCellLength, Height: len(d.lines)}
 }
 
 // ReplaceRange replaces text at the given range (Python's
@@ -1315,9 +1319,9 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 	if newMaxIndex < minIndex {
 		minIndex = newMaxIndex
 	}
-	startLineIndex = Clamp(startLineIndex, 0, minIndex)
-	oldEndLineIndex = Clamp(oldEndLineIndex, 0, oldMaxIndex)
-	newEndLineIndex = Clamp(newEndLineIndex, 0, newMaxIndex)
+	startLineIndex = txgeom.Clamp(startLineIndex, 0, minIndex)
+	oldEndLineIndex = txgeom.Clamp(oldEndLineIndex, 0, oldMaxIndex)
+	newEndLineIndex = txgeom.Clamp(newEndLineIndex, 0, newMaxIndex)
 
 	topLineIndex, oldBottomLineIndex := startLineIndex, oldEndLineIndex
 	if oldBottomLineIndex < topLineIndex {
@@ -1409,7 +1413,7 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 // OffsetToLocation returns the Location in the document corresponding to an
 // offset within the wrapped/visual display of the document (Python's
 // WrappedDocument.offset_to_location).
-func (w *WrappedDocument) OffsetToLocation(offset Offset) Location {
+func (w *WrappedDocument) OffsetToLocation(offset txgeom.Offset) Location {
 	x, y := offset.X, offset.Y
 	if x < 0 {
 		x = 0
@@ -1445,12 +1449,12 @@ func (w *WrappedDocument) OffsetToLocation(offset Offset) Location {
 // LocationToOffset converts a location in the document to an offset within the
 // wrapped/visual display of the document (Python's
 // WrappedDocument.location_to_offset).
-func (w *WrappedDocument) LocationToOffset(location Location) Offset {
+func (w *WrappedDocument) LocationToOffset(location Location) txgeom.Offset {
 	lineIndex := location.Row
 	columnIndex := location.Column
 
 	// Clamp the line index to the bounds of the document.
-	lineIndex = Clamp(lineIndex, 0, len(w.lineIndexToOffsets))
+	lineIndex = txgeom.Clamp(lineIndex, 0, len(w.lineIndexToOffsets))
 
 	// Find the section index of this location, so that we know which y_offset
 	// to use.
@@ -1467,7 +1471,7 @@ func (w *WrappedDocument) LocationToOffset(location Location) Offset {
 	section := sections[sectionIndex]
 	xOffset := CellLen(ExpandTabsInline(taRuneSlice(section, 0, sectionColumnIndex), w.tabWidth))
 
-	return Offset{X: xOffset, Y: yOffsets[sectionIndex]}
+	return txgeom.Offset{X: xOffset, Y: yOffsets[sectionIndex]}
 }
 
 // GetTargetDocumentColumn returns the column index corresponding to the line
@@ -1814,7 +1818,7 @@ func (n *DocumentNavigator) GetLocationAtYOffset(location Location, verticalOffs
 	// Convert into offset-space to apply the offset.
 	offset := n.wrappedDocument.LocationToOffset(location)
 	xOffset, yOffset := offset.X, offset.Y
-	return n.wrappedDocument.OffsetToLocation(Offset{X: xOffset, Y: yOffset + verticalOffset})
+	return n.wrappedDocument.OffsetToLocation(txgeom.Offset{X: xOffset, Y: yOffset + verticalOffset})
 }
 
 // ClampReachable returns the nearest reachable location in the document
@@ -1822,9 +1826,9 @@ func (n *DocumentNavigator) GetLocationAtYOffset(location Location, verticalOffs
 func (n *DocumentNavigator) ClampReachable(location Location) Location {
 	document := n.document
 	row, column := location.Row, location.Column
-	clampedRow := Clamp(row, 0, document.LineCount()-1)
+	clampedRow := txgeom.Clamp(row, 0, document.LineCount()-1)
 	rowText := document.At(clampedRow)
-	clampedColumn := Clamp(column, 0, taRuneLen(rowText))
+	clampedColumn := txgeom.Clamp(column, 0, taRuneLen(rowText))
 	return Location{Row: clampedRow, Column: clampedColumn}
 }
 
@@ -2193,7 +2197,7 @@ func (m *TextAreaSelectionChanged) Control() any {
 // textAreaLineCacheKey is the cache key used by TextArea.render_line. It
 // mirrors the tuple used in Python.
 type textAreaLineCacheKey struct {
-	size                    Size
+	size                    txgeom.Size
 	scrollX                 int
 	absoluteY               int
 	selection               TextAreaSelection
@@ -2258,7 +2262,7 @@ type TextArea struct {
 	matchingBracketLocation *Location
 	highlights              map[int][]TextAreaHighlight
 	highlightQuery          any
-	cursorOffset            Offset
+	cursorOffset            txgeom.Offset
 	lineCache               *LRUCache[textAreaLineCacheKey, *Strip]
 	blinkTimer              *Timer
 
@@ -2380,7 +2384,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.languages = map[string]TextAreaLanguage{}
 	t.selecting = false
 	t.matchingBracketLocation = nil
-	t.cursorOffset = Offset{}
+	t.cursorOffset = txgeom.Offset{}
 	t.highlights = map[int][]TextAreaHighlight{}
 	t.History = NewEditHistory(config.maxCheckpoints, 2.0, 100)
 	t.lineCache = NewLRUCache[textAreaLineCacheKey, *Strip](1024)
@@ -3114,11 +3118,11 @@ func (t *TextArea) rewrapAndRefreshVirtualSize() {
 // _refresh_size).
 func (t *TextArea) refreshSize() {
 	if t.SoftWrap() {
-		_ = t.SetVirtualSize(Size{Width: 0, Height: t.WrappedDocument.Height()})
+		_ = t.SetVirtualSize(txgeom.Size{Width: 0, Height: t.WrappedDocument.Height()})
 	} else {
 		// +1 width to make space for the cursor resting at the end of the line
 		size := t.Document.GetSize(t.IndentWidth())
-		_ = t.SetVirtualSize(Size{Width: size.Width + t.GutterWidth() + 1, Height: size.Height})
+		_ = t.SetVirtualSize(txgeom.Size{Width: size.Width + t.GutterWidth() + 1, Height: size.Height})
 	}
 	t.RefreshScrollbars()
 }
@@ -3268,7 +3272,7 @@ func (t *TextArea) Refresh(options ...DOMRefreshOption) *Widget {
 
 // RefreshRegions requests a refresh of specific screen regions (Python's
 // Widget.refresh(regions)). It serializes with TextArea.RenderLines.
-func (t *TextArea) RefreshRegions(regions []Region, options ...DOMRefreshOption) *Widget {
+func (t *TextArea) RefreshRegions(regions []txgeom.Region, options ...DOMRefreshOption) *Widget {
 	t.lockRender()
 	defer t.unlockRender()
 	return t.Widget.RefreshRegions(regions, options...)
@@ -3284,7 +3288,7 @@ func (t *TextArea) RefreshLines(yStart int, lineCount ...int) {
 
 // SetDirty marks the widget as needing a repaint. The embedded Widget's style
 // caches are mutated here, so it serializes with rendering.
-func (t *TextArea) SetDirty(regions ...Region) {
+func (t *TextArea) SetDirty(regions ...txgeom.Region) {
 	t.lockRender()
 	defer t.unlockRender()
 	t.Widget.SetDirty(regions...)
@@ -3292,7 +3296,7 @@ func (t *TextArea) SetDirty(regions ...Region) {
 
 // ExchangeRepaintRegions returns the regions needing repaint. It serializes
 // with rendering and refreshes because it reads and clears the repaint map.
-func (t *TextArea) ExchangeRepaintRegions() []Region {
+func (t *TextArea) ExchangeRepaintRegions() []txgeom.Region {
 	t.lockRender()
 	defer t.unlockRender()
 	return t.Widget.ExchangeRepaintRegions()
@@ -3301,7 +3305,7 @@ func (t *TextArea) ExchangeRepaintRegions() []Region {
 // SizeUpdated updates the TextArea's size (Python's ScrollView._size_updated).
 // It serializes with rendering because ScrollView.SizeUpdated clears the
 // style cache.
-func (t *TextArea) SizeUpdated(size Size, virtualSize Size, containerSize Size, layout ...bool) bool {
+func (t *TextArea) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, layout ...bool) bool {
 	t.lockRender()
 	defer t.unlockRender()
 	return t.ScrollView.SizeUpdated(size, virtualSize, containerSize, layout...)
@@ -3326,7 +3330,7 @@ func (t *TextArea) WatchScrollY(oldValue, newValue float64) {
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (t *TextArea) RenderLines(crop Region) []*Strip {
+func (t *TextArea) RenderLines(crop txgeom.Region) []*Strip {
 	t.lockRender()
 	defer t.unlockRender()
 	if theme := t.themeObject; theme != nil {
@@ -3910,7 +3914,7 @@ func (t *TextArea) GetTargetDocumentLocation(event MouseEvent) Location {
 	gutter := t.Gutter()
 	targetX := event.X - t.GutterWidth() + scrollX - gutter.Left
 	targetY := event.Y + scrollY - gutter.Top
-	return t.WrappedDocument.OffsetToLocation(Offset{X: targetX, Y: targetY})
+	return t.WrappedDocument.OffsetToLocation(txgeom.Offset{X: targetX, Y: targetY})
 }
 
 // OnMount subscribes to the screen's text selection signal and starts the
@@ -4153,8 +4157,8 @@ func (t *TextArea) ClampVisitable(location Location) Location {
 	if row >= -lineCount && row < lineCount {
 		lineText = document.At(row)
 	}
-	row = Clamp(row, 0, lineCount-1)
-	column = Clamp(column, 0, taRuneLen(lineText))
+	row = txgeom.Clamp(row, 0, lineCount-1)
+	column = txgeom.Clamp(column, 0, taRuneLen(lineText))
 	return Location{Row: row, Column: column}
 }
 
@@ -4170,18 +4174,18 @@ func taBoolFlag(flags []bool, index int, defaultValue bool) bool {
 // screen (Python's scroll_cursor_visible).
 //
 // Optional flags are center and animate (both default false).
-func (t *TextArea) ScrollCursorVisible(flags ...bool) Offset {
+func (t *TextArea) ScrollCursorVisible(flags ...bool) txgeom.Offset {
 	center := taBoolFlag(flags, 0, false)
 	animate := taBoolFlag(flags, 1, false)
 	if !t.hasCursor() {
-		return Offset{}
+		return txgeom.Offset{}
 	}
 	t.recomputeCursorOffset()
 
 	x, y := t.cursorOffset.X, t.cursorOffset.Y
 	return t.ScrollToRegion(
-		Region{X: x, Y: y, Width: 3, Height: 1},
-		WithScrollSpacing(Spacing{Right: t.GutterWidth()}),
+		txgeom.Region{X: x, Y: y, Width: 3, Height: 1},
+		WithScrollSpacing(txgeom.Spacing{Right: t.GutterWidth()}),
 		WithScrollAnimate(animate),
 		WithScrollForce(true),
 		WithScrollCenter(center),
@@ -4298,13 +4302,13 @@ func (t *TextArea) SetCursorLocation(location Location) error {
 
 // CursorScreenOffset returns the offset of the cursor relative to the screen
 // (Python's cursor_screen_offset property).
-func (t *TextArea) CursorScreenOffset() Offset {
+func (t *TextArea) CursorScreenOffset() txgeom.Offset {
 	cursorX, cursorY := t.cursorOffset.X, t.cursorOffset.Y
 	scrollX, scrollY := t.ScrollOffset().X, t.ScrollOffset().Y
 	region := t.ContentRegion()
 	offsetX := region.X + cursorX - scrollX + t.GutterWidth()
 	offsetY := region.Y + cursorY - scrollY
-	return Offset{X: offsetX, Y: offsetY}
+	return txgeom.Offset{X: offsetX, Y: offsetY}
 }
 
 // CursorAtFirstLine reports whether the cursor is on the first line (Python's
@@ -5045,7 +5049,7 @@ func buildByteToCodepointDict(data []byte) map[int]int {
 
 // textAreaSetCursorPosition sets the terminal cursor position on the app
 // (Python's `app.cursor_position = offset`).
-func (a *App) textAreaSetCursorPosition(offset Offset) {
+func (a *App) textAreaSetCursorPosition(offset txgeom.Offset) {
 	if a == nil {
 		return
 	}
@@ -5055,12 +5059,12 @@ func (a *App) textAreaSetCursorPosition(offset Offset) {
 }
 
 // setAppCursorPosition sets the app's terminal cursor position.
-func (t *TextArea) setAppCursorPosition(offset Offset) {
+func (t *TextArea) setAppCursorPosition(offset txgeom.Offset) {
 	app := t.App()
 	if app == nil {
 		return
 	}
-	if setter, ok := app.(interface{ SetCursorPosition(Offset) }); ok {
+	if setter, ok := app.(interface{ SetCursorPosition(txgeom.Offset) }); ok {
 		setter.SetCursorPosition(offset)
 		return
 	}

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // layouts_vertical.go is a faithful Go port of textual/layouts/vertical.py.
 
 import (
@@ -18,7 +22,7 @@ func NewVerticalLayout() *VerticalLayout {
 }
 
 // Arrange arranges children vertically (Python's VerticalLayout.arrange).
-func (l *VerticalLayout) Arrange(parent any, children []any, size Size, greedy bool) (ArrangeResult, error) {
+func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error) {
 	layoutWidgetPreLayout(parent, l)
 	placements := make([]WidgetPlacement, 0, len(children))
 	app := layoutWidgetApp(parent)
@@ -29,14 +33,14 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size Size, greedy b
 	for index, child := range children {
 		childStyles[index] = layoutWidgetStyles(child)
 	}
-	boxMargins := make([]Spacing, 0, len(childStyles))
+	boxMargins := make([]txgeom.Spacing, 0, len(childStyles))
 	for _, styles := range childStyles {
 		if styles != nil && styles.Overlay() != OverlayScreen {
 			boxMargins = append(boxMargins, styles.Margin())
 		}
 	}
 
-	var resolveMargin Size
+	var resolveMargin txgeom.Size
 	if len(boxMargins) > 0 {
 		maxWidth := boxMargins[0].Right + boxMargins[0].Left
 		for _, margin := range boxMargins[1:] {
@@ -55,7 +59,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size Size, greedy b
 			}
 		}
 		height += boxMargins[0].Top + boxMargins[len(boxMargins)-1].Bottom
-		resolveMargin = Size{Width: maxWidth, Height: height}
+		resolveMargin = txgeom.Size{Width: maxWidth, Height: height}
 	}
 
 	dimensions := make([]*Scalar, len(childStyles))
@@ -110,10 +114,10 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size Size, greedy b
 		contentHeight := boxModel.Height
 		nextY := new(big.Rat).Add(y, contentHeight)
 
-		offset := Offset{}
+		offset := txgeom.Offset{}
 		if styles != nil && styles.HasRule("offset") {
 			offset, err = styles.Offset().Resolve(
-				Size{Width: ratFloorInt(contentWidth), Height: ratFloorInt(contentHeight)},
+				txgeom.Size{Width: ratFloorInt(contentWidth), Height: ratFloorInt(contentHeight)},
 				viewport,
 			)
 			if err != nil {
@@ -121,7 +125,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size Size, greedy b
 			}
 		}
 
-		region := Region{
+		region := txgeom.Region{
 			X:      boxModel.Margin.Left,
 			Y:      ratFloorInt(y),
 			Width:  ratFloorInt(contentWidth),

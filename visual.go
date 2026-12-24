@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // visual.go is a faithful Go port of textual/visual.py.
 //
 // A Visual is a Textual "Visual" object: analogous to a Rich renderable, but
@@ -695,14 +699,14 @@ func visualMeasureRich(console *rich.Console, renderable any, defaultWidth int, 
 // Padding is a Visual to pad another visual (Python's Padding).
 type Padding struct {
 	visual  Visual
-	spacing Spacing
+	spacing txgeom.Spacing
 }
 
 // NewPadding creates a Padding visual.
 //
 // visual is the Visual to pad and spacing a Spacing containing the desired
 // padding dimensions.
-func NewPadding(visual Visual, spacing Spacing) *Padding {
+func NewPadding(visual Visual, spacing txgeom.Spacing) *Padding {
 	return &Padding{visual: visual, spacing: spacing}
 }
 
@@ -710,7 +714,7 @@ func NewPadding(visual Visual, spacing Spacing) *Padding {
 func (p *Padding) Visual() Visual { return p.visual }
 
 // Spacing returns the padding spacing.
-func (p *Padding) Spacing() Spacing { return p.spacing }
+func (p *Padding) Spacing() txgeom.Spacing { return p.spacing }
 
 // GetOptimalWidth gets the optimal width of the padded visual (Python's
 // Padding.get_optimal_width).

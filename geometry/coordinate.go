@@ -1,4 +1,4 @@
-package textual
+package geometry
 
 // coordinate.go is a faithful Go port of textual/coordinate.py.
 

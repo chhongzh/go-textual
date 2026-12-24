@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_input.go is a faithful Go port of textual/widgets/_input.py (and the
 // re-export shim textual/widgets/input.py).
 //
@@ -1044,8 +1048,8 @@ func (i *Input) dispatchValidate(value string) *ValidationResult {
 func (i *Input) ValidateSelection(selection InputSelection) InputSelection {
 	length := utf8.RuneCountInString(i.Value())
 	return InputSelection{
-		Start: Clamp(selection.Start, 0, length),
-		End:   Clamp(selection.End, 0, length),
+		Start: txgeom.Clamp(selection.Start, 0, length),
+		End:   txgeom.Clamp(selection.End, 0, length),
 	}
 }
 
@@ -1122,7 +1126,7 @@ func (i *Input) CursorAtEnd() bool {
 func (i *Input) positionToCell(position int) int {
 	value := i.Value()
 	runes := []rune(value)
-	position = Clamp(position, 0, len(runes))
+	position = txgeom.Clamp(position, 0, len(runes))
 	return rich.CellLen(ExpandTabsInline(string(runes[:position]), 4))
 }
 
@@ -1137,10 +1141,10 @@ func (i *Input) cursorOffset() int {
 
 // CursorScreenOffset returns the offset of the cursor in screen space (Python's
 // cursor_screen_offset).
-func (i *Input) CursorScreenOffset() Offset {
+func (i *Input) CursorScreenOffset() txgeom.Offset {
 	region := i.ContentRegion()
 	scrollX := i.ScrollOffset().X
-	return Offset{X: region.X + i.cursorOffset() - scrollX, Y: region.Y}
+	return txgeom.Offset{X: region.X + i.cursorOffset() - scrollX, Y: region.Y}
 }
 
 // dispatchClearSelection clears any screen text selection via the app.
@@ -1156,12 +1160,12 @@ func (i *Input) dispatchClearSelection() {
 
 // dispatchSetCursorPosition sets the terminal cursor position on the app
 // (Python's `app.cursor_position = offset`).
-func (i *Input) dispatchSetCursorPosition(offset Offset) {
+func (i *Input) dispatchSetCursorPosition(offset txgeom.Offset) {
 	app := i.App()
 	if app == nil {
 		return
 	}
-	if setter, ok := app.(interface{ SetCursorPosition(Offset) }); ok {
+	if setter, ok := app.(interface{ SetCursorPosition(txgeom.Offset) }); ok {
 		setter.SetCursorPosition(offset)
 		return
 	}
@@ -1229,7 +1233,7 @@ func inputTextSelectionSignal(screen any) *Signal[any] {
 // WatchValue updates the virtual size and suggestion, validates the value,
 // posts InputChanged, and updates the cursor/selection (Python's _watch_value).
 func (i *Input) WatchValue(value string) {
-	_ = i.SetVirtualSize(Size{Width: i.ContentWidth(), Height: 1})
+	_ = i.SetVirtualSize(txgeom.Size{Width: i.ContentWidth(), Height: 1})
 	_ = i.suggestionReactive.Set("")
 	if i.Suggester != nil && value != "" {
 		requester, ok := i.outerSelf().(MessageTarget)
@@ -1265,7 +1269,7 @@ func (i *Input) WatchSelection(selection InputSelection) {
 	i.dispatchSetCursorPosition(i.CursorScreenOffset())
 	if !i.initialValue {
 		i.ScrollToRegion(
-			Region{X: i.cursorOffset(), Y: 0, Width: 1, Height: 1},
+			txgeom.Region{X: i.cursorOffset(), Y: 0, Width: 1, Height: 1},
 			WithScrollForce(true),
 			WithScrollAnimate(false),
 		)
@@ -1341,12 +1345,12 @@ func (i *Input) ContentWidth() int {
 }
 
 // GetContentWidth gets the width of the content (Python's get_content_width).
-func (i *Input) GetContentWidth(container Size, viewport Size) int {
+func (i *Input) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	return i.ContentWidth()
 }
 
 // GetContentHeight gets the height of the content (Python's get_content_height).
-func (i *Input) GetContentHeight(container Size, viewport Size, width int) int {
+func (i *Input) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	return 1
 }
 
@@ -1587,7 +1591,7 @@ func (i *Input) cellOffsetToIndex(offset int) int {
 		}
 		cellOffset += cellWidth
 	}
-	return Clamp(offset, 0, len(runes))
+	return txgeom.Clamp(offset, 0, len(runes))
 }
 
 // OnMouseDown positions the cursor and starts a mouse selection (Python's
@@ -1686,8 +1690,8 @@ func (i *Input) SelectedText() string {
 		start, end = end, start
 	}
 	runes := []rune(i.Value())
-	start = Clamp(start, 0, len(runes))
-	end = Clamp(end, 0, len(runes))
+	start = txgeom.Clamp(start, 0, len(runes))
+	end = txgeom.Clamp(end, 0, len(runes))
 	if end <= start {
 		return ""
 	}
@@ -1922,7 +1926,7 @@ func (i *Input) ActionCursorLeftWord(selectArg ...bool) {
 	selection := i.Selection()
 	start := selection.Start
 	runes := []rune(i.Value())
-	cursor := Clamp(i.CursorPosition(), 0, len(runes))
+	cursor := txgeom.Clamp(i.CursorPosition(), 0, len(runes))
 	starts := inputWordStarts(string(runes[:cursor]))
 	target := 0
 	if len(starts) > 0 {
@@ -1944,7 +1948,7 @@ func (i *Input) ActionCursorRightWord(selectArg ...bool) {
 		return
 	}
 	runes := []rune(i.Value())
-	cursor := Clamp(i.CursorPosition(), 0, len(runes))
+	cursor := txgeom.Clamp(i.CursorPosition(), 0, len(runes))
 	starts := inputWordStarts(string(runes[cursor:]))
 	selection := i.Selection()
 	start, end := selection.Start, selection.End
@@ -1981,7 +1985,7 @@ func (i *Input) ActionDeleteRightWord() {
 		return
 	}
 	runes := []rune(i.Value())
-	cursor := Clamp(i.CursorPosition(), 0, len(runes))
+	cursor := txgeom.Clamp(i.CursorPosition(), 0, len(runes))
 	starts := inputWordStarts(string(runes[cursor:]))
 	if len(starts) == 0 {
 		i.ActionDeleteRightAll()
@@ -2024,7 +2028,7 @@ func (i *Input) ActionDeleteLeftWord() {
 		return
 	}
 	runes := []rune(i.Value())
-	cursor := Clamp(i.CursorPosition(), 0, len(runes))
+	cursor := txgeom.Clamp(i.CursorPosition(), 0, len(runes))
 	starts := inputWordStarts(string(runes[:cursor]))
 	target := 0
 	if len(starts) > 0 {

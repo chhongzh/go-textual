@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // app.go is a Go port of textual/app.py.
 //
 // The App class is the base class for Textual applications. It inherits from
@@ -528,21 +532,21 @@ type App struct {
 	runMu                  sync.Mutex
 	loopDone               chan struct{}
 	runningLoop            atomic.Bool
-	inlineCleanupPreCursor Offset
+	inlineCleanupPreCursor txgeom.Offset
 	cleanupDone            atomic.Bool
 
 	// Messaging / input state.
 	mouseOver                   any
 	hoverOver                   any
 	mouseCaptured               any
-	mousePosition               Offset
+	mousePosition               txgeom.Offset
 	mousePositionHighResolution [2]float64
 	mouseDownWidget             any
-	clickChainLastOffset        *Offset
+	clickChainLastOffset        *txgeom.Offset
 	clickChainLastTime          *float64
 	chainedClicks               int
-	previousCursorPosition      Offset
-	cursorPosition              Offset
+	previousCursorPosition      txgeom.Offset
+	cursorPosition              txgeom.Offset
 
 	// Actions & bindings.
 	actionTargets map[string]bool
@@ -592,7 +596,7 @@ type App struct {
 	lastFocusedOnAppBlur    any
 	previousInlineHeight    *int
 	resizeEvent             *Resize
-	sizeValue               *Size
+	sizeValue               *txgeom.Size
 	clipboard               string
 	supportsSmoothScrolling bool
 	syncAvailable           atomic.Bool
@@ -1800,7 +1804,7 @@ type runConfig struct {
 	inline        bool
 	inlineNoClear bool
 	mouse         bool
-	size          *Size
+	size          *txgeom.Size
 	autoPilot     func(*Pilot) error
 	readyCallback func()
 	tooltips      bool
@@ -1833,11 +1837,11 @@ func WithRunMouse(mouse bool) RunOption {
 
 // WithRunSize forces the terminal size (width, height).
 func WithRunSize(width, height int) RunOption {
-	return func(c *runConfig) { c.size = &Size{Width: width, Height: height} }
+	return func(c *runConfig) { c.size = &txgeom.Size{Width: width, Height: height} }
 }
 
 // WithRunSizeValue forces the terminal size from a Size.
-func WithRunSizeValue(size Size) RunOption {
+func WithRunSizeValue(size txgeom.Size) RunOption {
 	return func(c *runConfig) {
 		copied := size
 		c.size = &copied
@@ -2167,9 +2171,9 @@ func (a *App) BackgroundScreens() []any {
 }
 
 // Size returns the size of the terminal (Python's size property).
-func (a *App) Size() Size {
+func (a *App) Size() txgeom.Size {
 	if a == nil {
-		return Size{Width: 80, Height: 24}
+		return txgeom.Size{Width: 80, Height: 24}
 	}
 	a.mu.Lock()
 	if a.sizeValue != nil {
@@ -2189,7 +2193,7 @@ func (a *App) Size() Size {
 		size := a.console.Size()
 		width, height = size.Width, size.Height
 	}
-	size := Size{Width: width, Height: height}
+	size := txgeom.Size{Width: width, Height: height}
 	if driver != nil {
 		driver.SetSize(&size)
 	}
@@ -2198,7 +2202,7 @@ func (a *App) Size() Size {
 
 // ViewportSize returns the viewport size (size of the screen) (Python's
 // viewport_size).
-func (a *App) ViewportSize() Size {
+func (a *App) ViewportSize() txgeom.Size {
 	if s := screenOf(a.Screen()); s != nil {
 		return s.Size()
 	}
@@ -2844,9 +2848,9 @@ func (a *App) MouseCaptured() any {
 }
 
 // MousePosition returns the current screen-space mouse position.
-func (a *App) MousePosition() Offset {
+func (a *App) MousePosition() txgeom.Offset {
 	if a == nil {
-		return Offset{}
+		return txgeom.Offset{}
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -3282,8 +3286,8 @@ func appScreenUpdateAutoFocus(screen any) {
 	}
 }
 
-func appScreenScreenResized(screen any, size Size) {
-	if provider, ok := screen.(interface{ ScreenResized(Size) }); ok {
+func appScreenScreenResized(screen any, size txgeom.Size) {
+	if provider, ok := screen.(interface{ ScreenResized(txgeom.Size) }); ok {
 		provider.ScreenResized(size)
 		return
 	}
@@ -3417,19 +3421,19 @@ func appScreenPopResultCallback(screen any) {
 	}
 }
 
-func appScreenGetWidgetAt(screen any, x, y int) (any, Region, error) {
+func appScreenGetWidgetAt(screen any, x, y int) (any, txgeom.Region, error) {
 	if provider, ok := screen.(interface {
-		GetWidgetAt(int, int) (any, Region, error)
+		GetWidgetAt(int, int) (any, txgeom.Region, error)
 	}); ok {
 		return provider.GetWidgetAt(x, y)
 	}
 	if s := screenOf(screen); s != nil {
 		return s.GetWidgetAt(x, y)
 	}
-	return nil, Region{}, NewNoWidget()
+	return nil, txgeom.Region{}, NewNoWidget()
 }
 
-func appScreenGetHoverWidgetsAt(screen any, position Offset) (*HoverWidgets, error) {
+func appScreenGetHoverWidgetsAt(screen any, position txgeom.Offset) (*HoverWidgets, error) {
 	if provider, ok := screen.(interface {
 		GetHoverWidgetsAt(int, int) (*HoverWidgets, error)
 	}); ok {
@@ -3470,8 +3474,8 @@ func appScreenBackgroundAlpha(screen any) float64 {
 	return 1
 }
 
-func appScreenInlineHeight(screen any, size Size) int {
-	if provider, ok := screen.(interface{ GetInlineHeight(Size) int }); ok {
+func appScreenInlineHeight(screen any, size txgeom.Size) int {
+	if provider, ok := screen.(interface{ GetInlineHeight(txgeom.Size) int }); ok {
 		return provider.GetInlineHeight(size)
 	}
 	if s := screenOf(screen); s != nil {
@@ -3480,14 +3484,14 @@ func appScreenInlineHeight(screen any, size Size) int {
 	return size.Height
 }
 
-func appScreenSize(screen any) (Size, bool) {
-	if provider, ok := screen.(interface{ Size() Size }); ok {
+func appScreenSize(screen any) (txgeom.Size, bool) {
+	if provider, ok := screen.(interface{ Size() txgeom.Size }); ok {
 		return provider.Size(), true
 	}
 	if s := screenOf(screen); s != nil {
 		return s.Size(), true
 	}
-	return Size{}, false
+	return txgeom.Size{}, false
 }
 
 func appScreenCssPaths(screen any) []string {
@@ -5258,11 +5262,11 @@ func (a *App) Refresh(options ...DOMRefreshOption) *App {
 }
 
 // appScreenRefreshLayout calls Screen.RefreshLayout (or a compatible method).
-func appScreenRefreshLayout(screen any, size Size) {
+func appScreenRefreshLayout(screen any, size txgeom.Size) {
 	if screen == nil {
 		return
 	}
-	if provider, ok := screen.(interface{ RefreshLayout(Size) }); ok {
+	if provider, ok := screen.(interface{ RefreshLayout(txgeom.Size) }); ok {
 		provider.RefreshLayout(size)
 		return
 	}
@@ -5613,10 +5617,10 @@ func (a *App) OnDeliveryFailed(event *DeliveryFailed) {
 
 // GetWidgetAt returns the widget at the given screen coordinates (Python's
 // get_widget_at).
-func (a *App) GetWidgetAt(x, y int) (any, Region, error) {
+func (a *App) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	screen := a.Screen()
 	if screen == nil {
-		return nil, Region{}, NewNoScreen("No screens on stack")
+		return nil, txgeom.Region{}, NewNoScreen("No screens on stack")
 	}
 	return appScreenGetWidgetAt(screen, x, y)
 }
@@ -6479,7 +6483,7 @@ func (a *App) OnEvent(event MessageItem) error {
 			if !a.AppFocus() {
 				_ = a.SetAppFocus(true)
 			}
-			a.mousePosition = Offset{X: mouse.X, Y: mouse.Y}
+			a.mousePosition = txgeom.Offset{X: mouse.X, Y: mouse.Y}
 			a.mousePositionHighResolution = [2]float64{mouse.PointerScreenX, mouse.PointerScreenY}
 			if MessageEmbeds(event, (*MouseDown)(nil)) {
 				widget, _, err := a.GetWidgetAt(mouse.X, mouse.Y)
@@ -7634,7 +7638,7 @@ func (a *App) DeliverScreenshot(filename *string, path *string, timeFormat *stri
 
 // RunScreenshot runs the app headless, calls autoPilot, and returns an SVG
 // screenshot (implements ScreenshotRunner).
-func (a *App) RunScreenshot(size Size, autoPilot func(ScreenshotPilot) error) (string, error) {
+func (a *App) RunScreenshot(size txgeom.Size, autoPilot func(ScreenshotPilot) error) (string, error) {
 	err := a.RunTest(func(pilot *Pilot) error {
 		if autoPilot != nil {
 			if err := autoPilot(pilot); err != nil {
@@ -7699,7 +7703,7 @@ func defaultRunConfig() runConfig {
 }
 
 func defaultTestRunConfig() runConfig {
-	size := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 80, Height: 24}
 	return runConfig{
 		headless:      true,
 		mouse:         true,

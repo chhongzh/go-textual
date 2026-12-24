@@ -1,4 +1,4 @@
-package textual
+package geometry
 
 // map_geometry.go is a faithful Go port of textual/map_geometry.py.
 

@@ -1,4 +1,4 @@
-package textual
+package geometry
 
 // geometry.go is a Go port of textual/geometry.py.
 //
@@ -48,7 +48,7 @@ func Clamp[T ~int | ~float64](value, minimum, maximum T) T {
 }
 
 // geomIntRange mirrors Python's range(start, stop) as an iter.Seq.
-func geomIntRange(start, stop int) iter.Seq[int] {
+func GeomIntRange(start, stop int) iter.Seq[int] {
 	return func(yield func(int) bool) {
 		for i := start; i < stop; i++ {
 			if !yield(i) {
@@ -205,7 +205,7 @@ func (s Size) Region() Region {
 // LineRange returns an iterator covering values between 0 and height
 // (equivalent to Python's range(size.height)).
 func (s Size) LineRange() iter.Seq[int] {
-	return geomIntRange(0, s.Height)
+	return GeomIntRange(0, s.Height)
 }
 
 // WithWidth gets a new Size with just the width changed.
@@ -436,13 +436,13 @@ func (r Region) Corners() (int, int, int, int) {
 // ColumnRange returns an iterator for X coordinates (Python's
 // range(x, x + width)).
 func (r Region) ColumnRange() iter.Seq[int] {
-	return geomIntRange(r.X, r.X+r.Width)
+	return GeomIntRange(r.X, r.X+r.Width)
 }
 
 // LineRange returns an iterator for Y coordinates (Python's
 // range(y, y + height)).
 func (r Region) LineRange() iter.Seq[int] {
-	return geomIntRange(r.Y, r.Y+r.Height)
+	return GeomIntRange(r.Y, r.Y+r.Height)
 }
 
 // ResetOffset returns a region of the same size at (0, 0).

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/strip.py.
 //
 // A Strip contains the result of rendering a widget: an immutable list of
@@ -999,7 +1003,7 @@ func (s *Strip) ApplyOffsets(x, y int) *Strip {
 	for index, segment := range s.Segments {
 		text := segment.Text
 		style := segment.Style
-		offsetStyle := rich.StyleFromMeta(map[string]any{"offset": Offset{X: x, Y: y}})
+		offsetStyle := rich.StyleFromMeta(map[string]any{"offset": txgeom.Offset{X: x, Y: y}})
 		var newStyle *rich.Style
 		if style != nil {
 			combined := style.Add(&offsetStyle)

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // events.go is a Go port of textual/events.py.
 //
 // Events are messages that carry their own handler names (`on_key`,
@@ -116,22 +120,22 @@ func NewAction(action string) *Action {
 type Resize struct {
 	Event
 	// Size is the new size of the widget.
-	Size Size
+	Size txgeom.Size
 	// VirtualSize is the virtual (scrollable) size of the widget.
-	VirtualSize Size
+	VirtualSize txgeom.Size
 	// ContainerSize is the size of the widget's container.
-	ContainerSize Size
+	ContainerSize txgeom.Size
 	// PixelSize is the terminal window size in pixels if known, or nil.
-	PixelSize *Size
+	PixelSize *txgeom.Size
 }
 
 // NewResize constructs a Resize event. A nil containerSize defaults to size.
-func NewResize(size, virtualSize Size, containerSize, pixelSize *Size) *Resize {
+func NewResize(size, virtualSize txgeom.Size, containerSize, pixelSize *txgeom.Size) *Resize {
 	container := size
 	if containerSize != nil {
 		container = *containerSize
 	}
-	var pixels *Size
+	var pixels *txgeom.Size
 	if pixelSize != nil {
 		copied := *pixelSize
 		pixels = &copied
@@ -148,8 +152,8 @@ func NewResize(size, virtualSize Size, containerSize, pixelSize *Size) *Resize {
 
 // ResizeFromDimensions constructs a Resize from basic dimensions (Python's
 // Resize.from_dimensions). pixels may be nil if unknown.
-func ResizeFromDimensions(cells Size, pixels *Size) *Resize {
-	var pixelSize *Size
+func ResizeFromDimensions(cells txgeom.Size, pixels *txgeom.Size) *Resize {
+	var pixelSize *txgeom.Size
 	if pixels != nil {
 		copied := *pixels
 		pixelSize = &copied
@@ -217,11 +221,11 @@ func NewReady() *Ready { return newEvent[Ready]() }
 type MouseCapture struct {
 	Event
 	// MousePosition is the position of the mouse when captured.
-	MousePosition Offset
+	MousePosition txgeom.Offset
 }
 
 // NewMouseCapture constructs a MouseCapture event.
-func NewMouseCapture(mousePosition Offset) *MouseCapture {
+func NewMouseCapture(mousePosition txgeom.Offset) *MouseCapture {
 	event := &MouseCapture{MousePosition: mousePosition}
 	InitMessage(event)
 	return event
@@ -231,11 +235,11 @@ func NewMouseCapture(mousePosition Offset) *MouseCapture {
 type MouseRelease struct {
 	Event
 	// MousePosition is the position of the mouse when released.
-	MousePosition Offset
+	MousePosition txgeom.Offset
 }
 
 // NewMouseRelease constructs a MouseRelease event.
-func NewMouseRelease(mousePosition Offset) *MouseRelease {
+func NewMouseRelease(mousePosition txgeom.Offset) *MouseRelease {
 	event := &MouseRelease{MousePosition: mousePosition}
 	InitMessage(event)
 	return event
@@ -386,13 +390,13 @@ func (m *MouseEvent) Control() any { return m.Widget }
 func (m *MouseEvent) IsMouseEvent() bool { return true }
 
 // Offset returns the mouse coordinate as an Offset.
-func (m *MouseEvent) Offset() Offset { return Offset{X: m.X, Y: m.Y} }
+func (m *MouseEvent) Offset() txgeom.Offset { return txgeom.Offset{X: m.X, Y: m.Y} }
 
 // ScreenOffset returns the mouse coordinate relative to the screen.
-func (m *MouseEvent) ScreenOffset() Offset { return Offset{X: m.ScreenX, Y: m.ScreenY} }
+func (m *MouseEvent) ScreenOffset() txgeom.Offset { return txgeom.Offset{X: m.ScreenX, Y: m.ScreenY} }
 
 // Delta returns the mouse coordinate delta.
-func (m *MouseEvent) Delta() Offset { return Offset{X: m.DeltaX, Y: m.DeltaY} }
+func (m *MouseEvent) Delta() txgeom.Offset { return txgeom.Offset{X: m.DeltaX, Y: m.DeltaY} }
 
 func (m *MouseEvent) rawCoordinates() (x, y, screenX, screenY float64) {
 	if m.rawSet {
@@ -457,7 +461,7 @@ func (m *MouseEvent) FromEvent(widget any, event *MouseEvent) *MouseEvent {
 
 // GetContentOffset returns the offset within a widget's content area, or nil
 // if the offset is not in the content (i.e. padding or border).
-func (m *MouseEvent) GetContentOffset(widget any) *Offset {
+func (m *MouseEvent) GetContentOffset(widget any) *txgeom.Offset {
 	region, ok := mouseWidgetContentRegion(widget)
 	if !ok {
 		return nil
@@ -471,36 +475,36 @@ func (m *MouseEvent) GetContentOffset(widget any) *Offset {
 
 // GetContentOffsetCapture returns the offset from a widget's content area.
 // This works even if the offset is outside the widget content region.
-func (m *MouseEvent) GetContentOffsetCapture(widget any) Offset {
+func (m *MouseEvent) GetContentOffsetCapture(widget any) txgeom.Offset {
 	gutter, _ := mouseWidgetGutterTopLeft(widget)
 	return m.Offset().Sub(gutter)
 }
 
 // mouseWidgetContentRegion extracts a widget's content region. Widgets expose
 // it through ContentRegion() Region (see Widget.ContentRegion).
-func mouseWidgetContentRegion(widget any) (Region, bool) {
-	if provider, ok := widget.(interface{ ContentRegion() Region }); ok {
+func mouseWidgetContentRegion(widget any) (txgeom.Region, bool) {
+	if provider, ok := widget.(interface{ ContentRegion() txgeom.Region }); ok {
 		return provider.ContentRegion(), true
 	}
-	return Region{}, false
+	return txgeom.Region{}, false
 }
 
 // mouseWidgetGutterTopLeft extracts the top-left of a widget's gutter. A
 // widget may implement GutterTopLeft() Offset directly, or Gutter() Spacing
 // (see Widget.Gutter); it defaults to the widget's content offset when no
 // gutter provider is available.
-func mouseWidgetGutterTopLeft(widget any) (Offset, bool) {
-	if provider, ok := widget.(interface{ GutterTopLeft() Offset }); ok {
+func mouseWidgetGutterTopLeft(widget any) (txgeom.Offset, bool) {
+	if provider, ok := widget.(interface{ GutterTopLeft() txgeom.Offset }); ok {
 		return provider.GutterTopLeft(), true
 	}
-	if provider, ok := widget.(interface{ Gutter() Spacing }); ok {
+	if provider, ok := widget.(interface{ Gutter() txgeom.Spacing }); ok {
 		left, top := provider.Gutter().TopLeft()
-		return Offset{X: left, Y: top}, true
+		return txgeom.Offset{X: left, Y: top}, true
 	}
-	if provider, ok := widget.(interface{ ContentOffset() Offset }); ok {
+	if provider, ok := widget.(interface{ ContentOffset() txgeom.Offset }); ok {
 		return provider.ContentOffset(), true
 	}
-	return Offset{}, false
+	return txgeom.Offset{}, false
 }
 
 // MouseMove is sent when the mouse cursor moves.

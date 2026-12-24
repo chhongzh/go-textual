@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_rich_log.go is a faithful Go port of textual/widgets/_rich_log.py.
 //
 // RichLog is a scrollable widget for logging Rich renderables and text. Writes
@@ -443,7 +447,7 @@ func (r *RichLog) OnResize(event *Resize) {
 }
 
 // GetContentWidth returns the content width (Python's get_content_width).
-func (r *RichLog) GetContentWidth(container Size, viewport Size) int {
+func (r *RichLog) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	if r.sizeKnown {
 		return r.VirtualSize().Width
 	}
@@ -630,7 +634,7 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 	}
 
 	// Update the virtual size.
-	_ = r.SetVirtualSize(Size{Width: r.widestLineWidth, Height: len(r.lines)})
+	_ = r.SetVirtualSize(txgeom.Size{Width: r.widestLineWidth, Height: len(r.lines)})
 
 	if autoScroll {
 		r.ScrollEnd(WithScrollAnimate(config.animate), WithScrollImmediate(false), WithScrollXAxis(false))
@@ -645,7 +649,7 @@ func (r *RichLog) Clear() *RichLog {
 	r.startLine = 0
 	r.widestLineWidth = 0
 	r.deferredRenders = nil
-	_ = r.SetVirtualSize(Size{Width: 0, Height: len(r.lines)})
+	_ = r.SetVirtualSize(txgeom.Size{Width: 0, Height: len(r.lines)})
 	r.Refresh()
 	return r
 }

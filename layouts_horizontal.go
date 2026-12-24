@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // layouts_horizontal.go is a faithful Go port of textual/layouts/horizontal.py.
 
 import (
@@ -21,7 +25,7 @@ func NewHorizontalLayout() *HorizontalLayout {
 }
 
 // Arrange arranges children horizontally (Python's HorizontalLayout.arrange).
-func (l *HorizontalLayout) Arrange(parent any, children []any, size Size, greedy bool) (ArrangeResult, error) {
+func (l *HorizontalLayout) Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error) {
 	layoutWidgetPreLayout(parent, l)
 	placements := make([]WidgetPlacement, 0, len(children))
 	app := layoutWidgetApp(parent)
@@ -31,14 +35,14 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size Size, greedy
 	for index, child := range children {
 		childStyles[index] = layoutWidgetStyles(child)
 	}
-	boxMargins := make([]Spacing, 0, len(childStyles))
+	boxMargins := make([]txgeom.Spacing, 0, len(childStyles))
 	for _, styles := range childStyles {
 		if styles != nil && styles.Overlay() != OverlayScreen {
 			boxMargins = append(boxMargins, styles.Margin())
 		}
 	}
 
-	var resolveMargin Size
+	var resolveMargin txgeom.Size
 	if len(boxMargins) > 0 {
 		width := 0
 		for index := 0; index+1 < len(boxMargins); index++ {
@@ -56,7 +60,7 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size Size, greedy
 				height = total
 			}
 		}
-		resolveMargin = Size{Width: width, Height: height}
+		resolveMargin = txgeom.Size{Width: width, Height: height}
 	}
 
 	dimensions := make([]*Scalar, len(childStyles))
@@ -109,10 +113,10 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size Size, greedy
 		contentWidth := boxModel.Width
 		contentHeight := boxModel.Height
 
-		offset := Offset{}
+		offset := txgeom.Offset{}
 		if styles != nil && styles.HasRule("offset") {
 			offset, err = styles.Offset().Resolve(
-				Size{Width: ratFloorInt(contentWidth), Height: ratFloorInt(contentHeight)},
+				txgeom.Size{Width: ratFloorInt(contentWidth), Height: ratFloorInt(contentHeight)},
 				viewport,
 			)
 			if err != nil {
@@ -123,7 +127,7 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size Size, greedy
 		nextX := new(big.Rat).Add(x, contentWidth)
 		xFloor := ratFloorInt(x)
 
-		region := Region{
+		region := txgeom.Region{
 			X:      xFloor,
 			Y:      offsetY,
 			Width:  ratFloorInt(new(big.Rat).Sub(nextX, resolveRatFromInt(xFloor))),

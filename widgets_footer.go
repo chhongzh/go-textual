@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_footer.go is a faithful Go port of
 // textual/widgets/_footer.py (and the re-export shim textual/widgets/footer.py).
 //
@@ -394,11 +398,11 @@ func (k *FooterKey) Render() any {
 	descriptionStyle := k.GetComponentRichStyle("footer-key--description", rich.NullStyle())
 	keyDisplay := k.KeyDisplay
 
-	keyPadding := Spacing{}
+	keyPadding := txgeom.Spacing{}
 	if styles, err := k.GetComponentStyles("footer-key--key"); err == nil && styles != nil {
 		keyPadding = styles.Padding()
 	}
-	descriptionPadding := Spacing{}
+	descriptionPadding := txgeom.Spacing{}
 	if styles, err := k.GetComponentStyles("footer-key--description"); err == nil && styles != nil {
 		descriptionPadding = styles.Padding()
 	}

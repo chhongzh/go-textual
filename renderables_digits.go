@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // renderables_digits.go is a Go port of textual/renderables/digits.py.
 
 import (
@@ -261,7 +265,7 @@ func (d *Digits) RenderStyle(style rich.Style) []rich.Segment {
 		}
 	}
 
-	offsetStyle := rich.Style{Meta: map[string]any{"offset": Offset{X: 0, Y: 0}}}
+	offsetStyle := rich.Style{Meta: map[string]any{"offset": txgeom.Offset{X: 0, Y: 0}}}
 	styled := style.Add(&offsetStyle)
 
 	segments := make([]rich.Segment, 0, 6)

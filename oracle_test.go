@@ -583,7 +583,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	var got oracleGeometryOutput
 
 	for _, c := range input.Offsets {
-		o := Offset{c[0], c[1]}
+		o := Offset{X: c[0], Y: c[1]}
 		got.OffsetStr = append(got.OffsetStr, o.String())
 		tx, ty := o.Transpose()
 		clamped := o.Clamped()
@@ -593,7 +593,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		got.OffsetProps = append(got.OffsetProps, oracleJoin(
 			oracleFlag(!o.IsZero()),
 			oraclePoint(clamped),
-			oraclePoint(Offset{tx, ty}),
+			oraclePoint(Offset{X: tx, Y: ty}),
 			oraclePoint(negated),
 			oraclePoint(o.Mul(3)),
 			oraclePoint(o.MulFloat(1.5)),
@@ -602,7 +602,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, c := range input.OffsetPairs {
-		a, b := Offset{c[0], c[1]}, Offset{c[2], c[3]}
+		a, b := Offset{X: c[0], Y: c[1]}, Offset{X: c[2], Y: c[3]}
 		got.OffsetPairs = append(got.OffsetPairs, oracleJoin(
 			oraclePoint(a.Add(b)),
 			oraclePoint(a.Sub(b)),
@@ -613,7 +613,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	}
 
 	for _, c := range input.Sizes {
-		s := Size{c[0], c[1]}
+		s := Size{Width: c[0], Height: c[1]}
 		got.SizeStr = append(got.SizeStr, s.String())
 		withWidth := s.WithWidth(7)
 		withHeight := s.WithHeight(3)
@@ -624,27 +624,27 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oracleIterString(s.LineRange()),
 			oracleSize(withWidth),
 			oracleSize(withHeight),
-			oraclePoint(s.ClampOffset(Offset{10, 10})),
-			oraclePoint(s.ClampOffset(Offset{-1, 2})),
+			oraclePoint(s.ClampOffset(Offset{X: 10, Y: 10})),
+			oraclePoint(s.ClampOffset(Offset{X: -1, Y: 2})),
 			oracleFlag(s.Contains(0, 0)),
 			oracleFlag(s.Contains(c[0]-1, c[1]-1)),
-			oracleFlag(s.ContainsPoint(Offset{2, 1})),
+			oracleFlag(s.ContainsPoint(Offset{X: 2, Y: 1})),
 		))
 	}
 	for _, c := range input.SizePairs {
-		a, b := Size{c[0], c[1]}, Size{c[2], c[3]}
+		a, b := Size{Width: c[0], Height: c[1]}, Size{Width: c[2], Height: c[3]}
 		got.SizePairs = append(got.SizePairs, oracleJoin(
 			oracleSize(a.Add(b)),
 			oracleSize(a.Sub(b)),
-			oracleFlag(a.ContainsPoint(Offset{1, 1})),
+			oracleFlag(a.ContainsPoint(Offset{X: 1, Y: 1})),
 			oracleFlag(a.Contains(0, 0)),
 			oracleFlag(a.Contains(-1, 0)),
-			oracleFlag(a.ContainsPoint(Offset{-1, -1})),
+			oracleFlag(a.ContainsPoint(Offset{X: -1, Y: -1})),
 		))
 	}
 
 	for _, c := range input.Regions {
-		r := Region{c[0], c[1], c[2], c[3]}
+		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
 		got.RegionStr = append(got.RegionStr, r.String())
 		c0, c1 := r.ColumnSpan()
 		l0, l1 := r.LineSpan()
@@ -664,18 +664,18 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oraclePoint(r.TopRight()),
 			oraclePoint(r.BottomRight()),
 			oraclePoint(r.BottomRightInclusive()),
-			oraclePoint(Offset{size.Width, size.Height}),
+			oraclePoint(Offset{X: size.Width, Y: size.Height}),
 			fmt.Sprintf("%d,%d,%d,%d", x0, y0, x1, y1),
 			oracleIterString(r.ColumnRange()),
 			oracleIterString(r.LineRange()),
 			oracleRegion(r.ResetOffset()),
 			oracleFlag(r.Contains(1, 2)),
-			oracleFlag(r.ContainsPoint(Offset{1, 2})),
+			oracleFlag(r.ContainsPoint(Offset{X: 1, Y: 2})),
 		))
 	}
 	for _, c := range input.RegionPairs {
-		a := Region{c[0], c[1], c[2], c[3]}
-		b := Region{c[4], c[5], c[6], c[7]}
+		a := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		b := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
 		got.RegionPairs = append(got.RegionPairs, oracleJoin(
 			oracleRegion(a.Intersection(b)),
 			oracleRegion(a.Union(b)),
@@ -689,12 +689,12 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, c := range input.RegionPointOps {
-		r := Region{c[0], c[1], c[2], c[3]}
-		point := Offset{c[4], c[5]}
-		offset := Offset{c[6], c[7]}
-		size := Size{c[8], c[9]}
+		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		point := Offset{X: c[4], Y: c[5]}
+		offset := Offset{X: c[6], Y: c[7]}
+		size := Size{Width: c[8], Height: c[9]}
 		margin := Spacing{Top: c[12], Right: c[13], Bottom: c[14], Left: c[15]}
-		probe := Region{point.X, point.Y, 1, 1}
+		probe := Region{X: point.X, Y: point.Y, Width: 1, Height: 1}
 		got.RegionPointOps = append(got.RegionPointOps, oracleJoin(
 			oracleFlag(r.Contains(point.X, point.Y)),
 			oracleFlag(r.ContainsPoint(point)),
@@ -716,7 +716,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, c := range input.RegionSplits {
-		r := Region{c[0], c[1], c[2], c[3]}
+		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
 		a, b, cc, d := r.Split(c[4], c[5])
 		v1, v2 := r.SplitVertical(c[4])
 		h1, h2 := r.SplitHorizontal(c[5])
@@ -727,16 +727,16 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	}
 	constrainAxes := []ConstrainAxis{ConstrainNone, ConstrainInside, ConstrainInflect}
 	for _, c := range input.RegionConstrains {
-		r := Region{c[0], c[1], c[2], c[3]}
-		container := Region{c[4], c[5], c[6], c[7]}
+		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		container := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
 		margin := Spacing{Top: c[10], Right: c[11], Bottom: c[12], Left: c[13]}
 		got.RegionConstrains = append(got.RegionConstrains, oracleRegion(
 			r.Constrain(constrainAxes[c[8]], constrainAxes[c[9]], margin, container),
 		))
 	}
 	for _, c := range input.RegionScrolls {
-		window := Region{c[0], c[1], c[2], c[3]}
-		region := Region{c[4], c[5], c[6], c[7]}
+		window := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		region := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
 		got.RegionScrolls = append(got.RegionScrolls, oraclePoint(window.GetScrollToVisible(region, c[8] != 0)))
 	}
 
@@ -752,9 +752,9 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			strconv.Itoa(s.Height()),
 			strconv.Itoa(s.MaxWidth()),
 			strconv.Itoa(s.MaxHeight()),
-			oraclePoint(Offset{tlx, tly}),
-			oraclePoint(Offset{brx, bry}),
-			oraclePoint(Offset{th, tv}),
+			oraclePoint(Offset{X: tlx, Y: tly}),
+			oraclePoint(Offset{X: brx, Y: bry}),
+			oraclePoint(Offset{X: th, Y: tv}),
 			s.CSS(),
 		))
 	}
@@ -794,21 +794,21 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	for _, spec := range input.Shapes {
 		regions := make([]Region, len(spec.Regions))
 		for index, r := range spec.Regions {
-			regions[index] = Region{r[0], r[1], r[2], r[3]}
+			regions[index] = Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}
 		}
 		shape := NewShape(regions)
-		size := Size{spec.Size[0], spec.Size[1]}
+		size := Size{Width: spec.Size[0], Height: spec.Size[1]}
 		regionStrings := make([]string, len(regions))
 		for index, r := range regions {
 			regionStrings[index] = oracleRegion(r)
 		}
 		points := make([]string, len(spec.Points))
 		for index, p := range spec.Points {
-			points[index] = oracleFlag(shape.ContainsPoint(Offset{p[0], p[1]}))
+			points[index] = oracleFlag(shape.ContainsPoint(Offset{X: p[0], Y: p[1]}))
 		}
 		overlaps := make([]string, len(spec.Overlaps))
 		for index, r := range spec.Overlaps {
-			overlaps[index] = oracleFlag(shape.Overlaps(Region{r[0], r[1], r[2], r[3]}))
+			overlaps[index] = oracleFlag(shape.Overlaps(Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}))
 		}
 		got.Shapes = append(got.Shapes, oracleJoin(
 			oracleFlag(!shape.IsZero()),
@@ -821,11 +821,11 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, spec := range input.Selections {
-		container := Region{spec.Container[0], spec.Container[1], spec.Container[2], spec.Container[3]}
-		start := Offset{spec.Start[0], spec.Start[1]}
-		end := Offset{spec.End[0], spec.End[1]}
+		container := Region{X: spec.Container[0], Y: spec.Container[1], Width: spec.Container[2], Height: spec.Container[3]}
+		start := Offset{X: spec.Start[0], Y: spec.Start[1]}
+		end := Offset{X: spec.End[0], Y: spec.End[1]}
 		shape := ShapeSelectionBounds(container, start, end)
-		size := Size{spec.Size[0], spec.Size[1]}
+		size := Size{Width: spec.Size[0], Height: spec.Size[1]}
 		regions := shape.Regions()
 		regionStrings := make([]string, len(regions))
 		for index, r := range regions {

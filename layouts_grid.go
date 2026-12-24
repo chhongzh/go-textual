@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // layouts_grid.go is a faithful Go port of textual/layouts/grid.py.
 
 import (
@@ -58,7 +62,7 @@ type gridCellEntry struct {
 }
 
 // Arrange arranges children into a grid (Python's GridLayout.arrange).
-func (g *GridLayout) Arrange(parent any, children []any, size Size, greedy bool) (ArrangeResult, error) {
+func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error) {
 	layoutWidgetPreLayout(parent, g)
 	styles := layoutWidgetStyles(parent)
 	if styles == nil {
@@ -97,7 +101,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size Size, greedy bool)
 			columnsCount = 1
 		}
 		containerWidth = columnsCount * *maxColumnWidth
-		size = Size{Width: containerWidth, Height: size.Height}
+		size = txgeom.Size{Width: containerWidth, Height: size.Height}
 	}
 
 	if minColumnWidth != nil {
@@ -120,14 +124,14 @@ func (g *GridLayout) Arrange(parent any, children []any, size Size, greedy bool)
 
 	viewport := layoutAppViewportSize(layoutWidgetApp(parent))
 	keylineStyle := styles.Keyline().Edge
-	offset := Offset{}
-	var gutterSpacing *Spacing
+	offset := txgeom.Offset{}
+	var gutterSpacing *txgeom.Spacing
 	if keylineStyle == EdgeTypeNone {
 		gutterSpacing = nil
 	} else {
-		size = size.Sub(Size{2, 2})
-		offset = Offset{1, 1}
-		gutterSpacing = &Spacing{
+		size = size.Sub(txgeom.Size{Width: 2, Height: 2})
+		offset = txgeom.Offset{X: 1, Y: 1}
+		gutterSpacing = &txgeom.Spacing{
 			Top:    gutterVertical,
 			Right:  gutterHorizontal,
 			Bottom: gutterVertical,
@@ -412,7 +416,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size Size, greedy bool)
 		}
 		x2, cellWidth := columns[columnEnd].Offset, columns[columnEnd].Length
 		y2, cellHeight := rows[rowEnd].Offset, rows[rowEnd].Length
-		cellSize := Size{Width: cellWidth + x2 - x, Height: cellHeight + y2 - y}
+		cellSize := txgeom.Size{Width: cellWidth + x2 - x, Height: cellHeight + y2 - y}
 
 		boxModel, err := layoutWidgetGetBoxModel(
 			widget,
@@ -436,13 +440,13 @@ func (g *GridLayout) Arrange(parent any, children []any, size Size, greedy bool)
 
 		regionWidth := ratTruncInt(new(big.Rat).Add(boxWidth, resolveRatFromInt(margin.Width())))
 		regionHeight := ratTruncInt(new(big.Rat).Add(boxHeight, resolveRatFromInt(margin.Height())))
-		region := Region{X: x, Y: y, Width: regionWidth, Height: regionHeight}.
+		region := txgeom.Region{X: x, Y: y, Width: regionWidth, Height: regionHeight}.
 			CropSize(cellSize).
 			Shrink(margin).
 			Add(offset)
 
 		widgetStyles := layoutWidgetStyles(widget)
-		placementOffset := Offset{}
+		placementOffset := txgeom.Offset{}
 		if widgetStyles != nil && widgetStyles.HasRule("offset") {
 			placementOffset, err = widgetStyles.Offset().Resolve(cellSize, viewport)
 			if err != nil {

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // drivers.go contains shared helpers for the terminal drivers ported from
 // textual/drivers/*.py: terminal size detection, the kitty keyboard protocol
 // flags, and the platform hooks used by the platform neutral drivers
@@ -78,7 +82,7 @@ func driverEnvInt(name string) (int, bool) {
 // detectTerminalSize mirrors Python's shutil.get_terminal_size(fallback=(80,
 // 24)): the COLUMNS and LINES environment variables take priority, then the
 // size of the terminal attached to fd, then the fallback.
-func detectTerminalSize(fd int) Size {
+func detectTerminalSize(fd int) txgeom.Size {
 	const fallbackWidth, fallbackHeight = 80, 24
 	columns, _ := driverEnvInt("COLUMNS")
 	lines, _ := driverEnvInt("LINES")
@@ -100,13 +104,13 @@ func detectTerminalSize(fd int) Size {
 			lines = height
 		}
 	}
-	return Size{Width: columns, Height: lines}
+	return txgeom.Size{Width: columns, Height: lines}
 }
 
 // driverTerminalSize is the _get_terminal_size implementation shared by the
 // Linux and inline drivers: detect the terminal size, clamping zero values to
 // 80x25.
-func driverTerminalSize(fd int) Size {
+func driverTerminalSize(fd int) txgeom.Size {
 	size := detectTerminalSize(fd)
 	if size.Width == 0 {
 		size.Width = 80

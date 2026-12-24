@@ -94,13 +94,13 @@ type rcNonComparableWidget struct {
 
 func TestRenderCoreSelectionCoverage(t *testing.T) {
 	// Constructors and small helpers.
-	start := Offset{1, 2}
-	end := Offset{3, 4}
+	start := Offset{X: 1, Y: 2}
+	end := Offset{X: 3, Y: 4}
 	selection := NewSelection(&start, &end)
 	if selection.Start == nil || *selection.Start != start || selection.End == nil || *selection.End != end {
 		t.Errorf("NewSelection = %#v", selection)
 	}
-	if !selectionOffsetLessEqual(Offset{1, 2}, Offset{1, 2}) || selectionOffsetLessEqual(Offset{1, 2}, Offset{0, 2}) {
+	if !selectionOffsetLessEqual(Offset{X: 1, Y: 2}, Offset{X: 1, Y: 2}) || selectionOffsetLessEqual(Offset{X: 1, Y: 2}, Offset{X: 0, Y: 2}) {
 		t.Errorf("selectionOffsetLessEqual is wrong")
 	}
 
@@ -129,13 +129,13 @@ func TestRenderCoreSelectionCoverage(t *testing.T) {
 		sel  Selection
 		want string
 	}{
-		{"abc", Selection{Start: &Offset{0, 5}, End: &Offset{2, 5}}, ""},
-		{"abc", Selection{Start: &Offset{0, -1}, End: &Offset{2, -1}}, ""},
-		{"abc", Selection{Start: &Offset{1, -2}, End: &Offset{2, 0}}, ""},
-		{"abc", Selection{Start: &Offset{0, 0}, End: &Offset{2, 0}}, "ab"},
-		{"abc", Selection{Start: &Offset{1, 0}, End: &Offset{0, 0}}, ""},
-		{"a\nb\nc", Selection{Start: &Offset{0, 1}}, "b\nc"},
-		{"a\nb\nc", Selection{End: &Offset{1, 1}}, "a\nb"},
+		{"abc", Selection{Start: &Offset{X: 0, Y: 5}, End: &Offset{X: 2, Y: 5}}, ""},
+		{"abc", Selection{Start: &Offset{X: 0, Y: -1}, End: &Offset{X: 2, Y: -1}}, ""},
+		{"abc", Selection{Start: &Offset{X: 1, Y: -2}, End: &Offset{X: 2, Y: 0}}, ""},
+		{"abc", Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 2, Y: 0}}, "ab"},
+		{"abc", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 0, Y: 0}}, ""},
+		{"a\nb\nc", Selection{Start: &Offset{X: 0, Y: 1}}, "b\nc"},
+		{"a\nb\nc", Selection{End: &Offset{X: 1, Y: 1}}, "a\nb"},
 	}
 	for _, test := range extractCases {
 		if got := test.sel.Extract(test.text); got != test.want {
@@ -151,12 +151,12 @@ func TestRenderCoreSelectionCoverage(t *testing.T) {
 		wantEnd   int
 		wantOK    bool
 	}{
-		{Selection{End: &Offset{5, 0}}, 0, 0, 5, true},
-		{Selection{End: &Offset{5, 0}}, 1, 0, 0, false},
-		{Selection{End: &Offset{5, 2}}, 1, 0, -1, true},
-		{Selection{Start: &Offset{5, 2}}, 2, 5, -1, true},
-		{Selection{Start: &Offset{5, 2}}, 3, 0, -1, true},
-		{Selection{Start: &Offset{5, 2}}, 1, 0, 0, false},
+		{Selection{End: &Offset{X: 5, Y: 0}}, 0, 0, 5, true},
+		{Selection{End: &Offset{X: 5, Y: 0}}, 1, 0, 0, false},
+		{Selection{End: &Offset{X: 5, Y: 2}}, 1, 0, -1, true},
+		{Selection{Start: &Offset{X: 5, Y: 2}}, 2, 5, -1, true},
+		{Selection{Start: &Offset{X: 5, Y: 2}}, 3, 0, -1, true},
+		{Selection{Start: &Offset{X: 5, Y: 2}}, 1, 0, 0, false},
 	}
 	for _, test := range spanCases {
 		gotStart, gotEnd, gotOK := test.sel.GetSpan(test.y)
@@ -166,8 +166,8 @@ func TestRenderCoreSelectionCoverage(t *testing.T) {
 	}
 
 	// NewSelectState.
-	state := NewSelectState(Offset{1, 1}, SelectStart{}, nil)
-	if state.ScreenOffset != (Offset{1, 1}) || state.End != nil {
+	state := NewSelectState(Offset{X: 1, Y: 1}, SelectStart{}, nil)
+	if state.ScreenOffset != (Offset{X: 1, Y: 1}) || state.End != nil {
 		t.Errorf("NewSelectState = %#v", state)
 	}
 }
@@ -175,8 +175,8 @@ func TestRenderCoreSelectionCoverage(t *testing.T) {
 func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 	attached := true
 	detached := false
-	w1 := &rcFieldWidget{Region: Region{0, 0, 10, 10}, IsAttached: &attached}
-	w2 := &rcFieldWidget{Region: Region{0, 10, 10, 10}, IsAttached: &attached}
+	w1 := &rcFieldWidget{Region: Region{X: 0, Y: 0, Width: 10, Height: 10}, IsAttached: &attached}
+	w2 := &rcFieldWidget{Region: Region{X: 0, Y: 10, Width: 10, Height: 10}, IsAttached: &attached}
 
 	// IsAttachedToDOM with a missing attribute and a detached end container.
 	missing := &rcFieldWidget{}
@@ -194,8 +194,8 @@ func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 	}
 
 	// IsSingleContentWidget / ContentOffsets guards.
-	offsetA := Offset{1, 0}
-	offsetB := Offset{2, 0}
+	offsetA := Offset{X: 1, Y: 0}
+	offsetB := Offset{X: 2, Y: 0}
 	state = SelectState{Start: SelectStart{ContentWidget: w1, ContentOffset: &offsetA}}
 	if state.IsSingleContentWidget() {
 		t.Errorf("IsSingleContentWidget without end should be false")
@@ -233,7 +233,7 @@ func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 	if got := noEnd.SelectContainer(); got != w2 {
 		t.Errorf("SelectContainer with content widget = %v", got)
 	}
-	screenWidget := &rcFakeScreen{Region: Region{0, 0, 5, 5}}
+	screenWidget := &rcFakeScreen{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}}
 	screenStart := SelectState{
 		Start: SelectStart{Container: w1, ContentWidget: screenWidget},
 		End:   &SelectEnd{Container: w2, ContentWidget: w2},
@@ -265,19 +265,19 @@ func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 	}
 
 	// SelectionBounds uses the region method of a non-pointer widget.
-	methodWidget := rcPointerMethodWidget{region: Region{0, 0, 10, 10}}
+	methodWidget := rcPointerMethodWidget{region: Region{X: 0, Y: 0, Width: 10, Height: 10}}
 	boundsState := SelectState{
-		ScreenOffset: Offset{5, 3},
+		ScreenOffset: Offset{X: 5, Y: 3},
 		Start: SelectStart{
 			Container:             methodWidget,
-			ContainerPointerDelta: Offset{1, 1},
+			ContainerPointerDelta: Offset{X: 1, Y: 1},
 		},
 	}
 	if bounds := boundsState.SelectionBounds(); len(bounds.Regions()) == 0 {
 		t.Errorf("SelectionBounds produced no regions")
 	}
 	startOffset, endOffset := boundsState.OrderedOffsets()
-	if startOffset != (Offset{1, 1}) || endOffset != (Offset{5, 3}) {
+	if startOffset != (Offset{X: 1, Y: 1}) || endOffset != (Offset{X: 5, Y: 3}) {
 		t.Errorf("OrderedOffsets = (%v, %v)", startOffset, endOffset)
 	}
 
@@ -288,8 +288,8 @@ func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 		t.Errorf("ApplyContentSelections without end modified map")
 	}
 	// Reversed offsets swap the widgets; nil content widgets are skipped.
-	startOffset = Offset{5, 5}
-	endOffset = Offset{1, 1}
+	startOffset = Offset{X: 5, Y: 5}
+	endOffset = Offset{X: 1, Y: 1}
 	reversed := SelectState{
 		ScreenOffset: endOffset,
 		Start: SelectStart{
@@ -309,7 +309,7 @@ func TestRenderCoreSelectionStateCoverage(t *testing.T) {
 	}
 	selections = map[any]Selection{}
 	noContent := SelectState{
-		ScreenOffset: Offset{1, 1},
+		ScreenOffset: Offset{X: 1, Y: 1},
 		Start:        SelectStart{Container: w1},
 		End:          &SelectEnd{Container: w2},
 	}
@@ -354,51 +354,51 @@ func TestRenderCoreSelectionWalkCoverage(t *testing.T) {
 
 	// Nested containers, zero regions, non-overlapping containers,
 	// non-selectable children and non-scrollable containers.
-	child1 := makeWidget(Region{0, 0, 10, 1}, Region{0, 0, 10, 1}, 1)
-	child2 := makeWidget(Region{0, 1, 10, 1}, Region{0, 1, 10, 1}, 2)
-	child3 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 3)
-	hidden := &selTestWidget{Region: Region{0, 0, 10, 1}, ContentRegion: Region{0, 0, 10, 1}, AllowSelect: false, SelectionOrder: 0}
-	subContainer := &selTestWidget{Region: Region{0, 2, 10, 1}, ContentRegion: Region{0, 2, 10, 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{child3}, SelectionOrder: 4}
+	child1 := makeWidget(Region{X: 0, Y: 0, Width: 10, Height: 1}, Region{X: 0, Y: 0, Width: 10, Height: 1}, 1)
+	child2 := makeWidget(Region{X: 0, Y: 1, Width: 10, Height: 1}, Region{X: 0, Y: 1, Width: 10, Height: 1}, 2)
+	child3 := makeWidget(Region{X: 0, Y: 2, Width: 10, Height: 1}, Region{X: 0, Y: 2, Width: 10, Height: 1}, 3)
+	hidden := &selTestWidget{Region: Region{X: 0, Y: 0, Width: 10, Height: 1}, ContentRegion: Region{X: 0, Y: 0, Width: 10, Height: 1}, AllowSelect: false, SelectionOrder: 0}
+	subContainer := &selTestWidget{Region: Region{X: 0, Y: 2, Width: 10, Height: 1}, ContentRegion: Region{X: 0, Y: 2, Width: 10, Height: 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{child3}, SelectionOrder: 4}
 	innerContainer := &selTestWidget{
-		Region:                      Region{0, 0, 10, 10},
-		ContentRegion:               Region{0, 0, 10, 10},
+		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 10},
+		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 10},
 		IsContainer:                 true,
 		DisplayedAndVisibleChildren: []any{hidden, child1, child2, subContainer},
 		SelectionOrder:              1,
 	}
 	zeroContainer := &selTestWidget{IsContainer: true, SelectionOrder: 2}
-	outsideContainer := &selTestWidget{Region: Region{100, 100, 5, 5}, IsContainer: true, SelectionOrder: 3}
+	outsideContainer := &selTestWidget{Region: Region{X: 100, Y: 100, Width: 5, Height: 5}, IsContainer: true, SelectionOrder: 3}
 	root := &selTestWidget{
-		Region:                      Region{0, 0, 10, 10},
-		ContentRegion:               Region{0, 0, 10, 10},
+		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 10},
+		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 10},
 		DisplayedAndVisibleChildren: []any{zeroContainer, outsideContainer, innerContainer},
 	}
 	child1.CommonAncestor = root
-	state := makeState(root, child1, child2, Offset{0, 0}, Offset{5, 1}, Offset{5, 1})
+	state := makeState(root, child1, child2, Offset{X: 0, Y: 0}, Offset{X: 5, Y: 1}, Offset{X: 5, Y: 1})
 	selected := state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != child1 || selected[1] != child2 {
 		t.Errorf("nested WalkSelectedWidgets = %v, want [child1 child2]", selected)
 	}
 
 	// Scrollable container with children.
-	s1 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 1)
-	s2 := makeWidget(Region{0, 3, 10, 1}, Region{0, 3, 10, 1}, 2)
-	s3 := makeWidget(Region{0, 4, 10, 1}, Region{0, 4, 10, 1}, 3)
-	nestedChild := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 0)
+	s1 := makeWidget(Region{X: 0, Y: 2, Width: 10, Height: 1}, Region{X: 0, Y: 2, Width: 10, Height: 1}, 1)
+	s2 := makeWidget(Region{X: 0, Y: 3, Width: 10, Height: 1}, Region{X: 0, Y: 3, Width: 10, Height: 1}, 2)
+	s3 := makeWidget(Region{X: 0, Y: 4, Width: 10, Height: 1}, Region{X: 0, Y: 4, Width: 10, Height: 1}, 3)
+	nestedChild := makeWidget(Region{X: 0, Y: 2, Width: 10, Height: 1}, Region{X: 0, Y: 2, Width: 10, Height: 1}, 0)
 	nestedChild.AllowSelect = false
-	sNestedContainer := &selTestWidget{Region: Region{0, 2, 10, 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{nestedChild}, SelectionOrder: 0}
-	sHidden := &selTestWidget{Region: Region{0, 2, 10, 1}, ContentRegion: Region{0, 2, 10, 1}, AllowSelect: false, SelectionOrder: 0}
+	sNestedContainer := &selTestWidget{Region: Region{X: 0, Y: 2, Width: 10, Height: 1}, IsContainer: true, DisplayedAndVisibleChildren: []any{nestedChild}, SelectionOrder: 0}
+	sHidden := &selTestWidget{Region: Region{X: 0, Y: 2, Width: 10, Height: 1}, ContentRegion: Region{X: 0, Y: 2, Width: 10, Height: 1}, AllowSelect: false, SelectionOrder: 0}
 	scrollContainer := &selTestWidget{
-		Region:                      Region{0, 2, 10, 3},
-		ContentRegion:               Region{0, 2, 10, 3},
+		Region:                      Region{X: 0, Y: 2, Width: 10, Height: 3},
+		ContentRegion:               Region{X: 0, Y: 2, Width: 10, Height: 3},
 		IsContainer:                 true,
 		IsScrollable:                true,
 		MaxScrollY:                  5,
 		DisplayedAndVisibleChildren: []any{sNestedContainer, sHidden, s1, s2, s3},
 	}
 	scrollRoot := &selTestWidget{
-		Region:                      Region{0, 0, 10, 10},
-		ContentRegion:               Region{0, 0, 10, 10},
+		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 10},
+		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 10},
 		DisplayedAndVisibleChildren: []any{scrollContainer},
 	}
 	for _, widget := range []*selTestWidget{s1, s2, s3} {
@@ -406,33 +406,33 @@ func TestRenderCoreSelectionWalkCoverage(t *testing.T) {
 	}
 
 	// Selection passes through the whole scrollable container.
-	state = makeState(scrollRoot, nil, nil, Offset{0, 0}, Offset{5, 6}, Offset{5, 6})
+	state = makeState(scrollRoot, nil, nil, Offset{X: 0, Y: 0}, Offset{X: 5, Y: 6}, Offset{X: 5, Y: 6})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 3 || selected[0] != s1 || selected[1] != s2 || selected[2] != s3 {
 		t.Errorf("pass-through WalkSelectedWidgets = %v, want [s1 s2 s3]", selected)
 	}
 
 	// Selection enters the container from above, ending on a content widget.
-	state = makeState(scrollRoot, nil, s2, Offset{0, 0}, Offset{5, 3}, Offset{5, 3})
+	state = makeState(scrollRoot, nil, s2, Offset{X: 0, Y: 0}, Offset{X: 5, Y: 3}, Offset{X: 5, Y: 3})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
 		t.Errorf("extends-above WalkSelectedWidgets = %v, want [s1 s2]", selected)
 	}
 	// Same, but the pointer ends on a gap (no content widget).
-	state = makeState(scrollRoot, nil, nil, Offset{0, 0}, Offset{5, 3}, Offset{5, 3})
+	state = makeState(scrollRoot, nil, nil, Offset{X: 0, Y: 0}, Offset{X: 5, Y: 3}, Offset{X: 5, Y: 3})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
 		t.Errorf("extends-above gap WalkSelectedWidgets = %v, want [s1 s2]", selected)
 	}
 
 	// Selection exits the container below, starting on a content widget.
-	state = makeState(scrollRoot, s2, nil, Offset{5, 3}, Offset{5, 6}, Offset{5, 6})
+	state = makeState(scrollRoot, s2, nil, Offset{X: 5, Y: 3}, Offset{X: 5, Y: 6}, Offset{X: 5, Y: 6})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != s2 || selected[1] != s3 {
 		t.Errorf("extends-below WalkSelectedWidgets = %v, want [s2 s3]", selected)
 	}
 	// Same, but the pointer starts on a gap.
-	state = makeState(scrollRoot, nil, nil, Offset{5, 3}, Offset{5, 6}, Offset{5, 6})
+	state = makeState(scrollRoot, nil, nil, Offset{X: 5, Y: 3}, Offset{X: 5, Y: 6}, Offset{X: 5, Y: 6})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != s2 || selected[1] != s3 {
 		t.Errorf("extends-below gap WalkSelectedWidgets = %v, want [s2 s3]", selected)
@@ -440,7 +440,7 @@ func TestRenderCoreSelectionWalkCoverage(t *testing.T) {
 
 	// Both endpoints inside the scrollable container: fall back to the
 	// standard visual walk.
-	state = makeState(scrollRoot, s1, s2, Offset{5, 2}, Offset{5, 3}, Offset{5, 3})
+	state = makeState(scrollRoot, s1, s2, Offset{X: 5, Y: 2}, Offset{X: 5, Y: 3}, Offset{X: 5, Y: 3})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != s1 || selected[1] != s2 {
 		t.Errorf("inside-scrollable WalkSelectedWidgets = %v, want [s1 s2]", selected)
@@ -448,21 +448,21 @@ func TestRenderCoreSelectionWalkCoverage(t *testing.T) {
 
 	// Reversed selection (pointer start after the screen offset) uses the
 	// swapped first/last content widgets.
-	c1 := makeWidget(Region{0, 0, 10, 1}, Region{0, 0, 10, 1}, 1)
-	c2 := makeWidget(Region{0, 1, 10, 1}, Region{0, 1, 10, 1}, 2)
-	c3 := makeWidget(Region{0, 2, 10, 1}, Region{0, 2, 10, 1}, 3)
-	c4 := makeWidget(Region{0, 3, 10, 1}, Region{0, 3, 10, 1}, 4)
-	c5 := makeWidget(Region{0, 4, 10, 1}, Region{0, 4, 10, 1}, 5)
-	c6 := makeWidget(Region{0, 5, 10, 1}, Region{0, 5, 10, 1}, 6)
+	c1 := makeWidget(Region{X: 0, Y: 0, Width: 10, Height: 1}, Region{X: 0, Y: 0, Width: 10, Height: 1}, 1)
+	c2 := makeWidget(Region{X: 0, Y: 1, Width: 10, Height: 1}, Region{X: 0, Y: 1, Width: 10, Height: 1}, 2)
+	c3 := makeWidget(Region{X: 0, Y: 2, Width: 10, Height: 1}, Region{X: 0, Y: 2, Width: 10, Height: 1}, 3)
+	c4 := makeWidget(Region{X: 0, Y: 3, Width: 10, Height: 1}, Region{X: 0, Y: 3, Width: 10, Height: 1}, 4)
+	c5 := makeWidget(Region{X: 0, Y: 4, Width: 10, Height: 1}, Region{X: 0, Y: 4, Width: 10, Height: 1}, 5)
+	c6 := makeWidget(Region{X: 0, Y: 5, Width: 10, Height: 1}, Region{X: 0, Y: 5, Width: 10, Height: 1}, 6)
 	plainRoot := &selTestWidget{
-		Region:                      Region{0, 0, 10, 10},
-		ContentRegion:               Region{0, 0, 10, 10},
+		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 10},
+		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 10},
 		DisplayedAndVisibleChildren: []any{c1, c2, c3, c4, c5, c6},
 	}
 	for _, widget := range []*selTestWidget{c1, c2, c3, c4, c5, c6} {
 		widget.CommonAncestor = plainRoot
 	}
-	state = makeState(plainRoot, c6, c2, Offset{5, 5}, Offset{5, 1}, Offset{5, 1})
+	state = makeState(plainRoot, c6, c2, Offset{X: 5, Y: 5}, Offset{X: 5, Y: 1}, Offset{X: 5, Y: 1})
 	selected = state.WalkSelectedWidgets()
 	if len(selected) != 5 || selected[0] != c2 || selected[4] != c6 {
 		t.Errorf("reversed WalkSelectedWidgets = %v, want [c2 c3 c4 c5 c6]", selected)
@@ -474,7 +474,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if _, ok := selectionMethod(nil, "Region"); ok {
 		t.Errorf("selectionMethod(nil) should fail")
 	}
-	if method, ok := selectionMethod(rcPointerMethodWidget{region: Region{1, 2, 3, 4}}, "Region"); !ok || !method.IsValid() {
+	if method, ok := selectionMethod(rcPointerMethodWidget{region: Region{X: 1, Y: 2, Width: 3, Height: 4}}, "Region"); !ok || !method.IsValid() {
 		t.Errorf("selectionMethod on value with pointer receiver failed")
 	}
 	if _, ok := selectionMethod(rcPointerMethodWidget{}, "Missing"); ok {
@@ -505,7 +505,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if _, ok := selectionField(rcUnexportedWidget{}, "region"); ok {
 		t.Errorf("selectionField(unexported) should fail")
 	}
-	if field, ok := selectionField(rcFieldWidget{Region: Region{1, 1, 1, 1}}, "Region"); !ok || !field.IsValid() {
+	if field, ok := selectionField(rcFieldWidget{Region: Region{X: 1, Y: 1, Width: 1, Height: 1}}, "Region"); !ok || !field.IsValid() {
 		t.Errorf("selectionField(Region) failed")
 	}
 
@@ -519,7 +519,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if _, ok := selectionGet(rcZeroResultWidget{}, "Region"); ok {
 		t.Errorf("zero-result method should be skipped")
 	}
-	if value, ok := selectionGet(rcPointerMethodWidget{region: Region{1, 2, 3, 4}}, "Region"); !ok || value.Interface().(Region) != (Region{1, 2, 3, 4}) {
+	if value, ok := selectionGet(rcPointerMethodWidget{region: Region{X: 1, Y: 2, Width: 3, Height: 4}}, "Region"); !ok || value.Interface().(Region) != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("selectionGet pointer method = (%v, %v)", value, ok)
 	}
 
@@ -578,7 +578,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	}
 
 	// selectionGetRegion.
-	if got, ok := selectionGetRegion(&rcFieldWidget{Region: Region{1, 2, 3, 4}}, "Region"); !ok || got != (Region{1, 2, 3, 4}) {
+	if got, ok := selectionGetRegion(&rcFieldWidget{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}}, "Region"); !ok || got != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("selectionGetRegion = (%v, %v)", got, ok)
 	}
 	if _, ok := selectionGetRegion(&rcFieldWidget{}, "Missing"); ok {
@@ -587,13 +587,13 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if _, ok := selectionGetRegion(struct{ Region string }{Region: "x"}, "Region"); ok {
 		t.Errorf("selectionGetRegion wrong type should fail")
 	}
-	if got, ok := selectionGetRegion(rcInterfaceWidget{Region: Region{5, 6, 7, 8}}, "Region"); !ok || got != (Region{5, 6, 7, 8}) {
+	if got, ok := selectionGetRegion(rcInterfaceWidget{Region: Region{X: 5, Y: 6, Width: 7, Height: 8}}, "Region"); !ok || got != (Region{X: 5, Y: 6, Width: 7, Height: 8}) {
 		t.Errorf("selectionGetRegion interface = (%v, %v)", got, ok)
 	}
 	if _, ok := selectionGetRegion(rcInterfaceWidget{}, "Region"); ok {
 		t.Errorf("selectionGetRegion nil interface should fail")
 	}
-	if got, ok := selectionGetRegion(rcNilPtrWidget{Region: &Region{1, 2, 3, 4}}, "Region"); !ok || got != (Region{1, 2, 3, 4}) {
+	if got, ok := selectionGetRegion(rcNilPtrWidget{Region: &Region{X: 1, Y: 2, Width: 3, Height: 4}}, "Region"); !ok || got != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("selectionGetRegion pointer = (%v, %v)", got, ok)
 	}
 	if _, ok := selectionGetRegion(rcNilPtrWidget{}, "Region"); ok {
@@ -601,7 +601,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	}
 
 	// selectionGetOffset.
-	offset := Offset{3, 4}
+	offset := Offset{X: 3, Y: 4}
 	if got, ok := selectionGetOffset(&rcFieldWidget{OffsetPtr: &offset}, "OffsetPtr"); !ok || got != offset {
 		t.Errorf("selectionGetOffset = (%v, %v)", got, ok)
 	}
@@ -643,8 +643,8 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 		{struct{ SelectionOrder [2]int }{[2]int{3, 4}}, 3, 4},
 		{struct{ SelectionOrder []int }{[]int{7, 8}}, 7, 8},
 		{struct{ SelectionOrder []int }{[]int{7}}, 0, 0},
-		{struct{ SelectionOrder Offset }{Offset{9, 10}}, 10, 9},
-		{struct{ SelectionOrder *Offset }{&Offset{1, 2}}, 2, 1},
+		{struct{ SelectionOrder Offset }{Offset{X: 9, Y: 10}}, 10, 9},
+		{struct{ SelectionOrder *Offset }{&Offset{X: 1, Y: 2}}, 2, 1},
 		{struct{ SelectionOrder *Offset }{}, 0, 0},
 		{struct{ SelectionOrder string }{"x"}, 0, 0},
 		{struct{}{}, 0, 0},
@@ -687,7 +687,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if selectionSameWidget(a, &rcPanicWidget{}) {
 		t.Errorf("selectionSameWidget different types should be false")
 	}
-	if !selectionSameWidget(rcFieldWidget{Region: Region{1, 2, 3, 4}}, rcFieldWidget{Region: Region{1, 2, 3, 4}}) {
+	if !selectionSameWidget(rcFieldWidget{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}}, rcFieldWidget{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}}) {
 		t.Errorf("selectionSameWidget comparable structs should be equal")
 	}
 	if selectionSameWidget(rcNonComparableWidget{Values: []int{1}}, rcNonComparableWidget{Values: []int{1}}) {
@@ -725,7 +725,7 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	}
 
 	// selectionCommonAncestor.
-	widget1 := &rcAncestorMethodWidget{Region: Region{1, 1, 1, 1}}
+	widget1 := &rcAncestorMethodWidget{Region: Region{X: 1, Y: 1, Width: 1, Height: 1}}
 	widget2 := &rcFieldWidget{}
 	if got := selectionCommonAncestor(widget1, widget2); got != widget2 {
 		t.Errorf("selectionCommonAncestor(method) = %v, want widget2", got)

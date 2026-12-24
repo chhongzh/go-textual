@@ -712,7 +712,7 @@ func TestCoverageKeylineSpacingDockSplitLayout(t *testing.T) {
 	}
 	// Raw spacing values.
 	styles.Rules["padding"] = 2
-	if got := spacing.Get(styles); got != (Spacing{2, 2, 2, 2}) {
+	if got := spacing.Get(styles); got != (Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
 		t.Errorf("raw spacing int = %+v", got)
 	}
 	styles.Rules["padding"] = &direct

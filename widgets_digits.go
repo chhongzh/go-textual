@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_digits.go is a faithful Go port of textual/widgets/_digits.py (and
 // the re-export shim textual/widgets/digits.py).
 //
@@ -123,12 +127,12 @@ func (d *DigitsWidget) Render() any {
 
 // GetContentWidth returns the optimal width of the digits content (Python's
 // Digits.get_content_width).
-func (d *DigitsWidget) GetContentWidth(container Size, viewport Size) int {
+func (d *DigitsWidget) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	return DigitsGetWidth(d.value)
 }
 
 // GetContentHeight returns the height of the digits content, which is always 3
 // lines (Python's Digits.get_content_height).
-func (d *DigitsWidget) GetContentHeight(container Size, viewport Size, width int) int {
+func (d *DigitsWidget) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	return 3
 }

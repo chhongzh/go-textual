@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_option_list.go is a faithful Go port of
 // textual/widgets/_option_list.py (and the re-export shim
 // textual/widgets/option_list.py).
@@ -255,7 +259,7 @@ func (c *optionListLineCache) clear() {
 type optionRenderCacheKey struct {
 	option    *Option
 	styleHash uint64
-	padding   Spacing
+	padding   txgeom.Spacing
 }
 
 // ---------------------------------------------------------------------------
@@ -1294,10 +1298,10 @@ func (l *OptionList) getVisualFromIndex(index int) (Visual, error) {
 }
 
 // optionComponentPadding returns the padding of the option component class.
-func (l *OptionList) optionComponentPadding() Spacing {
+func (l *OptionList) optionComponentPadding() txgeom.Spacing {
 	styles, err := l.GetComponentStyles(OptionListOptionComponent)
 	if err != nil || styles == nil {
-		return Spacing{}
+		return txgeom.Spacing{}
 	}
 	return styles.Padding()
 }
@@ -1392,7 +1396,7 @@ func (l *OptionList) updateLinesInternal(allowRefresh bool) {
 	if lastDivider {
 		height--
 	}
-	virtualSize := Size{Width: width, Height: height}
+	virtualSize := txgeom.Size{Width: width, Height: height}
 	l.mu.Unlock()
 
 	if virtualSize != l.VirtualSize() {
@@ -1409,7 +1413,7 @@ func (l *OptionList) updateLinesInternal(allowRefresh bool) {
 
 // GetContentWidth gets the maximum width of options (Python's
 // get_content_width).
-func (l *OptionList) GetContentWidth(container Size, viewport Size) int {
+func (l *OptionList) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	options := l.Options()
 	if len(options) == 0 {
 		return 0
@@ -1433,7 +1437,7 @@ func (l *OptionList) GetContentWidth(container Size, viewport Size) int {
 
 // GetContentHeight gets the height for the given width (Python's
 // get_content_height).
-func (l *OptionList) GetContentHeight(container Size, viewport Size, width int) int {
+func (l *OptionList) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	options := l.Options()
 	rules := l.Styles().GetRenderRules()
 	paddingWidth := l.optionComponentPadding().Width()
@@ -1478,7 +1482,7 @@ func (l *OptionList) getLine(style Style, y int) *Strip {
 }
 
 // RenderLines renders the option list into lines (Python's render_lines).
-func (l *OptionList) RenderLines(crop Region) []*Strip {
+func (l *OptionList) RenderLines(crop txgeom.Region) []*Strip {
 	l.updateLinesForRender()
 	return l.ScrollView.RenderLines(crop)
 }
@@ -1557,7 +1561,7 @@ func (l *OptionList) ScrollToHighlight(top ...bool) {
 	scrollTop := len(top) > 0 && top[0]
 	scrollWidth := l.ScrollableContentRegion().Width
 	l.ScrollToRegion(
-		Region{X: 0, Y: y, Width: scrollWidth, Height: height},
+		txgeom.Region{X: 0, Y: y, Width: scrollWidth, Height: height},
 		WithScrollForce(true),
 		WithScrollAnimate(false),
 		WithScrollTop(scrollTop),
@@ -1611,7 +1615,7 @@ func (l *OptionList) movePage(direction Direction) {
 	if !ok || len(lines) == 0 {
 		return
 	}
-	y = Clamp(y+int(direction)*height, 0, len(lines)-1)
+	y = txgeom.Clamp(y+int(direction)*height, 0, len(lines)-1)
 	if y < 0 || y >= len(lines) {
 		return
 	}

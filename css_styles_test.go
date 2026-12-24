@@ -500,8 +500,8 @@ func TestStylesPropertySetters(t *testing.T) {
 		{"text_style", "bold italic", rich.MustParseStyle("bold italic"), func(s *StylesBase) any { return s.TextStyle() }},
 		{"opacity", "25%", 0.25, func(s *StylesBase) any { return s.Opacity() }},
 		{"text_opacity", 0.75, 0.75, func(s *StylesBase) any { return s.TextOpacity() }},
-		{"padding", []any{1, 2}, Spacing{1, 2, 1, 2}, func(s *StylesBase) any { return s.Padding() }},
-		{"margin", 3, Spacing{3, 3, 3, 3}, func(s *StylesBase) any { return s.Margin() }},
+		{"padding", []any{1, 2}, Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}, func(s *StylesBase) any { return s.Padding() }},
+		{"margin", 3, Spacing{Top: 3, Right: 3, Bottom: 3, Left: 3}, func(s *StylesBase) any { return s.Margin() }},
 		{"offset", []any{1, "2%"}, ScalarOffset{X: Scalar{1, UnitCells, UnitWidth}, Y: Scalar{2, UnitPercent, UnitHeight}}, func(s *StylesBase) any { return s.Offset() }},
 		{"position", "absolute", "absolute", func(s *StylesBase) any { return string(s.Position()) }},
 		{"border_top", BorderSpec{Edge: "heavy", Color: "red"}, EdgeStyle{EdgeTypeHeavy, red}, func(s *StylesBase) any { return s.BorderTop() }},
@@ -921,11 +921,11 @@ func TestSpacingAndOffsetProperties(t *testing.T) {
 		value any
 		want  Spacing
 	}{
-		{2, Spacing{2, 2, 2, 2}},
-		{[]int{1}, Spacing{1, 1, 1, 1}},
-		{[]int{1, 2}, Spacing{1, 2, 1, 2}},
-		{[]any{1, 2, 3, 4}, Spacing{1, 2, 3, 4}},
-		{Spacing{1, 2, 3, 4}, Spacing{1, 2, 3, 4}},
+		{2, Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}},
+		{[]int{1}, Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{[]int{1, 2}, Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}},
+		{[]any{1, 2, 3, 4}, Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
+		{Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}, Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
 	} {
 		if err := styles.SetPadding(testCase.value); err != nil {
 			t.Fatalf("SetPadding(%#v): %v", testCase.value, err)
@@ -2198,8 +2198,8 @@ print(json.dumps(results))
 		}
 		width := styles.AlignWidth(testCase.Width, testCase.ParentWidth)
 		height := styles.AlignHeight(testCase.Height, testCase.ParentHeight)
-		size := styles.AlignSize(Size{testCase.Width, testCase.Height}, Size{testCase.ParentWidth, testCase.ParentHeight})
-		if width != want[index].Width || height != want[index].Height || size != (Offset{want[index].Size[0], want[index].Size[1]}) {
+		size := styles.AlignSize(Size{Width: testCase.Width, Height: testCase.Height}, Size{Width: testCase.ParentWidth, Height: testCase.ParentHeight})
+		if width != want[index].Width || height != want[index].Height || size != (Offset{X: want[index].Size[0], Y: want[index].Size[1]}) {
 			t.Errorf("case %d: got width=%d height=%d size=%v, want %+v", index, width, height, size, want[index])
 		}
 	}
@@ -2601,7 +2601,7 @@ func TestRenderStyles(t *testing.T) {
 	if err := baseGutter.Inline().SetPadding(1); err != nil {
 		t.Fatal(err)
 	}
-	if got := baseGutter.Gutter(); got != (Spacing{2, 2, 2, 2}) {
+	if got := baseGutter.Gutter(); got != (Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
 		t.Errorf("gutter after inline = %v", got)
 	}
 	key := baseGutter.CacheKey()

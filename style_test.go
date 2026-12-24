@@ -472,17 +472,17 @@ func TestSelectionExtract(t *testing.T) {
 	}{
 		{"Hello", SelectAll, "Hello"},
 		{"Hello\nWorld", SelectAll, "Hello\nWorld"},
-		{"Hello\nWorld", Selection{Start: &Offset{0, 1}}, "World"},
-		{"Hello\nWorld", Selection{End: &Offset{5, 0}}, "Hello"},
-		{"Foo", Selection{Start: &Offset{0, 0}, End: &Offset{1, 0}}, "F"},
-		{"Foo", Selection{Start: &Offset{1, 0}, End: &Offset{2, 0}}, "o"},
-		{"Foo", Selection{Start: &Offset{0, 0}, End: &Offset{2, 0}}, "Fo"},
-		{"Foo", Selection{Start: &Offset{0, 0}}, "Foo"},
+		{"Hello\nWorld", Selection{Start: &Offset{X: 0, Y: 1}}, "World"},
+		{"Hello\nWorld", Selection{End: &Offset{X: 5, Y: 0}}, "Hello"},
+		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 1, Y: 0}}, "F"},
+		{"Foo", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 2, Y: 0}}, "o"},
+		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 2, Y: 0}}, "Fo"},
+		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}}, "Foo"},
 		{"", SelectAll, ""},
-		{"", Selection{Start: &Offset{0, 0}}, ""},
-		{"a\nb\nc", Selection{Start: &Offset{1, 0}, End: &Offset{1, 2}}, "\nb\nc"},
-		{"a\nb\nc", Selection{Start: &Offset{0, 1}, End: &Offset{1, 1}}, "b"},
-		{"héllo\nwörld", Selection{Start: &Offset{1, 0}, End: &Offset{3, 1}}, "éllo\nwör"},
+		{"", Selection{Start: &Offset{X: 0, Y: 0}}, ""},
+		{"a\nb\nc", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 1, Y: 2}}, "\nb\nc"},
+		{"a\nb\nc", Selection{Start: &Offset{X: 0, Y: 1}, End: &Offset{X: 1, Y: 1}}, "b"},
+		{"héllo\nwörld", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 1}}, "éllo\nwör"},
 		{"a\r\nb\rc", SelectAll, "a\nb\nc"},
 	}
 	for _, test := range tests {
@@ -502,17 +502,17 @@ func TestSelectionGetSpan(t *testing.T) {
 	}{
 		{SelectAll, 0, 0, -1, true},
 		{SelectAll, 5, 0, -1, true},
-		{Selection{End: &Offset{5, 0}}, 0, 0, 5, true},
-		{Selection{End: &Offset{5, 0}}, 1, 0, 0, false},
-		{Selection{Start: &Offset{0, 1}}, 0, 0, 0, false},
-		{Selection{Start: &Offset{0, 1}}, 1, 0, -1, true},
-		{Selection{Start: &Offset{0, 1}}, 2, 0, -1, true},
-		{Selection{Start: &Offset{1, 0}, End: &Offset{3, 0}}, 0, 1, 3, true},
-		{Selection{Start: &Offset{1, 0}, End: &Offset{3, 0}}, 1, 0, 0, false},
-		{Selection{Start: &Offset{2, 0}, End: &Offset{1, 2}}, 0, 2, -1, true},
-		{Selection{Start: &Offset{2, 0}, End: &Offset{1, 2}}, 1, 0, -1, true},
-		{Selection{Start: &Offset{2, 0}, End: &Offset{1, 2}}, 2, 0, 1, true},
-		{Selection{Start: &Offset{2, 0}, End: &Offset{1, 2}}, 3, 0, 0, false},
+		{Selection{End: &Offset{X: 5, Y: 0}}, 0, 0, 5, true},
+		{Selection{End: &Offset{X: 5, Y: 0}}, 1, 0, 0, false},
+		{Selection{Start: &Offset{X: 0, Y: 1}}, 0, 0, 0, false},
+		{Selection{Start: &Offset{X: 0, Y: 1}}, 1, 0, -1, true},
+		{Selection{Start: &Offset{X: 0, Y: 1}}, 2, 0, -1, true},
+		{Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 0}}, 0, 1, 3, true},
+		{Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 0}}, 1, 0, 0, false},
+		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 0, 2, -1, true},
+		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 1, 0, -1, true},
+		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 2, 0, 1, true},
+		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 3, 0, 0, false},
 	}
 	for _, test := range tests {
 		start, end, ok := test.selection.GetSpan(test.y)
@@ -524,15 +524,15 @@ func TestSelectionGetSpan(t *testing.T) {
 }
 
 func TestSelectionFromOffsets(t *testing.T) {
-	sel := SelectionFromOffsets(Offset{5, 2}, Offset{1, 1})
+	sel := SelectionFromOffsets(Offset{X: 5, Y: 2}, Offset{X: 1, Y: 1})
 	if sel.Start == nil || sel.End == nil {
 		t.Fatalf("SelectionFromOffsets returned nil offsets: %#v", sel)
 	}
-	if *sel.Start != (Offset{1, 1}) || *sel.End != (Offset{5, 2}) {
+	if *sel.Start != (Offset{X: 1, Y: 1}) || *sel.End != (Offset{X: 5, Y: 2}) {
 		t.Errorf("SelectionFromOffsets = %#v", sel)
 	}
-	same := SelectionFromOffsets(Offset{2, 0}, Offset{2, 0})
-	if *same.Start != (Offset{2, 0}) || *same.End != (Offset{2, 0}) {
+	same := SelectionFromOffsets(Offset{X: 2, Y: 0}, Offset{X: 2, Y: 0})
+	if *same.Start != (Offset{X: 2, Y: 0}) || *same.End != (Offset{X: 2, Y: 0}) {
 		t.Errorf("SelectionFromOffsets same = %#v", same)
 	}
 }
@@ -594,7 +594,7 @@ func TestSelectStateBasics(t *testing.T) {
 		t.Errorf("IsAttachedToDOM() = false")
 	}
 	startOffset, endOffset := state.OrderedOffsets()
-	if startOffset != (Offset{3, 4}) || endOffset != (Offset{11, 22}) {
+	if startOffset != (Offset{X: 3, Y: 4}) || endOffset != (Offset{X: 11, Y: 22}) {
 		t.Errorf("OrderedOffsets() = (%v, %v)", startOffset, endOffset)
 	}
 	shape := state.SelectionBounds()
@@ -623,7 +623,7 @@ func TestSelectStateBasics(t *testing.T) {
 	}
 	reverseState := SelectState{ScreenOffset: Offset{X: 25, Y: 60}, Start: reverseStart}
 	startOffset, endOffset = reverseState.OrderedOffsets()
-	if startOffset != (Offset{15, 22}) || endOffset != (Offset{25, 60}) {
+	if startOffset != (Offset{X: 15, Y: 22}) || endOffset != (Offset{X: 25, Y: 60}) {
 		t.Errorf("reverse OrderedOffsets() = (%v, %v)", startOffset, endOffset)
 	}
 	wantReverse := []Region{
@@ -637,12 +637,12 @@ func TestSelectStateBasics(t *testing.T) {
 }
 
 func TestSelectStateContent(t *testing.T) {
-	w1 := &selTestWidget{Region: Region{0, 0, 10, 10}, IsAttached: true}
-	w2 := &selTestWidget{Region: Region{0, 10, 10, 10}, IsAttached: true}
-	startContent := Offset{2, 1}
-	endContent := Offset{1, 0}
+	w1 := &selTestWidget{Region: Region{X: 0, Y: 0, Width: 10, Height: 10}, IsAttached: true}
+	w2 := &selTestWidget{Region: Region{X: 0, Y: 10, Width: 10, Height: 10}, IsAttached: true}
+	startContent := Offset{X: 2, Y: 1}
+	endContent := Offset{X: 1, Y: 0}
 	state := SelectState{
-		ScreenOffset: Offset{3, 4},
+		ScreenOffset: Offset{X: 3, Y: 4},
 		Start: SelectStart{
 			Container:     w1,
 			ContentWidget: w1,
@@ -655,7 +655,7 @@ func TestSelectStateContent(t *testing.T) {
 		},
 	}
 	first, second, ok := state.ContentOffsets()
-	if !ok || first != (Offset{1, 0}) || second != (Offset{2, 1}) {
+	if !ok || first != (Offset{X: 1, Y: 0}) || second != (Offset{X: 2, Y: 1}) {
 		t.Errorf("ContentOffsets() = (%v, %v, %v)", first, second, ok)
 	}
 	if state.IsSingleContentWidget() {
@@ -682,8 +682,8 @@ func TestSelectStateContent(t *testing.T) {
 		t.Errorf("w2 selection = %#v", sel)
 	}
 
-	updated := state.UpdateEnd(Offset{9, 9}, SelectEnd{Container: w2})
-	if updated.ScreenOffset != (Offset{9, 9}) || updated.End == nil || updated.End.Container != w2 {
+	updated := state.UpdateEnd(Offset{X: 9, Y: 9}, SelectEnd{Container: w2})
+	if updated.ScreenOffset != (Offset{X: 9, Y: 9}) || updated.End == nil || updated.End.Container != w2 {
 		t.Errorf("UpdateEnd = %#v", updated)
 	}
 	if updated.Start.Container != w1 {
@@ -694,26 +694,26 @@ func TestSelectStateContent(t *testing.T) {
 func TestSelectStateWalkSelectedWidgets(t *testing.T) {
 	// A simple screen-like container with two selectable children.
 	child1 := &selTestWidget{
-		Region:         Region{0, 0, 10, 1},
-		ContentRegion:  Region{0, 0, 10, 1},
+		Region:         Region{X: 0, Y: 0, Width: 10, Height: 1},
+		ContentRegion:  Region{X: 0, Y: 0, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 1,
 	}
 	child2 := &selTestWidget{
-		Region:         Region{0, 1, 10, 1},
-		ContentRegion:  Region{0, 1, 10, 1},
+		Region:         Region{X: 0, Y: 1, Width: 10, Height: 1},
+		ContentRegion:  Region{X: 0, Y: 1, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 2,
 	}
 	child3 := &selTestWidget{
-		Region:         Region{0, 2, 10, 1},
-		ContentRegion:  Region{0, 2, 10, 1},
+		Region:         Region{X: 0, Y: 2, Width: 10, Height: 1},
+		ContentRegion:  Region{X: 0, Y: 2, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 3,
 	}
 	container := &selTestWidget{
-		Region:                      Region{0, 0, 10, 3},
-		ContentRegion:               Region{0, 0, 10, 3},
+		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 3},
+		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 3},
 		DisplayedAndVisibleChildren: []any{child1, child2, child3},
 		IsAttached:                  true,
 	}
@@ -722,14 +722,14 @@ func TestSelectStateWalkSelectedWidgets(t *testing.T) {
 	start := SelectStart{
 		Container:     container,
 		ContentWidget: child1,
-		ContentOffset: &Offset{0, 0},
+		ContentOffset: &Offset{X: 0, Y: 0},
 	}
 	end := &SelectEnd{
 		Container:     container,
 		ContentWidget: child2,
-		ContentOffset: &Offset{1, 1},
+		ContentOffset: &Offset{X: 1, Y: 1},
 	}
-	state := SelectState{ScreenOffset: Offset{1, 1}, Start: start, End: end}
+	state := SelectState{ScreenOffset: Offset{X: 1, Y: 1}, Start: start, End: end}
 	selected := state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != child1 || selected[1] != child2 {
 		t.Errorf("WalkSelectedWidgets() = %v, want [child1 child2]", selected)

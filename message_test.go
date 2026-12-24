@@ -109,7 +109,7 @@ func TestMessageMetadataFromConstructors(t *testing.T) {
 		{"Load", NewLoad(), "on_load", false, false, false, true, false, false},
 		{"Idle", NewIdle(), "on_idle", false, false, false, true, false, false},
 		{"Action", NewAction("foo"), "on_action", true, false, false, true, false, false},
-		{"Resize", ResizeFromDimensions(Size{80, 24}, nil), "on_resize", false, false, false, true, false, false},
+		{"Resize", ResizeFromDimensions(Size{Width: 80, Height: 24}, nil), "on_resize", false, false, false, true, false, false},
 		{"Compose", NewCompose(), "on_compose", false, true, false, true, false, false},
 		{"Mount", NewMount(), "on_mount", false, false, false, true, false, false},
 		{"Unmount", NewUnmount(), "on_unmount", false, false, false, true, false, false},

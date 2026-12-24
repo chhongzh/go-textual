@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widget.go is a faithful Go port of textual/widget.py.
 //
 // Widget is the base class for every Textual widget. In Go it embeds DOMNode
@@ -140,7 +144,7 @@ type PseudoClasses struct {
 // _RenderCache NamedTuple).
 type WidgetRenderCache struct {
 	// Size is the size of the render.
-	Size Size
+	Size txgeom.Size
 	// Lines are the contents of the render.
 	Lines []*Strip
 }
@@ -660,7 +664,7 @@ type Widget struct {
 	hoverStyleReactive              *Reactive[rich.Style]
 	highlightLinkIDReactive         *Reactive[string]
 	loadingReactive                 *Reactive[bool]
-	virtualSizeReactive             *Reactive[Size]
+	virtualSizeReactive             *Reactive[txgeom.Size]
 	hasFocusReactive                *Reactive[bool]
 	mouseHoverReactive              *Reactive[bool]
 	scrollXReactive                 *Reactive[float64]
@@ -681,8 +685,8 @@ type Widget struct {
 	sortOrder      int
 	highlightStyle *rich.Style
 
-	size          Size
-	containerSize Size
+	size          txgeom.Size
+	containerSize txgeom.Size
 
 	// refreshMu guards the refresh request flags below. A widget's Refresh /
 	// RefreshStyles / RefreshScroll may be called from any message pump (or
@@ -710,8 +714,8 @@ type Widget struct {
 	visualStyleCacheKey int
 	renderCache         WidgetRenderCache
 
-	dirtyRegions   map[Region]struct{}
-	repaintRegions map[Region]struct{}
+	dirtyRegions   map[txgeom.Region]struct{}
+	repaintRegions map[txgeom.Region]struct{}
 	// dirtyMu guards dirtyRegions/repaintRegions. Widget pumps, the screen
 	// pump and the update timer may refresh and render concurrently in Go.
 	dirtyMu sync.Mutex
@@ -731,7 +735,7 @@ type Widget struct {
 	tooltip any
 	// AbsoluteOffset forces an absolute offset for the widget (used by
 	// tooltips; Python's absolute_offset).
-	AbsoluteOffset *Offset
+	AbsoluteOffset *txgeom.Offset
 
 	scrollbarChanges map[[2]bool]struct{}
 
@@ -758,8 +762,8 @@ type Widget struct {
 
 // widgetBoxModelKey is the cache key of Widget._get_box_model.
 type widgetBoxModelKey struct {
-	container      Size
-	viewport       Size
+	container      txgeom.Size
+	viewport       txgeom.Size
 	widthFraction  string
 	heightFraction string
 	constrainWidth bool
@@ -778,7 +782,7 @@ type widgetContentSizeCache struct {
 
 // widgetArrangeKey is the cache key of Widget.arrange.
 type widgetArrangeKey struct {
-	size    Size
+	size    txgeom.Size
 	updates int
 	optimal bool
 }
@@ -869,14 +873,14 @@ func (w *Widget) Init(owner any, options ...WidgetOption) {
 	}
 
 	w.renderMarkup = config.markup
-	w.size = Size{}
-	w.containerSize = Size{}
+	w.size = txgeom.Size{}
+	w.containerSize = txgeom.Size{}
 	w.sortOrder = int(widgetSortOrder.Add(1))
 	w.layoutCache = map[string]any{}
 	w.visualStyleCacheKey = -1
-	w.renderCache = WidgetRenderCache{Size: Size{}}
-	w.dirtyRegions = map[Region]struct{}{}
-	w.repaintRegions = map[Region]struct{}{}
+	w.renderCache = WidgetRenderCache{Size: txgeom.Size{}}
+	w.dirtyRegions = map[txgeom.Region]struct{}{}
+	w.repaintRegions = map[txgeom.Region]struct{}{}
 	w.boxModelCache = NewLRUCache[widgetBoxModelKey, BoxModel](16)
 	w.arrangementCache = NewFIFOCache[widgetArrangeKey, DockArrangeResult](4)
 	w.richStyleCache = map[string][2]rich.Style{}
@@ -991,7 +995,7 @@ func (w *Widget) bindWidgetReactives() {
 	w.loadingReactive.Watch(func(loading bool) { w.WatchLoading(loading) })
 	bind(w.loadingReactive, "loading")
 
-	w.virtualSizeReactive = NewReactiveDescriptor(Size{}, WithReactiveLayout(true))
+	w.virtualSizeReactive = NewReactiveDescriptor(txgeom.Size{}, WithReactiveLayout(true))
 	bind(w.virtualSizeReactive, "virtual_size")
 
 	w.hasFocusReactive = NewReactiveDescriptor(false, WithReactiveRepaint(false))
@@ -1100,13 +1104,13 @@ func (w *Widget) SetLoading(value bool) error { return w.loadingReactive.Set(val
 func (w *Widget) LoadingReactive() *Reactive[bool] { return w.loadingReactive }
 
 // VirtualSize returns the virtual_size reactive (Python's Widget.virtual_size).
-func (w *Widget) VirtualSize() Size { return w.virtualSizeReactive.Get() }
+func (w *Widget) VirtualSize() txgeom.Size { return w.virtualSizeReactive.Get() }
 
 // SetVirtualSize sets the virtual_size reactive.
-func (w *Widget) SetVirtualSize(value Size) error { return w.virtualSizeReactive.Set(value) }
+func (w *Widget) SetVirtualSize(value txgeom.Size) error { return w.virtualSizeReactive.Set(value) }
 
 // VirtualSizeReactive returns the bound virtual_size reactive descriptor.
-func (w *Widget) VirtualSizeReactive() *Reactive[Size] { return w.virtualSizeReactive }
+func (w *Widget) VirtualSizeReactive() *Reactive[txgeom.Size] { return w.virtualSizeReactive }
 
 // HasFocus returns the has_focus reactive (Python's Widget.has_focus).
 func (w *Widget) HasFocus() bool { return w.hasFocusReactive.Get() }
@@ -1272,7 +1276,7 @@ func (w *Widget) dispatchWatchScrollY(oldValue, newValue float64) {
 
 // ValidateScrollX validates a scroll_x value (Python's validate_scroll_x).
 func (w *Widget) ValidateScrollX(value float64) float64 {
-	return Clamp(value, 0, float64(w.MaxScrollX()))
+	return txgeom.Clamp(value, 0, float64(w.MaxScrollX()))
 }
 
 func (w *Widget) dispatchValidateScrollX(value float64) float64 {
@@ -1285,7 +1289,7 @@ func (w *Widget) dispatchValidateScrollX(value float64) float64 {
 // ValidateScrollTargetX validates a scroll_target_x value (Python's
 // validate_scroll_target_x).
 func (w *Widget) ValidateScrollTargetX(value float64) float64 {
-	return math.Round(Clamp(value, 0, float64(w.MaxScrollX())))
+	return math.Round(txgeom.Clamp(value, 0, float64(w.MaxScrollX())))
 }
 
 func (w *Widget) dispatchValidateScrollTargetX(value float64) float64 {
@@ -1297,7 +1301,7 @@ func (w *Widget) dispatchValidateScrollTargetX(value float64) float64 {
 
 // ValidateScrollY validates a scroll_y value (Python's validate_scroll_y).
 func (w *Widget) ValidateScrollY(value float64) float64 {
-	return Clamp(value, 0, float64(w.MaxScrollY()))
+	return txgeom.Clamp(value, 0, float64(w.MaxScrollY()))
 }
 
 func (w *Widget) dispatchValidateScrollY(value float64) float64 {
@@ -1310,7 +1314,7 @@ func (w *Widget) dispatchValidateScrollY(value float64) float64 {
 // ValidateScrollTargetY validates a scroll_target_y value (Python's
 // validate_scroll_target_y).
 func (w *Widget) ValidateScrollTargetY(value float64) float64 {
-	return math.Round(Clamp(value, 0, float64(w.MaxScrollY())))
+	return math.Round(txgeom.Clamp(value, 0, float64(w.MaxScrollY())))
 }
 
 func (w *Widget) dispatchValidateScrollTargetY(value float64) float64 {
@@ -1514,22 +1518,22 @@ func (w *Widget) CallLater(callback func()) {
 
 // AppSize returns the app's viewport size (Python's widget.app.size), used by
 // scalar animations.
-func (w *Widget) AppSize() Size {
+func (w *Widget) AppSize() txgeom.Size {
 	appValue := w.App()
 	if app := appOf(appValue); app != nil {
 		return app.Size()
 	}
-	if provider, ok := appValue.(interface{ Size() Size }); ok {
+	if provider, ok := appValue.(interface{ Size() txgeom.Size }); ok {
 		return provider.Size()
 	}
 	screenValue := w.Screen()
 	if screen := screenOf(screenValue); screen != nil {
 		return screen.Size()
 	}
-	if provider, ok := screenValue.(interface{ Size() Size }); ok {
+	if provider, ok := screenValue.(interface{ Size() txgeom.Size }); ok {
 		return provider.Size()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // ---------------------------------------------------------------------------
@@ -1570,12 +1574,12 @@ func widgetScreenMaximized(screenValue any) any {
 }
 
 // widgetScreenSize returns the screen size (Python's self.screen.size).
-func (w *Widget) widgetScreenSize() Size {
+func (w *Widget) widgetScreenSize() txgeom.Size {
 	screenValue := w.Screen()
 	if screen := screenOf(screenValue); screen != nil {
 		return screen.Size()
 	}
-	if provider, ok := screenValue.(interface{ Size() Size }); ok {
+	if provider, ok := screenValue.(interface{ Size() txgeom.Size }); ok {
 		return provider.Size()
 	}
 	return w.AppSize()
@@ -1621,25 +1625,25 @@ func widgetAppStylesheet(app any) *Stylesheet {
 // placement region, virtual region and dock gutter. found is false when there
 // is no screen, the widget is not in the layout, or the screen has no
 // compositor.
-func (w *Widget) widgetScreenFindWidget() (region Region, virtualRegion Region, dockGutter Spacing, found bool) {
+func (w *Widget) widgetScreenFindWidget() (region txgeom.Region, virtualRegion txgeom.Region, dockGutter txgeom.Spacing, found bool) {
 	screenValue := w.Screen()
 	if screen := screenOf(screenValue); screen != nil {
 		geometry, err := screen.FindWidget(w.outerSelf())
 		if err != nil {
-			return Region{}, Region{}, Spacing{}, false
+			return txgeom.Region{}, txgeom.Region{}, txgeom.Spacing{}, false
 		}
 		return geometry.Region, geometry.VirtualRegion, geometry.DockGutter, true
 	}
 	if finder, ok := screenValue.(interface {
-		FindWidget(any) (Region, error)
+		FindWidget(any) (txgeom.Region, error)
 	}); ok {
 		region, err := finder.FindWidget(w.outerSelf())
 		if err != nil {
-			return Region{}, Region{}, Spacing{}, false
+			return txgeom.Region{}, txgeom.Region{}, txgeom.Spacing{}, false
 		}
-		return region, region, Spacing{}, true
+		return region, region, txgeom.Spacing{}, true
 	}
-	return Region{}, Region{}, Spacing{}, false
+	return txgeom.Region{}, txgeom.Region{}, txgeom.Spacing{}, false
 }
 
 // widgetScreenSelection returns the current text selection for this widget
@@ -1771,16 +1775,16 @@ func (w *Widget) callAllowMaximize() bool {
 }
 
 // Offset returns the widget offset from the origin (Python's offset property).
-func (w *Widget) Offset() Offset {
+func (w *Widget) Offset() txgeom.Offset {
 	offset, err := w.Styles().Offset().Resolve(w.Size(), w.widgetScreenSize())
 	if err != nil {
-		return Offset{}
+		return txgeom.Offset{}
 	}
 	return offset
 }
 
 // SetOffset sets the widget offset (Python's offset setter).
-func (w *Widget) SetOffset(offset Offset) error {
+func (w *Widget) SetOffset(offset txgeom.Offset) error {
 	return w.Styles().SetOffset(ScalarOffsetFromOffset(offset))
 }
 
@@ -1846,7 +1850,7 @@ func (w *Widget) IsMouseOver() bool {
 		}
 		app := appOf(w.App())
 		if app == nil {
-			if provider, ok := w.App().(interface{ MousePosition() Offset }); ok {
+			if provider, ok := w.App().(interface{ MousePosition() txgeom.Offset }); ok {
 				position := provider.MousePosition()
 				for _, region := range screen.GetWidgetsAt(position.X, position.Y) {
 					if widgetSame(region.Widget, w.outerSelf()) {
@@ -1871,10 +1875,10 @@ func (w *Widget) IsMouseOver() bool {
 		if !provider.IsActive() {
 			return false
 		}
-		position := Offset{}
+		position := txgeom.Offset{}
 		if app := appOf(w.App()); app != nil {
 			position = app.MousePosition()
-		} else if appProvider, ok := w.App().(interface{ MousePosition() Offset }); ok {
+		} else if appProvider, ok := w.App().(interface{ MousePosition() txgeom.Offset }); ok {
 			position = appProvider.MousePosition()
 		} else {
 			return false
@@ -2643,7 +2647,7 @@ func widgetColorFromRich(richColor *rich.Color) Color {
 // ---------------------------------------------------------------------------
 
 // Arrange arranges child widgets (Python's arrange).
-func (w *Widget) Arrange(size Size, optimal bool) DockArrangeResult {
+func (w *Widget) Arrange(size txgeom.Size, optimal bool) DockArrangeResult {
 	if w.nodes == nil {
 		return DockArrangeResult{}
 	}
@@ -3244,18 +3248,18 @@ func ratKey(value *big.Rat) string {
 
 // GetBoxModel processes the box model for this widget (Python's
 // _get_box_model). It implements BoxModelProvider.
-func (w *Widget) GetBoxModel(container Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (w *Widget) GetBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
 	return w.getBoxModel(container, viewport, widthFraction, heightFraction, false, greedy), nil
 }
 
 // GetBoxModelConstrain processes the box model with the constrain_width option
 // (Python's _get_box_model with constrain_width).
-func (w *Widget) GetBoxModelConstrain(container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func (w *Widget) GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
 	return w.getBoxModel(container, viewport, widthFraction, heightFraction, constrainWidth, greedy), nil
 }
 
 // getBoxModel implements the cached box model calculation.
-func (w *Widget) getBoxModel(container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) BoxModel {
+func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) BoxModel {
 	styles := w.Styles()
 	key := widgetBoxModelKey{
 		container:      container,
@@ -3280,7 +3284,7 @@ func (w *Widget) getBoxModel(container Size, viewport Size, widthFraction, heigh
 
 // ResolveExtrema resolves minimum and maximum values for width and height
 // (Python's _resolve_extrema).
-func (w *Widget) ResolveExtrema(container Size, viewport Size, widthFraction, heightFraction *big.Rat) Extrema {
+func (w *Widget) ResolveExtrema(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) Extrema {
 	extrema, err := layoutResolveExtrema(w.Styles(), container, viewport, widthFraction, heightFraction)
 	if err != nil {
 		return Extrema{}
@@ -3291,7 +3295,7 @@ func (w *Widget) ResolveExtrema(container Size, viewport Size, widthFraction, he
 
 // GetContentWidth returns the optimal width of the content (Python's
 // get_content_width).
-func (w *Widget) GetContentWidth(container Size, viewport Size) int {
+func (w *Widget) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	if w.callIsContainer() {
 		width, err := w.Layout().GetContentWidth(w.outerSelf(), container, viewport)
 		if err != nil {
@@ -3321,9 +3325,9 @@ func (w *Widget) GetContentWidth(container Size, viewport Size) int {
 	return width
 }
 
-func (w *Widget) callGetContentWidth(container Size, viewport Size) int {
+func (w *Widget) callGetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	if hook, ok := w.widgetHookOuter().(interface {
-		GetContentWidth(Size, Size) int
+		GetContentWidth(txgeom.Size, txgeom.Size) int
 	}); ok {
 		return hook.GetContentWidth(container, viewport)
 	}
@@ -3332,7 +3336,7 @@ func (w *Widget) callGetContentWidth(container Size, viewport Size) int {
 
 // GetContentHeight returns the height of the content at the given width
 // (Python's get_content_height).
-func (w *Widget) GetContentHeight(container Size, viewport Size, width int) int {
+func (w *Widget) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	if width == 0 {
 		return 0
 	}
@@ -3359,9 +3363,9 @@ func (w *Widget) GetContentHeight(container Size, viewport Size, width int) int 
 	return height
 }
 
-func (w *Widget) callGetContentHeight(container Size, viewport Size, width int) int {
+func (w *Widget) callGetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	if hook, ok := w.widgetHookOuter().(interface {
-		GetContentHeight(Size, Size, int) int
+		GetContentHeight(txgeom.Size, txgeom.Size, int) int
 	}); ok {
 		return hook.GetContentHeight(container, viewport, width)
 	}
@@ -3714,56 +3718,56 @@ func (w *Widget) ScrollbarSizeHorizontal() int {
 
 // ScrollbarGutter returns the spacing required to fit scrollbars (Python's
 // scrollbar_gutter).
-func (w *Widget) ScrollbarGutter() Spacing {
-	return Spacing{Top: 0, Right: w.ScrollbarSizeVertical(), Bottom: w.ScrollbarSizeHorizontal(), Left: 0}
+func (w *Widget) ScrollbarGutter() txgeom.Spacing {
+	return txgeom.Spacing{Top: 0, Right: w.ScrollbarSizeVertical(), Bottom: w.ScrollbarSizeHorizontal(), Left: 0}
 }
 
 // ScrollbarGutterSpacing is an alias of ScrollbarGutter used by the layout
 // reflection helpers.
-func (w *Widget) ScrollbarGutterSpacing() Spacing { return w.ScrollbarGutter() }
+func (w *Widget) ScrollbarGutterSpacing() txgeom.Spacing { return w.ScrollbarGutter() }
 
 // Gutter returns the spacing for padding, border and scrollbars (Python's
 // gutter).
-func (w *Widget) Gutter() Spacing {
+func (w *Widget) Gutter() txgeom.Spacing {
 	return w.Styles().Gutter().Add(w.ScrollbarGutter())
 }
 
 // Size returns the size of the content area (Python's size).
-func (w *Widget) Size() Size { return w.ContentRegion().Size() }
+func (w *Widget) Size() txgeom.Size { return w.ContentRegion().Size() }
 
 // ScrollableSize returns the size of the scrollable content (Python's
 // scrollable_size).
-func (w *Widget) ScrollableSize() Size { return w.ScrollableContentRegion().Size() }
+func (w *Widget) ScrollableSize() txgeom.Size { return w.ScrollableContentRegion().Size() }
 
 // OuterSize returns the size of the widget including padding and border
 // (Python's outer_size).
-func (w *Widget) OuterSize() Size { return w.size }
+func (w *Widget) OuterSize() txgeom.Size { return w.size }
 
 // ContainerSize returns the size of the container (Python's container_size).
-func (w *Widget) ContainerSize() Size { return w.containerSize }
+func (w *Widget) ContainerSize() txgeom.Size { return w.containerSize }
 
 // ContentRegion returns the absolute region containing the content minus
 // padding and border (Python's content_region).
-func (w *Widget) ContentRegion() Region {
+func (w *Widget) ContentRegion() txgeom.Region {
 	return w.Region().Shrink(w.Styles().Gutter())
 }
 
 // ScrollableContentRegion returns the absolute region containing the
 // scrollable content minus padding, border and scrollbars (Python's
 // scrollable_content_region).
-func (w *Widget) ScrollableContentRegion() Region {
+func (w *Widget) ScrollableContentRegion() txgeom.Region {
 	return w.Region().Shrink(w.Styles().Gutter()).Shrink(w.ScrollbarGutter())
 }
 
 // ContentOffset returns the offset from the widget origin where content begins
 // (Python's content_offset).
-func (w *Widget) ContentOffset() Offset {
+func (w *Widget) ContentOffset() txgeom.Offset {
 	x, y := w.Gutter().TopLeft()
-	return Offset{X: x, Y: y}
+	return txgeom.Offset{X: x, Y: y}
 }
 
 // ContentSize returns the size of the content area (Python's content_size).
-func (w *Widget) ContentSize() Size {
+func (w *Widget) ContentSize() txgeom.Size {
 	return w.Region().Shrink(w.Styles().Gutter()).Size()
 }
 
@@ -3783,27 +3787,27 @@ func (w *Widget) SelectionOrder() [2]int {
 
 // Region returns the region occupied by this widget relative to the screen
 // (Python's region).
-func (w *Widget) Region() Region {
+func (w *Widget) Region() txgeom.Region {
 	region, _, _, found := w.widgetScreenFindWidget()
 	if !found {
-		return NullRegion
+		return txgeom.NullRegion
 	}
 	return region
 }
 
 // DockGutter returns the space allocated to docks in the parent (Python's
 // dock_gutter).
-func (w *Widget) DockGutter() Spacing {
+func (w *Widget) DockGutter() txgeom.Spacing {
 	_, _, dockGutter, found := w.widgetScreenFindWidget()
 	if !found {
-		return NullSpacing
+		return txgeom.NullSpacing
 	}
 	return dockGutter
 }
 
 // ContainerViewport returns the viewport region of the container (Python's
 // container_viewport).
-func (w *Widget) ContainerViewport() Region {
+func (w *Widget) ContainerViewport() txgeom.Region {
 	parent := w.ParentNode()
 	if parent == nil {
 		return w.Size().Region()
@@ -3816,36 +3820,36 @@ func (w *Widget) ContainerViewport() Region {
 
 // VirtualRegion returns the widget region relative to its container (Python's
 // virtual_region).
-func (w *Widget) VirtualRegion() Region {
+func (w *Widget) VirtualRegion() txgeom.Region {
 	_, virtualRegion, _, found := w.widgetScreenFindWidget()
 	if !found {
-		return Region{}
+		return txgeom.Region{}
 	}
 	return virtualRegion
 }
 
 // WindowRegion returns the region within the scrollable area that is currently
 // visible (Python's window_region).
-func (w *Widget) WindowRegion() Region {
+func (w *Widget) WindowRegion() txgeom.Region {
 	return w.Region().AtOffset(w.ScrollOffset())
 }
 
 // VirtualRegionWithMargin returns the virtual region of the widget inclusive of
 // its margin (Python's virtual_region_with_margin).
-func (w *Widget) VirtualRegionWithMargin() Region {
+func (w *Widget) VirtualRegionWithMargin() txgeom.Region {
 	return w.VirtualRegion().Grow(w.Styles().Margin())
 }
 
 // ContainerScrollOffset returns the scroll offset of the nearest scrollable
 // ancestor (Python's container_scroll_offset).
-func (w *Widget) ContainerScrollOffset() Offset {
+func (w *Widget) ContainerScrollOffset() txgeom.Offset {
 	for _, node := range w.Ancestors() {
 		ancestor := widgetOf(node)
 		if ancestor != nil && ancestor.callIsScrollable() {
 			return ancestor.ScrollOffset()
 		}
 	}
-	return Offset{}
+	return txgeom.Offset{}
 }
 
 // SelfOrAncestorsDisabled reports whether this widget or any of its ancestors
@@ -3889,8 +3893,8 @@ func (w *Widget) FocusSortKey() (int, int) {
 }
 
 // ScrollOffset returns the current scroll offset (Python's scroll_offset).
-func (w *Widget) ScrollOffset() Offset {
-	return Offset{X: int(math.Round(w.ScrollX())), Y: int(math.Round(w.ScrollY()))}
+func (w *Widget) ScrollOffset() txgeom.Offset {
+	return txgeom.Offset{X: int(math.Round(w.ScrollX())), Y: int(math.Round(w.ScrollY()))}
 }
 
 // Console returns the app console (Python's _console).
@@ -4091,7 +4095,7 @@ func (w *Widget) setBorderLabel(field **Content, title any) {
 
 // GetScrollableRegion adjusts the widget region to accommodate scrollbars
 // (Python's _get_scrollable_region).
-func (w *Widget) GetScrollableRegion(region Region) Region {
+func (w *Widget) GetScrollableRegion(region txgeom.Region) txgeom.Region {
 	showVertical, showHorizontal := w.ScrollbarsEnabled()
 	styles := w.Styles()
 	if styles == nil {
@@ -4123,7 +4127,7 @@ func (w *Widget) GetScrollableRegion(region Region) Region {
 
 // ArrangeScrollbars arranges the chrome widgets (typically scrollbars) for a
 // layout element (Python's _arrange_scrollbars).
-func (w *Widget) ArrangeScrollbars(region Region) []ScrollbarPlacement {
+func (w *Widget) ArrangeScrollbars(region txgeom.Region) []ScrollbarPlacement {
 	showVertical, showHorizontal := w.ScrollbarsEnabled()
 	scrollbarSizeHorizontal := w.ScrollbarSizeHorizontal()
 	scrollbarSizeVertical := w.ScrollbarSizeVertical()
@@ -4231,13 +4235,13 @@ func (w *Widget) callPreLayout(layout Layout) {
 
 // SetDirty marks the widget as needing a repaint (Python's _set_dirty). With
 // no regions the entire widget is marked dirty.
-func (w *Widget) SetDirty(regions ...Region) {
+func (w *Widget) SetDirty(regions ...txgeom.Region) {
 	if w.stylesCache == nil {
 		w.stylesCache = NewStylesCache()
 	}
 	if len(regions) > 0 {
 		contentOffset := w.ContentOffset()
-		widgetRegions := make([]Region, len(regions))
+		widgetRegions := make([]txgeom.Region, len(regions))
 		w.dirtyMu.Lock()
 		for index, region := range regions {
 			widgetRegions[index] = region.Translate(contentOffset)
@@ -4267,13 +4271,13 @@ func (w *Widget) MarkDirty() { w.SetDirty() }
 
 // ExchangeRepaintRegions returns a copy of the regions needing a repaint and
 // clears the internal set (Python's _exchange_repaint_regions).
-func (w *Widget) ExchangeRepaintRegions() []Region {
+func (w *Widget) ExchangeRepaintRegions() []txgeom.Region {
 	w.dirtyMu.Lock()
 	defer w.dirtyMu.Unlock()
 	if len(w.repaintRegions) == 0 {
 		return nil
 	}
-	regions := make([]Region, 0, len(w.repaintRegions))
+	regions := make([]txgeom.Region, 0, len(w.repaintRegions))
 	for region := range w.repaintRegions {
 		regions = append(regions, region)
 	}
@@ -4441,7 +4445,7 @@ func (w *Widget) Refresh(options ...DOMRefreshOption) *Widget {
 
 // RefreshRegions requests a refresh of specific screen regions (Python's
 // refresh(*regions, ...)).
-func (w *Widget) RefreshRegions(regions []Region, options ...DOMRefreshOption) *Widget {
+func (w *Widget) RefreshRegions(regions []txgeom.Region, options ...DOMRefreshOption) *Widget {
 	config := DefaultDOMRefreshOptions()
 	for _, option := range options {
 		if option != nil {
@@ -4451,7 +4455,7 @@ func (w *Widget) RefreshRegions(regions []Region, options ...DOMRefreshOption) *
 	return w.refreshConfig(regions, config)
 }
 
-func (w *Widget) refreshConfig(regions []Region, config DOMRefreshOptions) *Widget {
+func (w *Widget) refreshConfig(regions []txgeom.Region, config DOMRefreshOptions) *Widget {
 	if config.Layout {
 		w.markLayoutRequired()
 	}
@@ -4542,7 +4546,7 @@ func (w *Widget) CheckRefresh() {
 
 // SizeUpdated is called when the widget's size is updated (Python's
 // _size_updated). layout defaults to true.
-func (w *Widget) SizeUpdated(size Size, virtualSize Size, containerSize Size, layout ...bool) bool {
+func (w *Widget) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, layout ...bool) bool {
 	doLayout := true
 	if len(layout) > 0 {
 		doLayout = layout[0]
@@ -4571,7 +4575,7 @@ func (w *Widget) SizeUpdated(size Size, virtualSize Size, containerSize Size, la
 
 // ScrollUpdate updates scrollbar visibility and dimensions (Python's
 // _scroll_update).
-func (w *Widget) ScrollUpdate(virtualSize Size) {
+func (w *Widget) ScrollUpdate(virtualSize txgeom.Size) {
 	w.RefreshScrollbars()
 	width, height := w.containerSize.Width, w.containerSize.Height
 	styles := w.Styles()
@@ -4774,7 +4778,7 @@ func (w *Widget) RenderLine(y int) *Strip {
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (w *Widget) RenderLines(crop Region) []*Strip {
+func (w *Widget) RenderLines(crop txgeom.Region) []*Strip {
 	if w.Blank {
 		style := w.VisualStyle().RichStyle()
 		strips := make([]*Strip, max(0, crop.Height))
@@ -4807,7 +4811,7 @@ func (w *Widget) GetStyleAt(x, y int) rich.Style {
 		return screen.GetStyleAt(screenX, screenY)
 	}
 	if provider, ok := screenValue.(interface {
-		GetWidgetAt(int, int) (any, Region, error)
+		GetWidgetAt(int, int) (any, txgeom.Region, error)
 		GetStyleAt(int, int) rich.Style
 	}); ok {
 		region := w.Region()
@@ -5096,7 +5100,7 @@ type scrollConfig struct {
 	center        bool
 	top           bool
 	originVisible bool
-	spacing       *Spacing
+	spacing       *txgeom.Spacing
 }
 
 // ScrollOption configures a scrolling method (Python's keyword arguments).
@@ -5184,7 +5188,7 @@ func WithScrollOriginVisible(originVisible bool) ScrollOption {
 }
 
 // WithScrollSpacing sets optional spacing around the region.
-func WithScrollSpacing(spacing Spacing) ScrollOption {
+func WithScrollSpacing(spacing txgeom.Spacing) ScrollOption {
 	return func(config *scrollConfig) { value := spacing; config.spacing = &value }
 }
 
@@ -5623,15 +5627,15 @@ func (w *Widget) scrollToWidget(widget any, config scrollConfig) bool {
 		if container == nil {
 			break
 		}
-		var scrollOffset Offset
+		var scrollOffset txgeom.Offset
 		currentStyles := current.Styles()
 		if currentStyles != nil && currentStyles.Dock() != DockEdgeNone {
-			scrollOffset = Offset{}
+			scrollOffset = txgeom.Offset{}
 		} else {
 			opts := scrollConfigOptions(config)
 			opts = append(opts, WithScrollSpacing(current.DockGutter()))
 			scrollOffset = container.ScrollToRegion(region, opts...)
-			if scrollOffset != (Offset{}) {
+			if scrollOffset != (txgeom.Offset{}) {
 				scrolled = true
 			}
 		}
@@ -5639,8 +5643,8 @@ func (w *Widget) scrollToWidget(widget any, config scrollConfig) bool {
 		borderLeft, borderTop := container.Styles().Border().Spacing().TopLeft()
 		region = region.
 			Translate(scrollOffset.Negate()).
-			Translate(Offset{X: marginLeft, Y: marginTop}).
-			Translate(Offset{X: borderLeft, Y: borderTop}).
+			Translate(txgeom.Offset{X: marginLeft, Y: marginTop}).
+			Translate(txgeom.Offset{X: borderLeft, Y: borderTop}).
 			Translate(container.VirtualRegionWithMargin().Offset()).
 			Grow(container.Styles().Margin()).
 			Intersection(container.VirtualRegionWithMargin())
@@ -5661,7 +5665,7 @@ func scrollOptionsFromAny(options []any) []ScrollOption {
 
 // ScrollToRegion scrolls a given region into view if required (Python's
 // scroll_to_region).
-func (w *Widget) ScrollToRegion(region Region, options ...ScrollOption) Offset {
+func (w *Widget) ScrollToRegion(region txgeom.Region, options ...ScrollOption) txgeom.Offset {
 	config := applyScrollOptions(options)
 	window := w.ScrollableContentRegion().AtOffset(w.ScrollOffset())
 	if config.spacing != nil {
@@ -5671,20 +5675,20 @@ func (w *Widget) ScrollToRegion(region Region, options ...ScrollOption) Offset {
 		if config.onComplete != nil {
 			w.CallAfterRefresh(config.onComplete)
 		}
-		return Offset{}
+		return txgeom.Offset{}
 	}
-	clampDelta := func(delta Offset) Offset {
+	clampDelta := func(delta txgeom.Offset) txgeom.Offset {
 		scrollX, scrollY := w.ScrollOffset().X, w.ScrollOffset().Y
-		return Offset{
-			X: Clamp(scrollX+delta.X, 0, w.MaxScrollX()) - scrollX,
-			Y: Clamp(scrollY+delta.Y, 0, w.MaxScrollY()) - scrollY,
+		return txgeom.Offset{
+			X: txgeom.Clamp(scrollX+delta.X, 0, w.MaxScrollX()) - scrollX,
+			Y: txgeom.Clamp(scrollY+delta.Y, 0, w.MaxScrollY()) - scrollY,
 		}
 	}
-	var delta Offset
+	var delta txgeom.Offset
 	if config.center {
 		regionCenterX, regionCenterY := region.Center()
 		windowCenterX, windowCenterY := window.Center()
-		delta = clampDelta(Offset{
+		delta = clampDelta(txgeom.Offset{
 			X: int(regionCenterX - windowCenterX + 0.5),
 			Y: int(regionCenterY - windowCenterY + 0.5),
 		})
@@ -5695,12 +5699,12 @@ func (w *Widget) ScrollToRegion(region Region, options ...ScrollOption) Offset {
 		delta = clampDelta(window.GetScrollToVisible(region, config.top))
 	}
 	if !w.callAllowHorizontalScroll() && !config.force {
-		delta = Offset{X: 0, Y: delta.Y}
+		delta = txgeom.Offset{X: 0, Y: delta.Y}
 	}
 	if !w.callAllowVerticalScroll() && !config.force {
-		delta = Offset{X: delta.X, Y: 0}
+		delta = txgeom.Offset{X: delta.X, Y: 0}
 	}
-	if delta != (Offset{}) {
+	if delta != (txgeom.Offset{}) {
 		var deltaX, deltaY *float64
 		if config.xAxis && delta.X != 0 {
 			value := float64(delta.X)
@@ -6512,7 +6516,7 @@ func (w *Widget) MessageLoopExit() {
 		w.nodes.Clear()
 	}
 	w.cacheMu.Lock()
-	w.renderCache = WidgetRenderCache{Size: Size{}}
+	w.renderCache = WidgetRenderCache{Size: txgeom.Size{}}
 	w.cacheMu.Unlock()
 	w.clearComponentStyles()
 	if w.queryOneCache != nil {

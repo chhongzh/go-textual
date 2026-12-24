@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_switch.go is a faithful Go port of textual/widgets/_switch.py.
 
 import "reflect"
@@ -328,11 +332,13 @@ func (s *Switch) Render() any {
 
 // GetContentWidth returns the content width of the switch (Python's
 // Switch.get_content_width).
-func (s *Switch) GetContentWidth(container Size, viewport Size) int { return 4 }
+func (s *Switch) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int { return 4 }
 
 // GetContentHeight returns the content height of the switch (Python's
 // Switch.get_content_height).
-func (s *Switch) GetContentHeight(container Size, viewport Size, width int) int { return 1 }
+func (s *Switch) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+	return 1
+}
 
 // OnClick toggles the state of the switch and stops the click event (Python's
 // _on_click).

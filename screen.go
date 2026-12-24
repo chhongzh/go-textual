@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // screen.go is a faithful Go port of textual/screen.py.
 //
 // Screen is a special widget which represents the content in the terminal. In
@@ -394,7 +398,7 @@ type Screen struct {
 	SelectState *SelectState
 	// MouseDownOffset is the last mouse down screen offset, or nil (Python
 	// _mouse_down_offset).
-	MouseDownOffset *Offset
+	MouseDownOffset *txgeom.Offset
 	// PointerShape is the current mouse pointer shape (Python _pointer_shape).
 	PointerShape PointerShape
 
@@ -443,7 +447,7 @@ type screenCallback struct {
 
 // screenArrangeKey is the cache key of Screen.Arrange.
 type screenArrangeKey struct {
-	size      Size
+	size      txgeom.Size
 	updates   int
 	maximized *DOMNode
 }
@@ -454,21 +458,21 @@ type screenArrangeKey struct {
 type screenCompositor interface {
 	Clear()
 	UpdateWidgets(widgets map[any]struct{})
-	Reflow(parent any, size Size) (screenReflowResult, error)
-	ReflowVisible(parent any, size Size) (map[any]struct{}, error)
+	Reflow(parent any, size txgeom.Size) (screenReflowResult, error)
+	ReflowVisible(parent any, size txgeom.Size) (map[any]struct{}, error)
 	Layers() []screenLayer
-	GetOffset(widget any) Offset
-	GetWidgetAt(x, y int) (any, Region, error)
+	GetOffset(widget any) txgeom.Offset
+	GetWidgetAt(x, y int) (any, txgeom.Region, error)
 	GetWidgetsAt(x, y int) []WidgetRegion
 	GetStyleAt(x, y int) rich.Style
-	GetWidgetAndOffsetAt(x, y int) (any, *Offset)
-	FindWidget(widget any) (MapGeometry, error)
+	GetWidgetAndOffsetAt(x, y int) (any, *txgeom.Offset)
+	FindWidget(widget any) (txgeom.MapGeometry, error)
 	Contains(widget any) bool
 	VisibleWidgets() map[any]struct{}
-	DirtyRegions() []Region
+	DirtyRegions() []txgeom.Region
 	ClearDirtyRegions()
 	RenderUpdate(screenStack []any) any
-	RenderInline(size Size, screenStack []any, clear bool) any
+	RenderInline(size txgeom.Size, screenStack []any, clear bool) any
 }
 
 // screenReflowResult is the result of a compositor reflow (Python's
@@ -482,13 +486,13 @@ type screenReflowResult struct {
 // screenLayer is one entry of the compositor's layers list.
 type screenLayer struct {
 	Widget        any
-	Region        Region
-	Order         []PaintOrder
-	Clip          Region
-	VirtualSize   Size
-	ContainerSize Size
-	VirtualRegion Region
-	DockGutter    Spacing
+	Region        txgeom.Region
+	Order         []txgeom.PaintOrder
+	Clip          txgeom.Region
+	VirtualSize   txgeom.Size
+	ContainerSize txgeom.Size
+	VirtualRegion txgeom.Region
+	DockGutter    txgeom.Spacing
 }
 
 // screenCompositorFactory creates the compositor for a new Screen.
@@ -902,11 +906,11 @@ func (s *Screen) AllowSelect() bool {
 
 // Size returns the size of the screen: the app size minus the screen's gutter
 // (Python Screen.size).
-func (s *Screen) Size() Size {
+func (s *Screen) Size() txgeom.Size {
 	size := s.appSize()
 	if styles := s.Styles(); styles != nil {
 		width, height := styles.Gutter().Totals()
-		size = Size{Width: size.Width - width, Height: size.Height - height}
+		size = txgeom.Size{Width: size.Width - width, Height: size.Height - height}
 	}
 	return size
 }
@@ -1260,7 +1264,7 @@ func (s *Screen) clearScreenArrangeCache() {
 
 // Arrange arranges children (Python Screen.arrange). The optimal flag is
 // ignored on Screen, as in Python.
-func (s *Screen) Arrange(size Size, optimal bool) (DockArrangeResult, error) {
+func (s *Screen) Arrange(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 	_ = optimal
 	updates := 0
 	if s.nodes != nil {
@@ -1390,9 +1394,9 @@ func (s *Screen) Compositor() any {
 }
 
 // GetOffset returns the absolute offset of widget (Python get_offset).
-func (s *Screen) GetOffset(widget any) Offset {
+func (s *Screen) GetOffset(widget any) txgeom.Offset {
 	if s.compositor == nil {
-		return Offset{}
+		return txgeom.Offset{}
 	}
 	return s.compositor.GetOffset(widget)
 }
@@ -1400,9 +1404,9 @@ func (s *Screen) GetOffset(widget any) Offset {
 // GetWidgetAt returns the widget and screen region at a coordinate (Python
 // get_widget_at). It returns a *NoWidget error when nothing is under the
 // coordinate.
-func (s *Screen) GetWidgetAt(x, y int) (any, Region, error) {
+func (s *Screen) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	if s.compositor == nil {
-		return nil, Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
+		return nil, txgeom.Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
 	}
 	return s.compositor.GetWidgetAt(x, y)
 }
@@ -1468,7 +1472,7 @@ func (s *Screen) GetStyleAt(x, y int) rich.Style {
 
 // GetWidgetAndOffsetAt returns the widget under a coordinate and the offset
 // within its original content (Python get_widget_and_offset_at).
-func (s *Screen) GetWidgetAndOffsetAt(x, y int) (any, *Offset) {
+func (s *Screen) GetWidgetAndOffsetAt(x, y int) (any, *txgeom.Offset) {
 	if s.compositor == nil {
 		return nil, nil
 	}
@@ -1476,9 +1480,9 @@ func (s *Screen) GetWidgetAndOffsetAt(x, y int) (any, *Offset) {
 }
 
 // FindWidget returns the screen region of a widget (Python find_widget).
-func (s *Screen) FindWidget(widget any) (MapGeometry, error) {
+func (s *Screen) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	if s.compositor == nil {
-		return MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
 	}
 	return s.compositor.FindWidget(widget)
 }
@@ -1692,7 +1696,7 @@ func screenFocusSortKey(node any) (int, int) {
 		return key[0], key[1]
 	}
 	if hook, ok := domOverride[interface {
-		FocusSortKey() Offset
+		FocusSortKey() txgeom.Offset
 	}](node); ok {
 		key := hook.FocusSortKey()
 		return key.Y, key.X
@@ -1705,7 +1709,7 @@ func screenFocusSortKey(node any) (int, int) {
 			return provider.FocusSortKey()
 		}
 		if provider, ok := node.(interface {
-			VirtualRegion() Region
+			VirtualRegion() txgeom.Region
 		}); ok {
 			region := provider.VirtualRegion()
 			if styles := layoutWidgetStyles(node); styles != nil {
@@ -2541,17 +2545,17 @@ func (s *Screen) compositorRefresh() {
 
 // screenRefreshRegions refreshes regions of a widget (Python
 // widget.refresh(*regions)).
-func screenRefreshRegions(widget any, regions []Region) {
+func screenRefreshRegions(widget any, regions []txgeom.Region) {
 	if widget == nil {
 		return
 	}
 	if hook, ok := domOverride[interface {
-		RefreshRegions([]Region, ...DOMRefreshOption) *Widget
+		RefreshRegions([]txgeom.Region, ...DOMRefreshOption) *Widget
 	}](widget); ok {
 		hook.RefreshRegions(regions)
 		return
 	}
-	if hook, ok := domOverride[interface{ RefreshRegions([]Region) }](widget); ok {
+	if hook, ok := domOverride[interface{ RefreshRegions([]txgeom.Region) }](widget); ok {
 		hook.RefreshRegions(regions)
 		return
 	}
@@ -2565,7 +2569,7 @@ func screenRefreshRegions(widget any, regions []Region) {
 		w.CheckIdle()
 		return
 	}
-	if provider, ok := widget.(interface{ RefreshRegions([]Region) }); ok {
+	if provider, ok := widget.(interface{ RefreshRegions([]txgeom.Region) }); ok {
 		provider.RefreshRegions(regions)
 		return
 	}
@@ -2575,7 +2579,7 @@ func screenRefreshRegions(widget any, regions []Region) {
 }
 
 // addDirtyRegions marks regions as dirty on the screen (Python _set_dirty).
-func (s *Screen) addDirtyRegions(regions []Region) {
+func (s *Screen) addDirtyRegions(regions []txgeom.Region) {
 	if len(regions) == 0 {
 		return
 	}
@@ -2588,19 +2592,19 @@ func (s *Screen) addDirtyRegions(regions []Region) {
 
 // RefreshLayout refreshes the layout with the given outer size (Python
 // _refresh_layout).
-func (s *Screen) RefreshLayout(size Size) {
+func (s *Screen) RefreshLayout(size txgeom.Size) {
 	s.refreshLayout(&size, false)
 }
 
 // RefreshLayoutScroll refreshes the layout with the given size, optionally
 // only scrolling (Python _refresh_layout(size, scroll=True)).
-func (s *Screen) RefreshLayoutScroll(size Size, scroll bool) {
+func (s *Screen) RefreshLayoutScroll(size txgeom.Size, scroll bool) {
 	s.refreshLayout(&size, scroll)
 }
 
 // refreshLayout implements Python _refresh_layout(size=None, scroll=False).
-func (s *Screen) refreshLayout(size *Size, scroll bool) {
-	var layoutSize Size
+func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
+	var layoutSize txgeom.Size
 	if size != nil {
 		layoutSize = *size
 	} else {
@@ -2689,7 +2693,7 @@ func (s *Screen) refreshLayout(size *Size, scroll bool) {
 
 // GetInlineHeight returns the inline height: the number of lines to display
 // when running in inline mode (Python _get_inline_height).
-func (s *Screen) GetInlineHeight(size Size) int {
+func (s *Screen) GetInlineHeight(size txgeom.Size) int {
 	styles := s.Styles()
 	var inlineHeight int
 	heightScalar := (*Scalar)(nil)
@@ -2726,7 +2730,7 @@ func (s *Screen) GetInlineHeight(size Size) int {
 
 // ScreenResized is called by App when the screen is resized (Python
 // _screen_resized).
-func (s *Screen) ScreenResized(size Size) {
+func (s *Screen) ScreenResized(size txgeom.Size) {
 	if s.StackUpdates != 0 && s.IsAttached() {
 		s.refreshLayout(&size, false)
 	}
@@ -3014,7 +3018,7 @@ func (s *Screen) handleMouseMove(event *MouseMove) {
 	me := &event.MouseEvent
 	var hoverWidget any
 	var widget any
-	var region Region
+	var region txgeom.Region
 	var err error
 	if captured := screenAppMouseCaptured(app); captured != nil {
 		widget = captured
@@ -3081,7 +3085,7 @@ func (s *Screen) handleMouseMove(event *MouseMove) {
 // translateMouseMoveEvent returns a mouse move event whose relative
 // coordinates are translated to the origin of region (Python
 // _translate_mouse_move_event).
-func translateMouseMoveEvent(event *MouseMove, widget any, region Region) *MouseMove {
+func translateMouseMoveEvent(event *MouseMove, widget any, region txgeom.Region) *MouseMove {
 	rawX, rawY, rawScreenX, rawScreenY := event.rawCoordinates()
 	style := event.Style
 	return NewMouseMove(
@@ -3140,7 +3144,7 @@ func (s *Screen) checkAutoScroll(selectWidget any, mouseX, mouseY, deltaY float6
 	if s.autoScrollTimer == nil && math.Abs(deltaY) < 1 {
 		return
 	}
-	mouseOffset := Offset{X: int(mouseX), Y: int(mouseY)}
+	mouseOffset := txgeom.Offset{X: int(mouseX), Y: int(mouseY)}
 	scrollLines := screenAppSelectAutoScrollLines(app)
 	for _, ancestor := range screenAncestorsWithSelf(selectWidget) {
 		if widgetOf(ancestor) == nil {
@@ -3173,8 +3177,8 @@ func (s *Screen) checkAutoScroll(selectWidget any, mouseX, mouseY, deltaY float6
 	s.stopAutoScroll()
 }
 
-func screenAutoScrollContentRegion(node any) Region {
-	if hook, ok := domOverride[interface{ ContentRegion() Region }](node); ok {
+func screenAutoScrollContentRegion(node any) txgeom.Region {
+	if hook, ok := domOverride[interface{ ContentRegion() txgeom.Region }](node); ok {
 		return hook.ContentRegion()
 	}
 	return layoutWidgetContentRegion(node)
@@ -3259,7 +3263,7 @@ func (s *Screen) watchSelectState(selectState *SelectState) {
 		if selectState.Start.ContentWidget == nil {
 			return
 		}
-		selection := SelectionFromOffsets(startIndex, endOffset.Add(Offset{X: 1}))
+		selection := SelectionFromOffsets(startIndex, endOffset.Add(txgeom.Offset{X: 1}))
 		s.assignSelections(
 			map[any]Selection{selectState.Start.ContentWidget: selection},
 			[]any{selectState.Start.ContentWidget},
@@ -3301,7 +3305,7 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 			selectWidget, selectOffset := s.GetWidgetAndOffsetAt(me.X, me.Y)
 			if selectWidget != nil {
 				var contentWidget any
-				var contentOffset *Offset
+				var contentOffset *txgeom.Offset
 				var container any
 				if selectOffset != nil {
 					contentWidget = selectWidget
@@ -3357,7 +3361,7 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 				screenAllowSelectWidget(s.self()) &&
 				screenAppAllowSelect(app) {
 				var contentWidget any
-				var contentOffset *Offset
+				var contentOffset *txgeom.Offset
 				var container any
 				if selectOffset != nil {
 					contentWidget = selectWidget
@@ -3413,11 +3417,11 @@ func (s *Screen) forwardMouseEventToTarget(event MessageItem, me *MouseEvent, ap
 		return
 	}
 	var widget any
-	var region Region
+	var region txgeom.Region
 	var err error
 	if captured := screenAppMouseCaptured(app); captured != nil {
 		widget = captured
-		var geometry MapGeometry
+		var geometry txgeom.MapGeometry
 		geometry, err = s.FindWidget(widget)
 		region = geometry.Region
 	} else {
@@ -3789,7 +3793,7 @@ func (s *Screen) appAny() any {
 }
 
 // appSize returns app.size.
-func (s *Screen) appSize() Size {
+func (s *Screen) appSize() txgeom.Size {
 	return layoutAppSize(s.appAny())
 }
 
@@ -3809,9 +3813,9 @@ func (s *Screen) safeAppScreen() (screen any) {
 }
 
 // outerSize returns the screen's outer size (Python Widget.outer_size).
-func (s *Screen) outerSize() Size {
+func (s *Screen) outerSize() txgeom.Size {
 	if w := widgetOf(s.self()); w != nil {
-		if hook, ok := domOverride[interface{ OuterSize() Size }](s.self()); ok {
+		if hook, ok := domOverride[interface{ OuterSize() txgeom.Size }](s.self()); ok {
 			return hook.OuterSize()
 		}
 		return w.OuterSize()
@@ -4037,7 +4041,7 @@ func screenSetDisplay(node any, value bool) {
 }
 
 // screenSetAbsoluteOffset sets widget.absolute_offset.
-func screenSetAbsoluteOffset(node any, offset Offset) {
+func screenSetAbsoluteOffset(node any, offset txgeom.Offset) {
 	if node == nil {
 		return
 	}
@@ -4047,18 +4051,18 @@ func screenSetAbsoluteOffset(node any, offset Offset) {
 		return
 	}
 	if dn := domNodeOf(node); dn != nil {
-		if hook, ok := domOverride[interface{ SetAbsoluteOffset(*Offset) }](node); ok {
+		if hook, ok := domOverride[interface{ SetAbsoluteOffset(*txgeom.Offset) }](node); ok {
 			copied := offset
 			hook.SetAbsoluteOffset(&copied)
 			return
 		}
 	}
-	if provider, ok := node.(interface{ SetAbsoluteOffset(*Offset) }); ok {
+	if provider, ok := node.(interface{ SetAbsoluteOffset(*txgeom.Offset) }); ok {
 		copied := offset
 		provider.SetAbsoluteOffset(&copied)
 		return
 	}
-	if provider, ok := node.(interface{ SetAbsoluteOffset(Offset) }); ok {
+	if provider, ok := node.(interface{ SetAbsoluteOffset(txgeom.Offset) }); ok {
 		provider.SetAbsoluteOffset(offset)
 	}
 }
@@ -4271,7 +4275,7 @@ func screenAppGetInlineHeight(app any) int {
 	return screenAppSize(app).Height
 }
 
-func screenAppSize(app any) Size { return layoutAppSize(app) }
+func screenAppSize(app any) txgeom.Size { return layoutAppSize(app) }
 
 func screenAppPreviousInlineHeight(app any) (int, bool) {
 	if a := appOf(app); a != nil {
@@ -4362,11 +4366,11 @@ func screenAppMouseOver(app any) any {
 	return nil
 }
 
-func screenAppMousePosition(app any) Offset {
-	if provider, ok := screenAppAs[interface{ MousePosition() Offset }](app); ok {
+func screenAppMousePosition(app any) txgeom.Offset {
+	if provider, ok := screenAppAs[interface{ MousePosition() txgeom.Offset }](app); ok {
 		return provider.MousePosition()
 	}
-	return Offset{}
+	return txgeom.Offset{}
 }
 
 func screenAppTooltipDelay(app any) float64 {
@@ -4484,11 +4488,11 @@ func screenAppVerticalBreakpoints(app any) []ScreenBreakpoint {
 }
 
 // screenCallScreenResized calls screen._screen_resized(size).
-func screenCallScreenResized(screen any, size Size) {
+func screenCallScreenResized(screen any, size txgeom.Size) {
 	if screen == nil {
 		return
 	}
-	if provider, ok := screen.(interface{ ScreenResized(Size) }); ok {
+	if provider, ok := screen.(interface{ ScreenResized(txgeom.Size) }); ok {
 		provider.ScreenResized(size)
 		return
 	}
@@ -4552,17 +4556,17 @@ func screenInBackground(app any, screen any) bool {
 
 // screenSizeUpdated calls widget._size_updated(size, virtual_size,
 // container_size, layout).
-func screenSizeUpdated(widget any, size, virtualSize, containerSize Size, layout bool) bool {
+func screenSizeUpdated(widget any, size, virtualSize, containerSize txgeom.Size, layout bool) bool {
 	if widget == nil {
 		return false
 	}
 	if hook, ok := domOverride[interface {
-		SizeUpdated(Size, Size, Size, ...bool) bool
+		SizeUpdated(txgeom.Size, txgeom.Size, txgeom.Size, ...bool) bool
 	}](widget); ok {
 		return hook.SizeUpdated(size, virtualSize, containerSize, layout)
 	}
 	if hook, ok := domOverride[interface {
-		SizeUpdated(Size, Size, Size) bool
+		SizeUpdated(txgeom.Size, txgeom.Size, txgeom.Size) bool
 	}](widget); ok {
 		return hook.SizeUpdated(size, virtualSize, containerSize)
 	}
@@ -4570,12 +4574,12 @@ func screenSizeUpdated(widget any, size, virtualSize, containerSize Size, layout
 		return w.SizeUpdated(size, virtualSize, containerSize, layout)
 	}
 	if provider, ok := widget.(interface {
-		SizeUpdated(Size, Size, Size) bool
+		SizeUpdated(txgeom.Size, txgeom.Size, txgeom.Size) bool
 	}); ok {
 		return provider.SizeUpdated(size, virtualSize, containerSize)
 	}
 	if provider, ok := widget.(interface {
-		SizeUpdated(Size, Size, Size, bool) bool
+		SizeUpdated(txgeom.Size, txgeom.Size, txgeom.Size, bool) bool
 	}); ok {
 		return provider.SizeUpdated(size, virtualSize, containerSize, layout)
 	}
@@ -4592,7 +4596,7 @@ type screenCompositorAdapter struct {
 	*Compositor
 }
 
-func (a *screenCompositorAdapter) Reflow(parent any, size Size) (screenReflowResult, error) {
+func (a *screenCompositorAdapter) Reflow(parent any, size txgeom.Size) (screenReflowResult, error) {
 	result, err := a.Compositor.Reflow(parent, size)
 	if err != nil {
 		return screenReflowResult{}, err
@@ -4618,10 +4622,10 @@ func (a *screenCompositorAdapter) Layers() []screenLayer {
 	return result
 }
 
-func (a *screenCompositorAdapter) GetOffset(widget any) Offset {
+func (a *screenCompositorAdapter) GetOffset(widget any) txgeom.Offset {
 	offset, err := a.Compositor.GetOffset(widget)
 	if err != nil {
-		return Offset{}
+		return txgeom.Offset{}
 	}
 	return offset
 }
@@ -4643,9 +4647,9 @@ func (a *screenCompositorAdapter) VisibleWidgets() map[any]struct{} {
 	return result
 }
 
-func (a *screenCompositorAdapter) DirtyRegions() []Region {
+func (a *screenCompositorAdapter) DirtyRegions() []txgeom.Region {
 	dirty := a.Compositor.DirtyRegions()
-	regions := make([]Region, 0, len(dirty))
+	regions := make([]txgeom.Region, 0, len(dirty))
 	for region := range dirty {
 		regions = append(regions, region)
 	}
@@ -4674,7 +4678,7 @@ func (a *screenCompositorAdapter) RenderUpdate(screenStack []any) any {
 	return update
 }
 
-func (a *screenCompositorAdapter) RenderInline(size Size, screenStack []any, clear bool) any {
+func (a *screenCompositorAdapter) RenderInline(size txgeom.Size, screenStack []any, clear bool) any {
 	update, err := a.Compositor.RenderInline(size, screenStack, clear)
 	if err != nil || update == nil {
 		return nil

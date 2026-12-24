@@ -1,4 +1,4 @@
-package textual
+package geometry
 
 // spatial_map.go is a faithful Go port of textual/_spatial_map.py.
 
@@ -63,7 +63,7 @@ func (s *SpatialMap[T]) GridSize() (int, int) {
 }
 
 // spatialFloorDiv computes Python's floor division a // b.
-func spatialFloorDiv(a, b int) int {
+func SpatialFloorDiv(a, b int) int {
 	quotient := a / b
 	remainder := a % b
 	if remainder != 0 && (remainder < 0) != (b < 0) {
@@ -85,10 +85,10 @@ func (s *SpatialMap[T]) RegionToGridCoordinates(region Region) []GridCoordinate 
 	y2 := y1 + height - 1
 	gridWidth, gridHeight := s.gridSize[0], s.gridSize[1]
 
-	xStart := spatialFloorDiv(x1, gridWidth)
-	xEnd := spatialFloorDiv(x2, gridWidth)
-	yStart := spatialFloorDiv(y1, gridHeight)
-	yEnd := spatialFloorDiv(y2, gridHeight)
+	xStart := SpatialFloorDiv(x1, gridWidth)
+	xEnd := SpatialFloorDiv(x2, gridWidth)
+	yStart := SpatialFloorDiv(y1, gridHeight)
+	yEnd := SpatialFloorDiv(y2, gridHeight)
 
 	coordinates := make([]GridCoordinate, 0)
 	for x := xStart; x <= xEnd; x++ {
@@ -97,12 +97,6 @@ func (s *SpatialMap[T]) RegionToGridCoordinates(region Region) []GridCoordinate 
 		}
 	}
 	return coordinates
-}
-
-// regionToGridCoordinates is the unexported alias kept for parity with the
-// Python method name.
-func (s *SpatialMap[T]) regionToGridCoordinates(region Region) []GridCoordinate {
-	return s.RegionToGridCoordinates(region)
 }
 
 // Insert values into the SpatialMap (Python's SpatialMap.insert).

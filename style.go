@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // style.go is a faithful Go port of textual/style.py.
 //
 // Style contains all the information needed to generate styled terminal
@@ -839,7 +843,7 @@ func (s Style) richStyle(withOffset bool, x, y int) rich.Style {
 		for key, value := range s.Meta {
 			meta[key] = value
 		}
-		meta["offset"] = Offset{X: x, Y: y}
+		meta["offset"] = txgeom.Offset{X: x, Y: y}
 	} else if s.Meta != nil {
 		meta = styleCloneMeta(s.Meta)
 	}

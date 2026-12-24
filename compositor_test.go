@@ -138,12 +138,12 @@ func TestCtRegionsToSpans(t *testing.T) {
 		want    []span
 	}{
 		{"no regions", nil, []span{}},
-		{"single region", []Region{{0, 0, 3, 2}}, []span{{0, 0, 3}, {1, 0, 3}}},
-		{"partially overlapping", []Region{{0, 0, 2, 2}, {1, 1, 2, 2}}, []span{{0, 0, 2}, {1, 0, 3}, {2, 1, 3}}},
-		{"fully overlapping", []Region{{1, 1, 3, 3}, {2, 2, 1, 1}, {0, 2, 3, 1}}, []span{{1, 1, 4}, {2, 0, 4}, {3, 1, 4}}},
-		{"disjoint different lines", []Region{{0, 0, 2, 1}, {2, 2, 2, 1}}, []span{{0, 0, 2}, {2, 2, 4}}},
-		{"disjoint same line", []Region{{0, 0, 1, 2}, {2, 0, 1, 1}}, []span{{0, 0, 1}, {0, 2, 3}, {1, 0, 1}}},
-		{"adjacent merged", []Region{{0, 0, 1, 2}, {1, 0, 1, 2}}, []span{{0, 0, 2}, {1, 0, 2}}},
+		{"single region", []Region{{X: 0, Y: 0, Width: 3, Height: 2}}, []span{{0, 0, 3}, {1, 0, 3}}},
+		{"partially overlapping", []Region{{X: 0, Y: 0, Width: 2, Height: 2}, {X: 1, Y: 1, Width: 2, Height: 2}}, []span{{0, 0, 2}, {1, 0, 3}, {2, 1, 3}}},
+		{"fully overlapping", []Region{{X: 1, Y: 1, Width: 3, Height: 3}, {X: 2, Y: 2, Width: 1, Height: 1}, {X: 0, Y: 2, Width: 3, Height: 1}}, []span{{1, 1, 4}, {2, 0, 4}, {3, 1, 4}}},
+		{"disjoint different lines", []Region{{X: 0, Y: 0, Width: 2, Height: 1}, {X: 2, Y: 2, Width: 2, Height: 1}}, []span{{0, 0, 2}, {2, 2, 4}}},
+		{"disjoint same line", []Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 2, Y: 0, Width: 1, Height: 1}}, []span{{0, 0, 1}, {0, 2, 3}, {1, 0, 1}}},
+		{"adjacent merged", []Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 1, Y: 0, Width: 1, Height: 2}}, []span{{0, 0, 2}, {1, 0, 2}}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -1491,7 +1491,7 @@ func TestCtArrange(t *testing.T) {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{1, 1, 1, 1}},
+			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
 			{Region: Region{X: 0, Y: 13, Width: 80, Height: 11}},
 		})
 	})

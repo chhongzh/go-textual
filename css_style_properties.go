@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/_style_properties.py.
 //
 // Python's style properties are descriptors attached to StylesBase which
@@ -1101,8 +1105,8 @@ func (e Edges) Bool() bool {
 func (e Edges) IsZero() bool { return !e.Bool() }
 
 // Spacing returns the spacing created by the edges (Python's Edges.spacing).
-func (e Edges) Spacing() Spacing {
-	spacing := Spacing{}
+func (e Edges) Spacing() txgeom.Spacing {
+	spacing := txgeom.Spacing{}
 	if e.Top.Edge != "" {
 		spacing.Top = 1
 	}
@@ -1471,33 +1475,33 @@ func NewSpacingProperty(name string) *SpacingProperty {
 // PropertyName returns the property name.
 func (p *SpacingProperty) PropertyName() string { return p.Name }
 
-func (p *SpacingProperty) spacingValue(base *StylesBase) (Spacing, bool) {
+func (p *SpacingProperty) spacingValue(base *StylesBase) (txgeom.Spacing, bool) {
 	raw, ok := base.rawRule(p.Name)
 	if !ok || raw == nil {
-		return NullSpacing, false
+		return txgeom.NullSpacing, false
 	}
 	switch value := raw.(type) {
-	case Spacing:
+	case txgeom.Spacing:
 		return value, true
-	case *Spacing:
+	case *txgeom.Spacing:
 		if value != nil {
 			return *value, true
 		}
 	}
 	if numbers, ok := styleSpacingNumbers(raw); ok {
-		spacing, err := SpacingUnpack(numbers...)
+		spacing, err := txgeom.SpacingUnpack(numbers...)
 		if err == nil {
 			return spacing, true
 		}
 	}
-	return NullSpacing, false
+	return txgeom.NullSpacing, false
 }
 
 // Get returns the Spacing (NullSpacing when unset).
-func (p *SpacingProperty) Get(base *StylesBase) Spacing {
+func (p *SpacingProperty) Get(base *StylesBase) txgeom.Spacing {
 	value, ok := p.spacingValue(base)
 	if !ok {
-		return NullSpacing
+		return txgeom.NullSpacing
 	}
 	return value
 }
@@ -1534,11 +1538,11 @@ func (p *SpacingProperty) Set(base *StylesBase, value any) error {
 		}
 		return nil
 	}
-	var spacing Spacing
+	var spacing txgeom.Spacing
 	switch typed := value.(type) {
-	case Spacing:
+	case txgeom.Spacing:
 		spacing = typed
-	case *Spacing:
+	case *txgeom.Spacing:
 		if typed == nil {
 			return NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
 		}
@@ -1548,7 +1552,7 @@ func (p *SpacingProperty) Set(base *StylesBase, value any) error {
 		if !ok {
 			return NewStyleValueError("1, 2 or 4 integers required for spacing properties; 0 given")
 		}
-		unpacked, err := SpacingUnpack(numbers...)
+		unpacked, err := txgeom.SpacingUnpack(numbers...)
 		if err != nil {
 			return NewStyleValueError(err.Error())
 		}
@@ -1850,9 +1854,9 @@ func (p *OffsetProperty) GetProperty(base *StylesBase) any { return p.Get(base) 
 // value.
 func styleOffsetComponents(value any) (any, any, bool) {
 	switch typed := value.(type) {
-	case Offset:
+	case txgeom.Offset:
 		return typed.X, typed.Y, true
-	case *Offset:
+	case *txgeom.Offset:
 		if typed != nil {
 			return typed.X, typed.Y, true
 		}
@@ -2555,7 +2559,7 @@ func (p *FractionalProperty) Set(base *StylesBase, value any) error {
 		))
 	}
 
-	if base.SetRule(p.Name, Clamp(floatValue, 0.0, 1.0)) {
+	if base.SetRule(p.Name, txgeom.Clamp(floatValue, 0.0, 1.0)) {
 		base.Refresh(WithRefreshChildren(p.Children))
 	}
 	return nil

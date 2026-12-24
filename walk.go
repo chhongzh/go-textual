@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // walk.go is a Go port of textual/walk.py.
 //
 // Functions for walking the DOM. For most purposes you would be better off
@@ -190,7 +194,7 @@ func WalkBreadthSearchID(root any, nodeID string, withRoot ...bool) any {
 //
 // root is the root widget. bounds defines the selection bounds. containers is
 // the set of container widgets that require a bounds check.
-func WalkSelectableWidgets(root any, bounds Shape, containers map[*DOMNode]struct{}) iter.Seq[any] {
+func WalkSelectableWidgets(root any, bounds txgeom.Shape, containers map[*DOMNode]struct{}) iter.Seq[any] {
 	return func(yield func(any) bool) {
 		if root == nil {
 			return
@@ -270,7 +274,7 @@ func WalkSelectableWidgets(root any, bounds Shape, containers map[*DOMNode]struc
 type walkSelectableNode interface {
 	IsContainer() bool
 	AllowSelect() bool
-	ContentRegion() Region
+	ContentRegion() txgeom.Region
 }
 
 // walkSelectionOrdered is implemented by nodes sorted in selection order
@@ -333,11 +337,11 @@ func walkAllowSelect(node any) bool {
 }
 
 // walkContentRegion returns a node's content region.
-func walkContentRegion(node any) (Region, bool) {
-	if provider, ok := node.(interface{ ContentRegion() Region }); ok {
+func walkContentRegion(node any) (txgeom.Region, bool) {
+	if provider, ok := node.(interface{ ContentRegion() txgeom.Region }); ok {
 		return provider.ContentRegion(), true
 	}
-	return Region{}, false
+	return txgeom.Region{}, false
 }
 
 // walkNodesEqual reports whether two node values refer to the same DOM node.

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_data_table.go is a faithful Go port of textual/widgets/_data_table.py
 // (plus the re-exports of textual/widgets/data_table.py).
 //
@@ -573,8 +577,8 @@ type dataTableLineCacheKey struct {
 	x1               int
 	x2               int
 	width            int
-	cursorCoordinate Coordinate
-	hoverCoordinate  Coordinate
+	cursorCoordinate txgeom.Coordinate
+	hoverCoordinate  txgeom.Coordinate
 	baseStyle        uint64
 	cursorType       CursorType
 	showHoverCursor  bool
@@ -587,8 +591,8 @@ type dataTableRowCacheKey struct {
 	rowKey          RowKey
 	lineNo          int
 	baseStyle       uint64
-	cursorLocation  Coordinate
-	hoverLocation   Coordinate
+	cursorLocation  txgeom.Coordinate
+	hoverLocation   txgeom.Coordinate
 	cursorType      CursorType
 	showCursor      bool
 	showHoverCursor bool
@@ -661,17 +665,17 @@ type DataTableCellHighlighted struct {
 	// Value is the value in the highlighted cell.
 	Value any
 	// Coordinate is the coordinate of the highlighted cell.
-	Coordinate Coordinate
+	Coordinate txgeom.Coordinate
 	// CellKey is the key for the highlighted cell.
 	CellKey CellKey
 }
 
-func dataTableCoordinateRepr(c Coordinate) string {
+func dataTableCoordinateRepr(c txgeom.Coordinate) string {
 	return fmt.Sprintf("Coordinate(row=%d, column=%d)", c.Row, c.Column)
 }
 
 // NewDataTableCellHighlighted creates a DataTable.CellHighlighted message.
-func NewDataTableCellHighlighted(dataTable *DataTable, value any, coordinate Coordinate, cellKey CellKey) *DataTableCellHighlighted {
+func NewDataTableCellHighlighted(dataTable *DataTable, value any, coordinate txgeom.Coordinate, cellKey CellKey) *DataTableCellHighlighted {
 	message := &DataTableCellHighlighted{
 		DataTable:  dataTable,
 		Value:      value,
@@ -700,13 +704,13 @@ type DataTableCellSelected struct {
 	// Value is the value in the cell that was selected.
 	Value any
 	// Coordinate is the coordinate of the cell that was selected.
-	Coordinate Coordinate
+	Coordinate txgeom.Coordinate
 	// CellKey is the key for the selected cell.
 	CellKey CellKey
 }
 
 // NewDataTableCellSelected creates a DataTable.CellSelected message.
-func NewDataTableCellSelected(dataTable *DataTable, value any, coordinate Coordinate, cellKey CellKey) *DataTableCellSelected {
+func NewDataTableCellSelected(dataTable *DataTable, value any, coordinate txgeom.Coordinate, cellKey CellKey) *DataTableCellSelected {
 	message := &DataTableCellSelected{
 		DataTable:  dataTable,
 		Value:      value,
@@ -1144,8 +1148,8 @@ type DataTable struct {
 	showCursorReactive       *Reactive[bool]
 	cursorTypeReactive       *Reactive[CursorType]
 	cellPaddingReactive      *Reactive[int]
-	cursorCoordinateReactive *Reactive[Coordinate]
-	hoverCoordinateReactive  *Reactive[Coordinate]
+	cursorCoordinateReactive *Reactive[txgeom.Coordinate]
+	hoverCoordinateReactive  *Reactive[txgeom.Coordinate]
 }
 
 // Default values of the DataTable reactives (Python's class-level Reactive
@@ -1447,20 +1451,22 @@ func (d *DataTable) initReactives() {
 	})
 	_ = d.cellPaddingReactive.Bind(d, "cell_padding")
 
-	d.cursorCoordinateReactive = NewReactiveDescriptor(Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
-	d.cursorCoordinateReactive.Validate(func(value Coordinate) Coordinate {
-		if override, ok := domOverride[interface{ ValidateCursorCoordinate(Coordinate) Coordinate }](d.outerSelf()); ok {
+	d.cursorCoordinateReactive = NewReactiveDescriptor(txgeom.Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
+	d.cursorCoordinateReactive.Validate(func(value txgeom.Coordinate) txgeom.Coordinate {
+		if override, ok := domOverride[interface {
+			ValidateCursorCoordinate(txgeom.Coordinate) txgeom.Coordinate
+		}](d.outerSelf()); ok {
 			return override.ValidateCursorCoordinate(value)
 		}
 		return d.ValidateCursorCoordinate(value)
 	})
-	d.cursorCoordinateReactive.Watch(func(oldValue, value Coordinate) {
+	d.cursorCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
 		dataTableDispatchWatchCoordinate(d, dataTableWatchCursorCoordinate, oldValue, value)
 	})
 	_ = d.cursorCoordinateReactive.Bind(d, "cursor_coordinate")
 
-	d.hoverCoordinateReactive = NewReactiveDescriptor(Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
-	d.hoverCoordinateReactive.Watch(func(oldValue, value Coordinate) {
+	d.hoverCoordinateReactive = NewReactiveDescriptor(txgeom.Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
+	d.hoverCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
 		dataTableDispatchWatchCoordinate(d, dataTableWatchHoverCoordinate, oldValue, value)
 	})
 	_ = d.hoverCoordinateReactive.Bind(d, "hover_coordinate")
@@ -1615,14 +1621,16 @@ func dataTableDispatchWatchCursorType(d *DataTable, oldValue, newValue CursorTyp
 }
 
 // dataTableDispatchWatchCoordinate dispatches a coordinate watcher.
-func dataTableDispatchWatchCoordinate(d *DataTable, hook dataTableWatchHook, oldValue, newValue Coordinate) {
+func dataTableDispatchWatchCoordinate(d *DataTable, hook dataTableWatchHook, oldValue, newValue txgeom.Coordinate) {
 	owner := d.outerSelf()
 	if hook == dataTableWatchCursorCoordinate {
-		if o, ok := domOverride[interface{ WatchCursorCoordinate(Coordinate, Coordinate) }](owner); ok {
+		if o, ok := domOverride[interface {
+			WatchCursorCoordinate(txgeom.Coordinate, txgeom.Coordinate)
+		}](owner); ok {
 			o.WatchCursorCoordinate(oldValue, newValue)
 			return
 		}
-		if o, ok := domOverride[interface{ WatchCursorCoordinate(Coordinate) }](owner); ok {
+		if o, ok := domOverride[interface{ WatchCursorCoordinate(txgeom.Coordinate) }](owner); ok {
 			o.WatchCursorCoordinate(newValue)
 			return
 		}
@@ -1633,11 +1641,13 @@ func dataTableDispatchWatchCoordinate(d *DataTable, hook dataTableWatchHook, old
 		d.WatchCursorCoordinate(oldValue, newValue)
 		return
 	}
-	if o, ok := domOverride[interface{ WatchHoverCoordinate(Coordinate, Coordinate) }](owner); ok {
+	if o, ok := domOverride[interface {
+		WatchHoverCoordinate(txgeom.Coordinate, txgeom.Coordinate)
+	}](owner); ok {
 		o.WatchHoverCoordinate(oldValue, newValue)
 		return
 	}
-	if o, ok := domOverride[interface{ WatchHoverCoordinate(Coordinate) }](owner); ok {
+	if o, ok := domOverride[interface{ WatchHoverCoordinate(txgeom.Coordinate) }](owner); ok {
 		o.WatchHoverCoordinate(newValue)
 		return
 	}
@@ -1739,30 +1749,30 @@ func (d *DataTable) SetCellPadding(value int) error { return d.cellPaddingReacti
 func (d *DataTable) CellPaddingReactive() *Reactive[int] { return d.cellPaddingReactive }
 
 // CursorCoordinate returns the current cursor coordinate.
-func (d *DataTable) CursorCoordinate() Coordinate { return d.cursorCoordinateReactive.Get() }
+func (d *DataTable) CursorCoordinate() txgeom.Coordinate { return d.cursorCoordinateReactive.Get() }
 
 // SetCursorCoordinate sets the current cursor coordinate (validated/clamped).
-func (d *DataTable) SetCursorCoordinate(value Coordinate) error {
+func (d *DataTable) SetCursorCoordinate(value txgeom.Coordinate) error {
 	return d.cursorCoordinateReactive.Set(value)
 }
 
 // CursorCoordinateReactive returns the bound cursor_coordinate reactive.
-func (d *DataTable) CursorCoordinateReactive() *Reactive[Coordinate] {
+func (d *DataTable) CursorCoordinateReactive() *Reactive[txgeom.Coordinate] {
 	return d.cursorCoordinateReactive
 }
 
 // HoverCoordinate returns the coordinate of the DataTable that is being
 // hovered.
-func (d *DataTable) HoverCoordinate() Coordinate { return d.hoverCoordinateReactive.Get() }
+func (d *DataTable) HoverCoordinate() txgeom.Coordinate { return d.hoverCoordinateReactive.Get() }
 
 // SetHoverCoordinate sets the coordinate of the DataTable that is being
 // hovered.
-func (d *DataTable) SetHoverCoordinate(value Coordinate) error {
+func (d *DataTable) SetHoverCoordinate(value txgeom.Coordinate) error {
 	return d.hoverCoordinateReactive.Set(value)
 }
 
 // HoverCoordinateReactive returns the bound hover_coordinate reactive.
-func (d *DataTable) HoverCoordinateReactive() *Reactive[Coordinate] {
+func (d *DataTable) HoverCoordinateReactive() *Reactive[txgeom.Coordinate] {
 	return d.hoverCoordinateReactive
 }
 
@@ -1890,7 +1900,7 @@ func (d *DataTable) UpdateCell(rowKey any, columnKey any, value any, options ...
 
 // UpdateCellAt updates the content inside the cell currently occupying the
 // given coordinate (Python's update_cell_at).
-func (d *DataTable) UpdateCellAt(coordinate Coordinate, value any, options ...DataTableCellOption) error {
+func (d *DataTable) UpdateCellAt(coordinate txgeom.Coordinate, value any, options ...DataTableCellOption) error {
 	if !d.IsValidCoordinate(coordinate) {
 		return NewCellDoesNotExist(fmt.Sprintf("Coordinate %s is invalid.", dataTableCoordinateRepr(coordinate)))
 	}
@@ -1918,7 +1928,7 @@ func (d *DataTable) GetCell(rowKey any, columnKey any) (any, error) {
 
 // GetCellAt returns the value from the cell occupying the given coordinate
 // (Python's get_cell_at).
-func (d *DataTable) GetCellAt(coordinate Coordinate) (any, error) {
+func (d *DataTable) GetCellAt(coordinate txgeom.Coordinate) (any, error) {
 	cellKey, err := d.CoordinateToCellKey(coordinate)
 	if err != nil {
 		return nil, err
@@ -1928,17 +1938,17 @@ func (d *DataTable) GetCellAt(coordinate Coordinate) (any, error) {
 
 // GetCellCoordinate returns the current coordinate of the cell identified by
 // the row and column keys (Python's get_cell_coordinate).
-func (d *DataTable) GetCellCoordinate(rowKey any, columnKey any) (Coordinate, error) {
+func (d *DataTable) GetCellCoordinate(rowKey any, columnKey any) (txgeom.Coordinate, error) {
 	row := dataTableRowKey(rowKey)
 	column := dataTableColumnKey(columnKey)
 	rowIndex, rowOK := d.rowLocations.Get(row)
 	columnIndex, columnOK := d.columnLocations.Get(column)
 	if !rowOK || !columnOK {
-		return Coordinate{}, NewCellDoesNotExist(fmt.Sprintf(
+		return txgeom.Coordinate{}, NewCellDoesNotExist(fmt.Sprintf(
 			"No cell exists for row_key=%s, column_key=%s.", row.String(), column.String(),
 		))
 	}
-	return Coordinate{Row: rowIndex, Column: columnIndex}, nil
+	return txgeom.Coordinate{Row: rowIndex, Column: columnIndex}, nil
 }
 
 // GetRow returns the values contained within the row with the given row key
@@ -2113,7 +2123,7 @@ func (d *DataTable) WatchShowHeader(show bool) {
 	if !show {
 		heightChange = -heightChange
 	}
-	_ = d.SetVirtualSize(Size{Width: virtualSize.Width, Height: virtualSize.Height + heightChange})
+	_ = d.SetVirtualSize(txgeom.Size{Width: virtualSize.Width, Height: virtualSize.Height + heightChange})
 	d.invalidateScreenLayout()
 	d.scrollCursorIntoView(false)
 	d.clearCaches()
@@ -2128,7 +2138,7 @@ func (d *DataTable) WatchShowRowLabels(show bool) {
 	if !show {
 		widthChange = -widthChange
 	}
-	_ = d.SetVirtualSize(Size{Width: virtualSize.Width + widthChange, Height: virtualSize.Height})
+	_ = d.SetVirtualSize(txgeom.Size{Width: virtualSize.Width + widthChange, Height: virtualSize.Height})
 	d.invalidateScreenLayout()
 	d.scrollCursorIntoView(false)
 	d.clearCaches()
@@ -2166,7 +2176,7 @@ func (d *DataTable) WatchCellPadding(oldPadding, newPadding int) {
 	// the number of columns for the whole data table.
 	widthChange := 2 * (newPadding - oldPadding) * len(d.columns)
 	virtualSize := d.VirtualSize()
-	_ = d.SetVirtualSize(Size{Width: virtualSize.Width + widthChange, Height: virtualSize.Height})
+	_ = d.SetVirtualSize(txgeom.Size{Width: virtualSize.Width + widthChange, Height: virtualSize.Height})
 	d.invalidateScreenLayout()
 	d.scrollCursorIntoView(false)
 	d.clearCaches()
@@ -2174,14 +2184,14 @@ func (d *DataTable) WatchCellPadding(oldPadding, newPadding int) {
 
 // WatchHoverCoordinate is called when hover_coordinate changes (Python's
 // watch_hover_coordinate).
-func (d *DataTable) WatchHoverCoordinate(oldValue, value Coordinate) {
+func (d *DataTable) WatchHoverCoordinate(oldValue, value txgeom.Coordinate) {
 	d.RefreshCoordinate(oldValue)
 	d.RefreshCoordinate(value)
 }
 
 // WatchCursorCoordinate is called when cursor_coordinate changes (Python's
 // watch_cursor_coordinate).
-func (d *DataTable) WatchCursorCoordinate(oldCoordinate, newCoordinate Coordinate) {
+func (d *DataTable) WatchCursorCoordinate(oldCoordinate, newCoordinate txgeom.Coordinate) {
 	if oldCoordinate != newCoordinate {
 		// Refresh the old and the new cell, and post the appropriate message to
 		// tell users of the newly highlighted row/cell/column.
@@ -2207,13 +2217,13 @@ func (d *DataTable) WatchCursorCoordinate(oldCoordinate, newCoordinate Coordinat
 
 // ValidateCursorCoordinate validates cursor_coordinate (Python's
 // validate_cursor_coordinate).
-func (d *DataTable) ValidateCursorCoordinate(value Coordinate) Coordinate {
+func (d *DataTable) ValidateCursorCoordinate(value txgeom.Coordinate) txgeom.Coordinate {
 	return d.clampCursorCoordinate(value)
 }
 
 // clampCursorCoordinate clamps a coordinate such that it falls within the
 // boundaries of the table.
-func (d *DataTable) clampCursorCoordinate(coordinate Coordinate) Coordinate {
+func (d *DataTable) clampCursorCoordinate(coordinate txgeom.Coordinate) txgeom.Coordinate {
 	// Python's clamp(value, minimum, maximum) is
 	// max(minimum, min(value, maximum)). Use that exact formulation so that
 	// empty dimensions (maximum = -1, i.e. no rows or columns) clamp to 0.
@@ -2228,7 +2238,7 @@ func (d *DataTable) clampCursorCoordinate(coordinate Coordinate) Coordinate {
 	}
 	row := clamp(coordinate.Row, 0, d.RowCount()-1)
 	column := clamp(coordinate.Column, 0, len(d.columns)-1)
-	return Coordinate{Row: row, Column: column}
+	return txgeom.Coordinate{Row: row, Column: column}
 }
 
 // WatchCursorType is called when cursor_type changes (Python's
@@ -2320,7 +2330,7 @@ func (d *DataTable) MoveCursor(options ...DataTableMoveCursorOption) {
 	if config.column != nil {
 		cursorColumn = *config.column
 	}
-	destination := Coordinate{Row: cursorRow, Column: cursorColumn}
+	destination := txgeom.Coordinate{Row: cursorRow, Column: cursorColumn}
 
 	// Scroll the cursor after refresh to ensure the virtual height
 	// (calculated in on_idle) has settled. If we tried to scroll before the
@@ -2342,7 +2352,7 @@ func (d *DataTable) MoveCursor(options ...DataTableMoveCursorOption) {
 
 // highlightCoordinate applies highlighting to the cell at the coordinate, and
 // posts the CellHighlighted message (Python's _highlight_coordinate).
-func (d *DataTable) highlightCoordinate(coordinate Coordinate) {
+func (d *DataTable) highlightCoordinate(coordinate txgeom.Coordinate) {
 	d.RefreshCoordinate(coordinate)
 	cellValue, err := d.GetCellAt(coordinate)
 	if err != nil {
@@ -2359,7 +2369,7 @@ func (d *DataTable) highlightCoordinate(coordinate Coordinate) {
 
 // CoordinateToCellKey returns the key for the cell currently occupying this
 // coordinate (Python's coordinate_to_cell_key).
-func (d *DataTable) CoordinateToCellKey(coordinate Coordinate) (CellKey, error) {
+func (d *DataTable) CoordinateToCellKey(coordinate txgeom.Coordinate) (CellKey, error) {
 	if !d.IsValidCoordinate(coordinate) {
 		return CellKey{}, NewCellDoesNotExist(fmt.Sprintf("No cell exists at %s.", dataTableCoordinateRepr(coordinate)))
 	}
@@ -2571,7 +2581,7 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 				if columnIndex < fixedColumns {
 					style = fixedStyle
 				}
-				cellLocation := Coordinate{Row: autoRow.rowIndex, Column: columnIndex}
+				cellLocation := txgeom.Coordinate{Row: autoRow.rowIndex, Column: columnIndex}
 				columnWidth := column.GetRenderWidth(d)
 				renderedCell := d.renderCell(
 					autoRow.rowIndex,
@@ -2627,7 +2637,7 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 	if d.ShowHeader() {
 		headerHeight = d.HeaderHeight()
 	}
-	_ = d.SetVirtualSize(Size{
+	_ = d.SetVirtualSize(txgeom.Size{
 		Width:  totalWidth,
 		Height: d.totalRowHeight() + headerHeight,
 	})
@@ -2640,18 +2650,18 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 
 // getCellRegion returns the region of the cell at the given coordinate
 // (Python's _get_cell_region).
-func (d *DataTable) getCellRegion(coordinate Coordinate) Region {
+func (d *DataTable) getCellRegion(coordinate txgeom.Coordinate) txgeom.Region {
 	if !d.IsValidCoordinate(coordinate) {
-		return Region{}
+		return txgeom.Region{}
 	}
 	rowIndex, columnIndex := coordinate.Row, coordinate.Column
 	rowKey, ok := d.rowLocations.GetKey(rowIndex)
 	if !ok {
-		return Region{}
+		return txgeom.Region{}
 	}
 	row := d.rows[rowKey]
 	if row == nil {
-		return Region{}
+		return txgeom.Region{}
 	}
 
 	// The x-coordinate of a cell is the sum of widths of the data cells to the
@@ -2663,7 +2673,7 @@ func (d *DataTable) getCellRegion(coordinate Coordinate) Region {
 	}
 	columnKey, ok := d.columnLocations.GetKey(columnIndex)
 	if !ok {
-		return Region{}
+		return txgeom.Region{}
 	}
 	width := d.columns[columnKey].GetRenderWidth(d)
 	height := row.Height
@@ -2675,22 +2685,22 @@ func (d *DataTable) getCellRegion(coordinate Coordinate) Region {
 	if d.ShowHeader() {
 		y += d.HeaderHeight()
 	}
-	return Region{X: x, Y: y, Width: width, Height: height}
+	return txgeom.Region{X: x, Y: y, Width: width, Height: height}
 }
 
 // getRowRegion returns the region of the row at the given index (Python's
 // _get_row_region).
-func (d *DataTable) getRowRegion(rowIndex int) Region {
+func (d *DataTable) getRowRegion(rowIndex int) txgeom.Region {
 	if !d.IsValidRowIndex(rowIndex) {
-		return Region{}
+		return txgeom.Region{}
 	}
 	rowKey, ok := d.rowLocations.GetKey(rowIndex)
 	if !ok {
-		return Region{}
+		return txgeom.Region{}
 	}
 	row := d.rows[rowKey]
 	if row == nil {
-		return Region{}
+		return txgeom.Region{}
 	}
 	rowWidth := d.rowLabelColumnWidth()
 	for _, column := range d.columns {
@@ -2708,14 +2718,14 @@ func (d *DataTable) getRowRegion(rowIndex int) Region {
 	if rowWidth > width {
 		width = rowWidth
 	}
-	return Region{X: 0, Y: y, Width: width, Height: row.Height}
+	return txgeom.Region{X: 0, Y: y, Width: width, Height: row.Height}
 }
 
 // getColumnRegion returns the region of the column at the given index
 // (Python's _get_column_region).
-func (d *DataTable) getColumnRegion(columnIndex int) Region {
+func (d *DataTable) getColumnRegion(columnIndex int) txgeom.Region {
 	if !d.IsValidColumnIndex(columnIndex) {
-		return Region{}
+		return txgeom.Region{}
 	}
 	orderedColumns := d.OrderedColumns()
 	x := d.rowLabelColumnWidth()
@@ -2724,7 +2734,7 @@ func (d *DataTable) getColumnRegion(columnIndex int) Region {
 	}
 	columnKey, ok := d.columnLocations.GetKey(columnIndex)
 	if !ok {
-		return Region{}
+		return txgeom.Region{}
 	}
 	width := d.columns[columnKey].GetRenderWidth(d)
 	headerHeight := 0
@@ -2732,7 +2742,7 @@ func (d *DataTable) getColumnRegion(columnIndex int) Region {
 		headerHeight = d.HeaderHeight()
 	}
 	height := d.totalRowHeight() + headerHeight
-	return Region{X: x, Y: 0, Width: width, Height: height}
+	return txgeom.Region{X: x, Y: 0, Width: width, Height: height}
 }
 
 // ---------------------------------------------------------------------------
@@ -2755,8 +2765,8 @@ func (d *DataTable) Clear(columns ...bool) *DataTable {
 		d.columnLocations = NewTwoWayDict[ColumnKey, int](nil)
 	}
 	d.requireUpdateDimensions = true
-	_ = d.SetCursorCoordinate(Coordinate{})
-	_ = d.SetHoverCoordinate(Coordinate{})
+	_ = d.SetCursorCoordinate(txgeom.Coordinate{})
+	_ = d.SetHoverCoordinate(txgeom.Coordinate{})
 	d.labelColumn = &Column{Key: d.labelColumnKey, Label: rich.NewText(""), AutoWidth: true}
 	d.labelledRowExists = false
 	d.Refresh()
@@ -3212,7 +3222,7 @@ func (d *DataTable) OnIdle(event *Idle) {
 
 // RefreshCoordinate refreshes the cell at a coordinate (Python's
 // refresh_coordinate).
-func (d *DataTable) RefreshCoordinate(coordinate Coordinate) *DataTable {
+func (d *DataTable) RefreshCoordinate(coordinate txgeom.Coordinate) *DataTable {
 	if !d.IsValidCoordinate(coordinate) {
 		return d
 	}
@@ -3242,12 +3252,12 @@ func (d *DataTable) RefreshColumn(columnIndex int) *DataTable {
 // refreshRegion refreshes a region of the DataTable, if it's visible within
 // the window (Python's _refresh_region). This method translates the region to
 // account for scrolling.
-func (d *DataTable) refreshRegion(region Region) *DataTable {
+func (d *DataTable) refreshRegion(region txgeom.Region) *DataTable {
 	if !d.WindowRegion().Overlaps(region) {
 		return d
 	}
 	region = region.Translate(d.ScrollOffset().Negate())
-	d.RefreshRegions([]Region{region})
+	d.RefreshRegions([]txgeom.Region{region})
 	return d
 }
 
@@ -3265,7 +3275,7 @@ func (d *DataTable) IsValidColumnIndex(columnIndex int) bool {
 
 // IsValidCoordinate returns whether the given coordinate is within the bounds
 // of the table (Python's is_valid_coordinate).
-func (d *DataTable) IsValidCoordinate(coordinate Coordinate) bool {
+func (d *DataTable) IsValidCoordinate(coordinate txgeom.Coordinate) bool {
 	return d.IsValidRowIndex(coordinate.Row) && d.IsValidColumnIndex(coordinate.Column)
 }
 
@@ -3669,7 +3679,7 @@ func flattenSegmentLines(lines [][]rich.Segment) []rich.Segment {
 // renderLineInRow renders a single line from a row in the DataTable (Python's
 // _render_line_in_row). It returns lines for fixed cells and lines for
 // scrollable cells.
-func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.Style, cursorLocation Coordinate, hoverLocation Coordinate) dataTableRowPair {
+func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.Style, cursorLocation txgeom.Coordinate, hoverLocation txgeom.Coordinate) dataTableRowPair {
 	cursorType := d.CursorType()
 	showCursor := d.ShowCursor()
 
@@ -3700,7 +3710,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 	fixedRow := make([][]rich.Segment, 0)
 	if d.labelledRowExists && d.ShowRowLabels() {
 		// The width of the row label is updated again on idle.
-		cellLocation := Coordinate{Row: rowIndex, Column: -1}
+		cellLocation := txgeom.Coordinate{Row: rowIndex, Column: -1}
 		labelLines := d.renderCell(
 			rowIndex,
 			-1,
@@ -3729,7 +3739,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 		}
 		for columnIndex := 0; columnIndex < limit; columnIndex++ {
 			column := orderedColumns[columnIndex]
-			cellLocation := Coordinate{Row: rowIndex, Column: columnIndex}
+			cellLocation := txgeom.Coordinate{Row: rowIndex, Column: columnIndex}
 			lines := d.renderCell(
 				rowIndex,
 				columnIndex,
@@ -3746,7 +3756,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 
 	scrollableRow := make([][]rich.Segment, 0, len(orderedColumns)+1)
 	for columnIndex, column := range orderedColumns {
-		cellLocation := Coordinate{Row: rowIndex, Column: columnIndex}
+		cellLocation := txgeom.Coordinate{Row: rowIndex, Column: columnIndex}
 		lines := d.renderCell(
 			rowIndex,
 			columnIndex,
@@ -3782,7 +3792,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 			rowIndex == -1,
 			false,
 			false,
-			d.shouldHighlight(hoverLocation, Coordinate{Row: rowIndex, Column: 0}, cursorType),
+			d.shouldHighlight(hoverLocation, txgeom.Coordinate{Row: rowIndex, Column: 0}, cursorType),
 			rowIndex == cursorLocation.Row,
 			d.ShowCursor(),
 			d.showHoverCursor,
@@ -3898,7 +3908,7 @@ func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *Strip {
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (d *DataTable) RenderLines(crop Region) []*Strip {
+func (d *DataTable) RenderLines(crop txgeom.Region) []*Strip {
 	d.pseudoClassState = d.GetPseudoClassState()
 	return d.Widget.RenderLines(crop)
 }
@@ -3927,7 +3937,7 @@ func (d *DataTable) RenderLine(y int) *Strip {
 
 // shouldHighlight determines if the given cell should be highlighted because
 // of the cursor (Python's _should_highlight).
-func (d *DataTable) shouldHighlight(cursor, targetCell Coordinate, cursorType CursorType) bool {
+func (d *DataTable) shouldHighlight(cursor, targetCell txgeom.Coordinate, cursorType CursorType) bool {
 	switch cursorType {
 	case CursorTypeCell:
 		return cursor == targetCell
@@ -3989,7 +3999,7 @@ func (d *DataTable) OnMouseMove(event *MouseMove) {
 		row, rowOK := dataTableMetaInt(meta, "row")
 		column, columnOK := dataTableMetaInt(meta, "column")
 		if rowOK && columnOK {
-			_ = d.SetHoverCoordinate(Coordinate{Row: row, Column: column})
+			_ = d.SetHoverCoordinate(txgeom.Coordinate{Row: row, Column: column})
 		}
 	}
 }
@@ -4035,7 +4045,7 @@ func (d *DataTable) OnClick(event *Click) {
 		}
 	} else if d.ShowCursor() && d.CursorType() != CursorTypeNone {
 		// Only post selection events if there is a visible row/col/cell cursor.
-		newCoordinate := Coordinate{Row: rowIndex, Column: columnIndex}
+		newCoordinate := txgeom.Coordinate{Row: rowIndex, Column: columnIndex}
 		highlightClick := newCoordinate == d.CursorCoordinate()
 		_ = d.SetCursorCoordinate(newCoordinate)
 		if highlightClick {
@@ -4054,7 +4064,7 @@ func (d *DataTable) OnClick(event *Click) {
 // and left that is occupied by fixed rows and columns respectively (Python's
 // _get_fixed_offset). Fixed rows and columns are rows and columns that do not
 // participate in scrolling.
-func (d *DataTable) getFixedOffset() Spacing {
+func (d *DataTable) getFixedOffset() txgeom.Spacing {
 	top := 0
 	if d.ShowHeader() {
 		top = d.HeaderHeight()
@@ -4077,7 +4087,7 @@ func (d *DataTable) getFixedOffset() Spacing {
 	for index := 0; index < fixedColumns; index++ {
 		left += orderedColumns[index].GetRenderWidth(d)
 	}
-	return Spacing{Top: top, Left: left}
+	return txgeom.Spacing{Top: top, Left: left}
 }
 
 // scrollCursorIntoView ensures that when the cursor is at a boundary of the
@@ -4087,11 +4097,11 @@ func (d *DataTable) scrollCursorIntoView(animate bool) {
 	fixedOffset := d.getFixedOffset()
 	top, left := fixedOffset.Top, fixedOffset.Left
 
-	var region Region
+	var region txgeom.Region
 	switch d.CursorType() {
 	case CursorTypeRow:
 		rowRegion := d.getRowRegion(d.CursorRow())
-		region = Region{
+		region = txgeom.Region{
 			X:      int(d.ScrollX()) + left,
 			Y:      rowRegion.Y,
 			Width:  rowRegion.Width - left,
@@ -4099,7 +4109,7 @@ func (d *DataTable) scrollCursorIntoView(animate bool) {
 		}
 	case CursorTypeColumn:
 		columnRegion := d.getColumnRegion(d.CursorColumn())
-		region = Region{
+		region = txgeom.Region{
 			X:      columnRegion.X,
 			Y:      int(d.ScrollY()) + top,
 			Width:  columnRegion.Width,
@@ -4466,7 +4476,7 @@ func (d *DataTable) ActionScrollTop() error {
 	d.setHoverCursor(false)
 	if d.ShowCursor() && d.cursorIn(CursorTypeCell, CursorTypeRow) {
 		columnIndex := d.CursorCoordinate().Column
-		_ = d.SetCursorCoordinate(Coordinate{Row: 0, Column: columnIndex})
+		_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: columnIndex})
 		return nil
 	}
 	return d.Widget.ActionScrollHome()
@@ -4478,7 +4488,7 @@ func (d *DataTable) ActionScrollBottom() error {
 	d.setHoverCursor(false)
 	if d.ShowCursor() && d.cursorIn(CursorTypeCell, CursorTypeRow) {
 		columnIndex := d.CursorCoordinate().Column
-		_ = d.SetCursorCoordinate(Coordinate{Row: d.RowCount() - 1, Column: columnIndex})
+		_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: d.RowCount() - 1, Column: columnIndex})
 		return nil
 	}
 	return d.Widget.ActionScrollEnd()

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_tabs.go is a Go port of textual/widgets/_tabs.py.
 //
 // It contains the Underline widget (the animated bar beneath the active tab),
@@ -307,11 +311,11 @@ func (s *goroutineSuppress) active() bool {
 type UnderlineClicked struct {
 	Message
 	// Offset is the offset of the click, relative to the origin of the bar.
-	Offset Offset
+	Offset txgeom.Offset
 }
 
 // NewUnderlineClicked creates an UnderlineClicked message.
-func NewUnderlineClicked(offset Offset) *UnderlineClicked {
+func NewUnderlineClicked(offset txgeom.Offset) *UnderlineClicked {
 	message := &UnderlineClicked{Offset: offset}
 	InitMessage(message)
 	return message

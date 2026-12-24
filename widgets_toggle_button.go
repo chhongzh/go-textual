@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // widgets_toggle_button.go is a faithful Go port of
 // textual/widgets/_toggle_button.py.
 //
@@ -365,7 +369,7 @@ func (t *ToggleButton) Render() any {
 
 // GetContentWidth returns the content width of the toggle button (Python's
 // ToggleButton.get_content_width).
-func (t *ToggleButton) GetContentWidth(container Size, viewport Size) int {
+func (t *ToggleButton) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	rules := t.Styles().GetRenderRules()
 	labelWidth := 0
 	if t.labelContent != nil && t.labelContent.Bool() {
@@ -380,7 +384,7 @@ func (t *ToggleButton) GetContentWidth(container Size, viewport Size) int {
 
 // GetContentHeight returns the content height of the toggle button (Python's
 // ToggleButton.get_content_height).
-func (t *ToggleButton) GetContentHeight(container Size, viewport Size, width int) int {
+func (t *ToggleButton) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	return 1
 }
 

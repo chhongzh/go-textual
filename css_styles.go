@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/styles.py.
 //
 // Python defines a StylesBase class with style descriptors, a Styles dataclass
@@ -996,13 +1000,13 @@ func (s *StylesBase) TextOpacity() float64 { return propTextOpacity.Get(s) }
 func (s *StylesBase) SetTextOpacity(value any) error { return propTextOpacity.Set(s, value) }
 
 // Padding returns the padding.
-func (s *StylesBase) Padding() Spacing { return propPadding.Get(s) }
+func (s *StylesBase) Padding() txgeom.Spacing { return propPadding.Get(s) }
 
 // SetPadding sets the padding.
 func (s *StylesBase) SetPadding(value any) error { return propPadding.Set(s, value) }
 
 // Margin returns the margin.
-func (s *StylesBase) Margin() Spacing { return propMargin.Get(s) }
+func (s *StylesBase) Margin() txgeom.Spacing { return propMargin.Get(s) }
 
 // SetMargin sets the margin.
 func (s *StylesBase) SetMargin(value any) error { return propMargin.Set(s, value) }
@@ -1608,7 +1612,7 @@ func (s *StylesBase) SetPointer(value any) error { return propPointer.Set(s, val
 
 // Gutter returns the space around the widget content, i.e. padding plus the
 // border spacing (Python's StylesBase.gutter).
-func (s *StylesBase) Gutter() Spacing {
+func (s *StylesBase) Gutter() txgeom.Spacing {
 	return s.Padding().Add(s.Border().Spacing())
 }
 
@@ -1710,8 +1714,8 @@ func (s *StylesBase) AlignHeight(height, parentHeight int) int {
 
 // AlignSize aligns a child size within a parent size (Python's
 // StylesBase._align_size).
-func (s *StylesBase) AlignSize(child, parent Size) Offset {
-	return Offset{
+func (s *StylesBase) AlignSize(child, parent txgeom.Size) txgeom.Offset {
+	return txgeom.Offset{
 		X: s.AlignWidth(child.Width, parent.Width),
 		Y: s.AlignHeight(child.Height, parent.Height),
 	}
@@ -1991,14 +1995,14 @@ func (s *StylesBase) CSSLines() []string {
 	}
 	if hasRule("padding") {
 		value := s.Padding()
-		if raw, ok := rules["padding"].(Spacing); ok {
+		if raw, ok := rules["padding"].(txgeom.Spacing); ok {
 			value = raw
 		}
 		appendDeclaration("padding", value.CSS())
 	}
 	if hasRule("margin") {
 		value := s.Margin()
-		if raw, ok := rules["margin"].(Spacing); ok {
+		if raw, ok := rules["margin"].(txgeom.Spacing); ok {
 			value = raw
 		}
 		appendDeclaration("margin", value.CSS())
@@ -2310,7 +2314,7 @@ type RenderStyles struct {
 	gutterMu    sync.Mutex
 	gutterValid bool
 	gutterKey   int
-	gutter      Spacing
+	gutter      txgeom.Spacing
 }
 
 // NewRenderStyles creates a RenderStyles combining base and inline styles
@@ -2397,7 +2401,7 @@ func (r *RenderStyles) RichStyle() rich.Style {
 
 // Gutter returns the space around the widget, padding plus border spacing,
 // cached by cache key (Python's RenderStyles.gutter).
-func (r *RenderStyles) Gutter() Spacing {
+func (r *RenderStyles) Gutter() txgeom.Spacing {
 	key := r.CacheKey()
 	r.gutterMu.Lock()
 	if r.gutterValid && r.gutterKey == key {

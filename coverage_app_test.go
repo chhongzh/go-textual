@@ -1028,7 +1028,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 		t.Errorf("autoFocusUpdated = %d", fake.autoFocusUpdated)
 	}
 	appScreenScreenResized(fake, Size{Width: 80, Height: 24})
-	if len(fake.resized) != 1 || fake.resized[0] != (Size{80, 24}) {
+	if len(fake.resized) != 1 || fake.resized[0] != (Size{Width: 80, Height: 24}) {
 		t.Errorf("resized = %v", fake.resized)
 	}
 	appScreenClearTooltip(screen)
@@ -1273,7 +1273,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 		t.Errorf("screen.CSSUpdateCount = %d", screen.CSSUpdateCount)
 	}
 	appScreenRefreshLayout(fake, Size{Width: 5, Height: 6})
-	if len(fake.layoutRefreshed) != 1 || fake.layoutRefreshed[0] != (Size{5, 6}) {
+	if len(fake.layoutRefreshed) != 1 || fake.layoutRefreshed[0] != (Size{Width: 5, Height: 6}) {
 		t.Errorf("layoutRefreshed = %v", fake.layoutRefreshed)
 	}
 	appScreenRefreshLayout(nil, Size{})
@@ -5190,26 +5190,26 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 		t.Errorf("ratFloorBigInt(-1/2) = %v, want -1", got)
 	}
 
-	viewport := Size{80, 24}
-	if _, err := Resolve([]Scalar{{Value: 1, Unit: UnitAuto}}, 10, 0, Size{40, 20}, viewport); err == nil {
+	viewport := Size{Width: 80, Height: 24}
+	if _, err := Resolve([]Scalar{{Value: 1, Unit: UnitAuto}}, 10, 0, Size{Width: 40, Height: 20}, viewport); err == nil {
 		t.Error("Resolve(auto scalar) expected error")
 	}
-	if got, err := Resolve([]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "1fr")}, 5, 0, Size{40, 20}, viewport); err != nil {
+	if got, err := Resolve([]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "1fr")}, 5, 0, Size{Width: 40, Height: 20}, viewport); err != nil {
 		t.Errorf("Resolve(negative remaining): %v", err)
 	} else if len(got) != 2 || got[0].Length != 10 || got[1].Length != 0 {
 		t.Errorf("Resolve(negative remaining) = %v", got)
 	}
-	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{40, 20}, viewport); err != nil {
+	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{Width: 40, Height: 20}, viewport); err != nil {
 		t.Errorf("Resolve(0fr): %v", err)
 	}
-	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{40, 20}, viewport, WithResolveExpand(true)); err == nil {
+	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{Width: 40, Height: 20}, viewport, WithResolveExpand(true)); err == nil {
 		t.Error("Resolve(expand zero used) expected error")
 	}
 
 	// Shrink with minimums: cap removeSpace, clamp to minimum, apportion remainder.
 	if got, err := Resolve(
 		[]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
-		10, 0, Size{40, 20}, viewport,
+		10, 0, Size{Width: 40, Height: 20}, viewport,
 		WithResolveShrink(true), WithResolveMinimums([]int{6, 6, 1}),
 	); err != nil {
 		t.Errorf("Resolve(shrink minimums): %v", err)
@@ -5218,7 +5218,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	}
 	if got, err := Resolve(
 		[]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
-		15, 0, Size{40, 20}, viewport,
+		15, 0, Size{Width: 40, Height: 20}, viewport,
 		WithResolveShrink(true), WithResolveMinimums([]int{10, 5}),
 	); err != nil {
 		t.Errorf("Resolve(shrink early stop): %v", err)
@@ -5226,13 +5226,13 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 		t.Errorf("Resolve(shrink early stop) = %v", got)
 	}
 	if _, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{40, 20}, viewport,
+		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{Width: 40, Height: 20}, viewport,
 		WithResolveShrink(true), WithResolveMinimums([]int{0}),
 	); err == nil {
 		t.Error("Resolve(shrink minimum usedSpace zero) expected error")
 	}
 	if _, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{40, 20}, viewport,
+		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{Width: 40, Height: 20}, viewport,
 		WithResolveShrink(true),
 	); err == nil {
 		t.Error("Resolve(shrink usedSpace zero) expected error")
@@ -5247,7 +5247,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	widthless := cvaRenderStylesForTest(nil)
 	unit, err := ResolveFractionUnit(
 		[]*RenderStyles{nil, overlay, widthless, valid},
-		Size{80, 24}, viewport, big.NewRat(10, 1),
+		Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1),
 	)
 	if err != nil || unit.Cmp(big.NewRat(10, 1)) != 0 {
 		t.Errorf("ResolveFractionUnit(skip styles) = %v, %v", unit, err)
@@ -5256,26 +5256,26 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 		_ = s.SetWidth("1fr")
 		s.Rules["min_width"] = Scalar{Value: 1, Unit: UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badMin}, Size{80, 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := ResolveFractionUnit([]*RenderStyles{badMin}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid min) expected error")
 	}
 	badMax := cvaRenderStylesForTest(func(s *Styles) {
 		_ = s.SetWidth("1fr")
 		s.Rules["max_width"] = Scalar{Value: 1, Unit: UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badMax}, Size{80, 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := ResolveFractionUnit([]*RenderStyles{badMax}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid max) expected error")
 	}
 	badWidth := cvaRenderStylesForTest(func(s *Styles) {
 		s.Rules["width"] = Scalar{Value: 1, Unit: UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badWidth}, Size{80, 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := ResolveFractionUnit([]*RenderStyles{badWidth}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid width) expected error")
 	}
 
 	// ResolveBoxModels nil widgets / nil styles / clamped negative dimensions.
 	if got, err := ResolveBoxModels(
-		[]*Scalar{nil}, []BoxModelProvider{nil}, Size{10, 10}, viewport, Size{},
+		[]*Scalar{nil}, []BoxModelProvider{nil}, Size{Width: 10, Height: 10}, viewport, Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil widget) = %v, %v", got, err)
 	}
@@ -5283,7 +5283,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 		return NewBoxModel(widthFraction, heightFraction, Spacing{}), nil
 	}}
 	if _, err := ResolveBoxModels(
-		[]*Scalar{nil}, []BoxModelProvider{wNilStyles}, Size{10, 10}, viewport, Size{},
+		[]*Scalar{nil}, []BoxModelProvider{wNilStyles}, Size{Width: 10, Height: 10}, viewport, Size{},
 	); err != nil {
 		t.Errorf("ResolveBoxModels(nil styles): %v", err)
 	}
@@ -5294,7 +5294,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if got, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "10")},
 		[]BoxModelProvider{wNegative},
-		Size{10, 10}, viewport, Size{},
+		Size{Width: 10, Height: 10}, viewport, Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(negative margin) = %v, %v", got, err)
 	} else if len(wNegative.calls) != 1 || wNegative.calls[0].width.Sign() != 0 || wNegative.calls[0].height.Sign() != 0 {
@@ -5303,12 +5303,12 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 
 	// Nil widget with fraction dimension exercises nil widget skip paths.
 	if got, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{60, 20}, viewport, Size{},
+		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{Width: 60, Height: 20}, viewport, Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil fraction widget) = %v, %v", got, err)
 	}
 	if got, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{60, 20}, viewport, Size{},
+		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{Width: 60, Height: 20}, viewport, Size{},
 		WithResolveDimension("height"),
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil fraction widget height) = %v, %v", got, err)
@@ -5325,7 +5325,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if _, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
 		[]BoxModelProvider{wFixedWide, wFracWide},
-		Size{60, 20}, viewport, Size{5, 0},
+		Size{Width: 60, Height: 20}, viewport, Size{Width: 5, Height: 0},
 	); err != nil {
 		t.Errorf("ResolveBoxModels(remaining width clamp): %v", err)
 	}
@@ -5339,7 +5339,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if _, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
 		[]BoxModelProvider{wFixedTall, wFracTall},
-		Size{60, 20}, viewport, Size{0, 5},
+		Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 5},
 		WithResolveDimension("height"),
 	); err != nil {
 		t.Errorf("ResolveBoxModels(remaining height clamp): %v", err)
@@ -5353,7 +5353,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if _, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
 		[]BoxModelProvider{wBadWidth},
-		Size{60, 20}, viewport, Size{},
+		Size{Width: 60, Height: 20}, viewport, Size{},
 	); err == nil {
 		t.Error("ResolveBoxModels(width fraction error) expected error")
 	}
@@ -5364,7 +5364,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if _, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
 		[]BoxModelProvider{wBadHeight},
-		Size{60, 20}, viewport, Size{},
+		Size{Width: 60, Height: 20}, viewport, Size{},
 		WithResolveDimension("height"),
 	); err == nil {
 		t.Error("ResolveBoxModels(height fraction error) expected error")
@@ -5380,7 +5380,7 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	if _, err := ResolveBoxModels(
 		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
 		[]BoxModelProvider{wBoxError},
-		Size{60, 20}, viewport, Size{},
+		Size{Width: 60, Height: 20}, viewport, Size{},
 	); !errors.Is(err, boxBoom) {
 		t.Errorf("ResolveBoxModels(final error) = %v, want boom", err)
 	}

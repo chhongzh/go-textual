@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // styles_cache.go is a faithful Go port of textual/_styles_cache.py.
 //
 // StylesCache is responsible for rendering CSS styles and keeping a cache of
@@ -51,7 +55,7 @@ func NewStylesCache() *StylesCache {
 
 // SetDirty adds dirty regions (Python's StylesCache.set_dirty). With no
 // regions the cache is cleared.
-func (c *StylesCache) SetDirty(regions ...Region) {
+func (c *StylesCache) SetDirty(regions ...txgeom.Region) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(regions) > 0 {
@@ -90,9 +94,9 @@ func (c *StylesCache) clearLocked() {
 
 // stylesCacheRenderConfig holds the optional keyword arguments of Render.
 type stylesCacheRenderConfig struct {
-	contentSize *Size
-	padding     *Spacing
-	crop        *Region
+	contentSize *txgeom.Size
+	padding     *txgeom.Spacing
+	crop        *txgeom.Region
 	opacity     float64
 	ansiTheme   *rich.TerminalTheme
 	nativeANSI  bool
@@ -104,18 +108,18 @@ type StylesCacheRenderOption func(*stylesCacheRenderConfig)
 
 // WithStylesCacheContentSize sets the size of the content (Python's
 // content_size).
-func WithStylesCacheContentSize(size Size) StylesCacheRenderOption {
+func WithStylesCacheContentSize(size txgeom.Size) StylesCacheRenderOption {
 	return func(config *stylesCacheRenderConfig) { config.contentSize = &size }
 }
 
 // WithStylesCachePadding overrides the padding from the styles (Python's
 // padding).
-func WithStylesCachePadding(padding Spacing) StylesCacheRenderOption {
+func WithStylesCachePadding(padding txgeom.Spacing) StylesCacheRenderOption {
 	return func(config *stylesCacheRenderConfig) { config.padding = &padding }
 }
 
 // WithStylesCacheCrop sets the region to crop to (Python's crop).
-func WithStylesCacheCrop(crop Region) StylesCacheRenderOption {
+func WithStylesCacheCrop(crop txgeom.Region) StylesCacheRenderOption {
 	return func(config *stylesCacheRenderConfig) { config.crop = &crop }
 }
 
@@ -148,7 +152,7 @@ func WithStylesCacheContext(ctx context.Context) StylesCacheRenderOption {
 
 // RenderWidget renders the content for a widget (Python's
 // StylesCache.render_widget).
-func (c *StylesCache) RenderWidget(widget any, crop Region) ([]*Strip, error) {
+func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*Strip, error) {
 	borderTitle := layoutWidgetBorderTitle(widget)
 	borderSubtitle := layoutWidgetBorderSubtitle(widget)
 	c.mu.Lock()
@@ -231,7 +235,7 @@ func (c *StylesCache) RenderWidget(widget any, crop Region) ([]*Strip, error) {
 // StylesCache.render).
 func (c *StylesCache) Render(
 	styles *RenderStyles,
-	size Size,
+	size txgeom.Size,
 	baseBackground Color,
 	background Color,
 	renderContentLine func(int) *Strip,
@@ -347,9 +351,9 @@ func (c *StylesCache) GetInnerOuter(baseBackground Color, background Color) (Sty
 func (c *StylesCache) RenderLine(
 	styles *RenderStyles,
 	y int,
-	size Size,
-	contentSize Size,
-	padding Spacing,
+	size txgeom.Size,
+	contentSize txgeom.Size,
+	padding txgeom.Spacing,
 	baseBackground Color,
 	background Color,
 	renderContentLine func(int) *Strip,
@@ -384,9 +388,9 @@ func (c *StylesCache) renderLineWithContext(
 	ctx context.Context,
 	styles *RenderStyles,
 	y int,
-	size Size,
-	contentSize Size,
-	padding Spacing,
+	size txgeom.Size,
+	contentSize txgeom.Size,
+	padding txgeom.Spacing,
 	baseBackground Color,
 	background Color,
 	renderContentLine func(int) *Strip,

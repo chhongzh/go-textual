@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // pilot.go ports textual/pilot.py: the Pilot used by App.RunTest to drive an
 // application programmatically.
 //
@@ -375,7 +379,7 @@ func (p *Pilot) ResizeTerminal(width, height int) error {
 	if p == nil || p.App == nil {
 		return pilotNoAppError()
 	}
-	size := Size{Width: width, Height: height}
+	size := txgeom.Size{Width: width, Height: height}
 	// If we're running with the headless driver, update the inherent app size.
 	if driver := p.App.driver; driver != nil && driver.IsHeadless() {
 		driver.SetSize(&size)
@@ -399,7 +403,7 @@ const (
 
 // mouseOptions holds the Python keyword arguments of Pilot's mouse methods.
 type mouseOptions struct {
-	offset  Offset
+	offset  txgeom.Offset
 	shift   bool
 	meta    bool
 	control bool
@@ -412,13 +416,13 @@ type MouseOption func(*mouseOptions)
 
 // WithMouseOffset sets the offset relative to the target widget or screen
 // (Python's offset argument, default (0, 0)).
-func WithMouseOffset(offset Offset) MouseOption {
+func WithMouseOffset(offset txgeom.Offset) MouseOption {
 	return func(options *mouseOptions) { options.offset = offset }
 }
 
 // WithMouseOffsetXY sets the offset from x and y coordinates.
 func WithMouseOffsetXY(x, y int) MouseOption {
-	return func(options *mouseOptions) { options.offset = Offset{X: x, Y: y} }
+	return func(options *mouseOptions) { options.offset = txgeom.Offset{X: x, Y: y} }
 }
 
 // WithMouseShift sets whether the shift key is held (Python's shift argument).
@@ -522,9 +526,9 @@ func (p *Pilot) Hover(selector string) error {
 // pilotMouseMessageArguments computes the screen-space position for a mouse
 // event targeting widget with a relative offset (Python's
 // _get_mouse_message_arguments).
-func pilotMouseMessageArguments(target any, offset Offset) Offset {
+func pilotMouseMessageArguments(target any, offset txgeom.Offset) txgeom.Offset {
 	region := layoutWidgetRegion(target)
-	return Offset{X: region.X + offset.X, Y: region.Y + offset.Y}
+	return txgeom.Offset{X: region.X + offset.X, Y: region.Y + offset.Y}
 }
 
 // pilotIsWidgetInstance reports whether value is a non-nil widget instance.
@@ -573,7 +577,7 @@ func pilotQueryOne(screen any, selector any) (any, error) {
 }
 
 // pilotGetWidgetAt calls app.get_widget_at(x, y).
-func pilotGetWidgetAt(app *App, screen any, offset Offset) (any, error) {
+func pilotGetWidgetAt(app *App, screen any, offset txgeom.Offset) (any, error) {
 	if app != nil {
 		widget, _, err := app.GetWidgetAt(offset.X, offset.Y)
 		return widget, err
@@ -584,11 +588,11 @@ func pilotGetWidgetAt(app *App, screen any, offset Offset) (any, error) {
 
 // pilotSetMousePosition sets app.mouse_position without going through event
 // processing (Python assigns app.mouse_position directly).
-func pilotSetMousePosition(app *App, offset Offset) {
+func pilotSetMousePosition(app *App, offset txgeom.Offset) {
 	if app == nil {
 		return
 	}
-	if hook, ok := appOwnerProvider[interface{ SetMousePosition(Offset) }](app.outerSelf()); ok {
+	if hook, ok := appOwnerProvider[interface{ SetMousePosition(txgeom.Offset) }](app.outerSelf()); ok {
 		hook.SetMousePosition(offset)
 		return
 	}
@@ -608,7 +612,7 @@ func (p *Pilot) postMouseEvents(events []pilotMouseEventKind, widget any, opts m
 	// Resolve the target and compute the screen position on the screen's
 	// message pump so it cannot race with the screen's own layout.
 	var target any
-	var offset Offset
+	var offset txgeom.Offset
 	var resolveErr error
 	var boundsErr error
 	if err := p.runOnScreenPump(screen, func() {

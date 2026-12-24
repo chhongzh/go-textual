@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/scalar_animation.py.
 //
 // ScalarAnimation animates a Scalar style property (resolved to a rational
@@ -19,9 +23,9 @@ import (
 // ScalarAnimationWidget is the subset of Widget used by ScalarAnimation.
 type ScalarAnimationWidget interface {
 	// OuterSize returns the widget's outer size (Widget.outer_size).
-	OuterSize() Size
+	OuterSize() txgeom.Size
 	// AppSize returns the app's viewport size (widget.app.size).
-	AppSize() Size
+	AppSize() txgeom.Size
 	// CallLater schedules a callback on the app (app.call_later).
 	CallLater(callback func())
 }
@@ -84,7 +88,7 @@ func scalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
 
 // scalarAnimationResolve resolves a Scalar or ScalarOffset value into its
 // resolved form (Python's `value.resolve(size, viewport)`).
-func scalarAnimationResolve(value any, size, viewport Size) (any, error) {
+func scalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) {
 	switch typed := value.(type) {
 	case nil:
 		return nil, fmt.Errorf("'NoneType' object has no attribute 'resolve'")
@@ -195,8 +199,8 @@ func NewScalarAnimation(
 	}
 
 	if options.Speed != nil {
-		startOffset, startIsOffset := start.(Offset)
-		destinationOffset, destinationIsOffset := destination.(Offset)
+		startOffset, startIsOffset := start.(txgeom.Offset)
+		destinationOffset, destinationIsOffset := destination.(txgeom.Offset)
 		switch {
 		case startIsOffset && destinationIsOffset:
 			distance := startOffset.GetDistanceTo(destinationOffset)
@@ -256,8 +260,8 @@ func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...AnimationLevel
 
 	var value any
 	switch start := a.Start.(type) {
-	case Offset:
-		destination, ok := a.Destination.(Offset)
+	case txgeom.Offset:
+		destination, ok := a.Destination.(txgeom.Offset)
 		if !ok {
 			return false
 		}

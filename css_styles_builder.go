@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/_styles_builder.py.
 //
 // StylesBuilder implements the DeclarationBuilder interface consumed by
@@ -489,7 +493,7 @@ func (b *StylesBuilder) processFractional(name string, tokens []Token) error {
 			if err != nil {
 				failed = true
 			} else {
-				b.ensureStyles().SetRule(ruleName, Clamp(value, 0.0, 1.0))
+				b.ensureStyles().SetRule(ruleName, txgeom.Clamp(value, 0.0, 1.0))
 			}
 		default:
 			failed = true
@@ -540,7 +544,7 @@ func (b *StylesBuilder) processSpace(name string, tokens []Token) error {
 			SpacingWrongNumberOfValuesHelpText(name, len(space), StylingContextCSS),
 		)
 	}
-	spacing, err := SpacingUnpack(space...)
+	spacing, err := txgeom.SpacingUnpack(space...)
 	if err != nil {
 		return err
 	}
@@ -574,16 +578,16 @@ func (b *StylesBuilder) processSpacePartial(name string, tokens []Token) error {
 		edge = underscored[index+1:]
 	}
 
-	current := Spacing{}
+	current := txgeom.Spacing{}
 	builderStyles := b.ensureStyles()
 	builderStyles.mu.RLock()
 	raw, exists := builderStyles.Rules[styleName]
 	builderStyles.mu.RUnlock()
 	if exists {
 		switch value := raw.(type) {
-		case Spacing:
+		case txgeom.Spacing:
 			current = value
-		case *Spacing:
+		case *txgeom.Spacing:
 			if value == nil {
 				return fmt.Errorf("'NoneType' object is not iterable")
 			}
@@ -1518,7 +1522,7 @@ func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
 			if opacityScalar.Unit != UnitPercent {
 				return declarationError(name, opacityToken, "hatch alpha must be given as a percentage.")
 			}
-			opacity = Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
+			opacity = txgeom.Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
 		} else {
 			return declarationError(name, opacityToken, fmt.Sprintf("expected a percentage here; found %s", scalarPyReprString(opacityToken.Value)))
 		}
@@ -1689,7 +1693,7 @@ func stylePyTypeName(value any) string {
 	switch value.(type) {
 	case nil:
 		return "NoneType"
-	case Spacing, *Spacing:
+	case txgeom.Spacing, *txgeom.Spacing:
 		return "Spacing"
 	default:
 		return fmt.Sprintf("%T", value)

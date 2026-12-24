@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/_segment_tools.py.
 //
 // The Python module operates on lists of rich Segments (the result of
@@ -208,7 +212,7 @@ func LinePad(segments []rich.Segment, padLeft, padRight int, style rich.Style) [
 func AlignLines(
 	lines [][]rich.Segment,
 	style rich.Style,
-	size Size,
+	size txgeom.Size,
 	horizontal AlignHorizontal,
 	vertical AlignVertical,
 ) [][]rich.Segment {

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // drivers_web.go is a Go port of textual/drivers/web_driver.py.
 //
 // The Remote driver uses the following packet structure:
@@ -66,7 +70,7 @@ func NewWebDriver(app *App, options ...DriverOption) *WebDriver {
 		if value, ok := driverEnvInt("ROWS"); ok {
 			height = value
 		}
-		config.Size = &Size{Width: width, Height: height}
+		config.Size = &txgeom.Size{Width: width, Height: height}
 	}
 	driver := &WebDriver{
 		BaseDriver:  *NewDriver(app, WithDriverSizeValue(config.Size), WithDriverDebug(config.Debug), WithDriverMouse(config.Mouse)),
@@ -189,7 +193,7 @@ func (d *WebDriver) StartApplicationMode() {
 	d.Write("\x1b[?25l") // Hide cursor
 	d.Write("\033[?1003h")
 
-	size := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 80, Height: 24}
 	if driverSize := d.Size(); driverSize != nil {
 		size = *driverSize
 	}
@@ -331,8 +335,8 @@ func (d *WebDriver) OnMeta(packetType string, payload map[string]any) error {
 	case "resize":
 		width := jsonIntValue(payload["width"])
 		height := jsonIntValue(payload["height"])
-		d.SetSize(&Size{Width: width, Height: height})
-		requestedSize := Size{Width: width, Height: height}
+		d.SetSize(&txgeom.Size{Width: width, Height: height})
+		requestedSize := txgeom.Size{Width: width, Height: height}
 		if d.app != nil {
 			d.app.PostMessage(NewResize(requestedSize, requestedSize, nil, nil))
 		}

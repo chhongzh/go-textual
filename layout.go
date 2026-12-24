@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // layout.go is a faithful Go port of textual/layout.py.
 //
 // It defines WidgetPlacement, DockArrangeResult and the Layout interface
@@ -37,20 +41,20 @@ type DockArrangeResult struct {
 	// Widgets is the set of widgets in the arrangement.
 	Widgets map[any]struct{}
 	// ScrollSpacing is spacing to reduce the scrollable area.
-	ScrollSpacing Spacing
+	ScrollSpacing txgeom.Spacing
 
-	spatialMap *SpatialMap[*WidgetPlacement]
+	spatialMap *txgeom.SpatialMap[*WidgetPlacement]
 }
 
 // SpatialMap returns a lazily-calculated spatial map of the placements
 // (Python's DockArrangeResult.spatial_map).
-func (r *DockArrangeResult) SpatialMap() *SpatialMap[*WidgetPlacement] {
+func (r *DockArrangeResult) SpatialMap() *txgeom.SpatialMap[*WidgetPlacement] {
 	if r.spatialMap == nil {
-		spatialMap := NewSpatialMap[*WidgetPlacement]()
-		entries := make([]SpatialEntry[*WidgetPlacement], 0, len(r.Placements))
+		spatialMap := txgeom.NewSpatialMap[*WidgetPlacement]()
+		entries := make([]txgeom.SpatialEntry[*WidgetPlacement], 0, len(r.Placements))
 		for index := range r.Placements {
 			placement := &r.Placements[index]
-			entries = append(entries, SpatialEntry[*WidgetPlacement]{
+			entries = append(entries, txgeom.SpatialEntry[*WidgetPlacement]{
 				Region:  placement.Region.Grow(placement.Margin),
 				Offset:  placement.Offset,
 				Fixed:   placement.Fixed,
@@ -66,8 +70,8 @@ func (r *DockArrangeResult) SpatialMap() *SpatialMap[*WidgetPlacement] {
 
 // TotalRegion returns the total area occupied by the arrangement (Python's
 // DockArrangeResult.total_region).
-func (r *DockArrangeResult) TotalRegion() Region {
-	return r.SpatialMap().TotalRegion.Grow(Spacing{
+func (r *DockArrangeResult) TotalRegion() txgeom.Region {
+	return r.SpatialMap().TotalRegion.Grow(txgeom.Spacing{
 		Right:  r.ScrollSpacing.Right,
 		Bottom: r.ScrollSpacing.Bottom,
 	})
@@ -75,7 +79,7 @@ func (r *DockArrangeResult) TotalRegion() Region {
 
 // GetVisiblePlacements returns the placements visible within the given region
 // (Python's DockArrangeResult.get_visible_placements).
-func (r *DockArrangeResult) GetVisiblePlacements(region Region) []WidgetPlacement {
+func (r *DockArrangeResult) GetVisiblePlacements(region txgeom.Region) []WidgetPlacement {
 	if region.ContainsRegion(r.TotalRegion()) {
 		// Short circuit for when we want all the placements.
 		return r.Placements
@@ -97,11 +101,11 @@ func (r *DockArrangeResult) GetVisiblePlacements(region Region) []WidgetPlacemen
 // its parent (Python's WidgetPlacement NamedTuple).
 type WidgetPlacement struct {
 	// Region is the region (relative to the container).
-	Region Region
+	Region txgeom.Region
 	// Offset is the offset of the widget.
-	Offset Offset
+	Offset txgeom.Offset
 	// Margin is the margin around the widget.
-	Margin Spacing
+	Margin txgeom.Spacing
 	// Widget is the widget being placed.
 	Widget any
 	// Order is the z-order of the widget within its layer.
@@ -126,7 +130,7 @@ func (p WidgetPlacement) ResetOrigin() WidgetPlacement {
 //
 // It returns placements with an adjusted region, or the same slice when the
 // offset is null.
-func (WidgetPlacement) Translate(placements []WidgetPlacement, translateOffset Offset) []WidgetPlacement {
+func (WidgetPlacement) Translate(placements []WidgetPlacement, translateOffset txgeom.Offset) []WidgetPlacement {
 	if translateOffset.IsZero() {
 		return placements
 	}
@@ -164,12 +168,12 @@ func (WidgetPlacement) ApplyAbsolute(placements []WidgetPlacement) {
 // WidgetPlacement.get_bounds classmethod).
 //
 // It returns ErrEmptyUnion when placements is empty (Python raises ValueError).
-func (WidgetPlacement) GetBounds(placements []WidgetPlacement) (Region, error) {
-	regions := make([]Region, len(placements))
+func (WidgetPlacement) GetBounds(placements []WidgetPlacement) (txgeom.Region, error) {
+	regions := make([]txgeom.Region, len(placements))
 	for index, placement := range placements {
 		regions[index] = placement.Region.Grow(placement.Margin)
 	}
-	return RegionFromUnion(regions)
+	return txgeom.RegionFromUnion(regions)
 }
 
 // ProcessOffset applies any absolute offset or constrain rules to the
@@ -178,7 +182,7 @@ func (WidgetPlacement) GetBounds(placements []WidgetPlacement) (Region, error) {
 // constrainRegion is the container region when applying constrain rules and
 // absoluteOffset is the default absolute offset that moves a widget into
 // screen coordinates. The returned placement may be the same value.
-func (p WidgetPlacement) ProcessOffset(constrainRegion Region, absoluteOffset Offset) WidgetPlacement {
+func (p WidgetPlacement) ProcessOffset(constrainRegion txgeom.Region, absoluteOffset txgeom.Offset) WidgetPlacement {
 	widget := p.Widget
 	styles := layoutWidgetStyles(widget)
 	if styles == nil {
@@ -194,7 +198,7 @@ func (p WidgetPlacement) ProcessOffset(constrainRegion Region, absoluteOffset Of
 	margin := p.Margin
 	if absoluteOffsetValue != nil {
 		left, top := margin.TopLeft()
-		region = region.AtOffset(absoluteOffsetValue.Add(Offset{left, top}).Sub(absoluteOffset))
+		region = region.AtOffset(absoluteOffsetValue.Add(txgeom.Offset{X: left, Y: top}).Sub(absoluteOffset))
 	}
 	region = region.Add(p.Offset).Constrain(
 		styles.ConstrainX(),
@@ -237,11 +241,11 @@ type Layout interface {
 	LayoutName() string
 	// Arrange generates a layout map that defines where on the screen the
 	// widgets will be drawn.
-	Arrange(parent any, children []any, size Size, greedy bool) (ArrangeResult, error)
+	Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error)
 	// GetContentWidth gets the optimal content width by arranging children.
-	GetContentWidth(widget any, container Size, viewport Size) (int, error)
+	GetContentWidth(widget any, container txgeom.Size, viewport txgeom.Size) (int, error)
 	// GetContentHeight gets the content height.
-	GetContentHeight(widget any, container Size, viewport Size, width int) (int, error)
+	GetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error)
 	// RenderKeyline renders keylines around all widgets.
 	RenderKeyline(container any) (*StripRenderable, error)
 }
@@ -265,7 +269,7 @@ func (l BaseLayout) Repr() string { return l.String() }
 
 // GetContentWidth gets the optimal content width by arranging children
 // (Python's Layout.get_content_width).
-func (BaseLayout) GetContentWidth(widget any, container Size, viewport Size) (int, error) {
+func (BaseLayout) GetContentWidth(widget any, container txgeom.Size, viewport txgeom.Size) (int, error) {
 	if len(layoutWidgetNodes(widget)) == 0 {
 		return 0, nil
 	}
@@ -273,7 +277,7 @@ func (BaseLayout) GetContentWidth(widget any, container Size, viewport Size) (in
 	if layoutWidgetShrink(widget) {
 		width = 0
 	}
-	arrangement, err := layoutWidgetArrange(widget, Size{Width: width, Height: 0}, true)
+	arrangement, err := layoutWidgetArrange(widget, txgeom.Size{Width: width, Height: 0}, true)
 	if err != nil {
 		return 0, err
 	}
@@ -281,7 +285,7 @@ func (BaseLayout) GetContentWidth(widget any, container Size, viewport Size) (in
 }
 
 // GetContentHeight gets the content height (Python's Layout.get_content_height).
-func (BaseLayout) GetContentHeight(widget any, container Size, viewport Size, width int) (int, error) {
+func (BaseLayout) GetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error) {
 	if len(layoutWidgetNodes(widget)) == 0 {
 		return 0, nil
 	}
@@ -298,9 +302,9 @@ func (BaseLayout) GetContentHeight(widget any, container Size, viewport Size, wi
 	var err error
 	if (styles == nil || !styles.IsDocked()) && allDynamic {
 		// An exception for containers with all dynamic height widgets.
-		arrangement, err = layoutWidgetArrange(widget, Size{Width: width, Height: container.Height}, false)
+		arrangement, err = layoutWidgetArrange(widget, txgeom.Size{Width: width, Height: container.Height}, false)
 	} else {
-		arrangement, err = layoutWidgetArrange(widget, Size{Width: width, Height: 0}, false)
+		arrangement, err = layoutWidgetArrange(widget, txgeom.Size{Width: width, Height: 0}, false)
 	}
 	if err != nil {
 		return 0, err
@@ -337,7 +341,7 @@ func (BaseLayout) RenderKeyline(container any) (*StripRenderable, error) {
 			continue
 		}
 		region := layoutWidgetRegion(child)
-		offset := region.Offset().Sub(containerOffset).Sub(Offset{1, 1})
+		offset := region.Offset().Sub(containerOffset).Sub(txgeom.Offset{X: 1, Y: 1})
 		primitives = append(primitives, NewRectangle(
 			offset,
 			region.Width+2,
@@ -397,22 +401,22 @@ func layoutWidgetScreen(widget any) any {
 }
 
 // layoutAppViewportSize returns app.viewport_size.
-func layoutAppViewportSize(app any) Size {
+func layoutAppViewportSize(app any) txgeom.Size {
 	if a := appOf(app); a != nil {
 		return a.ViewportSize()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // layoutAppSize returns app.size.
-func layoutAppSize(app any) Size {
+func layoutAppSize(app any) txgeom.Size {
 	if a := appOf(app); a != nil {
 		return a.Size()
 	}
-	if provider, ok := app.(interface{ Size() Size }); ok {
+	if provider, ok := app.(interface{ Size() txgeom.Size }); ok {
 		return provider.Size()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // layoutAppANSITheme returns app.ansi_theme.
@@ -603,11 +607,11 @@ func layoutWidgetIsDocked(widget any) bool {
 }
 
 // layoutWidgetAbsoluteOffset returns widget.absolute_offset (nil when unset).
-func layoutWidgetAbsoluteOffset(widget any) *Offset {
+func layoutWidgetAbsoluteOffset(widget any) *txgeom.Offset {
 	if w := widgetOf(widget); w != nil {
 		return w.AbsoluteOffset
 	}
-	if provider, ok := widget.(interface{ AbsoluteOffset() *Offset }); ok {
+	if provider, ok := widget.(interface{ AbsoluteOffset() *txgeom.Offset }); ok {
 		return provider.AbsoluteOffset()
 	}
 	return nil
@@ -629,19 +633,19 @@ func layoutWidgetPreLayout(widget any, layout Layout) {
 }
 
 // layoutWidgetGetContentWidth calls widget.get_content_width(container, viewport).
-func layoutWidgetGetContentWidth(widget any, container Size, viewport Size) (int, error) {
+func layoutWidgetGetContentWidth(widget any, container txgeom.Size, viewport txgeom.Size) (int, error) {
 	if provider, ok := widget.(interface {
-		GetContentWidth(Size, Size) (int, error)
+		GetContentWidth(txgeom.Size, txgeom.Size) (int, error)
 	}); ok {
 		return provider.GetContentWidth(container, viewport)
 	}
 	if provider, ok := domOverride[interface {
-		GetContentWidth(Size, Size) int
+		GetContentWidth(txgeom.Size, txgeom.Size) int
 	}](widget); ok {
 		return provider.GetContentWidth(container, viewport), nil
 	}
 	if provider, ok := widget.(interface {
-		GetContentWidth(Size, Size) int
+		GetContentWidth(txgeom.Size, txgeom.Size) int
 	}); ok {
 		return provider.GetContentWidth(container, viewport), nil
 	}
@@ -649,19 +653,19 @@ func layoutWidgetGetContentWidth(widget any, container Size, viewport Size) (int
 }
 
 // layoutWidgetGetContentHeight calls widget.get_content_height(container, viewport, width).
-func layoutWidgetGetContentHeight(widget any, container Size, viewport Size, width int) (int, error) {
+func layoutWidgetGetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error) {
 	if provider, ok := widget.(interface {
-		GetContentHeight(Size, Size, int) (int, error)
+		GetContentHeight(txgeom.Size, txgeom.Size, int) (int, error)
 	}); ok {
 		return provider.GetContentHeight(container, viewport, width)
 	}
 	if provider, ok := domOverride[interface {
-		GetContentHeight(Size, Size, int) int
+		GetContentHeight(txgeom.Size, txgeom.Size, int) int
 	}](widget); ok {
 		return provider.GetContentHeight(container, viewport, width), nil
 	}
 	if provider, ok := widget.(interface {
-		GetContentHeight(Size, Size, int) int
+		GetContentHeight(txgeom.Size, txgeom.Size, int) int
 	}); ok {
 		return provider.GetContentHeight(container, viewport, width), nil
 	}
@@ -669,12 +673,12 @@ func layoutWidgetGetContentHeight(widget any, container Size, viewport Size, wid
 }
 
 // layoutWidgetArrange calls widget.arrange(size, optimal).
-func layoutWidgetArrange(widget any, size Size, optimal bool) (DockArrangeResult, error) {
+func layoutWidgetArrange(widget any, size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 	if widget == nil {
 		return DockArrangeResult{}, nil
 	}
 	if hook, ok := domOverride[interface {
-		Arrange(Size, bool) (DockArrangeResult, error)
+		Arrange(txgeom.Size, bool) (DockArrangeResult, error)
 	}](widget); ok {
 		return hook.Arrange(size, optimal)
 	}
@@ -683,7 +687,7 @@ func layoutWidgetArrange(widget any, size Size, optimal bool) (DockArrangeResult
 		return DockArrangeResult{}, nil
 	}
 	if hook, ok := domOverride[interface {
-		Arrange(Size, bool) DockArrangeResult
+		Arrange(txgeom.Size, bool) DockArrangeResult
 	}](widget); ok {
 		return hook.Arrange(size, optimal), nil
 	}
@@ -849,86 +853,86 @@ func layoutWidgetShowHorizontalScrollbar(widget any) bool {
 }
 
 // layoutWidgetOuterSize returns widget.outer_size.
-func layoutWidgetOuterSize(widget any) Size {
+func layoutWidgetOuterSize(widget any) txgeom.Size {
 	if w := widgetOf(widget); w != nil {
 		return w.OuterSize()
 	}
-	if provider, ok := widget.(interface{ OuterSize() Size }); ok {
+	if provider, ok := widget.(interface{ OuterSize() txgeom.Size }); ok {
 		return provider.OuterSize()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // layoutWidgetContainerSize returns widget.container_size.
-func layoutWidgetContainerSize(widget any) Size {
+func layoutWidgetContainerSize(widget any) txgeom.Size {
 	if w := widgetOf(widget); w != nil {
 		return w.ContainerSize()
 	}
-	if provider, ok := widget.(interface{ ContainerSize() Size }); ok {
+	if provider, ok := widget.(interface{ ContainerSize() txgeom.Size }); ok {
 		return provider.ContainerSize()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // layoutWidgetVirtualSize returns widget.virtual_size.
-func layoutWidgetVirtualSize(widget any) Size {
+func layoutWidgetVirtualSize(widget any) txgeom.Size {
 	if w := widgetOf(widget); w != nil {
 		return w.VirtualSize()
 	}
-	if provider, ok := widget.(interface{ VirtualSize() Size }); ok {
+	if provider, ok := widget.(interface{ VirtualSize() txgeom.Size }); ok {
 		return provider.VirtualSize()
 	}
-	return Size{}
+	return txgeom.Size{}
 }
 
 // layoutWidgetRegion returns widget.region.
-func layoutWidgetRegion(widget any) Region {
-	if hook, ok := domOverride[interface{ Region() Region }](widget); ok {
+func layoutWidgetRegion(widget any) txgeom.Region {
+	if hook, ok := domOverride[interface{ Region() txgeom.Region }](widget); ok {
 		return hook.Region()
 	}
 	if w := widgetOf(widget); w != nil {
 		return w.Region()
 	}
-	if provider, ok := widget.(interface{ Region() Region }); ok {
+	if provider, ok := widget.(interface{ Region() txgeom.Region }); ok {
 		return provider.Region()
 	}
-	return Region{}
+	return txgeom.Region{}
 }
 
 // layoutWidgetContentRegion returns widget.content_region.
-func layoutWidgetContentRegion(widget any) Region {
-	if hook, ok := domOverride[interface{ ContentRegion() Region }](widget); ok {
+func layoutWidgetContentRegion(widget any) txgeom.Region {
+	if hook, ok := domOverride[interface{ ContentRegion() txgeom.Region }](widget); ok {
 		return hook.ContentRegion()
 	}
 	if w := widgetOf(widget); w != nil {
 		return w.ContentRegion()
 	}
-	if provider, ok := widget.(interface{ ContentRegion() Region }); ok {
+	if provider, ok := widget.(interface{ ContentRegion() txgeom.Region }); ok {
 		return provider.ContentRegion()
 	}
 	region := layoutWidgetRegion(widget)
 	if styles := layoutWidgetStyles(widget); styles != nil {
 		return region.Shrink(styles.Gutter())
 	}
-	return Region{}
+	return txgeom.Region{}
 }
 
 // layoutWidgetScrollableContentRegion returns widget.scrollable_content_region.
-func layoutWidgetScrollableContentRegion(widget any) Region {
-	if hook, ok := domOverride[interface{ ScrollableContentRegion() Region }](widget); ok {
+func layoutWidgetScrollableContentRegion(widget any) txgeom.Region {
+	if hook, ok := domOverride[interface{ ScrollableContentRegion() txgeom.Region }](widget); ok {
 		return hook.ScrollableContentRegion()
 	}
 	if w := widgetOf(widget); w != nil {
 		return w.ScrollableContentRegion()
 	}
-	if provider, ok := widget.(interface{ ScrollableContentRegion() Region }); ok {
+	if provider, ok := widget.(interface{ ScrollableContentRegion() txgeom.Region }); ok {
 		return provider.ScrollableContentRegion()
 	}
 	region := layoutWidgetRegion(widget)
 	if styles := layoutWidgetStyles(widget); styles != nil {
 		return region.Shrink(styles.Gutter()).Shrink(layoutWidgetScrollbarGutter(widget))
 	}
-	return Region{}
+	return txgeom.Region{}
 }
 
 // layoutWidgetScrollbarSizeVertical returns widget.scrollbar_size_vertical.
@@ -963,31 +967,31 @@ func layoutWidgetScrollbarSizeHorizontal(widget any) int {
 }
 
 // layoutWidgetScrollbarGutter returns widget.scrollbar_gutter.
-func layoutWidgetScrollbarGutter(widget any) Spacing {
+func layoutWidgetScrollbarGutter(widget any) txgeom.Spacing {
 	if w := widgetOf(widget); w != nil {
 		return w.ScrollbarGutterSpacing()
 	}
-	if provider, ok := widget.(interface{ ScrollbarGutter() Spacing }); ok {
+	if provider, ok := widget.(interface{ ScrollbarGutter() txgeom.Spacing }); ok {
 		return provider.ScrollbarGutter()
 	}
-	if provider, ok := widget.(interface{ ScrollbarGutterSpacing() Spacing }); ok {
+	if provider, ok := widget.(interface{ ScrollbarGutterSpacing() txgeom.Spacing }); ok {
 		return provider.ScrollbarGutterSpacing()
 	}
-	return Spacing{Right: layoutWidgetScrollbarSizeVertical(widget), Bottom: layoutWidgetScrollbarSizeHorizontal(widget)}
+	return txgeom.Spacing{Right: layoutWidgetScrollbarSizeVertical(widget), Bottom: layoutWidgetScrollbarSizeHorizontal(widget)}
 }
 
 // layoutWidgetGutter returns widget.gutter (styles gutter plus scrollbar gutter).
-func layoutWidgetGutter(widget any) Spacing {
+func layoutWidgetGutter(widget any) txgeom.Spacing {
 	if w := widgetOf(widget); w != nil {
 		return w.Gutter()
 	}
-	if provider, ok := widget.(interface{ Gutter() Spacing }); ok {
+	if provider, ok := widget.(interface{ Gutter() txgeom.Spacing }); ok {
 		return provider.Gutter()
 	}
 	if styles := layoutWidgetStyles(widget); styles != nil {
 		return styles.Gutter().Add(layoutWidgetScrollbarGutter(widget))
 	}
-	return Spacing{}
+	return txgeom.Spacing{}
 }
 
 // layoutWidgetScrollbarsEnabled returns widget.scrollbars_enabled.
@@ -1005,32 +1009,34 @@ func layoutWidgetScrollbarsEnabled(widget any) (bool, bool) {
 }
 
 // layoutWidgetScrollOffset returns widget.scroll_offset.
-func layoutWidgetScrollOffset(widget any) Offset {
+func layoutWidgetScrollOffset(widget any) txgeom.Offset {
 	if w := widgetOf(widget); w != nil {
 		return w.ScrollOffset()
 	}
-	if provider, ok := widget.(interface{ ScrollOffset() Offset }); ok {
+	if provider, ok := widget.(interface{ ScrollOffset() txgeom.Offset }); ok {
 		return provider.ScrollOffset()
 	}
-	return Offset{}
+	return txgeom.Offset{}
 }
 
 // layoutWidgetGetScrollableRegion calls widget._get_scrollable_region(region).
-func layoutWidgetGetScrollableRegion(widget any, region Region) (Region, error) {
+func layoutWidgetGetScrollableRegion(widget any, region txgeom.Region) (txgeom.Region, error) {
 	if hook, ok := domOverride[interface {
-		GetScrollableRegion(Region) (Region, error)
+		GetScrollableRegion(txgeom.Region) (txgeom.Region, error)
 	}](widget); ok {
 		return hook.GetScrollableRegion(region)
 	}
 	if provider, ok := widget.(interface {
-		GetScrollableRegion(Region) (Region, error)
+		GetScrollableRegion(txgeom.Region) (txgeom.Region, error)
 	}); ok {
 		return provider.GetScrollableRegion(region)
 	}
 	if w := widgetOf(widget); w != nil {
 		return w.GetScrollableRegion(region), nil
 	}
-	if provider, ok := widget.(interface{ GetScrollableRegion(Region) Region }); ok {
+	if provider, ok := widget.(interface {
+		GetScrollableRegion(txgeom.Region) txgeom.Region
+	}); ok {
 		return provider.GetScrollableRegion(region), nil
 	}
 	showVertical, showHorizontal := layoutWidgetScrollbarsEnabled(widget)
@@ -1065,19 +1071,19 @@ func layoutWidgetGetScrollableRegion(widget any, region Region) (Region, error) 
 // its region (Python's tuple returned by Widget._arrange_scrollbars).
 type ScrollbarPlacement struct {
 	Widget any
-	Region Region
+	Region txgeom.Region
 }
 
 // layoutWidgetArrangeScrollbars calls widget._arrange_scrollbars(region),
 // returning the chrome widgets and regions.
-func layoutWidgetArrangeScrollbars(widget any, region Region) ([]ScrollbarPlacement, error) {
+func layoutWidgetArrangeScrollbars(widget any, region txgeom.Region) ([]ScrollbarPlacement, error) {
 	if hook, ok := domOverride[interface {
-		ArrangeScrollbars(Region) ([]ScrollbarPlacement, error)
+		ArrangeScrollbars(txgeom.Region) ([]ScrollbarPlacement, error)
 	}](widget); ok {
 		return hook.ArrangeScrollbars(region)
 	}
 	if provider, ok := widget.(interface {
-		ArrangeScrollbars(Region) ([]ScrollbarPlacement, error)
+		ArrangeScrollbars(txgeom.Region) ([]ScrollbarPlacement, error)
 	}); ok {
 		return provider.ArrangeScrollbars(region)
 	}
@@ -1085,7 +1091,7 @@ func layoutWidgetArrangeScrollbars(widget any, region Region) ([]ScrollbarPlacem
 		return w.ArrangeScrollbars(region), nil
 	}
 	if provider, ok := widget.(interface {
-		ArrangeScrollbars(Region) []ScrollbarPlacement
+		ArrangeScrollbars(txgeom.Region) []ScrollbarPlacement
 	}); ok {
 		return provider.ArrangeScrollbars(region), nil
 	}
@@ -1270,27 +1276,27 @@ func layoutWidgetSetScrollbarPosition(scrollbar any, value float64) {
 }
 
 // layoutWidgetExchangeRepaintRegions calls widget._exchange_repaint_regions().
-func layoutWidgetExchangeRepaintRegions(widget any) []Region {
+func layoutWidgetExchangeRepaintRegions(widget any) []txgeom.Region {
 	if w := widgetOf(widget); w != nil {
 		return w.ExchangeRepaintRegions()
 	}
-	if provider, ok := widget.(interface{ ExchangeRepaintRegions() []Region }); ok {
+	if provider, ok := widget.(interface{ ExchangeRepaintRegions() []txgeom.Region }); ok {
 		return provider.ExchangeRepaintRegions()
 	}
 	return nil
 }
 
 // layoutWidgetRenderLines calls widget.render_lines(crop).
-func layoutWidgetRenderLines(widget any, crop Region) ([]*Strip, error) {
+func layoutWidgetRenderLines(widget any, crop txgeom.Region) ([]*Strip, error) {
 	if provider, ok := widget.(interface {
-		RenderLines(Region) ([]*Strip, error)
+		RenderLines(txgeom.Region) ([]*Strip, error)
 	}); ok {
 		return provider.RenderLines(crop)
 	}
-	if hook, ok := domOverride[interface{ RenderLines(Region) []*Strip }](widget); ok {
+	if hook, ok := domOverride[interface{ RenderLines(txgeom.Region) []*Strip }](widget); ok {
 		return hook.RenderLines(crop), nil
 	}
-	if provider, ok := widget.(interface{ RenderLines(Region) []*Strip }); ok {
+	if provider, ok := widget.(interface{ RenderLines(txgeom.Region) []*Strip }); ok {
 		return provider.RenderLines(crop), nil
 	}
 	if w := widgetOf(widget); w != nil {
@@ -1532,7 +1538,7 @@ func (f filterAdapter) IsEnabled() bool { return true }
 // boxModelConstrainProvider is implemented by widgets that can resolve their
 // box model with the constrain_width option (used by GridLayout).
 type boxModelConstrainProvider interface {
-	GetBoxModelConstrain(container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error)
+	GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error)
 }
 
 // layoutWidgetGetBoxModel resolves widget._get_box_model(...).
@@ -1540,25 +1546,25 @@ type boxModelConstrainProvider interface {
 // It prefers the widget's own implementation (BoxModelProvider or a
 // constrain-aware method) and falls back to a faithful port of
 // Widget._get_box_model.
-func layoutWidgetGetBoxModel(widget any, container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func layoutWidgetGetBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
 	if widget == nil {
-		return NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), Spacing{}), nil
+		return NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), txgeom.Spacing{}), nil
 	}
 	if provider, ok := domOverride[boxModelConstrainProvider](widget); ok {
 		return provider.GetBoxModelConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModelConstrain(Size, Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
 	}); ok {
 		return provider.GetBoxModelConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := domOverride[interface {
-		GetBoxModelWithConstrain(Size, Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
 	}](widget); ok {
 		return provider.GetBoxModelWithConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModelWithConstrain(Size, Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
 	}); ok {
 		return provider.GetBoxModelWithConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
@@ -1569,12 +1575,12 @@ func layoutWidgetGetBoxModel(widget any, container Size, viewport Size, widthFra
 		return provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModel(Size, Size, *big.Rat, *big.Rat, bool) (BoxModel, error)
+		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (BoxModel, error)
 	}); ok {
 		return provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModel(Size, Size, *big.Rat, *big.Rat, bool) (*BoxModel, error)
+		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (*BoxModel, error)
 	}); ok {
 		model, err := provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 		if err != nil || model == nil {
@@ -1589,9 +1595,9 @@ func layoutWidgetGetBoxModel(widget any, container Size, viewport Size, widthFra
 }
 
 // layoutResolveExtrema is a port of Widget._resolve_extrema.
-func layoutResolveExtrema(styles *RenderStyles, container Size, viewport Size, widthFraction, heightFraction *big.Rat) (Extrema, error) {
+func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) (Extrema, error) {
 	margin := styles.Margin()
-	container = container.Sub(Size{Width: margin.Width(), Height: margin.Height()})
+	container = container.Sub(txgeom.Size{Width: margin.Width(), Height: margin.Height()})
 	var gutterWidth, gutterHeight int
 	if styles.BoxSizing() == BoxSizingBorderBox {
 		gutterWidth, gutterHeight = styles.Gutter().Totals()
@@ -1627,7 +1633,7 @@ func layoutResolveExtrema(styles *RenderStyles, container Size, viewport Size, w
 
 // layoutDefaultBoxModel is a faithful port of Widget._get_box_model, used when
 // a widget does not provide its own implementation.
-func layoutDefaultBoxModel(widget any, container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
 	styles := layoutWidgetStyles(widget)
 	if styles == nil {
 		width := ratClone(widthFraction)
@@ -1638,7 +1644,7 @@ func layoutDefaultBoxModel(widget any, container Size, viewport Size, widthFract
 		if height == nil {
 			height = resolveRatFromInt(container.Height)
 		}
-		return NewBoxModel(width, height, Spacing{}), nil
+		return NewBoxModel(width, height, txgeom.Spacing{}), nil
 	}
 	isBorderBox := styles.BoxSizing() == BoxSizingBorderBox
 	gutter := styles.Gutter()
@@ -1654,14 +1660,14 @@ func layoutDefaultBoxModel(widget any, container Size, viewport Size, widthFract
 	stylesHeight := styles.Height()
 	isAutoHeight := stylesHeight != nil && stylesHeight.IsAuto()
 
-	contentContainer := container.Sub(Size{Width: gutterWidth, Height: gutterHeight})
+	contentContainer := container.Sub(txgeom.Size{Width: gutterWidth, Height: gutterHeight})
 	extrema, err := layoutResolveExtrema(styles, container, viewport, widthFraction, heightFraction)
 	if err != nil {
 		return BoxModel{}, err
 	}
 	layoutSetWidgetExtrema(widget, extrema)
 
-	marginSize := Size{Width: margin.Width(), Height: margin.Height()}
+	marginSize := txgeom.Size{Width: margin.Width(), Height: margin.Height()}
 	containerMinusMargin := container.Sub(marginSize)
 	contentMinusMargin := contentContainer.Sub(marginSize)
 
@@ -1801,7 +1807,7 @@ func layoutWidgetParentAutoHeight(widget any) bool {
 
 // layoutComparePaintOrder compares two painting order tuples lexicographically
 // (Python tuple comparison). It returns -1, 0 or 1.
-func layoutComparePaintOrder(a, b []PaintOrder) int {
+func layoutComparePaintOrder(a, b []txgeom.PaintOrder) int {
 	limit := len(a)
 	if len(b) < limit {
 		limit = len(b)
@@ -1828,7 +1834,7 @@ func layoutComparePaintOrder(a, b []PaintOrder) int {
 // layoutSortByPaintOrderDesc sorts entries by painting order, descending,
 // preserving insertion order for equal keys (Python's sorted(..., reverse=True)
 // is stable).
-func layoutSortByPaintOrderDesc(orders [][]PaintOrder, indices []int) {
+func layoutSortByPaintOrderDesc(orders [][]txgeom.PaintOrder, indices []int) {
 	sort.SliceStable(indices, func(i, j int) bool {
 		return layoutComparePaintOrder(orders[indices[i]], orders[indices[j]]) > 0
 	})
@@ -1847,7 +1853,7 @@ type layoutBoxWidget struct {
 func (w layoutBoxWidget) Styles() *RenderStyles { return layoutWidgetStyles(w.widget) }
 
 // GetBoxModel resolves the widget's box model.
-func (w layoutBoxWidget) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (w layoutBoxWidget) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
 	return layoutWidgetGetBoxModel(w.widget, size, viewport, widthFraction, heightFraction, false, greedy)
 }
 

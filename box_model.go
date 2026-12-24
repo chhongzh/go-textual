@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // box_model.go is a faithful Go port of textual/box_model.py.
 //
 // Python stores Fraction values in BoxModel; Go uses *big.Rat, the exact
@@ -18,12 +22,12 @@ type BoxModel struct {
 	// Height is the content + padding + border height.
 	Height *big.Rat
 	// Margin is additional margin.
-	Margin Spacing
+	Margin txgeom.Spacing
 }
 
 // NewBoxModel creates a BoxModel. The rational values are copied so later
 // mutations of the arguments do not affect the box model.
-func NewBoxModel(width, height *big.Rat, margin Spacing) BoxModel {
+func NewBoxModel(width, height *big.Rat, margin txgeom.Spacing) BoxModel {
 	return BoxModel{
 		Width:  ratClone(width),
 		Height: ratClone(height),

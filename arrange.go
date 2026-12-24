@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // arrange.go is a faithful Go port of textual/_arrange.py.
 
 import (
@@ -32,9 +36,9 @@ func arrangeLayers(widgets []any) (map[string][]any, []string) {
 // widget is the parent (container) widget, size the size of the available area
 // and viewport the size of the viewport (terminal). optimal controls whether
 // fr units should expand the widget.
-func Arrange(widget any, children []any, size Size, viewport Size, optimal bool) (DockArrangeResult, error) {
+func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size, optimal bool) (DockArrangeResult, error) {
 	placements := make([]WidgetPlacement, 0)
-	scrollSpacing := Spacing{}
+	scrollSpacing := txgeom.Spacing{}
 	styles := layoutWidgetStyles(widget)
 
 	// Widgets which will be displayed.
@@ -53,7 +57,7 @@ func Arrange(widget any, children []any, size Size, viewport Size, optimal bool)
 		nonSplitWidgets, splitWidgets := Partition(func(w any) bool {
 			return layoutWidgetIsSplit(w)
 		}, widgets)
-		var dockRegion Region
+		var dockRegion txgeom.Region
 		if len(splitWidgets) > 0 {
 			splitPlacements, region, err := arrangeSplitWidgets(splitWidgets, size, viewport)
 			if err != nil {
@@ -75,7 +79,7 @@ func Arrange(widget any, children []any, size Size, viewport Size, optimal bool)
 		}, nonSplitWidgets)
 
 		// Arrange docked widgets.
-		var dockSpacing Spacing
+		var dockSpacing txgeom.Spacing
 		if len(dockWidgets) > 0 {
 			dockPlacements, spacing, err := arrangeDockWidgets(dockWidgets, dockRegion, viewport, !optimal)
 			if err != nil {
@@ -85,7 +89,7 @@ func Arrange(widget any, children []any, size Size, viewport Size, optimal bool)
 			dockRegion = dockRegion.Shrink(spacing)
 			dockSpacing = spacing
 		} else {
-			dockSpacing = Spacing{}
+			dockSpacing = txgeom.Spacing{}
 		}
 
 		dockSpacing = dockSpacing.Add(splitSpacing)
@@ -145,7 +149,7 @@ func Arrange(widget any, children []any, size Size, viewport Size, optimal bool)
 
 // arrangeDockWidgets arranges widgets which are docked (Python's
 // _arrange_dock_widgets).
-func arrangeDockWidgets(dockWidgets []any, region Region, viewport Size, greedy bool) ([]WidgetPlacement, Spacing, error) {
+func arrangeDockWidgets(dockWidgets []any, region txgeom.Region, viewport txgeom.Size, greedy bool) ([]WidgetPlacement, txgeom.Spacing, error) {
 	regionOffset := region.Offset()
 	size := region.Size()
 	width, height := size.Width, size.Height
@@ -170,49 +174,49 @@ func arrangeDockWidgets(dockWidgets []any, region Region, viewport Size, greedy 
 			greedy,
 		)
 		if err != nil {
-			return nil, Spacing{}, err
+			return nil, txgeom.Spacing{}, err
 		}
 		widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
 		widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
 
-		var dockRegion Region
+		var dockRegion txgeom.Region
 		switch edge {
 		case DockEdgeBottom:
-			dockRegion = Region{X: 0, Y: height - widgetHeight, Width: widgetWidth, Height: widgetHeight}
+			dockRegion = txgeom.Region{X: 0, Y: height - widgetHeight, Width: widgetWidth, Height: widgetHeight}
 			if widgetHeight > bottom {
 				bottom = widgetHeight
 			}
 		case DockEdgeTop:
-			dockRegion = Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
+			dockRegion = txgeom.Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetHeight > top {
 				top = widgetHeight
 			}
 		case DockEdgeLeft:
-			dockRegion = Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
+			dockRegion = txgeom.Region{X: 0, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetWidth > left {
 				left = widgetWidth
 			}
 		case DockEdgeRight:
-			dockRegion = Region{X: width - widgetWidth, Y: 0, Width: widgetWidth, Height: widgetHeight}
+			dockRegion = txgeom.Region{X: width - widgetWidth, Y: 0, Width: widgetWidth, Height: widgetHeight}
 			if widgetWidth > right {
 				right = widgetWidth
 			}
 		default:
-			return nil, Spacing{}, fmt.Errorf("AssertionError: invalid value for dock edge")
+			return nil, txgeom.Spacing{}, fmt.Errorf("AssertionError: invalid value for dock edge")
 		}
 
 		dockRegion = dockRegion.Shrink(boxModel.Margin)
-		offset := Offset{}
+		offset := txgeom.Offset{}
 		if styles != nil && styles.HasRule("offset") {
 			offset, err = styles.Offset().Resolve(size, viewport)
 			if err != nil {
-				return nil, Spacing{}, err
+				return nil, txgeom.Spacing{}, err
 			}
 		}
 		placements = append(placements, WidgetPlacement{
 			Region:   dockRegion.Add(regionOffset),
 			Offset:   offset,
-			Margin:   Spacing{},
+			Margin:   txgeom.Spacing{},
 			Widget:   dockWidget,
 			Order:    TopZ,
 			Fixed:    true,
@@ -221,14 +225,14 @@ func arrangeDockWidgets(dockWidgets []any, region Region, viewport Size, greedy 
 		})
 	}
 
-	return placements, Spacing{Top: top, Right: right, Bottom: bottom, Left: left}, nil
+	return placements, txgeom.Spacing{Top: top, Right: right, Bottom: bottom, Left: left}, nil
 }
 
 // arrangeSplitWidgets arranges split widgets (Python's _arrange_split_widgets).
 //
 // Split widgets are "docked" but also reduce the area available for regular
 // widgets.
-func arrangeSplitWidgets(splitWidgets []any, size Size, viewport Size) ([]WidgetPlacement, Region, error) {
+func arrangeSplitWidgets(splitWidgets []any, size txgeom.Size, viewport txgeom.Size) ([]WidgetPlacement, txgeom.Region, error) {
 	placements := make([]WidgetPlacement, 0, len(splitWidgets))
 	viewRegion := size.Region()
 
@@ -248,9 +252,9 @@ func arrangeSplitWidgets(splitWidgets []any, size Size, viewport Size) ([]Widget
 			true,
 		)
 		if err != nil {
-			return nil, Region{}, err
+			return nil, txgeom.Region{}, err
 		}
-		var splitRegion Region
+		var splitRegion txgeom.Region
 		switch split {
 		case DockEdgeBottom:
 			widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
@@ -265,12 +269,12 @@ func arrangeSplitWidgets(splitWidgets []any, size Size, viewport Size) ([]Widget
 			widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
 			viewRegion, splitRegion = viewRegion.SplitVertical(-widgetWidth)
 		default:
-			return nil, Region{}, fmt.Errorf("AssertionError: invalid value for split edge")
+			return nil, txgeom.Region{}, fmt.Errorf("AssertionError: invalid value for split edge")
 		}
 		placements = append(placements, WidgetPlacement{
 			Region:   splitRegion,
-			Offset:   Offset{},
-			Margin:   Spacing{},
+			Offset:   txgeom.Offset{},
+			Margin:   txgeom.Spacing{},
 			Widget:   splitWidget,
 			Order:    1,
 			Fixed:    true,

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // resolve.go is a faithful Go port of textual/_resolve.py.
 //
 // Python uses fractions.Fraction for exact arithmetic; Go uses *big.Rat. Care
@@ -94,8 +98,8 @@ func Resolve(
 	dimensions []Scalar,
 	total int,
 	gutter int,
-	size Size,
-	viewport Size,
+	size txgeom.Size,
+	viewport txgeom.Size,
 	options ...ResolveOption,
 ) ([]ResolvedDimension, error) {
 	config := ResolveConfig{}
@@ -264,8 +268,8 @@ func Resolve(
 // default "width") selects which dimension to resolve.
 func ResolveFractionUnit(
 	widgetStyles []*RenderStyles,
-	size Size,
-	viewportSize Size,
+	size txgeom.Size,
+	viewportSize txgeom.Size,
 	remainingSpace *big.Rat,
 	resolveDimension ...string,
 ) (*big.Rat, error) {
@@ -371,7 +375,7 @@ func ResolveFractionUnit(
 // styles.
 type BoxModelProvider interface {
 	Styles() *RenderStyles
-	GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error)
+	GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error)
 }
 
 // ResolveBoxModelsConfig holds the keyword arguments of ResolveBoxModels.
@@ -409,9 +413,9 @@ func WithResolveGreedy(greedy bool) ResolveBoxModelsOption {
 func ResolveBoxModels(
 	dimensions []*Scalar,
 	widgets []BoxModelProvider,
-	size Size,
-	viewport Size,
-	margin Size,
+	size txgeom.Size,
+	viewport txgeom.Size,
+	margin txgeom.Size,
 	options ...ResolveBoxModelsOption,
 ) ([]BoxModel, error) {
 	config := DefaultResolveBoxModelsConfig()

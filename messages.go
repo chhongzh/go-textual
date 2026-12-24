@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // messages.go is a Go port of textual/messages.py.
 //
 // The module's internal messages used by the message pump itself
@@ -143,11 +147,11 @@ func (u *UpdateScroll) CanReplace(other MessageItem) bool {
 type ScrollToRegion struct {
 	Message
 	// Region is the region to scroll into view.
-	Region Region
+	Region txgeom.Region
 }
 
 // NewScrollToRegion constructs a ScrollToRegion message.
-func NewScrollToRegion(region Region) *ScrollToRegion {
+func NewScrollToRegion(region txgeom.Region) *ScrollToRegion {
 	message := &ScrollToRegion{Region: region}
 	InitMessage(message)
 	return message

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+)
+
 // This file is a faithful Go port of textual/css/types.py.
 //
 // Python's `Literal[...]` type aliases are represented as named string types
@@ -138,7 +142,7 @@ const (
 //
 // It is an alias of ConstrainAxis, which is defined by the geometry port along
 // with the ConstrainNone, ConstrainInflect and ConstrainInside constants.
-type Constrain = ConstrainAxis
+type Constrain = txgeom.ConstrainAxis
 
 // Overlay is the overlay mode (Python's Overlay literal).
 type Overlay string
