@@ -26,3 +26,5 @@
 - 优先使用标准库；非必要不引入第三方依赖。
 - 测试：`go test ./...`；覆盖率：`go test ./... -coverprofile=cover.out`。
 - 示例：`examples/` 下每个示例为独立 `main` 包，可直接 `go run ./examples/<name>`。
+- Lint（严格约束）：`golangci-lint run ./...` 必须 0 issues；格式化用 `golangci-lint fmt`。配置见 `.golangci.yml`，仅允许对 API 兼容/有意语义使用带理由的 `//nolint`。
+- 包布局：已拆出多个子包，见 `PACKAGES.md`；根包 `textual` 为兼容 facade，子包不得导入根包。

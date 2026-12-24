@@ -27,6 +27,8 @@ func main() {
 ```bash
 go build .                      # 根包
 go test ./geometry ./color      # 子包测试；全量 go test ./... 较慢，建议带 timeout 分批跑
+golangci-lint run ./...         # 严格 lint（.golangci.yml），必须 0 issues
+golangci-lint fmt               # gofmt + goimports + gci
 go run ./examples/clock         # 运行示例（examples/<name> 均为独立 main 包）
 go run ./examples/clock -test   # 无头模式打印首屏
 ```
@@ -52,5 +54,6 @@ go run ./examples/clock -test   # 无头模式打印首屏
 - 行为（ANSI 输出、换行、宽度/裁剪、样式叠加、布局、事件、焦点）与 Python textual 对齐。
 - 测试覆盖率目标 >= 90%；`examples/` 对应 `ref/textual/examples`。
 - 提交信息遵循 Conventional Commits（`feat:`、`fix:`、`refactor:`、`test:`、`chore:`、`docs:`）。
+- Lint 必须通过：`golangci-lint run ./...` 报告 0 issues；`//nolint` 需带理由。
 
 更多移植约定见 [CLAUDE.md](CLAUDE.md) 与 [PORTING.md](PORTING.md)。
