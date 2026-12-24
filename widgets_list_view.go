@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -975,7 +979,7 @@ func (l *ListView) Pop(index ...int) (*AwaitComplete, error) {
 		normalized += len(items)
 	}
 	if normalized < 0 || normalized >= len(items) {
-		return nil, errListIndexOutOfRange
+		return nil, txcss.ErrListIndexOutOfRange
 	}
 	itemToRemove := items[normalized]
 
@@ -1019,7 +1023,7 @@ func (l *ListView) RemoveItems(indices []int) *AwaitComplete {
 			normalized += itemCount
 		}
 		if normalized < 0 || normalized >= itemCount {
-			return NewAwaitComplete(func() error { return errListIndexOutOfRange })
+			return NewAwaitComplete(func() error { return txcss.ErrListIndexOutOfRange })
 		}
 		itemsToRemove = append(itemsToRemove, items[normalized])
 		normalizedIndices[normalized] = struct{}{}

@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
@@ -59,12 +59,12 @@ func IsIDSelector(selector string) bool {
 
 // errListIndexOutOfRange is returned where Python raises IndexError (for
 // example a pseudo-class with no preceding selector).
-var errListIndexOutOfRange = errors.New("list index out of range")
+var ErrListIndexOutOfRange = errors.New("list index out of range")
 
 // errGeneratorStopIteration mirrors the RuntimeError("generator raised
 // StopIteration") that Python raises (PEP 479) when parse_rule_set's bare
 // next(tokens) exhausts the token stream.
-var errGeneratorStopIteration = errors.New("generator raised StopIteration")
+var ErrGeneratorStopIteration = errors.New("generator raised StopIteration")
 
 // ---------------------------------------------------------------------------
 // Selector map
@@ -120,23 +120,23 @@ type DeclarationBuilder interface {
 // placeholderDeclarationBuilder is the builder used until the StylesBuilder
 // port registers via RegisterDeclarationBuilder. It accepts every declaration
 // and returns empty styles.
-type placeholderDeclarationBuilder struct {
+type PlaceholderDeclarationBuilder struct {
 	styles Styles
 }
 
-func (b *placeholderDeclarationBuilder) AddDeclaration(Declaration) *txcsserrors.DeclarationError {
+func (b *PlaceholderDeclarationBuilder) AddDeclaration(Declaration) *txcsserrors.DeclarationError {
 	return nil
 }
 
-func (b *placeholderDeclarationBuilder) Styles() *Styles { return &b.styles }
+func (b *PlaceholderDeclarationBuilder) Styles() *Styles { return &b.styles }
 
 var (
-	declarationBuilderMu      sync.RWMutex
-	declarationBuilderFactory = newPlaceholderDeclarationBuilder
+	DeclarationBuilderMu      sync.RWMutex
+	DeclarationBuilderFactory = newPlaceholderDeclarationBuilder
 )
 
 func newPlaceholderDeclarationBuilder() DeclarationBuilder {
-	return &placeholderDeclarationBuilder{}
+	return &PlaceholderDeclarationBuilder{}
 }
 
 // RegisterDeclarationBuilder sets the factory used by Parse and
@@ -147,30 +147,30 @@ func newPlaceholderDeclarationBuilder() DeclarationBuilder {
 //
 //	func init() { RegisterDeclarationBuilder(func() DeclarationBuilder { return NewStylesBuilder() }) }
 func RegisterDeclarationBuilder(factory func() DeclarationBuilder) {
-	declarationBuilderMu.Lock()
-	defer declarationBuilderMu.Unlock()
+	DeclarationBuilderMu.Lock()
+	defer DeclarationBuilderMu.Unlock()
 	if factory == nil {
-		declarationBuilderFactory = newPlaceholderDeclarationBuilder
+		DeclarationBuilderFactory = newPlaceholderDeclarationBuilder
 		return
 	}
-	declarationBuilderFactory = factory
+	DeclarationBuilderFactory = factory
 }
 
-func newDeclarationBuilder() DeclarationBuilder {
-	declarationBuilderMu.RLock()
-	defer declarationBuilderMu.RUnlock()
-	return declarationBuilderFactory()
+func NewDeclarationBuilder() DeclarationBuilder {
+	DeclarationBuilderMu.RLock()
+	defer DeclarationBuilderMu.RUnlock()
+	return DeclarationBuilderFactory()
 }
 
 func cssNewBuilder(factory func() DeclarationBuilder) DeclarationBuilder {
 	if factory != nil {
 		return factory()
 	}
-	return newDeclarationBuilder()
+	return NewDeclarationBuilder()
 }
 
 // cssErrorToken extracts the Token from a DeclarationError.Token value.
-func cssErrorToken(value any) txcsstokenizer.Token {
+func CssErrorToken(value any) txcsstokenizer.Token {
 	switch token := value.(type) {
 	case txcsstokenizer.Token:
 		return token
@@ -216,7 +216,7 @@ selectorLoop:
 		switch token.Name {
 		case "pseudo_class":
 			if len(selectors) == 0 {
-				return nil, errListIndexOutOfRange
+				return nil, ErrListIndexOutOfRange
 			}
 			selectors[len(selectors)-1].AddPseudoClass(strings.TrimLeft(token.Value, ":"))
 		case "whitespace":
@@ -258,10 +258,10 @@ selectorLoop:
 
 // combineSelectors combines two lists of selectors, processing any nesting
 // (Python's combine_selectors inside parse_rule_set).
-func combineSelectors(selectors1, selectors2 []Selector) ([]Selector, error) {
+func CombineSelectors(selectors1, selectors2 []Selector) ([]Selector, error) {
 	if len(selectors2) > 0 && selectors2[0].Type == SelectorTypeNested {
 		if len(selectors1) == 0 {
-			return nil, errListIndexOutOfRange
+			return nil, ErrListIndexOutOfRange
 		}
 		finalSelector := selectors1[len(selectors1)-1]
 		nestedSelector := selectors2[0]
@@ -297,7 +297,7 @@ selectorLoop:
 		switch token.Name {
 		case "pseudo_class":
 			if len(selectors) == 0 {
-				return nil, errListIndexOutOfRange
+				return nil, ErrListIndexOutOfRange
 			}
 			selectors[len(selectors)-1].AddPseudoClass(strings.TrimLeft(token.Value, ":"))
 		case "whitespace":
@@ -335,7 +335,7 @@ selectorLoop:
 			return nil, err
 		}
 		if !ok {
-			return nil, errGeneratorStopIteration
+			return nil, ErrGeneratorStopIteration
 		}
 		token = nextToken
 	}
@@ -366,7 +366,7 @@ declarationLoop:
 			return nil, err
 		}
 		if !ok {
-			return nil, errGeneratorStopIteration
+			return nil, ErrGeneratorStopIteration
 		}
 		token = nextToken
 		name := token.Name
@@ -383,7 +383,7 @@ declarationLoop:
 				for _, ruleSet := range recursiveParse {
 					selectorSets := make([]SelectorSet, 0, len(ruleSet.SelectorSet))
 					for _, recursiveSelectors := range ruleSet.SelectorSet {
-						combined, err := combineSelectors(ruleSelector, recursiveSelectors.Selectors)
+						combined, err := CombineSelectors(ruleSelector, recursiveSelectors.Selectors)
 						if err != nil {
 							return nil, err
 						}
@@ -403,7 +403,7 @@ declarationLoop:
 		case "declaration_name":
 			if declarationError := builder.AddDeclaration(declaration); declarationError != nil {
 				ruleErrors = append(ruleErrors, RuleError{
-					Token:   cssErrorToken(declarationError.Token),
+					Token:   CssErrorToken(declarationError.Token),
 					Message: declarationError.Message,
 				})
 			}
@@ -417,7 +417,7 @@ declarationLoop:
 
 	if declarationError := builder.AddDeclaration(declaration); declarationError != nil {
 		ruleErrors = append(ruleErrors, RuleError{
-			Token:   cssErrorToken(declarationError.Token),
+			Token:   CssErrorToken(declarationError.Token),
 			Message: declarationError.Message,
 		})
 	}
@@ -434,14 +434,14 @@ declarationLoop:
 	// RuleSet.PostParse guards against empty selector sets instead of panicking,
 	// so the error is reported here to match the Python parser.
 	if cssHasEmptySelectorSet(ruleSet) {
-		return nil, errListIndexOutOfRange
+		return nil, ErrListIndexOutOfRange
 	}
 	ruleSet.PostParse()
 	ruleSets := make([]RuleSet, 0, 1+len(nestedRules))
 	ruleSets = append(ruleSets, ruleSet)
 	for index := range nestedRules {
 		if cssHasEmptySelectorSet(nestedRules[index]) {
-			return nil, errListIndexOutOfRange
+			return nil, ErrListIndexOutOfRange
 		}
 		nestedRules[index].PostParse()
 		ruleSets = append(ruleSets, nestedRules[index])
@@ -469,7 +469,7 @@ func cssHasEmptySelectorSet(rule RuleSet) bool {
 // (Python's parse_declarations).
 func ParseDeclarations(css string, readFrom txcsstypes.CSSLocation) (*Styles, error) {
 	stream := txcsstokenizer.NewTCSSTokenStream(&txcsstokenizer.DefaultDeclarationState.TCSSTokenizerState, css, readFrom)
-	builder := newDeclarationBuilder()
+	builder := NewDeclarationBuilder()
 
 	var declaration *Declaration
 
@@ -616,7 +616,7 @@ type substituteTokenStream struct {
 	done      bool
 }
 
-func newSubstituteTokenStream(source txcsstokenizer.TokenStream, cssVariables map[string][]txcsstokenizer.Token) *substituteTokenStream {
+func NewSubstituteTokenStream(source txcsstokenizer.TokenStream, cssVariables map[string][]txcsstokenizer.Token) *substituteTokenStream {
 	return &substituteTokenStream{
 		source: source,
 		scope:  newCSSVariableScope(cssVariables),
@@ -786,7 +786,7 @@ func SubstituteReferences(tokens []txcsstokenizer.Token, cssVariables ...map[str
 	if len(cssVariables) > 0 {
 		variables = cssVariables[0]
 	}
-	stream := newSubstituteTokenStream(txcsstokenizer.NewSliceTokenStream(tokens), variables)
+	stream := NewSubstituteTokenStream(txcsstokenizer.NewSliceTokenStream(tokens), variables)
 	var substituted []txcsstokenizer.Token
 	for {
 		token, ok, err := stream.Next()
@@ -867,7 +867,7 @@ func Parse(scope, css string, readFrom txcsstypes.CSSLocation, options ...ParseO
 		}
 	}
 
-	stream := newSubstituteTokenStream(
+	stream := NewSubstituteTokenStream(
 		txcsstokenizer.NewTCSSTokenStream(txcsstokenizer.DefaultTCSSState, css, readFrom),
 		config.variableTokens,
 	)

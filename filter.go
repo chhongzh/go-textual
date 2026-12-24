@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -193,7 +197,7 @@ func DimColor(background, color *rich.Color, factor ...float64) *rich.Color {
 func DimStyle(style rich.Style, background txcolor.Color, factor float64) rich.Style {
 	var backgroundColor *rich.Color
 	if style.Bgcolor == nil || style.Bgcolor.IsDefault() {
-		backgroundColor = styleRichColor(background)
+		backgroundColor = txcss.StyleRichColor(background)
 	} else {
 		backgroundColor = style.Bgcolor
 	}
@@ -308,7 +312,7 @@ func (a *ANSIToTruecolor) TruecolorStyle(style rich.Style, background *rich.Colo
 
 // Apply transforms a list of segments (Python's ANSIToTruecolor.apply).
 func (a *ANSIToTruecolor) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
-	backgroundRichColor := styleRichColor(background)
+	backgroundRichColor := txcss.StyleRichColor(background)
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
 		var style *rich.Style

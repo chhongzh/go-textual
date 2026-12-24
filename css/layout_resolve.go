@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
@@ -142,7 +142,7 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 			edgeFraction := big.NewRat(int64(item.edge.Fraction), 1)
 			value := new(big.Rat).Mul(portion, edgeFraction)
 			value.Add(value, remainder)
-			quotient := ratFloorBigInt(value)
+			quotient := RatFloorBigInt(value)
 			nextRemainder := new(big.Rat).Sub(value, new(big.Rat).SetInt(quotient))
 			size := txcssscalar.ScalarBigIntToInt(quotient)
 			sizes[item.index] = &size

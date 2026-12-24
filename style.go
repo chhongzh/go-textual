@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -221,7 +225,7 @@ func StyleFromRichStyle(richStyle rich.Style, theme ...*rich.TerminalTheme) Styl
 
 // StyleFromStyles creates a Style from a Textual styles object (Python's
 // Style.from_styles).
-func StyleFromStyles(styles *StylesBase) Style {
+func StyleFromStyles(styles *txcss.StylesBase) Style {
 	if styles == nil {
 		return NullStyle
 	}

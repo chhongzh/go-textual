@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -63,17 +67,17 @@ func (b *Blank) Visualize() *Blank {
 }
 
 // GetOptimalWidth returns the container width (Python: Blank.get_optimal_width).
-func (b *Blank) GetOptimalWidth(rules RulesMap, containerWidth int) int {
+func (b *Blank) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
 	return containerWidth
 }
 
 // GetMinimalWidth returns 1 (inherited from Visual in Python).
-func (b *Blank) GetMinimalWidth(rules RulesMap) int {
+func (b *Blank) GetMinimalWidth(rules txcss.RulesMap) int {
 	return 1
 }
 
 // GetHeight returns 1 (Python: Blank.get_height).
-func (b *Blank) GetHeight(rules RulesMap, width int) int {
+func (b *Blank) GetHeight(rules txcss.RulesMap, width int) int {
 	return 1
 }
 

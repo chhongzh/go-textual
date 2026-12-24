@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -37,7 +41,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 	viewport := layoutAppViewportSize(app)
 	appSize := layoutAppSize(app)
 
-	childStyles := make([]*RenderStyles, len(children))
+	childStyles := make([]*txcss.RenderStyles, len(children))
 	for index, child := range children {
 		childStyles[index] = layoutWidgetStyles(child)
 	}
@@ -76,14 +80,14 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 			dimensions[index] = styles.Height()
 		}
 	}
-	boxModels, err := ResolveBoxModels(
+	boxModels, err := txcss.ResolveBoxModels(
 		dimensions,
 		layoutBoxWidgets(children),
 		size,
 		appSize,
 		resolveMargin,
-		WithResolveDimension("height"),
-		WithResolveGreedy(greedy),
+		txcss.WithResolveDimension("height"),
+		txcss.WithResolveGreedy(greedy),
 	)
 	if err != nil {
 		return nil, err
@@ -107,7 +111,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 	for index := 0; index < len(boxModels) && index < len(children); index++ {
 		styles := layoutWidgetStyles(children[index])
 		if styles != nil && styles.Overlay() != txcsstypes.OverlayScreen {
-			y = resolveRatFromInt(boxModels[index].Margin.Top)
+			y = txcss.ResolveRatFromInt(boxModels[index].Margin.Top)
 			break
 		}
 	}
@@ -125,7 +129,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 		offset := txgeom.Offset{}
 		if styles != nil && styles.HasRule("offset") {
 			offset, err = styles.Offset().Resolve(
-				txgeom.Size{Width: ratFloorInt(contentWidth), Height: ratFloorInt(contentHeight)},
+				txgeom.Size{Width: txcss.RatFloorInt(contentWidth), Height: txcss.RatFloorInt(contentHeight)},
 				viewport,
 			)
 			if err != nil {
@@ -135,9 +139,9 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 
 		region := txgeom.Region{
 			X:      boxModel.Margin.Left,
-			Y:      ratFloorInt(y),
-			Width:  ratFloorInt(contentWidth),
-			Height: ratFloorInt(nextY) - ratFloorInt(y),
+			Y:      txcss.RatFloorInt(y),
+			Width:  txcss.RatFloorInt(contentWidth),
+			Height: txcss.RatFloorInt(nextY) - txcss.RatFloorInt(y),
 		}
 		absolute := styles != nil && styles.HasRule("position") && styles.Position() == txcsstypes.PositionAbsolute
 		placements = append(placements, WidgetPlacement{
@@ -151,7 +155,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 			Absolute: absolute,
 		})
 		if !overlay && !absolute {
-			y = new(big.Rat).Add(nextY, resolveRatFromInt(margin))
+			y = new(big.Rat).Add(nextY, txcss.ResolveRatFromInt(margin))
 		}
 	}
 	return placements, nil

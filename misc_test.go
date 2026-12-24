@@ -105,12 +105,12 @@ func TestMiscResolveTable(t *testing.T) {
 		gutter  int
 		want    []ResolvedDimension
 	}{
-		{[]string{"10"}, 100, 0, []ResolvedDimension{{0, 10}}},
-		{[]string{"10", "20"}, 100, 0, []ResolvedDimension{{0, 10}, {10, 20}}},
-		{[]string{"10", "20"}, 100, 1, []ResolvedDimension{{0, 10}, {11, 20}}},
-		{[]string{"10", "1fr"}, 100, 1, []ResolvedDimension{{0, 10}, {11, 89}}},
-		{[]string{"1fr", "1fr"}, 100, 0, []ResolvedDimension{{0, 50}, {50, 50}}},
-		{[]string{"3", "1fr", "1fr", "1"}, 100, 1, []ResolvedDimension{{0, 3}, {4, 46}, {51, 47}, {99, 1}}},
+		{[]string{"10"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 10}}},
+		{[]string{"10", "20"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 10, Length: 20}}},
+		{[]string{"10", "20"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 20}}},
+		{[]string{"10", "1fr"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 89}}},
+		{[]string{"1fr", "1fr"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 50}, {Offset: 50, Length: 50}}},
+		{[]string{"3", "1fr", "1fr", "1"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 3}, {Offset: 4, Length: 46}, {Offset: 51, Length: 47}, {Offset: 99, Length: 1}}},
 	}
 	for _, test := range tests {
 		dimensions := make([]Scalar, len(test.scalars))

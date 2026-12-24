@@ -1317,14 +1317,14 @@ func TestLayoutProperty(t *testing.T) {
 		t.Errorf("setting same layout changed updates")
 	}
 	// A layout object is accepted.
-	if err := styles.SetLayout(namedLayout{name: "vertical"}); err != nil {
+	if err := styles.SetLayout(namedLayout{Name: "vertical"}); err != nil {
 		t.Fatal(err)
 	}
 	if styleLayoutName(styles.Layout()) != "vertical" {
 		t.Errorf("layout name after object = %q", styleLayoutName(styles.Layout()))
 	}
 	// Custom layout factories can be registered.
-	RegisterLayoutFactory("custom", func() any { return namedLayout{name: "custom"} })
+	RegisterLayoutFactory("custom", func() any { return namedLayout{Name: "custom"} })
 	defer RegisterLayoutFactory("custom", nil)
 	if err := styles.SetLayout("custom"); err != nil {
 		t.Fatal(err)

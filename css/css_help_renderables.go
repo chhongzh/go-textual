@@ -1,4 +1,4 @@
-package textual
+package css
 
 // This file is a faithful Go port of textual/css/_help_renderables.py.
 //
@@ -33,7 +33,7 @@ var helpDefaultConsole = rich.NewConsole(
 )
 
 // helpConsole returns console, or a default 80-column console when nil.
-func helpConsole(console *rich.Console) *rich.Console {
+func HelpConsole(console *rich.Console) *rich.Console {
 	if console == nil {
 		return helpDefaultConsole
 	}
@@ -41,7 +41,7 @@ func helpConsole(console *rich.Console) *rich.Console {
 }
 
 // helpNormalizeOptions fills in a sensible width for zero-value options.
-func helpNormalizeOptions(console *rich.Console, options rich.ConsoleOptions) rich.ConsoleOptions {
+func HelpNormalizeOptions(console *rich.Console, options rich.ConsoleOptions) rich.ConsoleOptions {
 	if options.MaxWidth <= 0 {
 		options.MaxWidth = console.Width()
 		if options.MaxWidth <= 0 {
@@ -59,7 +59,7 @@ func helpNormalizeOptions(console *rich.Console, options rich.ConsoleOptions) ri
 
 // helpMarkupAndHighlight highlights and renders markup in a string of text,
 // returning a styled Text object (Python's _markup_and_highlight).
-func helpMarkupAndHighlight(text string) *rich.Text {
+func HelpMarkupAndHighlight(text string) *rich.Text {
 	rendered, err := rich.RenderMarkup(text, "", true, "")
 	if err != nil {
 		// Internal help markup is always valid; fall back to plain text rather
@@ -72,16 +72,16 @@ func helpMarkupAndHighlight(text string) *rich.Text {
 
 // helpRenderText renders a rich Text to segments using console and options.
 func helpRenderText(console *rich.Console, options rich.ConsoleOptions, text *rich.Text) []rich.Segment {
-	console = helpConsole(console)
-	options = helpNormalizeOptions(console, options)
+	console = HelpConsole(console)
+	options = HelpNormalizeOptions(console, options)
 	return console.Render(text, &options)
 }
 
 // helpRenderLines renders a rich Text into lines, wrapped to width (Python's
 // Console.render_lines). Each line ends with a newline segment.
 func helpRenderLines(console *rich.Console, options rich.ConsoleOptions, text *rich.Text) [][]rich.Segment {
-	console = helpConsole(console)
-	options = helpNormalizeOptions(console, options)
+	console = HelpConsole(console)
+	options = HelpNormalizeOptions(console, options)
 	return console.RenderLines(
 		text,
 		&options,
@@ -104,7 +104,7 @@ func NewExample(markup string) *Example {
 
 // Render implements rich.Renderable (Python's Example.__rich_console__).
 func (e Example) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
-	text := helpMarkupAndHighlight("  [dim]e.g. [/][i]" + e.Markup + "[/]")
+	text := HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + e.Markup + "[/]")
 	return helpRenderText(console, options, text)
 }
 
@@ -128,7 +128,7 @@ func NewBullet(markup string, examples ...Example) *Bullet {
 
 // Render implements rich.Renderable (Python's Bullet.__rich_console__).
 func (b Bullet) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
-	segments := helpRenderText(console, options, helpMarkupAndHighlight(b.Markup))
+	segments := helpRenderText(console, options, HelpMarkupAndHighlight(b.Markup))
 	for _, example := range b.Examples {
 		segments = append(segments, example.Render(console, options)...)
 	}
@@ -174,8 +174,8 @@ func (h *HelpText) Render(console *rich.Console, options rich.ConsoleOptions) []
 	if h == nil {
 		return nil
 	}
-	console = helpConsole(console)
-	options = helpNormalizeOptions(console, options)
+	console = HelpConsole(console)
+	options = HelpNormalizeOptions(console, options)
 
 	var segments []rich.Segment
 	appendLines := func(lines [][]rich.Segment, firstPrefix, restPrefix []rich.Segment) {
@@ -189,7 +189,7 @@ func (h *HelpText) Render(console *rich.Console, options rich.ConsoleOptions) []
 		}
 	}
 
-	summaryLines := helpRenderLines(console, options, helpMarkupAndHighlight("[b blue]"+h.Summary))
+	summaryLines := helpRenderLines(console, options, HelpMarkupAndHighlight("[b blue]"+h.Summary))
 	appendLines(summaryLines, nil, nil)
 
 	childOptions := options
@@ -209,10 +209,10 @@ func (h *HelpText) Render(console *rich.Console, options rich.ConsoleOptions) []
 		guide := []rich.Segment{{Text: guideText, Style: helpGuideStyle}}
 		continuation := []rich.Segment{{Text: continuationText, Style: helpGuideStyle}}
 
-		bulletLines := helpRenderLines(console, childOptions, helpMarkupAndHighlight(bullet.Markup))
+		bulletLines := helpRenderLines(console, childOptions, HelpMarkupAndHighlight(bullet.Markup))
 		appendLines(bulletLines, guide, continuation)
 		for _, example := range bullet.Examples {
-			exampleText := helpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]")
+			exampleText := HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]")
 			exampleLines := helpRenderLines(console, childOptions, exampleText)
 			appendLines(exampleLines, continuation, continuation)
 		}
@@ -226,7 +226,7 @@ func (h *HelpText) PlainText() string {
 		return ""
 	}
 	var builder strings.Builder
-	builder.WriteString(helpMarkupAndHighlight(h.Summary).Plain())
+	builder.WriteString(HelpMarkupAndHighlight(h.Summary).Plain())
 	builder.WriteByte('\n')
 	for index, bullet := range h.Bullets {
 		last := index == len(h.Bullets)-1
@@ -236,7 +236,7 @@ func (h *HelpText) PlainText() string {
 			guide = "└── "
 			continuation = "    "
 		}
-		lines := strings.Split(helpMarkupAndHighlight(bullet.Markup).Plain(), "\n")
+		lines := strings.Split(HelpMarkupAndHighlight(bullet.Markup).Plain(), "\n")
 		for lineIndex, line := range lines {
 			if lineIndex == 0 {
 				builder.WriteString(guide)
@@ -248,7 +248,7 @@ func (h *HelpText) PlainText() string {
 		}
 		for _, example := range bullet.Examples {
 			builder.WriteString(continuation)
-			builder.WriteString(helpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]").Plain())
+			builder.WriteString(HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]").Plain())
 			builder.WriteByte('\n')
 		}
 	}

@@ -18,26 +18,26 @@ func TestCoverageStylesBuilderGenericHelpers(t *testing.T) {
 		t.Errorf("Styles() on zero builder returned nil")
 	}
 	var setRuleBuilder StylesBuilder
-	setRuleBuilder.setRule("color", NewColor(1, 2, 3))
+	setRuleBuilder.SetRule("color", NewColor(1, 2, 3))
 	if !setRuleBuilder.Styles().HasRule("color") {
 		t.Errorf("setRule on zero builder did not store rule")
 	}
 	var importantBuilder StylesBuilder
-	importantBuilder.markImportant("color")
+	importantBuilder.MarkImportant("color")
 	if _, ok := importantBuilder.Styles().Important["color"]; !ok {
 		t.Errorf("markImportant on zero builder = %v", importantBuilder.Styles().Important)
 	}
 	var ensureBuilder StylesBuilder
-	if ensureBuilder.ensureStyles() == nil {
+	if ensureBuilder.EnsureStyles() == nil {
 		t.Errorf("ensureStyles on zero builder returned nil")
 	}
-	rawRulesBuilder := &StylesBuilder{styles: &Styles{}}
-	rawRulesBuilder.setRule("color", NewColor(1, 2, 3))
+	rawRulesBuilder := &StylesBuilder{StylesValue: &Styles{}}
+	rawRulesBuilder.SetRule("color", NewColor(1, 2, 3))
 	if rawRulesBuilder.Styles().Rules == nil {
 		t.Errorf("setRule did not initialize nil Rules map")
 	}
-	rawImportantBuilder := &StylesBuilder{styles: &Styles{}}
-	rawImportantBuilder.markImportant("color")
+	rawImportantBuilder := &StylesBuilder{StylesValue: &Styles{}}
+	rawImportantBuilder.MarkImportant("color")
 	if rawImportantBuilder.Styles().Important == nil {
 		t.Errorf("markImportant did not initialize nil Important map")
 	}
@@ -57,72 +57,72 @@ func TestCoverageStylesBuilderGenericHelpers(t *testing.T) {
 	}
 
 	// processEnumMultiple direct edge cases.
-	if _, err := b.processEnumMultiple("overflow", nil, ValidOverflow, 2); err == nil {
+	if _, err := b.ProcessEnumMultiple("overflow", nil, ValidOverflow, 2); err == nil {
 		t.Errorf("empty enum multiple should error")
 	}
 	two := []Token{tok("token", "auto"), tok("token", "hidden")}
-	values, err := b.processEnumMultiple("overflow", two, ValidOverflow, 3)
+	values, err := b.ProcessEnumMultiple("overflow", two, ValidOverflow, 3)
 	if err != nil || len(values) != 3 {
 		t.Errorf("truncated enum multiple = (%v, %v)", values, err)
 	}
 
 	// processEnum with no tokens.
-	if _, err := b.processEnum("display", nil, ValidDisplay); err == nil {
+	if _, err := b.ProcessEnum("display", nil, ValidDisplay); err == nil {
 		t.Errorf("empty enum should error")
 	}
 
 	// processBoxSizing non-token error.
-	if err := b.processBoxSizing("box-sizing", []Token{tok("number", "1")}); err == nil {
+	if err := b.ProcessBoxSizing("box-sizing", []Token{tok("number", "1")}); err == nil {
 		t.Errorf("box-sizing non-token should error")
 	}
 
 	// processScalar with no tokens is a no-op.
-	if err := b.processScalar("width", nil); err != nil {
+	if err := b.ProcessScalar("width", nil); err != nil {
 		t.Errorf("empty scalar error = %v", err)
 	}
-	if err := b.processScalar("width", []Token{tok("token", "notscalar")}); err == nil {
+	if err := b.ProcessScalar("width", []Token{tok("token", "notscalar")}); err == nil {
 		t.Errorf("invalid scalar should error")
 	}
 
 	// processOverflowY error propagation.
-	if err := b.processOverflowY("overflow_y", []Token{tok("number", "1")}); err == nil {
+	if err := b.ProcessOverflowY("overflow_y", []Token{tok("number", "1")}); err == nil {
 		t.Errorf("overflow-y invalid token should error")
 	}
 
 	// processFractional branches.
-	if err := b.processFractional("opacity", nil); err != nil {
+	if err := b.ProcessFractional("opacity", nil); err != nil {
 		t.Errorf("empty fractional error = %v", err)
 	}
-	if err := b.processFractional("opacity", []Token{tok("number", "0.5"), tok("number", "0.2")}); err == nil {
+	if err := b.ProcessFractional("opacity", []Token{tok("number", "0.5"), tok("number", "0.2")}); err == nil {
 		t.Errorf("multi-token fractional should error")
 	}
-	if err := b.processFractional("opacity", []Token{tok("scalar", "abc%")}); err == nil {
+	if err := b.ProcessFractional("opacity", []Token{tok("scalar", "abc%")}); err == nil {
 		t.Errorf("bad percentage fractional should error")
 	}
-	if err := b.processFractional("opacity", []Token{tok("number", "abc")}); err == nil {
+	if err := b.ProcessFractional("opacity", []Token{tok("number", "abc")}); err == nil {
 		t.Errorf("bad number fractional should error")
 	}
 
 	// processSpace empty and malformed inputs.
-	if err := b.processSpace("padding", nil); err == nil {
+	if err := b.ProcessSpace("padding", nil); err == nil {
 		t.Errorf("empty space should error")
 	}
 
 	// processSpacePartial empty and rule-state branches.
-	if err := b.processSpacePartial("margin_top", nil); err == nil {
+	if err := b.ProcessSpacePartial("margin_top", nil); err == nil {
 		t.Errorf("empty partial space should error")
 	}
 	number := []Token{tok("number", "2")}
 	var nilSpacing *Spacing
 	nilPtrBuilder := NewStylesBuilder()
 	nilPtrBuilder.Styles().SetRule("margin", nilSpacing)
-	if err := nilPtrBuilder.processSpacePartial("margin_top", number); err == nil {
+	if err := nilPtrBuilder.ProcessSpacePartial("margin_top", number); err == nil {
 		t.Errorf("nil *Spacing rule should error")
 	}
 	spacing := Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}
 	ptrBuilder := NewStylesBuilder()
 	ptrBuilder.Styles().SetRule("margin", &spacing)
-	if err := ptrBuilder.processSpacePartial("margin_top", number); err != nil {
+	if err := ptrBuilder.ProcessSpacePartial("margin_top", number); err != nil {
 		t.Errorf("non-nil *Spacing rule error = %v", err)
 	}
 	if got := ptrBuilder.Styles().Margin(); got.Top != 2 {
@@ -130,56 +130,56 @@ func TestCoverageStylesBuilderGenericHelpers(t *testing.T) {
 	}
 	nilRuleBuilder := NewStylesBuilder()
 	nilRuleBuilder.Styles().Rules = RulesMap{"margin": nil}
-	if err := nilRuleBuilder.processSpacePartial("margin_top", number); err == nil {
+	if err := nilRuleBuilder.ProcessSpacePartial("margin_top", number); err == nil {
 		t.Errorf("nil margin rule should error")
 	}
 	badRuleBuilder := NewStylesBuilder()
 	badRuleBuilder.Styles().SetRule("margin", 42)
-	if err := badRuleBuilder.processSpacePartial("margin_top", number); err == nil {
+	if err := badRuleBuilder.ProcessSpacePartial("margin_top", number); err == nil {
 		t.Errorf("non-iterable margin rule should error")
 	}
-	if err := NewStylesBuilder().processSpacePartial("margin", number); err == nil {
+	if err := NewStylesBuilder().ProcessSpacePartial("margin", number); err == nil {
 		t.Errorf("unknown edge should error")
 	}
 	bottomBuilder := NewStylesBuilder()
-	if err := bottomBuilder.processSpacePartial("margin_bottom", number); err != nil {
+	if err := bottomBuilder.ProcessSpacePartial("margin_bottom", number); err != nil {
 		t.Errorf("margin_bottom error = %v", err)
 	}
 
 	// processBorder edge errors.
-	if _, err := b.parseBorder("border", []Token{tok("color", "notacolor")}); err == nil {
+	if _, err := b.ParseBorder("border", []Token{tok("color", "notacolor")}); err == nil {
 		t.Errorf("invalid color border should error")
 	}
-	if _, err := b.parseBorder("border", []Token{tok("scalar", "bogus")}); err == nil {
+	if _, err := b.ParseBorder("border", []Token{tok("scalar", "bogus")}); err == nil {
 		t.Errorf("invalid scalar border should error")
 	}
-	if _, err := b.parseBorder("border", []Token{tok("scalar", "50")}); err == nil {
+	if _, err := b.ParseBorder("border", []Token{tok("scalar", "50")}); err == nil {
 		t.Errorf("non-percent alpha border should error")
 	}
 
 	// Outline error propagation.
-	if err := b.processOutlineEdge("top", "outline_top", []Token{tok("color", "notacolor")}); err == nil {
+	if err := b.ProcessOutlineEdge("top", "outline_top", []Token{tok("color", "notacolor")}); err == nil {
 		t.Errorf("processOutlineEdge should return parse error")
 	}
-	if err := b.processOutline("outline", []Token{tok("color", "notacolor")}); err == nil {
+	if err := b.ProcessOutline("outline", []Token{tok("color", "notacolor")}); err == nil {
 		t.Errorf("processOutline should return parse error")
 	}
 
 	// processKeyline branches.
-	if err := b.processKeyline("keyline", nil); err != nil {
+	if err := b.ProcessKeyline("keyline", nil); err != nil {
 		t.Errorf("empty keyline error = %v", err)
 	}
-	if err := b.processKeyline("keyline", []Token{tok("color", "notacolor")}); err == nil {
+	if err := b.ProcessKeyline("keyline", []Token{tok("color", "notacolor")}); err == nil {
 		t.Errorf("invalid keyline color should error")
 	}
-	if err := b.processKeyline("keyline", []Token{
+	if err := b.ProcessKeyline("keyline", []Token{
 		tok("token", "thin"),
 		tok("color", "red"),
 		tok("scalar", "bogus"),
 	}); err == nil {
 		t.Errorf("invalid keyline alpha should error")
 	}
-	if err := b.processKeyline("keyline", []Token{
+	if err := b.ProcessKeyline("keyline", []Token{
 		tok("token", "thin"),
 		tok("color", "red"),
 		tok("scalar", "50"),
@@ -188,56 +188,56 @@ func TestCoverageStylesBuilderGenericHelpers(t *testing.T) {
 	}
 
 	// Offset branches.
-	if err := b.processOffset("offset", nil); err != nil {
+	if err := b.ProcessOffset("offset", nil); err != nil {
 		t.Errorf("empty offset error = %v", err)
 	}
-	if err := b.processOffset("offset", []Token{tok("scalar", "bogus"), tok("number", "1")}); err == nil {
+	if err := b.ProcessOffset("offset", []Token{tok("scalar", "bogus"), tok("number", "1")}); err == nil {
 		t.Errorf("invalid offset x should error")
 	}
-	if err := b.processOffset("offset", []Token{tok("number", "1"), tok("scalar", "bogus")}); err == nil {
+	if err := b.ProcessOffset("offset", []Token{tok("number", "1"), tok("scalar", "bogus")}); err == nil {
 		t.Errorf("invalid offset y should error")
 	}
-	if err := b.processOffsetX("offset_x", nil); err != nil {
+	if err := b.ProcessOffsetX("offset_x", nil); err != nil {
 		t.Errorf("empty offset_x error = %v", err)
 	}
-	if err := b.processOffsetX("offset_x", []Token{tok("scalar", "bogus")}); err == nil {
+	if err := b.ProcessOffsetX("offset_x", []Token{tok("scalar", "bogus")}); err == nil {
 		t.Errorf("invalid offset_x should error")
 	}
-	if err := b.processOffsetY("offset_y", nil); err != nil {
+	if err := b.ProcessOffsetY("offset_y", nil); err != nil {
 		t.Errorf("empty offset_y error = %v", err)
 	}
-	if err := b.processOffsetY("offset_y", []Token{tok("scalar", "bogus")}); err == nil {
+	if err := b.ProcessOffsetY("offset_y", []Token{tok("scalar", "bogus")}); err == nil {
 		t.Errorf("invalid offset_y should error")
 	}
 
 	// Position, layout and color branches.
-	if err := b.processPosition("position", nil); err != nil {
+	if err := b.ProcessPosition("position", nil); err != nil {
 		t.Errorf("empty position error = %v", err)
 	}
-	if err := b.processLayout("layout", nil); err != nil {
+	if err := b.ProcessLayout("layout", nil); err != nil {
 		t.Errorf("empty layout error = %v", err)
 	}
-	if err := b.processColor("color", []Token{tok("scalar", "bogus")}); err == nil {
+	if err := b.ProcessColor("color", []Token{tok("scalar", "bogus")}); err == nil {
 		t.Errorf("invalid color scalar should error")
 	}
-	if err := b.processColor("color", []Token{tok("scalar", "50")}); err == nil {
+	if err := b.ProcessColor("color", []Token{tok("scalar", "50")}); err == nil {
 		t.Errorf("non-percent color alpha should error")
 	}
 
 	// Text align, dock, split, layer and expand empty branches.
-	if err := b.processTextAlign("text_align", nil); err != nil {
+	if err := b.ProcessTextAlign("text_align", nil); err != nil {
 		t.Errorf("empty text align error = %v", err)
 	}
-	if err := b.processDock("dock", nil); err != nil {
+	if err := b.ProcessDock("dock", nil); err != nil {
 		t.Errorf("empty dock error = %v", err)
 	}
-	if err := b.processSplit("split", nil); err != nil {
+	if err := b.ProcessSplit("split", nil); err != nil {
 		t.Errorf("empty split error = %v", err)
 	}
-	if err := b.processLayer("layer", nil); err == nil {
+	if err := b.ProcessLayer("layer", nil); err == nil {
 		t.Errorf("empty layer should error")
 	}
-	if err := b.processExpand("expand", nil); err != nil {
+	if err := b.ProcessExpand("expand", nil); err != nil {
 		t.Errorf("empty expand error = %v", err)
 	}
 }
@@ -246,13 +246,13 @@ func TestCoverageStylesBuilderTransitionGridAndHatch(t *testing.T) {
 	b := NewStylesBuilder()
 
 	// Transition duration errors.
-	if err := b.processTransition("transition", []Token{
+	if err := b.ProcessTransition("transition", []Token{
 		tok("token", "color"),
 		tok("number", "bogus"),
 	}); err == nil {
 		t.Errorf("bad transition duration should error")
 	}
-	if err := b.processTransition("transition", []Token{
+	if err := b.ProcessTransition("transition", []Token{
 		tok("token", "color"),
 		tok("number", "1s"),
 		tok("token", "linear"),
@@ -262,116 +262,116 @@ func TestCoverageStylesBuilderTransitionGridAndHatch(t *testing.T) {
 	}
 
 	// Align with no tokens.
-	if err := b.processAlign("align", nil); err == nil {
+	if err := b.ProcessAlign("align", nil); err == nil {
 		t.Errorf("empty align should error")
 	}
 
 	huge := "99999999999999999999999999999999999999999999999999"
 
 	// Scrollbar size error branches.
-	if err := b.processScrollbarSize("scrollbar_size", nil); err != nil {
+	if err := b.ProcessScrollbarSize("scrollbar_size", nil); err != nil {
 		t.Errorf("empty scrollbar size error = %v", err)
 	}
-	if err := b.processScrollbarSize("scrollbar_size", []Token{
+	if err := b.ProcessScrollbarSize("scrollbar_size", []Token{
 		tok("number", huge), tok("number", "1"),
 	}); err == nil {
 		t.Errorf("overflow scrollbar horizontal should error")
 	}
-	if err := b.processScrollbarSize("scrollbar_size", []Token{
+	if err := b.ProcessScrollbarSize("scrollbar_size", []Token{
 		tok("number", "1"), tok("number", huge),
 	}); err == nil {
 		t.Errorf("overflow scrollbar vertical should error")
 	}
-	if err := b.processScrollbarSizeVertical("scrollbar_size_vertical", nil); err != nil {
+	if err := b.ProcessScrollbarSizeVertical("scrollbar_size_vertical", nil); err != nil {
 		t.Errorf("empty scrollbar vertical error = %v", err)
 	}
-	if err := b.processScrollbarSizeVertical("scrollbar_size_vertical", []Token{tok("number", huge)}); err == nil {
+	if err := b.ProcessScrollbarSizeVertical("scrollbar_size_vertical", []Token{tok("number", huge)}); err == nil {
 		t.Errorf("overflow scrollbar vertical should error")
 	}
 
 	// Grid rows/columns error branches.
-	if err := b.processGridRowsOrColumns("grid-rows", []Token{tok("number", "abc")}); err == nil {
+	if err := b.ProcessGridRowsOrColumns("grid-rows", []Token{tok("number", "abc")}); err == nil {
 		t.Errorf("bad grid rows number should error")
 	}
-	if err := b.processGridRowsOrColumns("grid-rows", []Token{tok("scalar", "bogus")}); err == nil {
+	if err := b.ProcessGridRowsOrColumns("grid-rows", []Token{tok("scalar", "bogus")}); err == nil {
 		t.Errorf("bad grid rows scalar should error")
 	}
 
 	// Integer branches.
-	if err := b.processInteger("column_span", nil); err != nil {
+	if err := b.ProcessInteger("column_span", nil); err != nil {
 		t.Errorf("empty integer error = %v", err)
 	}
-	if err := b.processInteger("column_span", []Token{tok("number", "1"), tok("number", "2")}); err == nil {
+	if err := b.ProcessInteger("column_span", []Token{tok("number", "1"), tok("number", "2")}); err == nil {
 		t.Errorf("multi-token integer should error")
 	}
-	if err := b.processInteger("column_span", []Token{tok("number", huge)}); err == nil {
+	if err := b.ProcessInteger("column_span", []Token{tok("number", huge)}); err == nil {
 		t.Errorf("overflow integer should error")
 	}
 
 	// Grid gutter branches.
-	if err := b.processGridGutter("grid_gutter", nil); err != nil {
+	if err := b.ProcessGridGutter("grid_gutter", nil); err != nil {
 		t.Errorf("empty gutter error = %v", err)
 	}
-	if err := b.processGridGutter("grid_gutter", []Token{tok("number", "abc")}); err == nil {
+	if err := b.ProcessGridGutter("grid_gutter", []Token{tok("number", "abc")}); err == nil {
 		t.Errorf("bad single gutter should error")
 	}
-	if err := b.processGridGutter("grid_gutter", []Token{tok("number", "abc"), tok("number", "1")}); err == nil {
+	if err := b.ProcessGridGutter("grid_gutter", []Token{tok("number", "abc"), tok("number", "1")}); err == nil {
 		t.Errorf("bad first gutter should error")
 	}
-	if err := b.processGridGutter("grid_gutter", []Token{tok("token", "x"), tok("number", "1")}); err == nil {
+	if err := b.ProcessGridGutter("grid_gutter", []Token{tok("token", "x"), tok("number", "1")}); err == nil {
 		t.Errorf("non-number gutter should error")
 	}
-	if err := b.processGridGutter("grid_gutter", []Token{tok("number", "1"), tok("number", "abc")}); err == nil {
+	if err := b.ProcessGridGutter("grid_gutter", []Token{tok("number", "1"), tok("number", "abc")}); err == nil {
 		t.Errorf("bad second gutter should error")
 	}
 
 	// Grid size branches.
-	if err := b.processGridSize("grid_size", nil); err != nil {
+	if err := b.ProcessGridSize("grid_size", nil); err != nil {
 		t.Errorf("empty grid size error = %v", err)
 	}
-	if err := b.processGridSize("grid_size", []Token{tok("number", "abc")}); err == nil {
+	if err := b.ProcessGridSize("grid_size", []Token{tok("number", "abc")}); err == nil {
 		t.Errorf("bad single grid size should error")
 	}
-	if err := b.processGridSize("grid_size", []Token{tok("token", "x"), tok("number", "1")}); err == nil {
+	if err := b.ProcessGridSize("grid_size", []Token{tok("token", "x"), tok("number", "1")}); err == nil {
 		t.Errorf("non-number grid size should error")
 	}
-	if err := b.processGridSize("grid_size", []Token{tok("number", "abc"), tok("number", "1")}); err == nil {
+	if err := b.ProcessGridSize("grid_size", []Token{tok("number", "abc"), tok("number", "1")}); err == nil {
 		t.Errorf("bad first grid size should error")
 	}
-	if err := b.processGridSize("grid_size", []Token{tok("number", "1"), tok("number", "abc")}); err == nil {
+	if err := b.ProcessGridSize("grid_size", []Token{tok("number", "1"), tok("number", "abc")}); err == nil {
 		t.Errorf("bad second grid size should error")
 	}
 
 	// Constrain branches.
-	if err := b.processConstrain("constrain", nil); err == nil {
+	if err := b.ProcessConstrain("constrain", nil); err == nil {
 		t.Errorf("empty constrain should error")
 	}
-	if err := b.processConstrain("constrain", []Token{tok("number", "1"), tok("number", "2")}); err == nil {
+	if err := b.ProcessConstrain("constrain", []Token{tok("number", "1"), tok("number", "2")}); err == nil {
 		t.Errorf("invalid constrain values should error")
 	}
 
 	// Hatch branches.
-	if err := b.processHatch("hatch", nil); err != nil {
+	if err := b.ProcessHatch("hatch", nil); err != nil {
 		t.Errorf("empty hatch error = %v", err)
 	}
-	if err := b.processHatch("hatch", []Token{tok("string", "\"😀\""), tok("color", "red")}); err == nil {
+	if err := b.ProcessHatch("hatch", []Token{tok("string", "\"😀\""), tok("color", "red")}); err == nil {
 		t.Errorf("wide hatch character should error")
 	}
-	if err := b.processHatch("hatch", []Token{tok("token", "left"), tok("number", "1")}); err == nil {
+	if err := b.ProcessHatch("hatch", []Token{tok("token", "left"), tok("number", "1")}); err == nil {
 		t.Errorf("non-color hatch token should error")
 	}
-	if err := b.processHatch("hatch", []Token{
+	if err := b.ProcessHatch("hatch", []Token{
 		tok("token", "left"), tok("color", "red"), tok("scalar", "bogus"),
 	}); err == nil {
 		t.Errorf("bad hatch opacity should error")
 	}
-	if err := b.processHatch("hatch", []Token{
+	if err := b.ProcessHatch("hatch", []Token{
 		tok("token", "left"), tok("color", "red"), tok("scalar", "50"),
 	}); err == nil {
 		t.Errorf("non-percent hatch opacity should error")
 	}
 	// Unhandled character token name leaves the character empty (space).
-	if err := b.processHatch("hatch", []Token{tok("whitespace", " "), tok("color", "red")}); err != nil {
+	if err := b.ProcessHatch("hatch", []Token{tok("whitespace", " "), tok("color", "red")}); err != nil {
 		t.Errorf("hatch empty character error = %v", err)
 	} else if got, ok := b.Styles().Hatch().(HatchStyle); !ok || got.Character != " " {
 		t.Errorf("hatch empty character = %#v", b.Styles().Hatch())
@@ -431,7 +431,7 @@ func TestCoverageStylesBuilderDurationAndPyHelpers(t *testing.T) {
 	}
 
 	// Direct processEnumMultiple with zero tokens and invalid validValues map.
-	if _, err := NewStylesBuilder().processEnumMultiple("overflow", nil, ValidOverflow, 3); err == nil {
+	if _, err := NewStylesBuilder().ProcessEnumMultiple("overflow", nil, ValidOverflow, 3); err == nil {
 		t.Errorf("empty enum multiple should error")
 	}
 }

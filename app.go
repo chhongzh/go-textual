@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -5126,7 +5130,7 @@ func (a *App) getDriverClass() DriverFactory {
 
 // BindStyleAnimator returns an animator bound to target (used by
 // RenderStyles.Animate).
-func (a *App) BindStyleAnimator(target *RenderStyles) BoundAnimator {
+func (a *App) BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator {
 	if a == nil || a.animator == nil {
 		return nil
 	}
@@ -5153,7 +5157,7 @@ func (a *App) AnimationLevel() txcontracts.AnimationLevel {
 // Animate animates an attribute of the app (Python's App.animate). Options
 // correspond to final_value, duration, speed, delay, easing, on_complete and
 // level.
-func (a *App) Animate(attribute string, value any, options ...AnimateOption) error {
+func (a *App) Animate(attribute string, value any, options ...txcss.AnimateOption) error {
 	if a == nil || a.animate == nil {
 		return NewAnimationError("app has no animator")
 	}

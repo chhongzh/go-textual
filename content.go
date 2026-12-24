@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -406,7 +410,7 @@ func contentSpansEqual(a, b []Span) bool {
 }
 
 // contentRulesString reads a string rule from a RulesMap with a default.
-func contentRulesString(rules RulesMap, key, defaultValue string) string {
+func contentRulesString(rules txcss.RulesMap, key, defaultValue string) string {
 	if rules == nil {
 		return defaultValue
 	}
@@ -425,7 +429,7 @@ func contentRulesString(rules RulesMap, key, defaultValue string) string {
 }
 
 // contentRulesInt reads an integer rule from a RulesMap with a default.
-func contentRulesInt(rules RulesMap, key string, defaultValue int) int {
+func contentRulesInt(rules txcss.RulesMap, key string, defaultValue int) int {
 	if rules == nil {
 		return defaultValue
 	}
@@ -1311,7 +1315,7 @@ func (c *Content) IsSame(content *Content) bool {
 
 // GetOptimalWidth gets the optimal width of the Visual to display its
 // content (Python's Content.get_optimal_width).
-func (c *Content) GetOptimalWidth(rules RulesMap, containerWidth int) int {
+func (c *Content) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
 	var width int
 	if c.optimalWidthCache == nil {
 		for index, line := range strings.Split(c.Plain(), "\n") {
@@ -1330,7 +1334,7 @@ func (c *Content) GetOptimalWidth(rules RulesMap, containerWidth int) int {
 
 // GetMinimalWidth gets the minimal width: the largest single word (Python's
 // Content.get_minimal_width).
-func (c *Content) GetMinimalWidth(rules RulesMap) int {
+func (c *Content) GetMinimalWidth(rules txcss.RulesMap) int {
 	if contentTrimWhitespace(c.Plain()) == "" {
 		return 0
 	}
@@ -1359,7 +1363,7 @@ func (c *Content) GetMinimalWidth(rules RulesMap) int {
 
 // GetHeight gets the height of the Visual if rendered at the given width
 // (Python's Content.get_height).
-func (c *Content) GetHeight(rules RulesMap, width int) int {
+func (c *Content) GetHeight(rules txcss.RulesMap, width int) int {
 	linePad := contentRulesInt(rules, "line_pad", 0) * 2
 	overflow := contentRulesString(rules, "text_overflow", "fold")
 	noWrap := contentRulesString(rules, "text_wrap", "wrap") == "nowrap"

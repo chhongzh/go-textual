@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txrender "github.com/chhongzh/go-textualize/render"
@@ -65,13 +65,13 @@ func WithResolveMinimums(minimums []int) ResolveOption {
 }
 
 // resolveRatFromInt returns a rational equal to n.
-func resolveRatFromInt(n int) *big.Rat {
+func ResolveRatFromInt(n int) *big.Rat {
 	return big.NewRat(int64(n), 1)
 }
 
 // resolveRatFromFloat returns the exact rational value of the float f (Python's
 // Fraction(f)).
-func resolveRatFromFloat(f float64) *big.Rat {
+func ResolveRatFromFloat(f float64) *big.Rat {
 	value := new(big.Rat).SetFloat64(f)
 	if value == nil {
 		return new(big.Rat)
@@ -82,7 +82,7 @@ func resolveRatFromFloat(f float64) *big.Rat {
 // ratClone (defined in extrema.go) copies an optional rational.
 
 // ratFloorBigInt returns floor(r) as a big.Int (Python's Fraction.__floor__).
-func ratFloorBigInt(r *big.Rat) *big.Int {
+func RatFloorBigInt(r *big.Rat) *big.Int {
 	if r == nil {
 		return new(big.Int)
 	}
@@ -94,8 +94,8 @@ func ratFloorBigInt(r *big.Rat) *big.Int {
 }
 
 // ratFloorInt returns floor(r) as an int (Python's Fraction.__floor__).
-func ratFloorInt(r *big.Rat) int {
-	return txcssscalar.ScalarBigIntToInt(ratFloorBigInt(r))
+func RatFloorInt(r *big.Rat) int {
+	return txcssscalar.ScalarBigIntToInt(RatFloorBigInt(r))
 }
 
 // Resolve resolves a list of dimensions (Python's resolve).
@@ -140,7 +140,7 @@ func Resolve(
 		}
 	}
 
-	totalFraction := resolveRatFromFloat(fractionSum)
+	totalFraction := ResolveRatFromFloat(fractionSum)
 	totalGutter := gutter * (len(dimensions) - 1)
 
 	resolvedFractions := make([]*big.Rat, len(dimensions))
@@ -151,7 +151,7 @@ func Resolve(
 				consumed.Add(consumed, item.fraction)
 			}
 		}
-		remaining := resolveRatFromInt(total - totalGutter)
+		remaining := ResolveRatFromInt(total - totalGutter)
 		remaining.Sub(remaining, consumed)
 		if remaining.Sign() < 0 {
 			remaining.SetInt64(0)
@@ -159,7 +159,7 @@ func Resolve(
 		fractionUnit := new(big.Rat).Quo(remaining, totalFraction)
 		for index, item := range resolved {
 			if item.fraction == nil {
-				resolvedFractions[index] = new(big.Rat).Mul(resolveRatFromFloat(item.scalar.Value), fractionUnit)
+				resolvedFractions[index] = new(big.Rat).Mul(ResolveRatFromFloat(item.scalar.Value), fractionUnit)
 			} else {
 				resolvedFractions[index] = new(big.Rat).Set(item.fraction)
 			}
@@ -176,10 +176,10 @@ func Resolve(
 		}
 	}
 
-	fractionGutter := resolveRatFromInt(gutter)
+	fractionGutter := ResolveRatFromInt(gutter)
 
 	if config.Expand || config.Shrink {
-		totalSpace := resolveRatFromInt(total - totalGutter)
+		totalSpace := ResolveRatFromInt(total - totalGutter)
 		usedSpace := new(big.Rat)
 		for _, fraction := range resolvedFractions {
 			usedSpace.Add(usedSpace, fraction)
@@ -217,7 +217,7 @@ func Resolve(
 					}
 					removeSpace.Mul(removeSpace, excessSpace)
 					updatedWidth := new(big.Rat).Sub(width, removeSpace)
-					minimumRat := resolveRatFromInt(minimumWidth)
+					minimumRat := ResolveRatFromInt(minimumWidth)
 					if updatedWidth.Cmp(minimumRat) < 0 {
 						updatedWidth = new(big.Rat).Set(minimumRat)
 					}
@@ -257,9 +257,9 @@ func Resolve(
 	cumulative := new(big.Rat)
 	for _, fraction := range resolvedFractions {
 		cumulative.Add(cumulative, fraction)
-		offsets = append(offsets, ratFloorInt(cumulative))
+		offsets = append(offsets, RatFloorInt(cumulative))
 		cumulative.Add(cumulative, fractionGutter)
-		offsets = append(offsets, ratFloorInt(cumulative))
+		offsets = append(offsets, RatFloorInt(cumulative))
 	}
 
 	results := make([]ResolvedDimension, 0, len(resolvedFractions))
@@ -346,7 +346,7 @@ func ResolveFractionUnit(
 	for _, item := range resolveList {
 		fractionSum += item.scalar.Value
 	}
-	remainingFraction := resolveRatFromFloat(fractionSum)
+	remainingFraction := ResolveRatFromFloat(fractionSum)
 
 	for remainingFraction.Sign() > 0 {
 		remainingSpaceChanged := false
@@ -361,12 +361,12 @@ func ResolveFractionUnit(
 			}
 			if item.minValue != nil && resolvedScalar.Cmp(item.minValue) < 0 {
 				space.Sub(space, item.minValue)
-				remainingFraction.Sub(remainingFraction, resolveRatFromFloat(item.scalar.Value))
+				remainingFraction.Sub(remainingFraction, ResolveRatFromFloat(item.scalar.Value))
 				resolved[index] = new(big.Rat).Set(item.minValue)
 				remainingSpaceChanged = true
 			} else if item.maxValue != nil && resolvedScalar.Cmp(item.maxValue) > 0 {
 				space.Sub(space, item.maxValue)
-				remainingFraction.Sub(remainingFraction, resolveRatFromFloat(item.scalar.Value))
+				remainingFraction.Sub(remainingFraction, ResolveRatFromFloat(item.scalar.Value))
 				resolved[index] = new(big.Rat).Set(item.maxValue)
 				remainingSpaceChanged = true
 			}
@@ -438,8 +438,8 @@ func ResolveBoxModels(
 	}
 
 	marginWidth, marginHeight := margin.Width, margin.Height
-	fractionWidth := resolveRatFromInt(size.Width)
-	fractionHeight := resolveRatFromInt(size.Height)
+	fractionWidth := ResolveRatFromInt(size.Width)
+	fractionHeight := ResolveRatFromInt(size.Height)
 	fractionZero := new(big.Rat)
 	marginSize := size.Sub(margin)
 
@@ -475,11 +475,11 @@ func ResolveBoxModels(
 		if widgets[index] == nil {
 			continue
 		}
-		width := new(big.Rat).Sub(fractionWidth, resolveRatFromInt(margins[index][0]))
+		width := new(big.Rat).Sub(fractionWidth, ResolveRatFromInt(margins[index][0]))
 		if width.Sign() < 0 {
 			width = new(big.Rat).Set(fractionZero)
 		}
-		height := new(big.Rat).Sub(fractionHeight, resolveRatFromInt(margins[index][1]))
+		height := new(big.Rat).Sub(fractionHeight, ResolveRatFromInt(margins[index][1]))
 		if height.Sign() < 0 {
 			height = new(big.Rat).Set(fractionZero)
 		}
@@ -529,13 +529,13 @@ func ResolveBoxModels(
 			}
 		}
 		fractionUnit, err := ResolveFractionUnit(
-			fractionStyles, size, viewport, resolveRatFromInt(remaining), config.ResolveDimension,
+			fractionStyles, size, viewport, ResolveRatFromInt(remaining), config.ResolveDimension,
 		)
 		if err != nil {
 			return nil, err
 		}
 		widthFraction = fractionUnit
-		heightFraction = resolveRatFromInt(marginSize.Height)
+		heightFraction = ResolveRatFromInt(marginSize.Height)
 	} else {
 		totalRemaining := new(big.Rat)
 		for index := 0; index < count; index++ {
@@ -563,12 +563,12 @@ func ResolveBoxModels(
 			}
 		}
 		fractionUnit, err := ResolveFractionUnit(
-			fractionStyles, size, viewport, resolveRatFromInt(remaining), config.ResolveDimension,
+			fractionStyles, size, viewport, ResolveRatFromInt(remaining), config.ResolveDimension,
 		)
 		if err != nil {
 			return nil, err
 		}
-		widthFraction = resolveRatFromInt(marginSize.Width)
+		widthFraction = ResolveRatFromInt(marginSize.Width)
 		heightFraction = fractionUnit
 	}
 

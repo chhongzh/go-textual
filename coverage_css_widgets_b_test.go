@@ -65,7 +65,7 @@ func TestCoverageStylePropertyTable(t *testing.T) {
 		WithPropertyDisplay(),
 		WithPropertyPointer(),
 	})
-	if !config.layout || !config.refreshChildren || !config.refreshParent || !config.display || !config.pointer {
+	if !config.Layout || !config.RefreshChildren || !config.RefreshParent || !config.Display || !config.Pointer {
 		t.Errorf("applyPropertyOptions = %+v", config)
 	}
 }
@@ -794,10 +794,10 @@ func TestCoverageKeylineSpacingDockSplitLayout(t *testing.T) {
 	if got := styleLayoutName("grid"); got != "grid" {
 		t.Errorf("styleLayoutName(string) = %q", got)
 	}
-	if got := styleLayoutName(namedLayout{name: "vertical"}); got != "vertical" {
+	if got := styleLayoutName(namedLayout{Name: "vertical"}); got != "vertical" {
 		t.Errorf("styleLayoutName(namedLayout) = %q", got)
 	}
-	if got := (namedLayout{name: "x"}).String(); got != "<x>" {
+	if got := (namedLayout{Name: "x"}).String(); got != "<x>" {
 		t.Errorf("namedLayout.String = %q", got)
 	}
 	if got := styleLayoutName(nameField{Name: "custom"}); got != "custom" {
@@ -845,7 +845,7 @@ func TestCoverageKeylineSpacingDockSplitLayout(t *testing.T) {
 		t.Errorf("layout same = %v", err)
 	}
 	// Layout object value.
-	if err := layout.Set(fresh, namedLayout{name: "vertical"}); err != nil {
+	if err := layout.Set(fresh, namedLayout{Name: "vertical"}); err != nil {
 		t.Errorf("layout object = %v", err)
 	}
 	if err := layout.Set(fresh, "unknown-layout"); err == nil {
@@ -866,7 +866,7 @@ func TestCoverageKeylineSpacingDockSplitLayout(t *testing.T) {
 			t.Errorf("GetStyleLayout(%q) = %v, %v", builtin, got, err)
 		}
 	}
-	RegisterLayoutFactory("ccw-temp", func() any { return namedLayout{name: "ccw-temp"} })
+	RegisterLayoutFactory("ccw-temp", func() any { return namedLayout{Name: "ccw-temp"} })
 	if got, err := GetStyleLayout("ccw-temp"); err != nil || styleLayoutName(got) != "ccw-temp" {
 		t.Errorf("GetStyleLayout custom = %v, %v", got, err)
 	}

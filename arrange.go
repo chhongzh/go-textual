@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -180,8 +184,8 @@ func arrangeDockWidgets(dockWidgets []any, region txgeom.Region, viewport txgeom
 			dockWidget,
 			size,
 			viewport,
-			resolveRatFromInt(size.Width),
-			resolveRatFromInt(size.Height),
+			txcss.ResolveRatFromInt(size.Width),
+			txcss.ResolveRatFromInt(size.Height),
 			false,
 			greedy,
 		)
@@ -258,8 +262,8 @@ func arrangeSplitWidgets(splitWidgets []any, size txgeom.Size, viewport txgeom.S
 			splitWidget,
 			size,
 			viewport,
-			resolveRatFromInt(size.Width),
-			resolveRatFromInt(size.Height),
+			txcss.ResolveRatFromInt(size.Width),
+			txcss.ResolveRatFromInt(size.Height),
 			false,
 			true,
 		)

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -113,7 +117,7 @@ func animationOnComplete(animation Animation) func() {
 	switch typed := animation.(type) {
 	case *SimpleAnimation:
 		return typed.OnComplete
-	case *ScalarAnimation:
+	case *txcss.ScalarAnimation:
 		return typed.OnComplete
 	case interface{ OnCompleteCallback() func() }:
 		return typed.OnCompleteCallback()
@@ -131,7 +135,7 @@ type TextualAnimationProvider interface {
 		startValue any,
 		value any,
 		startTime float64,
-		options ScalarAnimationOptions,
+		options txcss.ScalarAnimationOptions,
 	) (Animation, error)
 }
 
@@ -302,7 +306,7 @@ func (a *SimpleAnimation) Equal(other any) bool {
 	if !ok {
 		return false
 	}
-	return styleRuleValuesEqual(a.FinalValue, otherAnimation.FinalValue) &&
+	return txcss.StyleRuleValuesEqual(a.FinalValue, otherAnimation.FinalValue) &&
 		a.Duration == otherAnimation.Duration
 }
 
@@ -321,14 +325,14 @@ type AnimatedAttributeHost interface {
 }
 
 // animatorStylesBase returns the StylesBase behind a style object.
-func animatorStylesBase(obj any) (*StylesBase, bool) {
+func animatorStylesBase(obj any) (*txcss.StylesBase, bool) {
 	switch typed := obj.(type) {
-	case *RenderStyles:
+	case *txcss.RenderStyles:
 		if typed == nil {
 			return nil, false
 		}
 		return &typed.StylesBase, true
-	case *StylesBase:
+	case *txcss.StylesBase:
 		if typed == nil {
 			return nil, false
 		}
@@ -547,7 +551,7 @@ func animatorGetAttribute(obj any, attribute string) (any, error) {
 		return nil, animatorMissingAttribute(obj, attribute)
 	}
 	if base, ok := animatorStylesBase(obj); ok {
-		if property, found := stylePropertyByName[attribute]; found {
+		if property, found := txcss.StylePropertyByName[attribute]; found {
 			return property.GetProperty(base), nil
 		}
 	}
@@ -604,7 +608,7 @@ func animatorHasAttribute(obj any, attribute string) bool {
 		return exists
 	}
 	if base, ok := animatorStylesBase(obj); ok {
-		if _, found := stylePropertyByName[attribute]; found {
+		if _, found := txcss.StylePropertyByName[attribute]; found {
 			_ = base
 			return true
 		}
@@ -636,7 +640,7 @@ func animatorSetAttribute(obj any, attribute string, value any) error {
 		return host.SetAnimatedAttribute(attribute, value)
 	}
 	if base, ok := animatorStylesBase(obj); ok {
-		if property, found := stylePropertyByName[attribute]; found {
+		if property, found := txcss.StylePropertyByName[attribute]; found {
 			return property.SetProperty(base, value)
 		}
 	}
@@ -1218,14 +1222,14 @@ func (b *AnimatorBinding) Object() any {
 // Animate animates an attribute (Python's BoundAnimator.__call__). It
 // implements the BoundAnimator interface; errors panic, mirroring Python
 // exceptions raised by the callable. Use AnimateChecked for error returns.
-func (b *AnimatorBinding) Animate(attribute string, value any, options AnimateOptions) {
+func (b *AnimatorBinding) Animate(attribute string, value any, options txcss.AnimateOptions) {
 	if err := b.AnimateChecked(attribute, value, options); err != nil {
 		panic(err)
 	}
 }
 
 // AnimateChecked is Animate returning an error instead of panicking.
-func (b *AnimatorBinding) AnimateChecked(attribute string, value any, options AnimateOptions) error {
+func (b *AnimatorBinding) AnimateChecked(attribute string, value any, options txcss.AnimateOptions) error {
 	if b == nil || b.animator == nil {
 		return NewAnimationError("bound animator has no animator")
 	}
@@ -1242,8 +1246,8 @@ func (b *AnimatorBinding) AnimateChecked(attribute string, value any, options An
 
 // Call animates an attribute using functional options (a Go-idiomatic
 // convenience over Animate).
-func (b *AnimatorBinding) Call(attribute string, value any, options ...AnimateOption) error {
-	config := DefaultAnimateOptions()
+func (b *AnimatorBinding) Call(attribute string, value any, options ...txcss.AnimateOption) error {
+	config := txcss.DefaultAnimateOptions()
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -1390,8 +1394,8 @@ func (a *Animator) recordAnimation(attribute string) {
 // The options correspond to the Python keyword arguments final_value,
 // duration, speed, easing, delay, on_complete and level. Exactly one of
 // duration or speed must be supplied.
-func (a *Animator) Animate(obj any, attribute string, value any, options ...AnimateOption) error {
-	config := DefaultAnimateOptions()
+func (a *Animator) Animate(obj any, attribute string, value any, options ...txcss.AnimateOption) error {
+	config := txcss.DefaultAnimateOptions()
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -1401,7 +1405,7 @@ func (a *Animator) Animate(obj any, attribute string, value any, options ...Anim
 }
 
 // animateWithOptions implements Animator.animate with resolved options.
-func (a *Animator) animateWithOptions(obj any, attribute string, value any, config AnimateOptions) error {
+func (a *Animator) animateWithOptions(obj any, attribute string, value any, config txcss.AnimateOptions) error {
 	if a == nil {
 		return NewAnimationError("animator is nil")
 	}
@@ -1433,7 +1437,7 @@ func (a *Animator) animateWithOptions(obj any, attribute string, value any, conf
 }
 
 // animateNow starts an animation immediately (Python's Animator._animate).
-func (a *Animator) animateNow(obj any, attribute string, value any, config AnimateOptions) error {
+func (a *Animator) animateNow(obj any, attribute string, value any, config txcss.AnimateOptions) error {
 	if !animatorHasAttribute(obj, attribute) {
 		return animatorMissingAttribute(obj, attribute)
 	}
@@ -1472,7 +1476,7 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config Anima
 			startValue,
 			value,
 			startTime,
-			ScalarAnimationOptions{
+			txcss.ScalarAnimationOptions{
 				Duration:   config.Duration,
 				Speed:      config.Speed,
 				Easing:     easing,
@@ -1496,7 +1500,7 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config Anima
 			startValue,
 			value,
 			startTime,
-			ScalarAnimationOptions{
+			txcss.ScalarAnimationOptions{
 				Duration:   config.Duration,
 				Speed:      config.Speed,
 				Easing:     easing,
@@ -1523,7 +1527,7 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config Anima
 		if getErr != nil {
 			return getErr
 		}
-		if styleRuleValuesEqual(startValue, value) {
+		if txcss.StyleRuleValuesEqual(startValue, value) {
 			a.mu.Lock()
 			a.removeAnimationLocked(key)
 			a.mu.Unlock()
@@ -1694,7 +1698,7 @@ func (a *Animator) ForceStopAnimation(obj any, attribute string) {
 		if err := animatorSetAttribute(obj, attribute, typed.EndValue); err != nil {
 			panic(err)
 		}
-	case *ScalarAnimation:
+	case *txcss.ScalarAnimation:
 		if err := animatorSetAttribute(obj, attribute, typed.FinalValue); err != nil {
 			panic(err)
 		}
@@ -1815,7 +1819,7 @@ func (a *Animator) IsComplete() bool {
 
 // BindStyleAnimator binds a BoundAnimator to target (a convenience for apps
 // implementing StyleAnimatorProvider).
-func (a *Animator) BindStyleAnimator(target *RenderStyles) BoundAnimator {
+func (a *Animator) BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator {
 	return a.Bind(target)
 }
 
@@ -1832,7 +1836,7 @@ func NewStylesheetAnimatorAdapter(animator *Animator) *StylesheetAnimatorAdapter
 
 // IsBeingAnimated reports whether a previous animation is scheduled for key on
 // target.
-func (s *StylesheetAnimatorAdapter) IsBeingAnimated(target *Styles, key string) bool {
+func (s *StylesheetAnimatorAdapter) IsBeingAnimated(target *txcss.Styles, key string) bool {
 	if s == nil || s.Animator == nil {
 		return false
 	}
@@ -1841,7 +1845,7 @@ func (s *StylesheetAnimatorAdapter) IsBeingAnimated(target *Styles, key string) 
 
 // Animate animates attribute key on target. Errors panic, mirroring Python
 // exceptions raised by Animator.animate.
-func (s *StylesheetAnimatorAdapter) Animate(target *Styles, key string, value any, options ...AnimateOption) {
+func (s *StylesheetAnimatorAdapter) Animate(target *txcss.Styles, key string, value any, options ...txcss.AnimateOption) {
 	if s == nil || s.Animator == nil {
 		return
 	}
@@ -1930,9 +1934,9 @@ func (e *animatorEvent) WaitContext(ctx context.Context) error {
 
 // Compile-time interface checks.
 var (
-	_ Animation          = (*SimpleAnimation)(nil)
-	_ Animation          = (*ScalarAnimation)(nil)
-	_ BoundAnimator      = (*AnimatorBinding)(nil)
-	_ StylesheetAnimator = (*StylesheetAnimatorAdapter)(nil)
-	_ AnimatorApp        = (*MessagePump)(nil)
+	_ Animation           = (*SimpleAnimation)(nil)
+	_ Animation           = (*txcss.ScalarAnimation)(nil)
+	_ txcss.BoundAnimator = (*AnimatorBinding)(nil)
+	_ StylesheetAnimator  = (*StylesheetAnimatorAdapter)(nil)
+	_ AnimatorApp         = (*MessagePump)(nil)
 )

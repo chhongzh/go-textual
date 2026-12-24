@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
 // Tests for the CSS tokenizer, parser and model ports:
 //   css_tokenizer.go  (textual/css/tokenizer.py)
 //   css_tokenize.go   (textual/css/tokenize.py)
@@ -176,14 +180,14 @@ func cssTestCheckErrors(t *testing.T, label string, cases []cssTestErrorExpectat
 // of a test and restores the previous factory afterwards.
 func cssTestSwapBuilder(t *testing.T, factory func() DeclarationBuilder) {
 	t.Helper()
-	declarationBuilderMu.Lock()
-	previous := declarationBuilderFactory
-	declarationBuilderFactory = factory
-	declarationBuilderMu.Unlock()
+	txcss.DeclarationBuilderMu.Lock()
+	previous := txcss.DeclarationBuilderFactory
+	txcss.DeclarationBuilderFactory = factory
+	txcss.DeclarationBuilderMu.Unlock()
 	t.Cleanup(func() {
-		declarationBuilderMu.Lock()
-		declarationBuilderFactory = previous
-		declarationBuilderMu.Unlock()
+		txcss.DeclarationBuilderMu.Lock()
+		txcss.DeclarationBuilderFactory = previous
+		txcss.DeclarationBuilderMu.Unlock()
 	})
 }
 
@@ -2328,13 +2332,13 @@ func TestParseDeclarations(t *testing.T) {
 }
 
 func TestRegisterDeclarationBuilder(t *testing.T) {
-	declarationBuilderMu.Lock()
-	previous := declarationBuilderFactory
-	declarationBuilderMu.Unlock()
+	txcss.DeclarationBuilderMu.Lock()
+	previous := txcss.DeclarationBuilderFactory
+	txcss.DeclarationBuilderMu.Unlock()
 	t.Cleanup(func() {
-		declarationBuilderMu.Lock()
-		declarationBuilderFactory = previous
-		declarationBuilderMu.Unlock()
+		txcss.DeclarationBuilderMu.Lock()
+		txcss.DeclarationBuilderFactory = previous
+		txcss.DeclarationBuilderMu.Unlock()
 	})
 
 	factory := func() DeclarationBuilder { return &cssTestRecordingBuilder{} }

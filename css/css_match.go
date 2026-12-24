@@ -1,4 +1,4 @@
-package textual
+package css
 
 // This file is a faithful Go port of textual/css/match.py.
 //
@@ -20,18 +20,18 @@ type CSSPathProvider interface {
 
 // cssNodeParent returns the parent of a node, or nil (a reflection-friendly
 // fallback for DOMNode.parent).
-func cssNodeParent(node any) any {
+func CssNodeParent(node any) any {
 	if node == nil {
 		return nil
 	}
-	if parent := styleNodeParent(node); parent != nil {
+	if parent := StyleNodeParent(node); parent != nil {
 		return parent
 	}
 	original := reflect.ValueOf(node)
 	if method := original.MethodByName("Parent"); method.IsValid() &&
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
 		result := method.Call(nil)[0]
-		return cssReflectNodeValue(result)
+		return CssReflectNodeValue(result)
 	}
 	value := original
 	if value.Kind() == reflect.Pointer {
@@ -44,14 +44,14 @@ func cssNodeParent(node any) any {
 		return nil
 	}
 	if field := value.FieldByName("Parent"); field.IsValid() && field.CanInterface() {
-		return cssReflectNodeValue(field)
+		return CssReflectNodeValue(field)
 	}
 	return nil
 }
 
 // cssReflectNodeValue converts a reflection value holding a node pointer or
 // interface into an ordinary interface value, returning nil for nil pointers.
-func cssReflectNodeValue(value reflect.Value) any {
+func CssReflectNodeValue(value reflect.Value) any {
 	if !value.IsValid() {
 		return nil
 	}
@@ -71,7 +71,7 @@ func cssSelectorNodeSlice(value reflect.Value) ([]SelectorNode, bool) {
 	}
 	nodes := make([]SelectorNode, 0, value.Len())
 	for index := 0; index < value.Len(); index++ {
-		item := cssReflectNodeValue(value.Index(index))
+		item := CssReflectNodeValue(value.Index(index))
 		selectorNode, ok := item.(SelectorNode)
 		if !ok {
 			return nil, false
@@ -82,7 +82,7 @@ func cssSelectorNodeSlice(value reflect.Value) ([]SelectorNode, bool) {
 }
 
 // cssPathNodes returns the CSS path of a node, from the root to the node.
-func cssPathNodes(node any) []SelectorNode {
+func CssPathNodes(node any) []SelectorNode {
 	if node == nil {
 		return nil
 	}
@@ -120,7 +120,7 @@ func cssPathNodes(node any) []SelectorNode {
 			break
 		}
 		reversed = append(reversed, selectorNode)
-		current = cssNodeParent(current)
+		current = CssNodeParent(current)
 	}
 	nodes := make([]SelectorNode, len(reversed))
 	for index := range reversed {
@@ -131,7 +131,7 @@ func cssPathNodes(node any) []SelectorNode {
 
 // selectorNodeSame reports whether two selector nodes refer to the same DOM
 // node (Python's `path_node is node`).
-func selectorNodeSame(first, second SelectorNode) bool {
+func SelectorNodeSame(first, second SelectorNode) bool {
 	if first == nil || second == nil {
 		return first == nil && second == nil
 	}
@@ -152,7 +152,7 @@ func selectorNodeSame(first, second SelectorNode) bool {
 // node may be any value exposing its CSS path via CSSPathProvider, or a
 // SelectorNode whose parent links can be walked.
 func Match(selectorSets []SelectorSet, node any) bool {
-	path := cssPathNodes(node)
+	path := CssPathNodes(node)
 	for _, selectorSet := range selectorSets {
 		if CheckSelectors(selectorSet.Selectors, path) {
 			return true
@@ -192,7 +192,7 @@ func CheckSelectors(selectors []Selector, cssPathNodes []SelectorNode) bool {
 		if selector.Combinator == CombinatorDescendent {
 			// Find a matching descendent.
 			if selector.Check(pathNode) {
-				if selectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
+				if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
 					return true
 				}
 				stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}
@@ -203,7 +203,7 @@ func CheckSelectors(selectors []Selector, cssPathNodes []SelectorNode) bool {
 		} else {
 			// Match the next node.
 			if selector.Check(pathNode) {
-				if selectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
+				if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
 					return true
 				}
 				stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}

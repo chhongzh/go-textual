@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
@@ -462,12 +462,12 @@ func (r *RuleSet) CSS() string {
 	if r.Styles != nil {
 		cssLines = r.Styles.CSSLines()
 	}
-	return ruleSetCSSText(r.Selectors(), cssLines)
+	return RuleSetCSSText(r.Selectors(), cssLines)
 }
 
 // ruleSetCSSText formats a rule set given its selectors and style lines
 // (separated out so it can be tested without a Styles implementation).
-func ruleSetCSSText(selectors string, cssLines []string) string {
+func RuleSetCSSText(selectors string, cssLines []string) string {
 	lines := make([]string, len(cssLines))
 	for index, line := range cssLines {
 		lines[index] = "    " + line

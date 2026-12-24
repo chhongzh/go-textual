@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -123,20 +127,20 @@ func (e *StylesheetParseError) Render(console *rich.Console, options rich.Consol
 
 // StylesheetErrorEntry is a single stylesheet error: the token and its message.
 // It is an alias of RuleError, the corresponding type in css_model.go.
-type StylesheetErrorEntry = RuleError
+type StylesheetErrorEntry = txcss.RuleError
 
 // StylesheetErrors is a renderable for stylesheet errors (Python's
 // StylesheetErrors).
 type StylesheetErrors struct {
 	// Rules are the rule sets that contained errors.
-	Rules []RuleSet
+	Rules []txcss.RuleSet
 	// Variables are CSS variables associated with the errors (always empty
 	// in upstream, but part of the public object).
 	Variables map[string]string
 }
 
 // NewStylesheetErrors creates a StylesheetErrors for the given rule sets.
-func NewStylesheetErrors(rules []RuleSet) *StylesheetErrors {
+func NewStylesheetErrors(rules []txcss.RuleSet) *StylesheetErrors {
 	return &StylesheetErrors{Rules: rules, Variables: map[string]string{}}
 }
 
@@ -151,7 +155,7 @@ func stylesheetErrorMessageIdentity(message any) string {
 	switch value := message.(type) {
 	case string:
 		return "str:" + value
-	case *HelpText:
+	case *txcss.HelpText:
 		return fmt.Sprintf("help:%p", value)
 	case fmt.Stringer:
 		return "str:" + value.String()
@@ -164,12 +168,12 @@ func stylesheetErrorMessageIdentity(message any) string {
 
 // Errors returns the unique errors of the rule sets, in order of appearance
 // (Python's `list(dict.fromkeys(chain.from_iterable(_rule.errors ...)))`).
-func (e *StylesheetErrors) Errors() []RuleError {
+func (e *StylesheetErrors) Errors() []txcss.RuleError {
 	if e == nil {
 		return nil
 	}
 	seen := make(map[stylesheetErrorDedupKey]struct{})
-	var result []RuleError
+	var result []txcss.RuleError
 	for _, rule := range e.Rules {
 		for _, ruleError := range rule.Errors {
 			key := stylesheetErrorDedupKey{
@@ -289,7 +293,7 @@ func stylesheetErrorMessageText(message any) string {
 		return "None"
 	case string:
 		return value
-	case *HelpText:
+	case *txcss.HelpText:
 		return value.PlainText()
 	case fmt.Stringer:
 		return value.String()
@@ -373,8 +377,8 @@ func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOpt
 	if e == nil {
 		return nil
 	}
-	console = helpConsole(console)
-	options = helpNormalizeOptions(console, options)
+	console = txcss.HelpConsole(console)
+	options = txcss.HelpNormalizeOptions(console, options)
 
 	var segments []rich.Segment
 	appendLine := func(line []rich.Segment) {
@@ -396,7 +400,7 @@ func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOpt
 
 		segments = append(segments, rich.SegmentLine())
 		switch message := ruleError.Message.(type) {
-		case *HelpText:
+		case *txcss.HelpText:
 			if message != nil {
 				messageOptions := options
 				if messageOptions.MaxWidth > 3 {
@@ -416,7 +420,7 @@ func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOpt
 	}
 
 	segments = append(segments, rich.SegmentLine())
-	summary := helpMarkupAndHighlight(e.summaryMarkup())
+	summary := txcss.HelpMarkupAndHighlight(e.summaryMarkup())
 	segments = append(segments, console.Render(summary, &options)...)
 	return segments
 }
@@ -514,8 +518,8 @@ type Stylesheet struct {
 	// filesystem). See WithStylesheetFS and Stylesheet.SetFS in fs.go.
 	fsys fs.FS
 
-	rules    []RuleSet
-	rulesMap map[string][]*RuleSet
+	rules    []txcss.RuleSet
+	rulesMap map[string][]*txcss.RuleSet
 
 	variables           map[string]string
 	variableTokensCache map[string][]txcsstokenizer.Token
@@ -523,7 +527,7 @@ type Stylesheet struct {
 	requireParse bool
 	invalidCSS   map[string]struct{}
 
-	parseCache      *txpycompat.LRUCache[stylesheetParseCacheKey, []RuleSet]
+	parseCache      *txpycompat.LRUCache[stylesheetParseCacheKey, []txcss.RuleSet]
 	styleParseCache *txpycompat.LRUCache[string, any]
 
 	// applyLock serializes style application. Unlike Python's single event
@@ -552,10 +556,10 @@ func WithStylesheetVariables(variables map[string]string) StylesheetOption {
 func NewStylesheet(options ...StylesheetOption) *Stylesheet {
 	stylesheet := &Stylesheet{
 		Source:          map[txcsstypes.CSSLocation]CssSource{},
-		rules:           make([]RuleSet, 0),
+		rules:           make([]txcss.RuleSet, 0),
 		variables:       map[string]string{},
 		invalidCSS:      map[string]struct{}{},
-		parseCache:      txpycompat.NewLRUCache[stylesheetParseCacheKey, []RuleSet](64),
+		parseCache:      txpycompat.NewLRUCache[stylesheetParseCacheKey, []txcss.RuleSet](64),
 		styleParseCache: txpycompat.NewLRUCache[string, any](1024 * 4),
 		applyLock:       NewRLock(),
 	}
@@ -569,7 +573,7 @@ func NewStylesheet(options ...StylesheetOption) *Stylesheet {
 
 func (s *Stylesheet) ensureCaches() {
 	if s.parseCache == nil {
-		s.parseCache = txpycompat.NewLRUCache[stylesheetParseCacheKey, []RuleSet](64)
+		s.parseCache = txpycompat.NewLRUCache[stylesheetParseCacheKey, []txcss.RuleSet](64)
 	}
 	if s.styleParseCache == nil {
 		s.styleParseCache = txpycompat.NewLRUCache[string, any](1024 * 4)
@@ -637,21 +641,21 @@ func (s *Stylesheet) variableTokens() (map[string][]txcsstokenizer.Token, error)
 
 // ensureRulesLocked triggers a lazy parse if required (Python's rules
 // property). Callers must hold s.mu.
-func (s *Stylesheet) ensureRulesLocked() ([]RuleSet, error) {
+func (s *Stylesheet) ensureRulesLocked() ([]txcss.RuleSet, error) {
 	if s.requireParse {
 		if err := s.parseLocked(); err != nil {
 			return nil, err
 		}
 	}
 	if s.rules == nil {
-		s.rules = make([]RuleSet, 0)
+		s.rules = make([]txcss.RuleSet, 0)
 	}
 	return s.rules, nil
 }
 
 // Rules returns the list of rule sets, parsing the source if required
 // (Python's rules property). Errors from the lazy parse are returned.
-func (s *Stylesheet) Rules() ([]RuleSet, error) {
+func (s *Stylesheet) Rules() ([]txcss.RuleSet, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.ensureRulesLocked()
@@ -659,14 +663,14 @@ func (s *Stylesheet) Rules() ([]RuleSet, error) {
 
 // rulesMapLocked builds or returns the selector -> rules map. Callers must
 // hold s.mu.
-func (s *Stylesheet) rulesMapLocked() (map[string][]*RuleSet, error) {
+func (s *Stylesheet) rulesMapLocked() (map[string][]*txcss.RuleSet, error) {
 	if s.rulesMap != nil {
 		return s.rulesMap, nil
 	}
 	if _, err := s.ensureRulesLocked(); err != nil {
 		return nil, err
 	}
-	rulesMap := make(map[string][]*RuleSet)
+	rulesMap := make(map[string][]*txcss.RuleSet)
 	for index := range s.rules {
 		rule := &s.rules[index]
 		for name := range rule.SelectorNames {
@@ -679,7 +683,7 @@ func (s *Stylesheet) rulesMapLocked() (map[string][]*RuleSet, error) {
 
 // RulesMap returns a structure mapping a selector on to a list of rules
 // (Python's rules_map property).
-func (s *Stylesheet) RulesMap() (map[string][]*RuleSet, error) {
+func (s *Stylesheet) RulesMap() (map[string][]*txcss.RuleSet, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.rulesMapLocked()
@@ -688,8 +692,8 @@ func (s *Stylesheet) RulesMap() (map[string][]*RuleSet, error) {
 // stylesheetRulesSnapshot is a consistent view of the parsed rules and their
 // selector map, taken under the stylesheet lock.
 type stylesheetRulesSnapshot struct {
-	rules    []RuleSet
-	rulesMap map[string][]*RuleSet
+	rules    []txcss.RuleSet
+	rulesMap map[string][]*txcss.RuleSet
 }
 
 // rulesMapAndRules returns a consistent snapshot of the rules and selector
@@ -789,7 +793,7 @@ func (s *Stylesheet) ParseStyle(styleText any) (any, error) {
 
 // parseRules parses CSS and returns rules (Python's _parse_rules). Callers
 // must hold s.mu.
-func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isDefaultRules bool, tieBreaker int, scope string) ([]RuleSet, error) {
+func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isDefaultRules bool, tieBreaker int, scope string) ([]txcss.RuleSet, error) {
 	s.ensureCaches()
 	cacheKey := stylesheetParseCacheKey{
 		css:            css,
@@ -808,13 +812,13 @@ func (s *Stylesheet) parseRules(css string, readFrom txcsstypes.CSSLocation, isD
 		}
 		return nil, txcsserrors.NewStylesheetError("failed to parse css; " + err.Error())
 	}
-	rules, err := Parse(
+	rules, err := txcss.Parse(
 		scope,
 		css,
 		readFrom,
-		WithVariableTokens(variableTokens),
-		WithIsDefaultRules(isDefaultRules),
-		WithTieBreaker(tieBreaker),
+		txcss.WithVariableTokens(variableTokens),
+		txcss.WithIsDefaultRules(isDefaultRules),
+		txcss.WithTieBreaker(tieBreaker),
 	)
 	if err != nil {
 		if txcsstokenizer.IsTokenError(err) {
@@ -989,7 +993,7 @@ func (s *Stylesheet) Parse() error {
 // parseLocked implements Parse; callers must hold s.mu.
 func (s *Stylesheet) parseLocked() error {
 	s.ensureCaches()
-	rules := make([]RuleSet, 0)
+	rules := make([]txcss.RuleSet, 0)
 	for _, readFrom := range s.sourceLocations() {
 		source := s.Source[readFrom]
 		if _, invalid := s.invalidCSS[source.Content]; invalid {
@@ -1072,7 +1076,7 @@ type StylesheetCacheKey struct {
 
 // StylesheetCache caches computed rule maps across a group of nodes
 // (Python's `cache: dict[tuple, RulesMap]`).
-type StylesheetCache map[StylesheetCacheKey]RulesMap
+type StylesheetCache map[StylesheetCacheKey]txcss.RulesMap
 
 // StylesheetPseudoFlags records which pseudo-class related styles a node has
 // (Python's DOMNode._has_hover_style, _has_focus_within, _has_order_style and
@@ -1101,9 +1105,9 @@ type StylesheetNotifyNode interface {
 type StylesheetAnimator interface {
 	// IsBeingAnimated reports whether a previous animation is scheduled for
 	// the key on the target styles.
-	IsBeingAnimated(target *Styles, key string) bool
+	IsBeingAnimated(target *txcss.Styles, key string) bool
 	// Animate animates the attribute on the target styles.
-	Animate(target *Styles, key string, value any, options ...AnimateOption)
+	Animate(target *txcss.Styles, key string, value any, options ...txcss.AnimateOption)
 }
 
 // StylesheetAnimatorNode is optionally implemented by nodes that expose an
@@ -1177,10 +1181,10 @@ func WithApplyCache(cache StylesheetCache) ApplyOption {
 
 // stylesheetCheckRule returns the specificities of the selector sets of a rule
 // set that match the CSS path (Python's Stylesheet._check_rule).
-func (s *Stylesheet) checkRule(ruleSet *RuleSet, cssPathNodes []SelectorNode) []txcsstypes.Specificity3 {
+func (s *Stylesheet) checkRule(ruleSet *txcss.RuleSet, cssPathNodes []txcss.SelectorNode) []txcsstypes.Specificity3 {
 	var specificities []txcsstypes.Specificity3
 	for _, selectorSet := range ruleSet.SelectorSet {
-		if CheckSelectors(selectorSet.Selectors, cssPathNodes) {
+		if txcss.CheckSelectors(selectorSet.Selectors, cssPathNodes) {
 			specificities = append(specificities, selectorSet.Specificity)
 		}
 	}
@@ -1333,7 +1337,7 @@ func (s *Stylesheet) nodeSelectorNames(node any) ([]string, bool) {
 	for _, typeName := range typeNames {
 		add(typeName)
 	}
-	if selectorNode, ok := node.(SelectorNode); ok {
+	if selectorNode, ok := node.(txcss.SelectorNode); ok {
 		if id := selectorNode.CSSNodeID(); id != "" {
 			add("#" + id)
 		}
@@ -1393,7 +1397,7 @@ func stylesheetNodePseudoKey(node any) string {
 	if provider, ok := node.(interface{ PseudoClassesCacheKey() string }); ok {
 		return provider.PseudoClassesCacheKey()
 	}
-	selectorNode, ok := node.(SelectorNode)
+	selectorNode, ok := node.(txcss.SelectorNode)
 	if !ok {
 		return ""
 	}
@@ -1409,7 +1413,7 @@ func stylesheetNodePseudoKey(node any) string {
 
 // cacheKeyForNode builds the apply cache key, or reports false when the node
 // does not expose enough information to build one safely.
-func (s *Stylesheet) cacheKeyForNode(node any, rulesMap map[string][]*RuleSet) (StylesheetCacheKey, bool) {
+func (s *Stylesheet) cacheKeyForNode(node any, rulesMap map[string][]*txcss.RuleSet) (StylesheetCacheKey, bool) {
 	classes, ok := s.nodeClassesKey(node)
 	if !ok {
 		return StylesheetCacheKey{}, false
@@ -1419,7 +1423,7 @@ func (s *Stylesheet) cacheKeyForNode(node any, rulesMap map[string][]*RuleSet) (
 		return StylesheetCacheKey{}, false
 	}
 	id := ""
-	if selectorNode, ok := node.(SelectorNode); ok {
+	if selectorNode, ok := node.(txcss.SelectorNode); ok {
 		id = selectorNode.CSSNodeID()
 	} else if value, ok := stylesheetCallString(node, "CSSNodeID", "ID"); ok {
 		id = value
@@ -1431,7 +1435,7 @@ func (s *Stylesheet) cacheKeyForNode(node any, rulesMap map[string][]*RuleSet) (
 		}
 	}
 	return StylesheetCacheKey{
-		Parent:        stylesheetNodeIdentity(cssNodeParent(node)),
+		Parent:        stylesheetNodeIdentity(txcss.CssNodeParent(node)),
 		ID:            keyID,
 		Classes:       classes,
 		PseudoClasses: stylesheetNodePseudoKey(node),
@@ -1480,7 +1484,7 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 	}
 
 	selectorNames, hasSelectorNames := s.nodeSelectorNames(node)
-	limitRules := make(map[*RuleSet]struct{})
+	limitRules := make(map[*txcss.RuleSet]struct{})
 	if hasSelectorNames {
 		for _, name := range selectorNames {
 			for _, rule := range rulesMap.rulesMap[name] {
@@ -1489,7 +1493,7 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 		}
 	}
 
-	rules := make([]*RuleSet, 0, len(rulesMap.rules))
+	rules := make([]*txcss.RuleSet, 0, len(rulesMap.rules))
 	for index := len(rulesMap.rules) - 1; index >= 0; index-- {
 		rule := &rulesMap.rules[index]
 		if hasSelectorNames {
@@ -1552,7 +1556,7 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 		}
 	}
 
-	cssPath := cssPathNodes(node)
+	cssPath := txcss.CssPathNodes(node)
 
 	// Rules that may be set to the special value `initial`.
 	initial := make(map[string]struct{})
@@ -1583,7 +1587,7 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 	}
 
 	if len(ruleAttributes) > 0 {
-		nodeRules := make(RulesMap, len(ruleAttributes))
+		nodeRules := make(txcss.RulesMap, len(ruleAttributes))
 		for name, specificityRules := range ruleAttributes {
 			nodeRules[name] = stylesheetMaxValue(specificityRules)
 		}
@@ -1617,7 +1621,7 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 				var ruleValue any
 				if len(defaultRules) > 0 {
 					ruleValue = stylesheetMaxValue(defaultRules)
-				} else if property, ok := LookupStyleProperty(initialRuleName); ok {
+				} else if property, ok := txcss.LookupStyleProperty(initialRuleName); ok {
 					ruleValue = property.GetProperty(stylesheetDefaultStyles)
 				}
 				nodeRules[initialRuleName] = ruleValue
@@ -1636,11 +1640,11 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 
 // stylesheetDefaultStyles is the equivalent of upstream's module-level
 // _DEFAULT_STYLES, used to look up default style property values.
-var stylesheetDefaultStyles = NewStyles()
+var stylesheetDefaultStyles = txcss.NewStyles()
 
 // stylesheetNodeRenderStyles returns the RenderStyles of a node and its base
 // Styles, using optional accessors and reflection.
-func stylesheetNodeRenderStyles(node any) (*RenderStyles, *Styles, bool) {
+func stylesheetNodeRenderStyles(node any) (*txcss.RenderStyles, *txcss.Styles, bool) {
 	if node == nil {
 		return nil, nil, false
 	}
@@ -1648,7 +1652,7 @@ func stylesheetNodeRenderStyles(node any) (*RenderStyles, *Styles, bool) {
 	if value.Kind() == reflect.Pointer && value.IsNil() {
 		return nil, nil, false
 	}
-	if provider, ok := node.(interface{ Styles() *RenderStyles }); ok {
+	if provider, ok := node.(interface{ Styles() *txcss.RenderStyles }); ok {
 		if styles := provider.Styles(); styles != nil {
 			base := styles.Base()
 			if base == nil {
@@ -1657,37 +1661,37 @@ func stylesheetNodeRenderStyles(node any) (*RenderStyles, *Styles, bool) {
 			return styles, base, true
 		}
 	}
-	if provider, ok := node.(interface{ RenderStyles() *RenderStyles }); ok {
+	if provider, ok := node.(interface{ RenderStyles() *txcss.RenderStyles }); ok {
 		if styles := provider.RenderStyles(); styles != nil {
 			return styles, styles.Base(), true
 		}
 	}
-	if provider, ok := node.(interface{ GetStyles() *RenderStyles }); ok {
+	if provider, ok := node.(interface{ GetStyles() *txcss.RenderStyles }); ok {
 		if styles := provider.GetStyles(); styles != nil {
 			return styles, styles.Base(), true
 		}
 	}
-	if provider, ok := node.(interface{ BaseStyles() *Styles }); ok {
+	if provider, ok := node.(interface{ BaseStyles() *txcss.Styles }); ok {
 		if base := provider.BaseStyles(); base != nil {
-			return NewRenderStyles(node, base, nil), base, true
+			return txcss.NewRenderStyles(node, base, nil), base, true
 		}
 	}
-	if provider, ok := node.(interface{ GetBaseStyles() *Styles }); ok {
+	if provider, ok := node.(interface{ GetBaseStyles() *txcss.Styles }); ok {
 		if base := provider.GetBaseStyles(); base != nil {
-			return NewRenderStyles(node, base, nil), base, true
+			return txcss.NewRenderStyles(node, base, nil), base, true
 		}
 	}
 
 	if method := value.MethodByName("Styles"); method.IsValid() &&
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
-		if styles, ok := cssReflectNodeValue(method.Call(nil)[0]).(*RenderStyles); ok && styles != nil {
+		if styles, ok := txcss.CssReflectNodeValue(method.Call(nil)[0]).(*txcss.RenderStyles); ok && styles != nil {
 			return styles, styles.Base(), true
 		}
 	}
 	if method := value.MethodByName("BaseStyles"); method.IsValid() &&
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
-		if base, ok := cssReflectNodeValue(method.Call(nil)[0]).(*Styles); ok && base != nil {
-			return NewRenderStyles(node, base, nil), base, true
+		if base, ok := txcss.CssReflectNodeValue(method.Call(nil)[0]).(*txcss.Styles); ok && base != nil {
+			return txcss.NewRenderStyles(node, base, nil), base, true
 		}
 	}
 
@@ -1701,21 +1705,21 @@ func stylesheetNodeRenderStyles(node any) (*RenderStyles, *Styles, bool) {
 	if structValue.Kind() == reflect.Struct {
 		if field := structValue.FieldByName("Styles"); field.IsValid() && field.CanInterface() {
 			switch typed := field.Interface().(type) {
-			case *RenderStyles:
+			case *txcss.RenderStyles:
 				if typed != nil {
 					return typed, typed.Base(), true
 				}
-			case RenderStyles:
+			case txcss.RenderStyles:
 				// Avoid copying the embedded mutex: prefer the address of
 				// the field; otherwise allocate and copy through reflection.
 				if field.CanAddr() {
-					if pointer, ok := field.Addr().Interface().(*RenderStyles); ok && pointer != nil {
+					if pointer, ok := field.Addr().Interface().(*txcss.RenderStyles); ok && pointer != nil {
 						return pointer, pointer.Base(), true
 					}
 				}
 				pointer := reflect.New(field.Type())
 				pointer.Elem().Set(field)
-				styles := pointer.Interface().(*RenderStyles)
+				styles := pointer.Interface().(*txcss.RenderStyles)
 				if styles != nil {
 					return styles, styles.Base(), true
 				}
@@ -1723,8 +1727,8 @@ func stylesheetNodeRenderStyles(node any) (*RenderStyles, *Styles, bool) {
 		}
 		for _, name := range []string{"BaseStyles", "CSSStyles", "CssStyles"} {
 			if field := structValue.FieldByName(name); field.IsValid() && field.CanInterface() {
-				if base, ok := field.Interface().(*Styles); ok && base != nil {
-					return NewRenderStyles(node, base, nil), base, true
+				if base, ok := field.Interface().(*txcss.Styles); ok && base != nil {
+					return txcss.NewRenderStyles(node, base, nil), base, true
 				}
 			}
 		}
@@ -1765,11 +1769,11 @@ func stylesheetNodeAnimator(node any) StylesheetAnimator {
 // stylesheetSetStyleAttribute assigns a style attribute through its property
 // descriptor, matching Python's setattr(base_styles, key, value). Unknown rule
 // names are ignored (in Python they become arbitrary attributes).
-func stylesheetSetStyleAttribute(base *Styles, key string, value any) error {
+func stylesheetSetStyleAttribute(base *txcss.Styles, key string, value any) error {
 	if base == nil {
 		return nil
 	}
-	property, ok := LookupStyleProperty(key)
+	property, ok := txcss.LookupStyleProperty(key)
 	if !ok {
 		return nil
 	}
@@ -1778,7 +1782,7 @@ func stylesheetSetStyleAttribute(base *Styles, key string, value any) error {
 
 // ReplaceRules replaces style rules on a node, animating as required
 // (Python's Stylesheet.replace_rules classmethod).
-func (s *Stylesheet) ReplaceRules(node any, rules RulesMap, animate ...bool) error {
+func (s *Stylesheet) ReplaceRules(node any, rules txcss.RulesMap, animate ...bool) error {
 	animated := len(animate) > 0 && animate[0]
 
 	styles, base, ok := stylesheetNodeRenderStyles(node)
@@ -1795,7 +1799,7 @@ func (s *Stylesheet) ReplaceRules(node any, rules RulesMap, animate ...bool) err
 	}
 
 	if animated {
-		newStyles := NewStyles(WithStylesRules(rules))
+		newStyles := txcss.NewStyles(txcss.WithStylesRules(rules))
 		if newStyles.Equal(base) {
 			// Nothing to animate, return early.
 			return nil
@@ -1808,26 +1812,26 @@ func (s *Stylesheet) ReplaceRules(node any, rules RulesMap, animate ...bool) err
 			newRenderValue := newRenderRules[key]
 			newValue := rules[key]
 
-			if IsAnimatable(key) {
+			if txcss.IsAnimatable(key) {
 				beingAnimated := false
 				if animator != nil {
 					beingAnimated = animator.IsBeingAnimated(base, key)
 				} else if provider, ok := node.(interface {
-					IsBeingAnimated(target *Styles, key string) bool
+					IsBeingAnimated(target *txcss.Styles, key string) bool
 				}); ok {
 					beingAnimated = provider.IsBeingAnimated(base, key)
 				}
-				if !styleRuleValuesEqual(newRenderValue, oldRenderValue) || beingAnimated {
+				if !txcss.StyleRuleValuesEqual(newRenderValue, oldRenderValue) || beingAnimated {
 					if transition, hasTransition := newStyles.GetTransition(key); hasTransition {
 						if animator != nil {
 							animator.Animate(
 								base,
 								key,
 								newRenderValue,
-								WithAnimateFinalValue(newValue),
-								WithAnimateDuration(transition.Duration),
-								WithAnimateDelay(transition.Delay),
-								WithAnimateEasing(transition.Easing),
+								txcss.WithAnimateFinalValue(newValue),
+								txcss.WithAnimateDuration(transition.Duration),
+								txcss.WithAnimateDelay(transition.Delay),
+								txcss.WithAnimateEasing(transition.Easing),
 							)
 							continue
 						}
@@ -1836,10 +1840,10 @@ func (s *Stylesheet) ReplaceRules(node any, rules RulesMap, animate ...bool) err
 						if animateErr := styles.Animate(
 							key,
 							newRenderValue,
-							WithAnimateFinalValue(newValue),
-							WithAnimateDuration(transition.Duration),
-							WithAnimateDelay(transition.Delay),
-							WithAnimateEasing(transition.Easing),
+							txcss.WithAnimateFinalValue(newValue),
+							txcss.WithAnimateDuration(transition.Duration),
+							txcss.WithAnimateDelay(transition.Delay),
+							txcss.WithAnimateEasing(transition.Easing),
 						); animateErr == nil {
 							continue
 						}
@@ -1873,14 +1877,14 @@ func stylesheetNodeRefresh(node any) {
 		refresher.Refresh()
 		return
 	}
-	styleRefreshNode(node, false, true)
+	txcss.StyleRefreshNode(node, false, true)
 }
 
 // stylesheetNodeComponentStyles returns the live component styles map of a
 // node (Python's node._component_styles).
-func stylesheetNodeComponentStyles(node any) (map[string]*RenderStyles, bool) {
+func stylesheetNodeComponentStyles(node any) (map[string]*txcss.RenderStyles, bool) {
 	if provider, ok := node.(interface {
-		ComponentStyles() map[string]*RenderStyles
+		ComponentStyles() map[string]*txcss.RenderStyles
 	}); ok {
 		if styles := provider.ComponentStyles(); styles != nil {
 			return styles, true
@@ -1894,7 +1898,7 @@ func stylesheetNodeComponentStyles(node any) (map[string]*RenderStyles, bool) {
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
 		result := method.Call(nil)[0]
 		if !result.IsNil() {
-			if styles, ok := result.Interface().(map[string]*RenderStyles); ok {
+			if styles, ok := result.Interface().(map[string]*txcss.RenderStyles); ok {
 				return styles, true
 			}
 		}
@@ -1910,7 +1914,7 @@ func stylesheetNodeComponentStyles(node any) (map[string]*RenderStyles, bool) {
 		for _, name := range []string{"ComponentStyles", "componentStyles"} {
 			field := structValue.FieldByName(name)
 			if field.IsValid() && field.CanInterface() {
-				if styles, ok := field.Interface().(map[string]*RenderStyles); ok && styles != nil {
+				if styles, ok := field.Interface().(map[string]*txcss.RenderStyles); ok && styles != nil {
 					return styles, true
 				}
 			}
@@ -1948,7 +1952,7 @@ func stylesheetNewComponentNode(parent any, component string) any {
 
 // renderStylesValuesEqual compares two optional RenderStyles (Python's != on
 // node._component_styles values).
-func renderStylesValuesEqual(first, second *RenderStyles) bool {
+func renderStylesValuesEqual(first, second *txcss.RenderStyles) bool {
 	if first == nil || second == nil {
 		return first == nil && second == nil
 	}
@@ -1970,7 +1974,7 @@ func componentStylesDOMNode(node any) *DOMNode {
 // snapshotComponentStyles returns a copy of the node's component styles taken
 // under DOMNode.mu. Reading a copy is safe while another goroutine publishes a
 // new map.
-func (d *DOMNode) snapshotComponentStyles() (map[string]*RenderStyles, bool) {
+func (d *DOMNode) snapshotComponentStyles() (map[string]*txcss.RenderStyles, bool) {
 	if d == nil {
 		return nil, false
 	}
@@ -1986,7 +1990,7 @@ func (d *DOMNode) snapshotComponentStyles() (map[string]*RenderStyles, bool) {
 // publishComponentStyles replaces the node's component styles map under
 // DOMNode.mu. Existing maps are never mutated, so a reader holding an older
 // snapshot cannot race with the writer and never observes a partial map.
-func (d *DOMNode) publishComponentStyles(styles map[string]*RenderStyles) {
+func (d *DOMNode) publishComponentStyles(styles map[string]*txcss.RenderStyles) {
 	if d == nil {
 		return
 	}
@@ -2004,7 +2008,7 @@ func (d *DOMNode) clearComponentStyles() {
 	}
 	d.ensureDOMInit()
 	d.mu.Lock()
-	d.componentStyles = map[string]*RenderStyles{}
+	d.componentStyles = map[string]*txcss.RenderStyles{}
 	d.mu.Unlock()
 }
 
@@ -2016,7 +2020,7 @@ func (s *Stylesheet) processComponentClasses(node any) error {
 		return nil
 	}
 	domNode := componentStylesDOMNode(node)
-	var componentStyles map[string]*RenderStyles
+	var componentStyles map[string]*txcss.RenderStyles
 	if domNode != nil {
 		componentStyles, ok = domNode.snapshotComponentStyles()
 	} else {
@@ -2039,7 +2043,7 @@ func (s *Stylesheet) processComponentClasses(node any) error {
 	// mutated in place, so readers never see an empty or partial map and never
 	// race with the writer. When a component's styles did not change, keep the
 	// existing pointer so an unchanged apply publishes nothing.
-	newComponentStyles := make(map[string]*RenderStyles, len(componentClasses))
+	newComponentStyles := make(map[string]*txcss.RenderStyles, len(componentClasses))
 	refreshNode := false
 	sort.Strings(componentClasses)
 	for _, component := range componentClasses {
@@ -2059,7 +2063,7 @@ func (s *Stylesheet) processComponentClasses(node any) error {
 		}
 	}
 	if domNode != nil {
-		if !maps.EqualFunc(oldComponentStyles, newComponentStyles, func(first, second *RenderStyles) bool {
+		if !maps.EqualFunc(oldComponentStyles, newComponentStyles, func(first, second *txcss.RenderStyles) bool {
 			return first == second
 		}) {
 			domNode.publishComponentStyles(newComponentStyles)
@@ -2112,7 +2116,7 @@ func stylesheetWalkChildrenWithSelf(root any) []any {
 	}
 	var visit func(node any)
 	visit = func(node any) {
-		for _, child := range styleWalkChildren(node, false) {
+		for _, child := range txcss.StyleWalkChildren(node, false) {
 			if child == nil {
 				continue
 			}

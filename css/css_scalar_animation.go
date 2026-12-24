@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
@@ -87,7 +87,7 @@ type ScalarAnimation struct {
 	Duration float64
 }
 
-func scalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
+func ScalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
 	if easing == nil {
 		return func(factor float64) float64 { return factor }
 	}
@@ -96,7 +96,7 @@ func scalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
 
 // scalarAnimationResolve resolves a Scalar or ScalarOffset value into its
 // resolved form (Python's `value.resolve(size, viewport)`).
-func scalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) {
+func ScalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) {
 	switch typed := value.(type) {
 	case nil:
 		return nil, fmt.Errorf("'NoneType' object has no attribute 'resolve'")
@@ -120,7 +120,7 @@ func scalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) 
 }
 
 // scalarAnimationNormalizeValue dereferences pointers to Scalar/ScalarOffset.
-func scalarAnimationNormalizeValue(value any) (any, error) {
+func ScalarAnimationNormalizeValue(value any) (any, error) {
 	switch typed := value.(type) {
 	case txcssscalar.Scalar:
 		return typed, nil
@@ -165,7 +165,7 @@ func NewScalarAnimation(
 		return nil, fmt.Errorf("styles is required")
 	}
 
-	normalizedValue, err := scalarAnimationNormalizeValue(value)
+	normalizedValue, err := ScalarAnimationNormalizeValue(value)
 	if err != nil {
 		return nil, err
 	}
@@ -173,17 +173,17 @@ func NewScalarAnimation(
 	size := widget.OuterSize()
 	viewport := widget.AppSize()
 
-	property, ok := stylePropertyByName[attribute]
+	property, ok := StylePropertyByName[attribute]
 	if !ok {
 		return nil, fmt.Errorf("unknown style attribute %q", attribute)
 	}
 	startValue := property.GetProperty(styles)
 
-	start, err := scalarAnimationResolve(startValue, size, viewport)
+	start, err := ScalarAnimationResolve(startValue, size, viewport)
 	if err != nil {
 		return nil, err
 	}
-	destination, err := scalarAnimationResolve(normalizedValue, size, viewport)
+	destination, err := ScalarAnimationResolve(normalizedValue, size, viewport)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +199,7 @@ func NewScalarAnimation(
 		StartTime:   startTime,
 		Attribute:   attribute,
 		FinalValue:  normalizedValue,
-		Easing:      scalarAnimationLinear(options.Easing),
+		Easing:      ScalarAnimationLinear(options.Easing),
 		OnComplete:  options.OnComplete,
 		Level:       level,
 		Start:       start,
@@ -240,7 +240,7 @@ func stylePyMin(first, second float64) float64 {
 	return first
 }
 
-func (a *ScalarAnimation) setAttribute(value any) {
+func (a *ScalarAnimation) SetAttribute(value any) {
 	if err := a.Styles.SetStyleProperty(a.Attribute, value); err != nil {
 		// Python's setattr propagates descriptor validation errors here.
 		panic(err)
@@ -262,7 +262,7 @@ func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...txcontracts.An
 	easedFactor := a.Easing(factor)
 
 	if easedFactor >= 1 || level == txcontracts.AnimationLevelNone || (level == txcontracts.AnimationLevelBasic && a.Level == txcontracts.AnimationLevelFull) {
-		a.setAttribute(a.FinalValue)
+		a.SetAttribute(a.FinalValue)
 		return true
 	}
 
@@ -287,8 +287,8 @@ func (a *ScalarAnimation) Call(time float64, appAnimationLevel ...txcontracts.An
 	}
 
 	current := a.Styles.GetRule(a.Attribute)
-	if !styleRuleValuesEqual(current, value) {
-		a.setAttribute(value)
+	if !StyleRuleValuesEqual(current, value) {
+		a.SetAttribute(value)
 	}
 	return false
 }
@@ -310,7 +310,7 @@ func (a *ScalarAnimation) Stop(complete ...bool) {
 		shouldComplete = complete[0]
 	}
 	if shouldComplete {
-		a.setAttribute(a.FinalValue)
+		a.SetAttribute(a.FinalValue)
 	}
 	a.InvokeCallback()
 }
@@ -322,6 +322,6 @@ func (a *ScalarAnimation) Equal(other any) bool {
 	if !ok {
 		return false
 	}
-	return styleRuleValuesEqual(a.FinalValue, otherAnimation.FinalValue) &&
+	return StyleRuleValuesEqual(a.FinalValue, otherAnimation.FinalValue) &&
 		a.Duration == otherAnimation.Duration
 }

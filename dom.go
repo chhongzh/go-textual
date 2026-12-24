@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -858,10 +862,10 @@ type DOMNode struct {
 
 	nodes *NodeList[any]
 
-	cssStyles       *Styles
-	inlineStyles    *Styles
-	styles          *RenderStyles
-	componentStyles map[string]*RenderStyles
+	cssStyles       *txcss.Styles
+	inlineStyles    *txcss.Styles
+	styles          *txcss.RenderStyles
+	componentStyles map[string]*txcss.RenderStyles
 
 	autoRefresh      *float64
 	autoRefreshTimer *Timer
@@ -910,11 +914,11 @@ func (d *DOMNode) DOMNodeBase() *DOMNode { return d }
 func (d *DOMNode) ensureDOMInit() {
 	d.domInitOnce.Do(func() {
 		d.classes = map[string]struct{}{}
-		d.componentStyles = map[string]*RenderStyles{}
+		d.componentStyles = map[string]*txcss.RenderStyles{}
 		d.nodes = NewNodeList[any](domNodeListAccessors(d))
-		d.cssStyles = NewStyles(WithStylesNode(d))
-		d.inlineStyles = NewStyles(WithStylesNode(d))
-		d.styles = NewRenderStyles(d, d.cssStyles, d.inlineStyles)
+		d.cssStyles = txcss.NewStyles(txcss.WithStylesNode(d))
+		d.inlineStyles = txcss.NewStyles(txcss.WithStylesNode(d))
+		d.styles = txcss.NewRenderStyles(d, d.cssStyles, d.inlineStyles)
 		d.queryOneCache = txpycompat.NewLRUCache[queryOneCacheKey, any](1024)
 		d.reactiveState = NewReactiveState()
 		d.bindings = &BindingsMap{KeyToBindings: map[string][]Binding{}}
@@ -1301,11 +1305,11 @@ func (d *DOMNode) Ancestors() []any {
 
 // CSSPathNodes returns the nodes from the root down to this node (Python's
 // css_path_nodes). It implements CSSPathProvider.
-func (d *DOMNode) CSSPathNodes() []SelectorNode {
+func (d *DOMNode) CSSPathNodes() []txcss.SelectorNode {
 	ancestors := d.AncestorsWithSelf()
-	path := make([]SelectorNode, 0, len(ancestors))
+	path := make([]txcss.SelectorNode, 0, len(ancestors))
 	for index := len(ancestors) - 1; index >= 0; index-- {
-		if node, ok := ancestors[index].(SelectorNode); ok {
+		if node, ok := ancestors[index].(txcss.SelectorNode); ok {
 			path = append(path, node)
 		}
 	}
@@ -2443,7 +2447,7 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 	}
 	expect := domExpectType(expectType)
 
-	if IsIDSelector(querySelector) {
+	if txcss.IsIDSelector(querySelector) {
 		key := queryOneCacheKey{updates: base.nodes.Updates(), selector: querySelector, expectType: expect}
 		if cached, found := base.queryOneCache.Get(key); found {
 			return cached, nil
@@ -2458,7 +2462,7 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", txpycompat.StrRepr(querySelector), domRepr(domOuterOf(base))))
 	}
 
-	selectorSet, err := ParseSelectors(querySelector)
+	selectorSet, err := txcss.ParseSelectors(querySelector)
 	if err != nil {
 		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
@@ -2484,7 +2488,7 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 	}
 
 	for _, node := range domWalkBreadthFirst(base, nil, false) {
-		if !Match(selectorSet, node) {
+		if !txcss.Match(selectorSet, node) {
 			continue
 		}
 		if expect != nil && !domNodeIsInstance(node, expect) {
@@ -2587,7 +2591,7 @@ func (d *DOMNode) QueryExactlyOne(selector any, expectType ...reflect.Type) (any
 	}
 	expect := domExpectType(expectType)
 
-	selectorSet, err := ParseSelectors(querySelector)
+	selectorSet, err := txcss.ParseSelectors(querySelector)
 	if err != nil {
 		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
@@ -2614,14 +2618,14 @@ func (d *DOMNode) QueryExactlyOne(selector any, expectType ...reflect.Type) (any
 
 	children := domWalkBreadthFirst(base, nil, false)
 	for index, node := range children {
-		if !Match(selectorSet, node) {
+		if !txcss.Match(selectorSet, node) {
 			continue
 		}
 		if expect != nil && !domNodeIsInstance(node, expect) {
 			return nil, NewWrongType(domWrongTypeMessage(querySelector, expect, node))
 		}
 		for _, laterNode := range children[index+1:] {
-			if Match(selectorSet, laterNode) {
+			if txcss.Match(selectorSet, laterNode) {
 				return nil, NewTooManyMatches("Call to query_one resulted in more than one matched node")
 			}
 		}
@@ -2644,7 +2648,7 @@ func (d *DOMNode) QueryAncestor(selector any, expectType ...reflect.Type) (any, 
 	}
 	expect := domExpectType(expectType)
 
-	selectorSet, err := ParseSelectors(querySelector)
+	selectorSet, err := txcss.ParseSelectors(querySelector)
 	if err != nil {
 		if txcsstokenizer.IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
@@ -2655,7 +2659,7 @@ func (d *DOMNode) QueryAncestor(selector any, expectType ...reflect.Type) (any, 
 	}
 	if parent := base.ParentDOMNode(); parent != nil {
 		for _, node := range parent.AncestorsWithSelf() {
-			if !Match(selectorSet, node) {
+			if !txcss.Match(selectorSet, node) {
 				continue
 			}
 			if expect != nil && !domNodeIsInstance(node, expect) {
@@ -2715,19 +2719,19 @@ func (d *DOMNode) GetWidgetByID(id string, expectType ...reflect.Type) (any, err
 
 // Styles returns the node's combined render styles (Python's `styles`
 // attribute).
-func (d *DOMNode) Styles() *RenderStyles {
+func (d *DOMNode) Styles() *txcss.RenderStyles {
 	d.ensureDOMInit()
 	return d.styles
 }
 
 // BaseStyles returns the CSS styles storage (Python's `_css_styles`).
-func (d *DOMNode) BaseStyles() *Styles {
+func (d *DOMNode) BaseStyles() *txcss.Styles {
 	d.ensureDOMInit()
 	return d.cssStyles
 }
 
 // InlineStyles returns the inline styles storage (Python's `_inline_styles`).
-func (d *DOMNode) InlineStyles() *Styles {
+func (d *DOMNode) InlineStyles() *txcss.Styles {
 	d.ensureDOMInit()
 	return d.inlineStyles
 }
@@ -2736,7 +2740,7 @@ func (d *DOMNode) InlineStyles() *Styles {
 // styles (Python's `_component_styles`). The stylesheet never mutates the map
 // in place (it publishes a new map under d.mu), so a returned map is a stable
 // snapshot.
-func (d *DOMNode) ComponentStyles() map[string]*RenderStyles {
+func (d *DOMNode) ComponentStyles() map[string]*txcss.RenderStyles {
 	d.ensureDOMInit()
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -2746,12 +2750,12 @@ func (d *DOMNode) ComponentStyles() map[string]*RenderStyles {
 // GetComponentStyles returns a combined RenderStyles for the named component
 // classes (Python's get_component_styles). A missing component returns a
 // *DOMKeyError.
-func (d *DOMNode) GetComponentStyles(names ...string) (*RenderStyles, error) {
+func (d *DOMNode) GetComponentStyles(names ...string) (*txcss.RenderStyles, error) {
 	d.ensureDOMInit()
-	styles := NewRenderStyles(d.outerSelf(), NewStyles(), NewStyles())
+	styles := txcss.NewRenderStyles(d.outerSelf(), txcss.NewStyles(), txcss.NewStyles())
 	// Read the published pointers under the lock the stylesheet uses to
 	// publish new component styles, then merge them outside the lock.
-	components := make([]*RenderStyles, len(names))
+	components := make([]*txcss.RenderStyles, len(names))
 	d.mu.Lock()
 	for index, name := range names {
 		componentStyles, ok := d.componentStyles[name]
@@ -2814,7 +2818,7 @@ func (d *DOMNode) NewComponentNode(component string) any {
 func (d *DOMNode) SetStyles(css string, updateStyles ...map[string]any) (*DOMNode, error) {
 	d.ensureDOMInit()
 	if css != "" {
-		newStyles, err := ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
+		newStyles, err := txcss.ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
 		if err != nil {
 			var declarationError *txcsserrors.DeclarationError
 			if errorsAsDeclarationError(err, &declarationError) {
@@ -3105,7 +3109,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for display (received %s, expected %s)",
-		stylePyRepr(value), txcsstokenizer.FriendlyList([]string{"block", "none"}),
+		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{"block", "none"}),
 	))
 }
 
@@ -3168,7 +3172,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for visibility (received %s, expected %s)",
-		stylePyRepr(value), txcsstokenizer.FriendlyList([]string{"hidden", "visible"}),
+		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{"hidden", "visible"}),
 	))
 }
 
@@ -3436,13 +3440,13 @@ func (d *DOMNode) Colors() (txcolor.Color, txcolor.Color, txcolor.Color, txcolor
 
 // BindStyleAnimator binds a style animator for target using the app's animator
 // (StyleAnimatorProvider hook).
-func (d *DOMNode) BindStyleAnimator(target *RenderStyles) BoundAnimator {
+func (d *DOMNode) BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator {
 	app := d.App()
 	if app == nil {
 		return nil
 	}
 	if provider, ok := app.(interface {
-		BindStyleAnimator(target *RenderStyles) BoundAnimator
+		BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator
 	}); ok {
 		return provider.BindStyleAnimator(target)
 	}
@@ -4110,17 +4114,17 @@ func (d *DOMNode) RunWorker(work any, options ...RunWorkerOption) (*Worker, erro
 
 // Compile-time assertions that DOMNode implements the hook interfaces.
 var (
-	_ SelectorNode             = (*DOMNode)(nil)
-	_ CSSPathProvider          = (*DOMNode)(nil)
-	_ StylesParentNode         = (*DOMNode)(nil)
-	_ StylesRefreshNode        = (*DOMNode)(nil)
-	_ StylesChildWalker        = (*DOMNode)(nil)
-	_ StylesNodesUpdater       = (*DOMNode)(nil)
-	_ StylesScreenProvider     = (*DOMNode)(nil)
-	_ StylesheetPseudoFlagNode = (*DOMNode)(nil)
-	_ StylesheetNotifyNode     = (*DOMNode)(nil)
-	_ ReactiveHost             = (*DOMNode)(nil)
-	_ SignalOwner              = (*DOMNode)(nil)
-	_ StyleAnimatorProvider    = (*DOMNode)(nil)
-	_ StylesheetAnimatorNode   = (*DOMNode)(nil)
+	_ txcss.SelectorNode          = (*DOMNode)(nil)
+	_ txcss.CSSPathProvider       = (*DOMNode)(nil)
+	_ txcss.StylesParentNode      = (*DOMNode)(nil)
+	_ txcss.StylesRefreshNode     = (*DOMNode)(nil)
+	_ txcss.StylesChildWalker     = (*DOMNode)(nil)
+	_ txcss.StylesNodesUpdater    = (*DOMNode)(nil)
+	_ txcss.StylesScreenProvider  = (*DOMNode)(nil)
+	_ StylesheetPseudoFlagNode    = (*DOMNode)(nil)
+	_ StylesheetNotifyNode        = (*DOMNode)(nil)
+	_ ReactiveHost                = (*DOMNode)(nil)
+	_ SignalOwner                 = (*DOMNode)(nil)
+	_ txcss.StyleAnimatorProvider = (*DOMNode)(nil)
+	_ StylesheetAnimatorNode      = (*DOMNode)(nil)
 )

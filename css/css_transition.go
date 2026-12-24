@@ -1,4 +1,4 @@
-package textual
+package css
 
 // This file is a faithful Go port of textual/css/transition.py.
 
@@ -37,7 +37,7 @@ func DefaultTransition() Transition {
 
 // styleFormatOneDecimal formats a float with Python's `f"{value:.1f}"`
 // semantics, including Python's spelling of non-finite values.
-func styleFormatOneDecimal(value float64) string {
+func StyleFormatOneDecimal(value float64) string {
 	switch {
 	case math.IsNaN(value):
 		return "nan"
@@ -54,12 +54,12 @@ func styleFormatOneDecimal(value float64) string {
 // Transition.__str__).
 func (t Transition) String() string {
 	if t.Delay != 0 {
-		return styleFormatOneDecimal(t.Duration) + "s " + t.Easing + " " + styleFormatOneDecimal(t.Delay)
+		return StyleFormatOneDecimal(t.Duration) + "s " + t.Easing + " " + StyleFormatOneDecimal(t.Delay)
 	}
 	if t.Easing != "linear" {
-		return styleFormatOneDecimal(t.Duration) + "s " + t.Easing
+		return StyleFormatOneDecimal(t.Duration) + "s " + t.Easing
 	}
-	return styleFormatOneDecimal(t.Duration) + "s"
+	return StyleFormatOneDecimal(t.Duration) + "s"
 }
 
 // Equal reports whether two transitions are equal, mirroring Python NamedTuple

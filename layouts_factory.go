@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -70,8 +74,8 @@ func GetLayout(name string) (Layout, error) {
 func init() {
 	// Replace the placeholder layout factories registered by
 	// css_style_properties.go with the real layouts.
-	RegisterLayoutFactory("horizontal", func() any { return NewHorizontalLayout() })
-	RegisterLayoutFactory("grid", func() any { return NewGridLayout() })
-	RegisterLayoutFactory("vertical", func() any { return NewVerticalLayout() })
-	RegisterLayoutFactory("stream", func() any { return NewStreamLayout() })
+	txcss.RegisterLayoutFactory("horizontal", func() any { return NewHorizontalLayout() })
+	txcss.RegisterLayoutFactory("grid", func() any { return NewGridLayout() })
+	txcss.RegisterLayoutFactory("vertical", func() any { return NewVerticalLayout() })
+	txcss.RegisterLayoutFactory("stream", func() any { return NewStreamLayout() })
 }

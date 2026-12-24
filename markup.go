@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -344,7 +348,7 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 	}
 
 	styleStream := newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
-	stream := newSubstituteTokenStream(styleStream, referenceTokens)
+	stream := txcss.NewSubstituteTokenStream(styleStream, referenceTokens)
 	nextToken := func() (txcsstokenizer.Token, bool, error) {
 		return stream.Next()
 	}

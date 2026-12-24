@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -1390,9 +1394,9 @@ func (t *Tabs) highlightActive(animate bool) {
 		start, end := tabRegion.ColumnSpan()
 		if animate {
 			underline.Animate("highlight_start", start,
-				WithAnimateDuration(0.3), WithAnimateLevel(txcontracts.AnimationLevelBasic))
+				txcss.WithAnimateDuration(0.3), txcss.WithAnimateLevel(txcontracts.AnimationLevelBasic))
 			underline.Animate("highlight_end", end,
-				WithAnimateDuration(0.3), WithAnimateLevel(txcontracts.AnimationLevelBasic))
+				txcss.WithAnimateDuration(0.3), txcss.WithAnimateLevel(txcontracts.AnimationLevelBasic))
 		} else {
 			_ = underline.SetHighlightStart(start)
 			_ = underline.SetHighlightEnd(end)

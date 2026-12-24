@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -1874,7 +1878,7 @@ func screenAllowSelectWidget(node any) bool {
 // direction is 1 to move forward, -1 to move backward, or 0 to keep the
 // current focus. selector may be a CSS selector string, a type, or nil ("*").
 func (s *Screen) MoveFocus(direction int, selector any) any {
-	selectorSet, err := ParseSelectors(screenSelectorString(selector))
+	selectorSet, err := txcss.ParseSelectors(screenSelectorString(selector))
 	if err != nil {
 		selectorSet = nil
 	}
@@ -1882,7 +1886,7 @@ func (s *Screen) MoveFocus(direction int, selector any) any {
 		if selectorSet == nil {
 			return true
 		}
-		return Match(selectorSet, node)
+		return txcss.Match(selectorSet, node)
 	}
 	focusChain := s.FocusChain()
 	if s.Maximized != nil {

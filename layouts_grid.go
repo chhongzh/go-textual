@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -231,7 +235,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			return width, nil
 		}
 		if minWidth := styles.MinWidth(); minWidth != nil {
-			resolved, err := minWidth.Resolve(size, viewport, resolveRatFromInt(width))
+			resolved, err := minWidth.Resolve(size, viewport, txcss.ResolveRatFromInt(width))
 			if err != nil {
 				return 0, err
 			}
@@ -240,7 +244,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			}
 		}
 		if maxWidth := styles.MaxWidth(); maxWidth != nil {
-			resolved, err := maxWidth.Resolve(size, viewport, resolveRatFromInt(width))
+			resolved, err := maxWidth.Resolve(size, viewport, txcss.ResolveRatFromInt(width))
 			if err != nil {
 				return 0, err
 			}
@@ -257,7 +261,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			return height, nil
 		}
 		if minHeight := styles.MinHeight(); minHeight != nil {
-			resolved, err := minHeight.Resolve(size, viewport, resolveRatFromInt(height))
+			resolved, err := minHeight.Resolve(size, viewport, txcss.ResolveRatFromInt(height))
 			if err != nil {
 				return 0, err
 			}
@@ -266,7 +270,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			}
 		}
 		if maxHeight := styles.MaxHeight(); maxHeight != nil {
-			resolved, err := maxHeight.Resolve(size, viewport, resolveRatFromInt(height))
+			resolved, err := maxHeight.Resolve(size, viewport, txcss.ResolveRatFromInt(height))
 			if err != nil {
 				return 0, err
 			}
@@ -331,7 +335,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 					return nil, err
 				}
 				widgetStyles := layoutWidgetStyles(widget)
-				var rules RulesMap
+				var rules txcss.RulesMap
 				gutterWidth := 0
 				if widgetStyles != nil {
 					rules = widgetStyles.GetRenderRules()
@@ -345,15 +349,15 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 		}
 	}
 
-	columns, err := Resolve(
+	columns, err := txcss.Resolve(
 		columnScalars,
 		size.Width,
 		gutterVertical,
 		size,
 		viewport,
-		WithResolveExpand(g.Expand),
-		WithResolveShrink(g.Shrink),
-		WithResolveMinimums(columnMinimums),
+		txcss.WithResolveExpand(g.Expand),
+		txcss.WithResolveShrink(g.Shrink),
+		txcss.WithResolveMinimums(columnMinimums),
 	)
 	if err != nil {
 		return nil, err
@@ -398,7 +402,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 		}
 	}
 
-	rows, err := Resolve(rowScalars, size.Height, gutterHorizontal, size, viewport)
+	rows, err := txcss.Resolve(rowScalars, size.Height, gutterHorizontal, size, viewport)
 	if err != nil {
 		return nil, err
 	}
@@ -434,8 +438,8 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			widget,
 			cellSize,
 			viewport,
-			resolveRatFromInt(cellSize.Width),
-			resolveRatFromInt(cellSize.Height),
+			txcss.ResolveRatFromInt(cellSize.Width),
+			txcss.ResolveRatFromInt(cellSize.Height),
 			true,
 			greedy,
 		)
@@ -446,12 +450,12 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 		boxHeight := boxModel.Height
 		margin := boxModel.Margin
 
-		if stretchHeight && boxHeight.Cmp(resolveRatFromInt(cellSize.Height)) <= 0 {
-			boxHeight = resolveRatFromInt(cellSize.Height)
+		if stretchHeight && boxHeight.Cmp(txcss.ResolveRatFromInt(cellSize.Height)) <= 0 {
+			boxHeight = txcss.ResolveRatFromInt(cellSize.Height)
 		}
 
-		regionWidth := txrender.RatTruncInt(new(big.Rat).Add(boxWidth, resolveRatFromInt(margin.Width())))
-		regionHeight := txrender.RatTruncInt(new(big.Rat).Add(boxHeight, resolveRatFromInt(margin.Height())))
+		regionWidth := txrender.RatTruncInt(new(big.Rat).Add(boxWidth, txcss.ResolveRatFromInt(margin.Width())))
+		regionHeight := txrender.RatTruncInt(new(big.Rat).Add(boxHeight, txcss.ResolveRatFromInt(margin.Height())))
 		region := txgeom.Region{X: x, Y: y, Width: regionWidth, Height: regionHeight}.
 			CropSize(cellSize).
 			Shrink(margin).

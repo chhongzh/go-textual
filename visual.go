@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -59,7 +63,7 @@ type RenderOptions struct {
 	// GetStyle is a callable to get a style (Python's get_style).
 	GetStyle func(StyleOrString) Style
 	// Rules is a mapping of style rules (Python's rules).
-	Rules RulesMap
+	Rules txcss.RulesMap
 	// Selection is text selection information, or nil.
 	Selection *txselection.Selection
 	// SelectionStyle is the style of text selection, or nil.
@@ -222,19 +226,19 @@ type Visual interface {
 	// content. The exact definition of "optimal width" is dependent on the
 	// Visual, but will typically be wide enough to display output without
 	// cropping or wrapping, and without superfluous space.
-	GetOptimalWidth(rules RulesMap, containerWidth int) int
+	GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int
 
 	// GetMinimalWidth gets a minimal width (the smallest width before data
 	// loss occurs). The default implementation returns 1.
-	GetMinimalWidth(rules RulesMap) int
+	GetMinimalWidth(rules txcss.RulesMap) int
 
 	// GetHeight gets the height of the Visual if rendered at the given width.
-	GetHeight(rules RulesMap, width int) int
+	GetHeight(rules txcss.RulesMap, width int) int
 }
 
 // visualDefaultMinimalWidth returns the default minimal width (1), matching
 // Visual.get_minimal_width in Python.
-func visualDefaultMinimalWidth(rules RulesMap) int {
+func visualDefaultMinimalWidth(rules txcss.RulesMap) int {
 	return 1
 }
 
@@ -386,14 +390,14 @@ func visualScreen(widget any) any {
 
 // visualScreenSelectionStyles returns the component styles for the
 // "screen--selection" component of the widget's screen.
-func visualScreenSelectionStyles(widget any) *RenderStyles {
+func visualScreenSelectionStyles(widget any) *txcss.RenderStyles {
 	screen := visualScreen(widget)
 	if screen == nil {
 		return nil
 	}
 	switch value := screen.(type) {
 	case interface {
-		GetComponentStyles(names ...string) (*RenderStyles, error)
+		GetComponentStyles(names ...string) (*txcss.RenderStyles, error)
 	}:
 		styles, err := value.GetComponentStyles("screen--selection")
 		if err != nil {
@@ -402,7 +406,7 @@ func visualScreenSelectionStyles(widget any) *RenderStyles {
 		return styles
 	}
 	if provider, ok := screen.(interface {
-		GetComponentStyles(names ...string) *RenderStyles
+		GetComponentStyles(names ...string) *txcss.RenderStyles
 	}); ok {
 		return provider.GetComponentStyles("screen--selection")
 	}
@@ -410,18 +414,18 @@ func visualScreenSelectionStyles(widget any) *RenderStyles {
 }
 
 // visualWidgetStyles returns widget.styles (or nil).
-func visualWidgetStyles(widget any) *RenderStyles {
+func visualWidgetStyles(widget any) *txcss.RenderStyles {
 	if widget == nil {
 		return nil
 	}
-	if provider, ok := widget.(interface{ Styles() *RenderStyles }); ok {
+	if provider, ok := widget.(interface{ Styles() *txcss.RenderStyles }); ok {
 		return provider.Styles()
 	}
 	return nil
 }
 
 // visualWidgetRules returns the rules of widget.styles.
-func visualWidgetRules(widget any) RulesMap {
+func visualWidgetRules(widget any) txcss.RulesMap {
 	styles := visualWidgetStyles(widget)
 	if styles == nil {
 		return nil
@@ -589,19 +593,19 @@ func (r *RichVisual) measure(console *rich.Console, options rich.ConsoleOptions)
 
 // GetOptimalWidth gets the optimal width of the Rich renderable (Python's
 // RichVisual.get_optimal_width).
-func (r *RichVisual) GetOptimalWidth(rules RulesMap, containerWidth int) int {
+func (r *RichVisual) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
 	console := r.console()
 	return visualMeasureRich(console, r.renderable, containerWidth, &containerWidth)
 }
 
 // GetMinimalWidth returns 1 (inherited from Visual in Python).
-func (r *RichVisual) GetMinimalWidth(rules RulesMap) int {
+func (r *RichVisual) GetMinimalWidth(rules txcss.RulesMap) int {
 	return visualDefaultMinimalWidth(rules)
 }
 
 // GetHeight gets the height of the Rich renderable at the given width
 // (Python's RichVisual.get_height).
-func (r *RichVisual) GetHeight(rules RulesMap, width int) int {
+func (r *RichVisual) GetHeight(rules txcss.RulesMap, width int) int {
 	console := r.console()
 	if richText, ok := r.renderable.(*rich.Text); ok {
 		tabSize := 8
@@ -730,17 +734,17 @@ func (p *Padding) Spacing() txgeom.Spacing { return p.spacing }
 
 // GetOptimalWidth gets the optimal width of the padded visual (Python's
 // Padding.get_optimal_width).
-func (p *Padding) GetOptimalWidth(rules RulesMap, containerWidth int) int {
+func (p *Padding) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
 	return p.visual.GetOptimalWidth(rules, containerWidth) + p.spacing.Width()
 }
 
 // GetMinimalWidth returns 1 (inherited from Visual in Python).
-func (p *Padding) GetMinimalWidth(rules RulesMap) int {
+func (p *Padding) GetMinimalWidth(rules txcss.RulesMap) int {
 	return visualDefaultMinimalWidth(rules)
 }
 
 // GetHeight gets the height of the padded visual (Python's Padding.get_height).
-func (p *Padding) GetHeight(rules RulesMap, width int) int {
+func (p *Padding) GetHeight(rules txcss.RulesMap, width int) int {
 	return p.visual.GetHeight(rules, width-p.spacing.Width()) + p.spacing.Height()
 }
 

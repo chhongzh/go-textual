@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -195,8 +199,8 @@ type DOMQuery struct {
 	node          any
 	nodes         []any
 	nodesComputed bool
-	filters       [][]SelectorSet
-	excludes      [][]SelectorSet
+	filters       [][]txcss.SelectorSet
+	excludes      [][]txcss.SelectorSet
 	deep          bool
 }
 
@@ -220,11 +224,11 @@ func NewDOMQuery(node any, options ...DOMQueryOption) (*DOMQuery, error) {
 	}
 	query := &DOMQuery{node: node, deep: config.deep}
 	if config.parent != nil {
-		query.filters = append([][]SelectorSet(nil), config.parent.filters...)
-		query.excludes = append([][]SelectorSet(nil), config.parent.excludes...)
+		query.filters = append([][]txcss.SelectorSet(nil), config.parent.filters...)
+		query.excludes = append([][]txcss.SelectorSet(nil), config.parent.excludes...)
 	}
 	if config.hasFilter {
-		selectorSets, err := ParseSelectors(config.filter)
+		selectorSets, err := txcss.ParseSelectors(config.filter)
 		if err != nil {
 			if txcsstokenizer.IsTokenError(err) {
 				return nil, NewInvalidQueryFormat(queryInvalidFilterMessage(config.filter, true))
@@ -234,7 +238,7 @@ func NewDOMQuery(node any, options ...DOMQueryOption) (*DOMQuery, error) {
 		query.filters = append(query.filters, selectorSets)
 	}
 	if config.hasExclude {
-		selectorSets, err := ParseSelectors(config.exclude)
+		selectorSets, err := txcss.ParseSelectors(config.exclude)
 		if err != nil {
 			if txcsstokenizer.IsTokenError(err) {
 				// Upstream bug: mentions `filter` rather than `exclude`.
@@ -305,7 +309,7 @@ func queryReflectAnySlice(value reflect.Value) ([]any, bool) {
 	}
 	nodes := make([]any, 0, value.Len())
 	for index := 0; index < value.Len(); index++ {
-		nodes = append(nodes, cssReflectNodeValue(value.Index(index)))
+		nodes = append(nodes, txcss.CssReflectNodeValue(value.Index(index)))
 	}
 	return nodes, true
 }
@@ -333,7 +337,7 @@ func queryReflectIterSeq(value reflect.Value) ([]any, bool) {
 	var collected []any
 	yield := reflect.MakeFunc(yieldType, func(args []reflect.Value) []reflect.Value {
 		if len(args) > 0 {
-			collected = append(collected, cssReflectNodeValue(args[0]))
+			collected = append(collected, txcss.CssReflectNodeValue(args[0]))
 		}
 		return []reflect.Value{reflect.ValueOf(true)}
 	})
@@ -354,7 +358,7 @@ func queryReflectNodes(value reflect.Value) ([]any, bool) {
 	if !value.IsValid() {
 		return nil, false
 	}
-	item := cssReflectNodeValue(value)
+	item := txcss.CssReflectNodeValue(value)
 	if item == nil {
 		return nil, false
 	}
@@ -479,7 +483,7 @@ func queryDirectChildren(node any) []any {
 		var direct []any
 		haveParentInfo := false
 		for _, child := range nodes {
-			parent := cssNodeParent(child)
+			parent := txcss.CssNodeParent(child)
 			if parent != nil {
 				haveParentInfo = true
 				if querySameNode(parent, node) {
@@ -492,11 +496,11 @@ func queryDirectChildren(node any) []any {
 		}
 		return nodes
 	}
-	children := styleWalkChildren(node, false)
+	children := txcss.StyleWalkChildren(node, false)
 	var direct []any
 	haveParentInfo := false
 	for _, child := range children {
-		parent := cssNodeParent(child)
+		parent := txcss.CssNodeParent(child)
 		if parent != nil {
 			haveParentInfo = true
 			if querySameNode(parent, node) {
@@ -549,11 +553,11 @@ func queryAllDescendants(node any) []any {
 
 // querySelectorSetsMatch reports whether node matches any selector set. An
 // empty collection never matches (Python's match returns any(...)).
-func querySelectorSetsMatch(selectorSets []SelectorSet, node any) bool {
+func querySelectorSetsMatch(selectorSets []txcss.SelectorSet, node any) bool {
 	if len(selectorSets) == 0 {
 		return false
 	}
-	return Match(selectorSets, node)
+	return txcss.Match(selectorSets, node)
 }
 
 // Nodes lazily evaluates and returns the matching nodes (Python's nodes
@@ -1361,21 +1365,21 @@ func (q *DOMQuery) ToggleClass(classNames ...string) *DOMQuery {
 // ---------------------------------------------------------------------------
 
 // queryNodeInlineStyles returns the inline Styles of a node, if exposed.
-func queryNodeInlineStyles(node any) *Styles {
+func queryNodeInlineStyles(node any) *txcss.Styles {
 	if node == nil {
 		return nil
 	}
-	if provider, ok := node.(interface{ InlineStyles() *Styles }); ok {
+	if provider, ok := node.(interface{ InlineStyles() *txcss.Styles }); ok {
 		if styles := provider.InlineStyles(); styles != nil {
 			return styles
 		}
 	}
-	if provider, ok := node.(interface{ GetInlineStyles() *Styles }); ok {
+	if provider, ok := node.(interface{ GetInlineStyles() *txcss.Styles }); ok {
 		if styles := provider.GetInlineStyles(); styles != nil {
 			return styles
 		}
 	}
-	if provider, ok := node.(interface{ Inline() *Styles }); ok {
+	if provider, ok := node.(interface{ Inline() *txcss.Styles }); ok {
 		if styles := provider.Inline(); styles != nil {
 			return styles
 		}
@@ -1399,20 +1403,20 @@ func queryNodeInlineStyles(node any) *Styles {
 				continue
 			}
 			switch typed := field.Interface().(type) {
-			case *Styles:
+			case *txcss.Styles:
 				if typed != nil {
 					return typed
 				}
-			case Styles:
+			case txcss.Styles:
 				// Avoid copying the embedded mutex.
 				if field.CanAddr() {
-					if pointer, ok := field.Addr().Interface().(*Styles); ok && pointer != nil {
+					if pointer, ok := field.Addr().Interface().(*txcss.Styles); ok && pointer != nil {
 						return pointer
 					}
 				}
 				pointer := reflect.New(field.Type())
 				pointer.Elem().Set(field)
-				return pointer.Interface().(*Styles)
+				return pointer.Interface().(*txcss.Styles)
 			}
 		}
 	}
@@ -1483,7 +1487,7 @@ func queryRefreshNode(node any, repaint, layout, recompose bool) {
 		refresher.RefreshNodeFull(repaint, layout, recompose)
 		return
 	}
-	if refresher, ok := node.(StylesRefreshNode); ok {
+	if refresher, ok := node.(txcss.StylesRefreshNode); ok {
 		refresher.RefreshNode(layout, repaint)
 		return
 	}
@@ -1528,11 +1532,11 @@ func queryRefreshNode(node any, repaint, layout, recompose bool) {
 			return
 		}
 	}
-	styleRefreshNode(node, layout, repaint)
+	txcss.StyleRefreshNode(node, layout, repaint)
 }
 
 // queryMergeInlineStyles merges parsed styles into a node's inline styles.
-func queryMergeInlineStyles(node any, styles *Styles) error {
+func queryMergeInlineStyles(node any, styles *txcss.Styles) error {
 	if styles == nil {
 		return nil
 	}
@@ -1570,7 +1574,7 @@ func (q *DOMQuery) SetStyles(css string, updateStyles ...map[string]any) (*DOMQu
 		}
 	}
 
-	newStyles, err := ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
+	newStyles, err := txcss.ParseDeclarations(css, txcsstypes.CSSLocation{Path: "set_styles", Variable: ""})
 	if err != nil {
 		return q, err
 	}
@@ -1724,7 +1728,7 @@ func queryNodeScreen(node any) any {
 	if node == nil {
 		return nil
 	}
-	if provider, ok := node.(StylesScreenProvider); ok {
+	if provider, ok := node.(txcss.StylesScreenProvider); ok {
 		return provider.Screen()
 	}
 	if provider, ok := node.(interface{ Screen() any }); ok {
@@ -1732,7 +1736,7 @@ func queryNodeScreen(node any) any {
 	}
 	if method, ok := queryMethodValue(node, "Screen"); ok &&
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
-		return cssReflectNodeValue(method.Call(nil)[0])
+		return txcss.CssReflectNodeValue(method.Call(nil)[0])
 	}
 	value := reflect.ValueOf(node)
 	if value.Kind() == reflect.Pointer {
@@ -1745,7 +1749,7 @@ func queryNodeScreen(node any) any {
 		for _, name := range []string{"Screen", "screen"} {
 			field := value.FieldByName(name)
 			if field.IsValid() && field.CanInterface() {
-				return cssReflectNodeValue(field)
+				return txcss.CssReflectNodeValue(field)
 			}
 		}
 	}
@@ -1760,7 +1764,7 @@ func queryScreenFocused(screen any) any {
 	for _, name := range []string{"FocusedNode", "Focused"} {
 		if method, ok := queryMethodValue(screen, name); ok &&
 			method.Type().NumIn() == 0 && method.Type().NumOut() >= 1 {
-			return cssReflectNodeValue(method.Call(nil)[0])
+			return txcss.CssReflectNodeValue(method.Call(nil)[0])
 		}
 	}
 	value := reflect.ValueOf(screen)
@@ -1774,7 +1778,7 @@ func queryScreenFocused(screen any) any {
 		for _, name := range []string{"Focused", "focused"} {
 			field := value.FieldByName(name)
 			if field.IsValid() && field.CanInterface() {
-				return cssReflectNodeValue(field)
+				return txcss.CssReflectNodeValue(field)
 			}
 		}
 	}
@@ -1953,7 +1957,7 @@ func queryNodeApp(node any) any {
 	for _, name := range []string{"App", "Application"} {
 		if method, ok := queryMethodValue(node, name); ok &&
 			method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
-			if app := cssReflectNodeValue(method.Call(nil)[0]); app != nil {
+			if app := txcss.CssReflectNodeValue(method.Call(nil)[0]); app != nil {
 				return app
 			}
 		}
@@ -1969,7 +1973,7 @@ func queryNodeApp(node any) any {
 		for _, name := range []string{"App", "app"} {
 			field := value.FieldByName(name)
 			if field.IsValid() && field.CanInterface() {
-				if app := cssReflectNodeValue(field); app != nil {
+				if app := txcss.CssReflectNodeValue(field); app != nil {
 					return app
 				}
 			}

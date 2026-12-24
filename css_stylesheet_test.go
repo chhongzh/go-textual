@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	"context"
 	"errors"
 	"fmt"
@@ -26,14 +30,14 @@ import (
 // install it explicitly.
 func withRealStylesBuilder(t *testing.T) {
 	t.Helper()
-	declarationBuilderMu.RLock()
-	previous := declarationBuilderFactory
-	declarationBuilderMu.RUnlock()
+	txcss.DeclarationBuilderMu.RLock()
+	previous := txcss.DeclarationBuilderFactory
+	txcss.DeclarationBuilderMu.RUnlock()
 	RegisterDeclarationBuilder(func() DeclarationBuilder { return NewStylesBuilder() })
 	t.Cleanup(func() {
-		declarationBuilderMu.Lock()
-		declarationBuilderFactory = previous
-		declarationBuilderMu.Unlock()
+		txcss.DeclarationBuilderMu.Lock()
+		txcss.DeclarationBuilderFactory = previous
+		txcss.DeclarationBuilderMu.Unlock()
 	})
 }
 

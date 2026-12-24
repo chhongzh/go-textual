@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -250,7 +254,7 @@ func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*txrender.
 // Render renders a widget content plus CSS styles (Python's
 // StylesCache.render).
 func (c *StylesCache) Render(
-	styles *RenderStyles,
+	styles *txcss.RenderStyles,
 	size txgeom.Size,
 	baseBackground txcolor.Color,
 	background txcolor.Color,
@@ -365,7 +369,7 @@ func (c *StylesCache) GetInnerOuter(baseBackground txcolor.Color, background txc
 
 // RenderLine renders a styled line (Python's StylesCache.render_line).
 func (c *StylesCache) RenderLine(
-	styles *RenderStyles,
+	styles *txcss.RenderStyles,
 	y int,
 	size txgeom.Size,
 	contentSize txgeom.Size,
@@ -402,7 +406,7 @@ func (c *StylesCache) RenderLine(
 // processing.
 func (c *StylesCache) renderLineWithContext(
 	ctx context.Context,
-	styles *RenderStyles,
+	styles *txcss.RenderStyles,
 	y int,
 	size txgeom.Size,
 	contentSize txgeom.Size,
@@ -439,7 +443,7 @@ func (c *StylesCache) renderLineWithContext(
 	linePost := func(segments []rich.Segment) []rich.Segment {
 		if styles.HasRule("hatch") {
 			switch hatch := styles.Hatch().(type) {
-			case HatchStyle:
+			case txcss.HatchStyle:
 				if hatch.Character != " " && hatch.Color.A > 0 {
 					hatchStyle := rich.StyleFromColor(
 						txrender.StripRichColor(background.Add(hatch.Color)),
@@ -447,7 +451,7 @@ func (c *StylesCache) renderLineWithContext(
 					)
 					return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
 				}
-			case *HatchStyle:
+			case *txcss.HatchStyle:
 				if hatch != nil && hatch.Character != " " && hatch.Color.A > 0 {
 					hatchStyle := rich.StyleFromColor(
 						txrender.StripRichColor(background.Add(hatch.Color)),

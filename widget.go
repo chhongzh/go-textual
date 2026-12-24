@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -728,7 +732,7 @@ type Widget struct {
 	recomposeRequired bool
 	refreshStylesReq  bool
 
-	animator BoundAnimator
+	animator txcss.BoundAnimator
 
 	verticalScrollbar   any
 	horizontalScrollbar any
@@ -2499,7 +2503,7 @@ func (w *Widget) getVisualStyle(partial bool, componentClasses ...string) Style 
 	style := rich.NullStyle()
 	opacity := 1.0
 
-	process := func(styles *RenderStyles) {
+	process := func(styles *txcss.RenderStyles) {
 		if styles == nil {
 			return
 		}
@@ -3304,7 +3308,7 @@ func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthF
 	}
 	model, err := layoutDefaultBoxModel(w.outerSelf(), container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	if err != nil {
-		model = txrender.NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), styles.Margin())
+		model = txrender.NewBoxModel(txcss.ResolveRatFromInt(0), txcss.ResolveRatFromInt(0), styles.Margin())
 	}
 	w.boxModelCache.Set(key, model)
 	return model
@@ -5049,12 +5053,12 @@ func (w *Widget) animatorBinding(animator *Animator) *AnimatorBinding {
 }
 
 // Animate animates an attribute (Python's animate).
-func (w *Widget) Animate(attribute string, value any, options ...AnimateOption) {
+func (w *Widget) Animate(attribute string, value any, options ...txcss.AnimateOption) {
 	animator := w.widgetAnimator()
 	if animator == nil {
 		return
 	}
-	config := DefaultAnimateOptions()
+	config := txcss.DefaultAnimateOptions()
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -5411,7 +5415,7 @@ func (w *Widget) scrollToInternal(x *float64, y *float64, config scrollConfig) b
 			_ = w.SetScrollTargetX(*x)
 			if *x != w.ScrollX() {
 				w.realtimeAnimationBegin()
-				binding.Animate("scroll_x", w.ScrollTargetX(), AnimateOptions{
+				binding.Animate("scroll_x", w.ScrollTargetX(), txcss.AnimateOptions{
 					FinalValue:    w.ScrollTargetX(),
 					HasFinalValue: true,
 					Duration:      duration,
@@ -5427,7 +5431,7 @@ func (w *Widget) scrollToInternal(x *float64, y *float64, config scrollConfig) b
 			_ = w.SetScrollTargetY(*y)
 			if *y != w.ScrollY() {
 				w.realtimeAnimationBegin()
-				binding.Animate("scroll_y", w.ScrollTargetY(), AnimateOptions{
+				binding.Animate("scroll_y", w.ScrollTargetY(), txcss.AnimateOptions{
 					FinalValue:    w.ScrollTargetY(),
 					HasFinalValue: true,
 					Duration:      duration,
@@ -6729,9 +6733,9 @@ func (w *Widget) RemoveChildren(selector ...any) *AwaitRemove {
 	case string:
 		if value == "*" {
 			toRemove = w.Children()
-		} else if sets, err := ParseSelectors(value); err == nil {
+		} else if sets, err := txcss.ParseSelectors(value); err == nil {
 			for _, child := range w.Children() {
-				if Match(sets, child) {
+				if txcss.Match(sets, child) {
 					toRemove = append(toRemove, child)
 				}
 			}

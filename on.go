@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -220,7 +224,7 @@ func (p *MessagePump) OnSelectorTarget[T any](selector string, target func(T) an
 	if p == nil || handler == nil {
 		return func() {}, NewOnDecoratorError("selector handler must not be nil")
 	}
-	parsed, err := ParseSelectors(selector)
+	parsed, err := txcss.ParseSelectors(selector)
 	if err != nil {
 		return func() {}, NewOnDecoratorError(fmt.Sprintf(
 			"Unable to parse selector %s for control; check for syntax errors",
@@ -249,7 +253,7 @@ func (p *MessagePump) OnSelectorTarget[T any](selector string, target func(T) an
 				return false, NewOnNoWidget(
 					"on decorator can't match against 'control' as it is not a widget.")
 			}
-			return Match(parsed, node), nil
+			return txcss.Match(parsed, node), nil
 		},
 		func(item MessageItem) error {
 			value, ok := messageAs[T](item)

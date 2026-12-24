@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"

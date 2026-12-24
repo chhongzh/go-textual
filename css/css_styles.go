@@ -1,4 +1,4 @@
-package textual
+package css
 
 import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
@@ -290,19 +290,19 @@ type StylesBase struct {
 
 	// render is non-nil for RenderStyles, in which case rule access
 	// delegates to the inline and base styles.
-	render *renderState
+	Render *RenderState
 
 	// ruleOrder tracks rule insertion order for non-render styles, matching
 	// Python dict iteration order (Go maps are unordered). Direct mutations of
 	// Rules are reconciled lazily by ruleNameOrder.
-	ruleOrder []string
+	RuleOrder []string
 }
 
 // Styles is the style storage type; it is an alias of StylesBase (Python's
 // Styles class).
 type Styles = StylesBase
 
-type renderState struct {
+type RenderState struct {
 	base   *StylesBase
 	inline *StylesBase
 }
@@ -322,7 +322,7 @@ func WithStylesRules(rules RulesMap) StylesOption {
 		for name, value := range rules {
 			styles.Rules[name] = value
 		}
-		styles.ruleOrder = styleSortedMapKeys(rules)
+		styles.RuleOrder = styleSortedMapKeys(rules)
 	}
 }
 
@@ -370,7 +370,7 @@ func (s *StylesBase) ensureRules() {
 	}
 }
 
-func (s *StylesBase) ensureImportant() {
+func (s *StylesBase) EnsureImportant() {
 	if s.Important == nil {
 		s.Important = make(map[string]struct{})
 	}
@@ -386,30 +386,30 @@ func styleSortedMapKeys(rules RulesMap) []string {
 }
 
 func (s *StylesBase) removeRuleOrder(name string) {
-	for index, existing := range s.ruleOrder {
+	for index, existing := range s.RuleOrder {
 		if existing == name {
-			s.ruleOrder = append(s.ruleOrder[:index], s.ruleOrder[index+1:]...)
+			s.RuleOrder = append(s.RuleOrder[:index], s.RuleOrder[index+1:]...)
 			return
 		}
 	}
 }
 
-func (s *StylesBase) appendRuleOrder(name string) {
-	for _, existing := range s.ruleOrder {
+func (s *StylesBase) AppendRuleOrder(name string) {
+	for _, existing := range s.RuleOrder {
 		if existing == name {
 			return
 		}
 	}
-	s.ruleOrder = append(s.ruleOrder, name)
+	s.RuleOrder = append(s.RuleOrder, name)
 }
 
 // ruleNameOrder returns the rule names in insertion order (Python dict
 // iteration order), reconciled with any direct mutations of Rules. Names not
 // tracked in ruleOrder are appended in sorted order for determinism.
-func (s *StylesBase) ruleNameOrder() []string {
+func (s *StylesBase) RuleNameOrder() []string {
 	// The render view delegates to its base and inline styles, which each
 	// take their own lock; no lock is held here while calling into them.
-	if s.render != nil {
+	if s.Render != nil {
 		seen := make(map[string]struct{})
 		order := make([]string, 0)
 		add := func(styles *StylesBase) {
@@ -417,7 +417,7 @@ func (s *StylesBase) ruleNameOrder() []string {
 				return
 			}
 			rules := styles.GetRules()
-			for _, name := range styles.ruleNameOrder() {
+			for _, name := range styles.RuleNameOrder() {
 				if _, ok := rules[name]; !ok {
 					continue
 				}
@@ -428,8 +428,8 @@ func (s *StylesBase) ruleNameOrder() []string {
 				order = append(order, name)
 			}
 		}
-		add(s.render.base)
-		add(s.render.inline)
+		add(s.Render.base)
+		add(s.Render.inline)
 		return order
 	}
 
@@ -437,7 +437,7 @@ func (s *StylesBase) ruleNameOrder() []string {
 	defer s.mu.RUnlock()
 	order := make([]string, 0, len(s.Rules))
 	seen := make(map[string]struct{}, len(s.Rules))
-	for _, name := range s.ruleOrder {
+	for _, name := range s.RuleOrder {
 		if _, ok := s.Rules[name]; !ok {
 			continue
 		}
@@ -462,15 +462,15 @@ func (s *StylesBase) ruleNameOrder() []string {
 
 // rawRule looks up a rule without applying render merging defaults. In render
 // mode the inline styles take precedence over the base styles.
-func (s *StylesBase) rawRule(name string) (any, bool) {
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
-			if value, ok := inline.rawRule(name); ok {
+func (s *StylesBase) RawRule(name string) (any, bool) {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
+			if value, ok := inline.RawRule(name); ok {
 				return value, true
 			}
 		}
-		if base := s.render.base; base != nil {
-			return base.rawRule(name)
+		if base := s.Render.base; base != nil {
+			return base.RawRule(name)
 		}
 		return nil, false
 	}
@@ -493,7 +493,7 @@ func (s *StylesBase) ImportantContains(name string) bool {
 }
 
 // updatesCount returns the number of style modifications, safely.
-func (s *StylesBase) updatesCount() int {
+func (s *StylesBase) UpdatesCount() int {
 	if s == nil {
 		return 0
 	}
@@ -506,7 +506,7 @@ func (s *StylesBase) updatesCount() int {
 // getRuleOrDefault returns the rule value, falling back to defaultValue when
 // the rule is absent or explicitly nil.
 func (s *StylesBase) getRuleOrDefault(name string, defaultValue any) any {
-	if value, ok := s.rawRule(name); ok && value != nil {
+	if value, ok := s.RawRule(name); ok && value != nil {
 		return value
 	}
 	return defaultValue
@@ -519,7 +519,7 @@ func (s *StylesBase) GetRule(name string, defaultValue ...any) any {
 	if len(defaultValue) > 0 {
 		def = defaultValue[0]
 	}
-	if value, ok := s.rawRule(name); ok {
+	if value, ok := s.RawRule(name); ok {
 		return value
 	}
 	return def
@@ -528,15 +528,15 @@ func (s *StylesBase) GetRule(name string, defaultValue ...any) any {
 // HasRule reports whether a rule is set on the styles (Python's
 // Styles.has_rule). A rule set to nil ("initial") still counts as set.
 func (s *StylesBase) HasRule(name string) bool {
-	_, ok := s.rawRule(name)
+	_, ok := s.RawRule(name)
 	return ok
 }
 
 // SetRule sets a rule (Python's Styles.set_rule). Passing nil removes the rule.
 // It returns true if the rule changed.
 func (s *StylesBase) SetRule(name string, value any) bool {
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			return inline.SetRule(name, value)
 		}
 		return false
@@ -564,10 +564,10 @@ func (s *StylesBase) SetRule(name string, value any) bool {
 	s.ensureRules()
 	current, exists := s.Rules[name]
 	if !exists {
-		s.appendRuleOrder(name)
+		s.AppendRuleOrder(name)
 	}
 	s.Rules[name] = value
-	changed := !exists || !styleRuleValuesEqual(current, value)
+	changed := !exists || !StyleRuleValuesEqual(current, value)
 	if changed {
 		s.Updates++
 	}
@@ -577,8 +577,8 @@ func (s *StylesBase) SetRule(name string, value any) bool {
 // ClearRule removes the rule from the styles, as if it had never been set.
 // It returns true if a rule was cleared (Python's Styles.clear_rule).
 func (s *StylesBase) ClearRule(name string) bool {
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			return inline.ClearRule(name)
 		}
 		return false
@@ -604,17 +604,17 @@ func (s *StylesBase) ClearRule(name string) bool {
 // GetRules returns a shallow copy of the rules (Python's Styles.get_rules). In
 // render mode the base rules overlaid with the inline rules are returned.
 func (s *StylesBase) GetRules() RulesMap {
-	if s.render != nil {
+	if s.Render != nil {
 		result := make(RulesMap)
-		if base := s.render.base; base != nil {
-			if rules := base.copyRules(); rules != nil {
+		if base := s.Render.base; base != nil {
+			if rules := base.CopyRules(); rules != nil {
 				for name, value := range rules {
 					result[name] = value
 				}
 			}
 		}
-		if inline := s.render.inline; inline != nil {
-			if rules := inline.copyRules(); rules != nil {
+		if inline := s.Render.inline; inline != nil {
+			if rules := inline.CopyRules(); rules != nil {
 				for name, value := range rules {
 					result[name] = value
 				}
@@ -622,7 +622,7 @@ func (s *StylesBase) GetRules() RulesMap {
 		}
 		return result
 	}
-	rules := s.copyRules()
+	rules := s.CopyRules()
 	if rules == nil {
 		return RulesMap{}
 	}
@@ -631,7 +631,7 @@ func (s *StylesBase) GetRules() RulesMap {
 
 // copyRules returns a shallow copy of the rules map under the read lock, or
 // nil when no rules have been set.
-func (s *StylesBase) copyRules() RulesMap {
+func (s *StylesBase) CopyRules() RulesMap {
 	if s == nil {
 		return nil
 	}
@@ -650,35 +650,35 @@ func (s *StylesBase) copyRules() RulesMap {
 // Refresh marks the styles as requiring a refresh (Python's Styles.refresh).
 func (s *StylesBase) Refresh(options ...RefreshOption) {
 	config := applyRefreshOptions(options)
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			inline.Refresh(options...)
 		}
 		return
 	}
 	node := s.Node
-	if node == nil || !styleNodeIsMounted(node) {
+	if node == nil || !StyleNodeIsMounted(node) {
 		return
 	}
 	if config.Parent {
-		if parent := styleNodeParent(node); parent != nil {
-			styleRefreshNode(parent, false, config.Repaint)
+		if parent := StyleNodeParent(node); parent != nil {
+			StyleRefreshNode(parent, false, config.Repaint)
 		}
 	}
 	// Python calls node.refresh(layout=layout), leaving repaint at its default
 	// of True.
-	styleRefreshNode(node, config.Layout, true)
+	StyleRefreshNode(node, config.Layout, true)
 	if config.Children {
-		for _, child := range styleWalkChildren(node, true) {
-			styleRefreshNode(child, config.Layout, config.Repaint)
+		for _, child := range StyleWalkChildren(node, true) {
+			StyleRefreshNode(child, config.Layout, config.Repaint)
 		}
 	}
 }
 
 // Reset resets the rules to the initial state (Python's Styles.reset).
 func (s *StylesBase) Reset() {
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			inline.Reset()
 		}
 		s.mu.Lock()
@@ -692,7 +692,7 @@ func (s *StylesBase) Reset() {
 	if s.Rules != nil {
 		clear(s.Rules)
 	}
-	s.ruleOrder = nil
+	s.RuleOrder = nil
 }
 
 // Merge merges values from another styles object (Python's Styles.merge).
@@ -704,8 +704,8 @@ func (s *StylesBase) Merge(other StylesProvider) {
 	if base == nil {
 		return
 	}
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			inline.Merge(other)
 		}
 		s.mu.Lock()
@@ -715,7 +715,7 @@ func (s *StylesBase) Merge(other StylesProvider) {
 	}
 	// Read from the other styles before taking this styles' lock.
 	rules := base.GetRules()
-	order := base.ruleNameOrder()
+	order := base.RuleNameOrder()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.Updates++
@@ -726,7 +726,7 @@ func (s *StylesBase) Merge(other StylesProvider) {
 			continue
 		}
 		if _, exists := s.Rules[name]; !exists {
-			s.appendRuleOrder(name)
+			s.AppendRuleOrder(name)
 		}
 		s.Rules[name] = value
 	}
@@ -735,15 +735,15 @@ func (s *StylesBase) Merge(other StylesProvider) {
 		if _, exists := s.Rules[name]; exists {
 			continue
 		}
-		s.appendRuleOrder(name)
+		s.AppendRuleOrder(name)
 		s.Rules[name] = rules[name]
 	}
 }
 
 // MergeRules merges rules into the styles (Python's Styles.merge_rules).
 func (s *StylesBase) MergeRules(rules RulesMap) {
-	if s.render != nil {
-		if inline := s.render.inline; inline != nil {
+	if s.Render != nil {
+		if inline := s.Render.inline; inline != nil {
 			inline.MergeRules(rules)
 		}
 		s.mu.Lock()
@@ -757,7 +757,7 @@ func (s *StylesBase) MergeRules(rules RulesMap) {
 	s.ensureRules()
 	for _, name := range styleSortedMapKeys(rules) {
 		if _, exists := s.Rules[name]; !exists {
-			s.appendRuleOrder(name)
+			s.AppendRuleOrder(name)
 		}
 		s.Rules[name] = rules[name]
 	}
@@ -777,7 +777,7 @@ type ExtractedRule struct {
 // Python's dict iteration order.
 func (s *StylesBase) ExtractRules(specificity txcsstypes.Specificity3, isDefaultRules bool, tieBreaker int) []ExtractedRule {
 	rules := s.GetRules()
-	names := s.ruleNameOrder()
+	names := s.RuleNameOrder()
 
 	defaultRules := 1
 	if isDefaultRules {
@@ -815,7 +815,7 @@ func (s *StylesBase) ExtractRules(specificity txcsstypes.Specificity3, isDefault
 func (s *StylesBase) GetRenderRules() RulesMap {
 	rules := make(RulesMap, len(RuleNames))
 	for _, name := range RuleNames {
-		property := styleRuleProperties[name]
+		property := StyleRuleProperties[name]
 		rules[name] = property.GetProperty(s)
 	}
 	return rules
@@ -837,7 +837,7 @@ func (s *StylesBase) Copy() *Styles {
 		Node:      s.Node,
 		Rules:     s.GetRules(),
 		Important: important,
-		ruleOrder: s.ruleNameOrder(),
+		RuleOrder: s.RuleNameOrder(),
 	}
 }
 
@@ -854,7 +854,7 @@ func (s *StylesBase) Equal(other any) bool {
 	if !ok {
 		return false
 	}
-	return cssRulesEqual(s.GetRules(), provider.GetRules())
+	return CssRulesEqual(s.GetRules(), provider.GetRules())
 }
 
 // Keys returns the rule names in canonical order (Python's StylesBase.keys).
@@ -874,7 +874,7 @@ type RuleItem struct {
 func (s *StylesBase) Values() []any {
 	values := make([]any, len(RuleNames))
 	for index, name := range RuleNames {
-		values[index] = styleRuleProperties[name].GetProperty(s)
+		values[index] = StyleRuleProperties[name].GetProperty(s)
 	}
 	return values
 }
@@ -884,7 +884,7 @@ func (s *StylesBase) Values() []any {
 func (s *StylesBase) Items() []RuleItem {
 	items := make([]RuleItem, len(RuleNames))
 	for index, name := range RuleNames {
-		items[index] = RuleItem{Name: name, Value: styleRuleProperties[name].GetProperty(s)}
+		items[index] = RuleItem{Name: name, Value: StyleRuleProperties[name].GetProperty(s)}
 	}
 	return items
 }
@@ -902,7 +902,7 @@ func (s *StylesBase) Contains(name string) bool {
 // Get returns the property value for a rule name, or defaultValue if the name
 // is not a known rule (Python's StylesBase.get). The default default is nil.
 func (s *StylesBase) Get(name string, defaultValue ...any) any {
-	if property, ok := styleRuleProperties[name]; ok {
+	if property, ok := StyleRuleProperties[name]; ok {
 		return property.GetProperty(s)
 	}
 	if len(defaultValue) > 0 {
@@ -915,7 +915,7 @@ func (s *StylesBase) Get(name string, defaultValue ...any) any {
 // to Python's KeyError when the name is unknown (Python's
 // StylesBase.__getitem__).
 func (s *StylesBase) GetItem(name string) (any, error) {
-	property, ok := styleRuleProperties[name]
+	property, ok := StyleRuleProperties[name]
 	if !ok {
 		return nil, fmt.Errorf("%s", txcssscalar.ScalarPyReprString(name))
 	}
@@ -925,14 +925,14 @@ func (s *StylesBase) GetItem(name string) (any, error) {
 // LookupStyleProperty returns the property descriptor for a style property
 // name (including composite properties such as "border" and "align").
 func LookupStyleProperty(name string) (StyleProperty, bool) {
-	property, ok := stylePropertyByName[name]
+	property, ok := StylePropertyByName[name]
 	return property, ok
 }
 
 // SetStyleProperty validates and sets a style property by name using its
 // descriptor. Passing nil clears the property.
 func (s *StylesBase) SetStyleProperty(name string, value any) error {
-	property, ok := stylePropertyByName[name]
+	property, ok := StylePropertyByName[name]
 	if !ok {
 		return fmt.Errorf("unknown style property %q", name)
 	}
@@ -1755,7 +1755,7 @@ func (s *StylesBase) AlignSize(child, parent txgeom.Size) txgeom.Offset {
 
 // styleRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func styleRichColor(color txcolor.Color) *rich.Color {
+func StyleRichColor(color txcolor.Color) *rich.Color {
 	var parsed rich.Color
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
@@ -1776,13 +1776,13 @@ func (s *StylesBase) PartialRichStyle() rich.Style {
 	if s.HasRule("color") {
 		color := s.Color()
 		if color.A > 0 {
-			style.Color = styleRichColor(color)
+			style.Color = StyleRichColor(color)
 		}
 	}
 	if s.HasRule("background") {
 		background := s.Background()
 		if background.A > 0 {
-			style.Bgcolor = styleRichColor(background)
+			style.Bgcolor = StyleRichColor(background)
 		}
 	}
 	textStyle := s.TextStyle()
@@ -1854,7 +1854,7 @@ func (s *StylesBase) TextualAnimation(
 		return nil, nil
 	}
 
-	if number, ok := styleAsNumber(value); ok {
+	if number, ok := StyleAsNumber(value); ok {
 		value = txcssscalar.Scalar{Value: number, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitCells}
 	}
 	switch value.(type) {
@@ -1884,21 +1884,21 @@ func (s *StylesBase) TextualAnimation(
 
 // styleRuleStringValue converts a stored rule value to a string like Python's
 // f-string formatting. nil becomes "None".
-func styleRuleStringValue(value any) string {
+func StyleRuleStringValue(value any) string {
 	if style, ok := styleAsStringValue(value); ok {
 		return style
 	}
 	if value == nil {
 		return "None"
 	}
-	return stylePyStr(value)
+	return StylePyStr(value)
 }
 
 func styleAsStringValue(value any) (string, bool) {
-	return styleAsString(value)
+	return StyleAsString(value)
 }
 
-func styleStyleStringValue(value any) string {
+func StyleStyleStringValue(value any) string {
 	switch style := value.(type) {
 	case rich.Style:
 		return style.String()
@@ -1909,7 +1909,7 @@ func styleStyleStringValue(value any) string {
 	case nil:
 		return "None"
 	}
-	return stylePyStr(value)
+	return StylePyStr(value)
 }
 
 type styleCSSPair struct {
@@ -1925,7 +1925,7 @@ func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair 
 		if !ok || value == nil {
 			return txcsstypes.EdgeStyle{}, false
 		}
-		return styleAsEdgeStyle(value)
+		return StyleAsEdgeStyle(value)
 	}
 
 	edgeNames := []string{"top", "right", "bottom", "left"}
@@ -1967,7 +1967,7 @@ func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair 
 	return result
 }
 
-func styleScalarPtrString(scalar *txcssscalar.Scalar) string {
+func StyleScalarPtrString(scalar *txcssscalar.Scalar) string {
 	if scalar == nil {
 		return "None"
 	}
@@ -1987,13 +1987,13 @@ func (s *StylesBase) CSSLines() []string {
 	if s == nil {
 		return nil
 	}
-	if s.render != nil {
+	if s.Render != nil {
 		combined := NewStyles()
-		if s.render.base != nil {
-			combined.Merge(s.render.base)
+		if s.Render.base != nil {
+			combined.Merge(s.Render.base)
 		}
-		if s.render.inline != nil {
-			combined.Merge(s.render.inline)
+		if s.Render.inline != nil {
+			combined.Merge(s.Render.inline)
 		}
 		return combined.CSSLines()
 	}
@@ -2016,10 +2016,10 @@ func (s *StylesBase) CSSLines() []string {
 	}
 
 	if hasRule("display") {
-		appendDeclaration("display", styleRuleStringValue(rules["display"]))
+		appendDeclaration("display", StyleRuleStringValue(rules["display"]))
 	}
 	if hasRule("visibility") {
-		appendDeclaration("visibility", styleRuleStringValue(rules["visibility"]))
+		appendDeclaration("visibility", StyleRuleStringValue(rules["visibility"]))
 	}
 	if hasRule("padding") {
 		value := s.Padding()
@@ -2048,13 +2048,13 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("offset", offset.X.String()+" "+offset.Y.String())
 	}
 	if hasRule("position") {
-		appendDeclaration("position", styleRuleStringValue(rules["position"]))
+		appendDeclaration("position", StyleRuleStringValue(rules["position"]))
 	}
 	if hasRule("dock") {
-		appendDeclaration("dock", styleRuleStringValue(rules["dock"]))
+		appendDeclaration("dock", StyleRuleStringValue(rules["dock"]))
 	}
 	if hasRule("split") {
-		appendDeclaration("split", styleRuleStringValue(rules["split"]))
+		appendDeclaration("split", StyleRuleStringValue(rules["split"]))
 	}
 	if hasRule("layers") {
 		appendDeclaration("layers", strings.Join(s.Layers(), " "))
@@ -2064,7 +2064,7 @@ func (s *StylesBase) CSSLines() []string {
 	}
 	if hasRule("layout") {
 		if raw := rules["layout"]; raw != nil {
-			appendDeclaration("layout", styleLayoutName(raw))
+			appendDeclaration("layout", StyleLayoutName(raw))
 		}
 	}
 
@@ -2078,17 +2078,17 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("background-tint", s.BackgroundTint().Hex())
 	}
 	if hasRule("text_style") {
-		appendDeclaration("text-style", styleStyleStringValue(rules["text_style"]))
+		appendDeclaration("text-style", StyleStyleStringValue(rules["text_style"]))
 	}
 	if hasRule("tint") {
 		appendDeclaration("tint", s.Tint().CSS())
 	}
 
 	if hasRule("overflow_x") {
-		appendDeclaration("overflow-x", styleRuleStringValue(rules["overflow_x"]))
+		appendDeclaration("overflow-x", StyleRuleStringValue(rules["overflow_x"]))
 	}
 	if hasRule("overflow_y") {
-		appendDeclaration("overflow-y", styleRuleStringValue(rules["overflow_y"]))
+		appendDeclaration("overflow-y", StyleRuleStringValue(rules["overflow_y"]))
 	}
 
 	if hasRule("scrollbar_color") {
@@ -2114,7 +2114,7 @@ func (s *StylesBase) CSSLines() []string {
 	}
 
 	if hasRule("scrollbar_gutter") {
-		appendDeclaration("scrollbar-gutter", styleRuleStringValue(rules["scrollbar_gutter"]))
+		appendDeclaration("scrollbar-gutter", StyleRuleStringValue(rules["scrollbar_gutter"]))
 	}
 	if hasRule("scrollbar_size") {
 		appendDeclaration(
@@ -2123,36 +2123,36 @@ func (s *StylesBase) CSSLines() []string {
 		)
 	} else {
 		if hasRule("scrollbar_size_horizontal") {
-			appendDeclaration("scrollbar-size-horizontal", styleRuleStringValue(rules["scrollbar_size_horizontal"]))
+			appendDeclaration("scrollbar-size-horizontal", StyleRuleStringValue(rules["scrollbar_size_horizontal"]))
 		}
 		if hasRule("scrollbar_size_vertical") {
-			appendDeclaration("scrollbar-size-vertical", styleRuleStringValue(rules["scrollbar_size_vertical"]))
+			appendDeclaration("scrollbar-size-vertical", StyleRuleStringValue(rules["scrollbar_size_vertical"]))
 		}
 	}
 	if hasRule("scrollbar_visibility") {
-		appendDeclaration("scrollbar-visibility", styleRuleStringValue(rules["scrollbar_visibility"]))
+		appendDeclaration("scrollbar-visibility", StyleRuleStringValue(rules["scrollbar_visibility"]))
 	}
 
 	if hasRule("box_sizing") {
-		appendDeclaration("box-sizing", styleRuleStringValue(rules["box_sizing"]))
+		appendDeclaration("box-sizing", StyleRuleStringValue(rules["box_sizing"]))
 	}
 	if hasRule("width") {
-		appendDeclaration("width", styleScalarPtrString(s.Width()))
+		appendDeclaration("width", StyleScalarPtrString(s.Width()))
 	}
 	if hasRule("height") {
-		appendDeclaration("height", styleScalarPtrString(s.Height()))
+		appendDeclaration("height", StyleScalarPtrString(s.Height()))
 	}
 	if hasRule("min_width") {
-		appendDeclaration("min-width", styleScalarPtrString(s.MinWidth()))
+		appendDeclaration("min-width", StyleScalarPtrString(s.MinWidth()))
 	}
 	if hasRule("min_height") {
-		appendDeclaration("min-height", styleScalarPtrString(s.MinHeight()))
+		appendDeclaration("min-height", StyleScalarPtrString(s.MinHeight()))
 	}
 	if hasRule("max_width") {
-		appendDeclaration("max-width", styleScalarPtrString(s.MaxWidth()))
+		appendDeclaration("max-width", StyleScalarPtrString(s.MaxWidth()))
 	}
 	if hasRule("max_height") {
-		appendDeclaration("max-height", styleScalarPtrString(s.MaxHeight()))
+		appendDeclaration("max-height", StyleScalarPtrString(s.MaxHeight()))
 	}
 	if hasRule("transitions") {
 		items := s.Transitions().Items()
@@ -2164,39 +2164,39 @@ func (s *StylesBase) CSSLines() []string {
 	}
 
 	if hasRule("align_horizontal") && hasRule("align_vertical") {
-		appendDeclaration("align", styleRuleStringValue(rules["align_horizontal"])+" "+styleRuleStringValue(rules["align_vertical"]))
+		appendDeclaration("align", StyleRuleStringValue(rules["align_horizontal"])+" "+StyleRuleStringValue(rules["align_vertical"]))
 	} else if hasRule("align_horizontal") {
-		appendDeclaration("align-horizontal", styleRuleStringValue(rules["align_horizontal"]))
+		appendDeclaration("align-horizontal", StyleRuleStringValue(rules["align_horizontal"]))
 	} else if hasRule("align_vertical") {
-		appendDeclaration("align-vertical", styleRuleStringValue(rules["align_vertical"]))
+		appendDeclaration("align-vertical", StyleRuleStringValue(rules["align_vertical"]))
 	}
 
 	if hasRule("content_align_horizontal") && hasRule("content_align_vertical") {
 		appendDeclaration(
 			"content-align",
-			styleRuleStringValue(rules["content_align_horizontal"])+" "+styleRuleStringValue(rules["content_align_vertical"]),
+			StyleRuleStringValue(rules["content_align_horizontal"])+" "+StyleRuleStringValue(rules["content_align_vertical"]),
 		)
 	} else if hasRule("content_align_horizontal") {
-		appendDeclaration("content-align-horizontal", styleRuleStringValue(rules["content_align_horizontal"]))
+		appendDeclaration("content-align-horizontal", StyleRuleStringValue(rules["content_align_horizontal"]))
 	} else if hasRule("content_align_vertical") {
-		appendDeclaration("content-align-vertical", styleRuleStringValue(rules["content_align_vertical"]))
+		appendDeclaration("content-align-vertical", StyleRuleStringValue(rules["content_align_vertical"]))
 	}
 
 	if hasRule("text_align") {
-		appendDeclaration("text-align", styleRuleStringValue(rules["text_align"]))
+		appendDeclaration("text-align", StyleRuleStringValue(rules["text_align"]))
 	}
 	if hasRule("border_title_align") {
-		appendDeclaration("border-title-align", styleRuleStringValue(rules["border_title_align"]))
+		appendDeclaration("border-title-align", StyleRuleStringValue(rules["border_title_align"]))
 	}
 	if hasRule("border_subtitle_align") {
-		appendDeclaration("border-subtitle-align", styleRuleStringValue(rules["border_subtitle_align"]))
+		appendDeclaration("border-subtitle-align", StyleRuleStringValue(rules["border_subtitle_align"]))
 	}
 
 	if hasRule("opacity") {
-		appendDeclaration("opacity", styleRuleStringValue(rules["opacity"]))
+		appendDeclaration("opacity", StyleRuleStringValue(rules["opacity"]))
 	}
 	if hasRule("text_opacity") {
-		appendDeclaration("text-opacity", styleRuleStringValue(rules["text_opacity"]))
+		appendDeclaration("text-opacity", StyleRuleStringValue(rules["text_opacity"]))
 	}
 
 	if hasRule("grid_columns") {
@@ -2206,22 +2206,22 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("grid-rows", styleJoinScalars(s.GridRows()))
 	}
 	if hasRule("grid_size_columns") {
-		appendDeclaration("grid-size-columns", styleRuleStringValue(rules["grid_size_columns"]))
+		appendDeclaration("grid-size-columns", StyleRuleStringValue(rules["grid_size_columns"]))
 	}
 	if hasRule("grid_size_rows") {
-		appendDeclaration("grid-size-rows", styleRuleStringValue(rules["grid_size_rows"]))
+		appendDeclaration("grid-size-rows", StyleRuleStringValue(rules["grid_size_rows"]))
 	}
 	if hasRule("grid_gutter_horizontal") {
-		appendDeclaration("grid-gutter-horizontal", styleRuleStringValue(rules["grid_gutter_horizontal"]))
+		appendDeclaration("grid-gutter-horizontal", StyleRuleStringValue(rules["grid_gutter_horizontal"]))
 	}
 	if hasRule("grid_gutter_vertical") {
-		appendDeclaration("grid-gutter-vertical", styleRuleStringValue(rules["grid_gutter_vertical"]))
+		appendDeclaration("grid-gutter-vertical", StyleRuleStringValue(rules["grid_gutter_vertical"]))
 	}
 	if hasRule("row_span") {
-		appendDeclaration("row-span", styleRuleStringValue(rules["row_span"]))
+		appendDeclaration("row-span", StyleRuleStringValue(rules["row_span"]))
 	}
 	if hasRule("column_span") {
-		appendDeclaration("column-span", styleRuleStringValue(rules["column_span"]))
+		appendDeclaration("column-span", StyleRuleStringValue(rules["column_span"]))
 	}
 
 	if hasRule("link_color") {
@@ -2231,7 +2231,7 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("link-background", s.LinkBackground().CSS())
 	}
 	if hasRule("link_style") {
-		appendDeclaration("link-style", styleStyleStringValue(rules["link_style"]))
+		appendDeclaration("link-style", StyleStyleStringValue(rules["link_style"]))
 	}
 
 	if hasRule("link_color_hover") {
@@ -2241,7 +2241,7 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("link-background-hover", s.LinkBackgroundHover().CSS())
 	}
 	if hasRule("link_style_hover") {
-		appendDeclaration("link-style-hover", styleStyleStringValue(rules["link_style_hover"]))
+		appendDeclaration("link-style-hover", StyleStyleStringValue(rules["link_style_hover"]))
 	}
 
 	if hasRule("border_title_color") {
@@ -2251,7 +2251,7 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration("title-background", s.BorderTitleBackground().CSS())
 	}
 	if hasRule("border_title_style") {
-		appendDeclaration("title-text-style", styleStyleStringValue(rules["border_title_style"]))
+		appendDeclaration("title-text-style", StyleStyleStringValue(rules["border_title_style"]))
 	}
 
 	if hasRule("border_subtitle_color") {
@@ -2264,23 +2264,23 @@ func (s *StylesBase) CSSLines() []string {
 	// (a typo for "border_subtitle_style"), so this branch is normally not
 	// taken.
 	if hasRule("border_subtitle_text_style") {
-		appendDeclaration("subtitle-text-style", styleStyleStringValue(s.BorderSubtitleStyle()))
+		appendDeclaration("subtitle-text-style", StyleStyleStringValue(s.BorderSubtitleStyle()))
 	}
 	if hasRule("overlay") {
-		appendDeclaration("overlay", styleRuleStringValue(rules["overlay"]))
+		appendDeclaration("overlay", StyleRuleStringValue(rules["overlay"]))
 	}
 	if hasRule("constrain_x") && hasRule("constrain_y") {
-		constrainX := styleRuleStringValue(rules["constrain_x"])
-		constrainY := styleRuleStringValue(rules["constrain_y"])
+		constrainX := StyleRuleStringValue(rules["constrain_x"])
+		constrainY := StyleRuleStringValue(rules["constrain_y"])
 		if constrainX == constrainY {
 			appendDeclaration("constrain", constrainX)
 		} else {
 			appendDeclaration("constrain", constrainX+" "+constrainY)
 		}
 	} else if hasRule("constrain_x") {
-		appendDeclaration("constrain-x", styleRuleStringValue(rules["constrain_x"]))
+		appendDeclaration("constrain-x", StyleRuleStringValue(rules["constrain_x"]))
 	} else if hasRule("constrain_y") {
-		appendDeclaration("constrain-y", styleRuleStringValue(rules["constrain_y"]))
+		appendDeclaration("constrain-y", StyleRuleStringValue(rules["constrain_y"]))
 	}
 
 	if hasRule("keyline") {
@@ -2301,16 +2301,16 @@ func (s *StylesBase) CSSLines() []string {
 		}
 	}
 	if hasRule("text_wrap") {
-		appendDeclaration("text-wrap", styleRuleStringValue(rules["text_wrap"]))
+		appendDeclaration("text-wrap", StyleRuleStringValue(rules["text_wrap"]))
 	}
 	if hasRule("text_overflow") {
-		appendDeclaration("text-overflow", styleRuleStringValue(rules["text_overflow"]))
+		appendDeclaration("text-overflow", StyleRuleStringValue(rules["text_overflow"]))
 	}
 	if hasRule("expand") {
-		appendDeclaration("expand", styleRuleStringValue(rules["expand"]))
+		appendDeclaration("expand", StyleRuleStringValue(rules["expand"]))
 	}
 	if hasRule("line_pad") {
-		appendDeclaration("line-pad", styleRuleStringValue(rules["line_pad"]))
+		appendDeclaration("line-pad", StyleRuleStringValue(rules["line_pad"]))
 	}
 
 	sort.Strings(lines)
@@ -2357,7 +2357,7 @@ func NewRenderStyles(node any, base, inline *Styles) *RenderStyles {
 	return &RenderStyles{
 		StylesBase: StylesBase{
 			Node: node,
-			render: &renderState{
+			Render: &RenderState{
 				base:   base,
 				inline: inline,
 			},
@@ -2399,18 +2399,18 @@ func (r *RenderStyles) Equal(other any) bool {
 	if o.inlineStyles != nil {
 		otherInlineRules = o.inlineStyles.GetRules()
 	}
-	return cssRulesEqual(baseRules, otherBaseRules) && cssRulesEqual(inlineRules, otherInlineRules)
+	return CssRulesEqual(baseRules, otherBaseRules) && CssRulesEqual(inlineRules, otherInlineRules)
 }
 
 // CacheKey returns an opaque key that changes when any style changes
 // (Python's RenderStyles._cache_key).
 func (r *RenderStyles) CacheKey() int {
-	key := r.updatesCount()
+	key := r.UpdatesCount()
 	if r.baseStyles != nil {
-		key += r.baseStyles.updatesCount()
+		key += r.baseStyles.UpdatesCount()
 	}
 	if r.inlineStyles != nil {
-		key += r.inlineStyles.updatesCount()
+		key += r.inlineStyles.UpdatesCount()
 	}
 	return key
 }
@@ -2579,7 +2579,7 @@ func (r *RenderStyles) Animate(attribute string, value any, options ...AnimateOp
 // ---------------------------------------------------------------------------
 
 // styleRuleValuesEqual compares two rule values like Python's !=.
-func styleRuleValuesEqual(a, b any) bool {
+func StyleRuleValuesEqual(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
@@ -2609,7 +2609,7 @@ func styleRuleValuesEqual(a, b any) bool {
 		case Transitions:
 			return transitionsA.Equal(typed)
 		case map[string]Transition:
-			return styleTransitionsEqualMap(transitionsA, typed)
+			return StyleTransitionsEqualMap(transitionsA, typed)
 		}
 		return false
 	}
@@ -2627,12 +2627,12 @@ func styleRuleValuesEqual(a, b any) bool {
 			}
 			return true
 		case Transitions:
-			return styleTransitionsEqualMap(typed, transitions)
+			return StyleTransitionsEqualMap(typed, transitions)
 		}
 		return false
 	}
-	if numberA, ok := styleAsNumber(a); ok {
-		if numberB, ok := styleAsNumber(b); ok {
+	if numberA, ok := StyleAsNumber(a); ok {
+		if numberB, ok := StyleAsNumber(b); ok {
 			return numberA == numberB
 		}
 		return false
@@ -2640,7 +2640,7 @@ func styleRuleValuesEqual(a, b any) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-func styleTransitionsEqualMap(transitions Transitions, other map[string]Transition) bool {
+func StyleTransitionsEqualMap(transitions Transitions, other map[string]Transition) bool {
 	if transitions.Len() != len(other) {
 		return false
 	}
@@ -2655,7 +2655,7 @@ func styleTransitionsEqualMap(transitions Transitions, other map[string]Transiti
 }
 
 // cssRulesEqual compares two rules maps like Python dict equality.
-func cssRulesEqual(first, second RulesMap) bool {
+func CssRulesEqual(first, second RulesMap) bool {
 	if len(first) != len(second) {
 		return false
 	}
@@ -2664,7 +2664,7 @@ func cssRulesEqual(first, second RulesMap) bool {
 		if !ok {
 			return false
 		}
-		if !styleRuleValuesEqual(value, other) {
+		if !StyleRuleValuesEqual(value, other) {
 			return false
 		}
 	}

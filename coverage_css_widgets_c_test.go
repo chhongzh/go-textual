@@ -27,7 +27,7 @@ func TestCoverageStylesSetters(t *testing.T) {
 	}
 	// ensureImportant initialises the map.
 	var bare StylesBase
-	bare.ensureImportant()
+	bare.EnsureImportant()
 	if bare.Important == nil {
 		t.Error("ensureImportant left nil map")
 	}
@@ -137,13 +137,13 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	if nilStyles.ImportantContains("x") {
 		t.Error("nil ImportantContains = true")
 	}
-	if nilStyles.updatesCount() != 0 {
+	if nilStyles.UpdatesCount() != 0 {
 		t.Error("nil updatesCount != 0")
 	}
-	if nilStyles.copyRules() != nil {
+	if nilStyles.CopyRules() != nil {
 		t.Error("nil copyRules != nil")
 	}
-	if zero.copyRules() != nil {
+	if zero.CopyRules() != nil {
 		t.Error("zero copyRules != nil")
 	}
 	if zero.ClearRule("x") {
@@ -167,8 +167,8 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	s := NewStyles()
 	s.Rules["width"] = 1
 	s.Rules["height"] = 2
-	s.ruleOrder = []string{"ghost", "width", "width"}
-	order := s.ruleNameOrder()
+	s.RuleOrder = []string{"ghost", "width", "width"}
+	order := s.RuleNameOrder()
 	if len(order) != 2 || order[0] != "width" || order[1] != "height" {
 		t.Errorf("ruleNameOrder = %v, want [width height]", order)
 	}
@@ -180,12 +180,12 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	inline := NewStyles()
 	inline.SetWidth(3)
 	render := NewRenderStyles(nil, base, inline)
-	if order := render.ruleNameOrder(); len(order) != 2 {
+	if order := render.RuleNameOrder(); len(order) != 2 {
 		t.Errorf("render ruleNameOrder = %v", order)
 	}
 	// rawRule in render mode with no base or inline.
-	emptyRender := &RenderStyles{StylesBase: StylesBase{render: &renderState{}}}
-	if value, ok := emptyRender.rawRule("width"); ok || value != nil {
+	emptyRender := &RenderStyles{StylesBase: StylesBase{Render: &renderState{}}}
+	if value, ok := emptyRender.RawRule("width"); ok || value != nil {
 		t.Errorf("empty render rawRule = %v, %v", value, ok)
 	}
 	if emptyRender.SetRule("width", 1) {
@@ -207,9 +207,9 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	// AppendRuleOrder duplicate no-op.
 	s2 := NewStyles()
 	s2.SetRule("width", 1)
-	s2.appendRuleOrder("width")
-	if len(s2.ruleOrder) != 1 {
-		t.Errorf("appendRuleOrder duplicate = %v", s2.ruleOrder)
+	s2.AppendRuleOrder("width")
+	if len(s2.RuleOrder) != 1 {
+		t.Errorf("appendRuleOrder duplicate = %v", s2.RuleOrder)
 	}
 
 	// Merge with nil and nil StyleBase.
@@ -222,7 +222,7 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	// Merge where other's order omits a rule exercises the defensive fallback.
 	other := NewStyles()
 	other.Rules["width"] = 5
-	other.ruleOrder = nil
+	other.RuleOrder = nil
 	s3.Merge(other)
 	if s3.GetRule("width") != 5 {
 		t.Errorf("Merge fallback width = %v", s3.GetRule("width"))

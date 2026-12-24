@@ -794,7 +794,7 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 				t.Error("setAttribute should panic on invalid value")
 			}
 		}()
-		panicky.setAttribute("not-a-scalar")
+		panicky.SetAttribute("not-a-scalar")
 	}()
 
 	// Default Stop completes the animation.

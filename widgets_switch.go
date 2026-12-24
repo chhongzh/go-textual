@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcss "github.com/chhongzh/go-textualize/css"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -260,7 +264,7 @@ func controlsAppAnimator(app any) *Animator {
 
 // controlsWidgetAnimate starts an animation on widget using the app animator,
 // falling back to the embedded App animator for user app types.
-func controlsWidgetAnimate(w *Widget, attribute string, value any, options ...AnimateOption) {
+func controlsWidgetAnimate(w *Widget, attribute string, value any, options ...txcss.AnimateOption) {
 	if w == nil {
 		return
 	}
@@ -271,7 +275,7 @@ func controlsWidgetAnimate(w *Widget, attribute string, value any, options ...An
 	if animator == nil {
 		return
 	}
-	config := DefaultAnimateOptions()
+	config := txcss.DefaultAnimateOptions()
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -291,8 +295,8 @@ func (s *Switch) WatchValue(value bool) {
 	}
 	if s.shouldAnimate {
 		controlsWidgetAnimate(&s.Widget, "_slider_position", targetSliderPosition,
-			WithAnimateDuration(0.3),
-			WithAnimateLevel(txcontracts.AnimationLevelBasic),
+			txcss.WithAnimateDuration(0.3),
+			txcss.WithAnimateLevel(txcontracts.AnimationLevelBasic),
 		)
 	} else {
 		_ = s.sliderPositionReactive.Set(targetSliderPosition)
