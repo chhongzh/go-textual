@@ -26,7 +26,7 @@ func main() {
 
 ```bash
 go build .                      # 根包
-go test ./...                   # 全部测试
+go test ./geometry ./color      # 子包测试；全量 go test ./... 较慢，建议带 timeout 分批跑
 go run ./examples/clock         # 运行示例（examples/<name> 均为独立 main 包）
 go run ./examples/clock -test   # 无头模式打印首屏
 ```

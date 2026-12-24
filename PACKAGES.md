@@ -98,12 +98,13 @@
 | `sleep` | `sleep` | `sleep.go` | 125 |
 
 合计：**约 36.2k 行生产代码（约 23%）** 已从根包拆出，分布在 26 个子包。
-根包仍保留约 108k 行运行时核心（见第 5 节）。
+根包仍保留约 122k 行运行时核心（另有 27 个兼容 facade 文件的约 4.9k 行，见第 5 节）。
 
 已随包迁移的测试：`geometry/geometry_test.go`（原 `geometry_test.go`）、
 `color/color_test.go`（原 `color_test.go`）。其余上游 Go 测试仍位于根包
 （`package textual`），通过 facade 透传的公开 API 与测试专用 shim 编译运行，
-不再直接访问子包内部实现。
+不再直接访问子包内部实现。其余 24 个子包目前没有自带测试文件
+（`go test` 显示 `[no test files]`），其行为由根包测试经 facade 间接覆盖。
 
 ## 3. 根包兼容 facade（`compat_*.go`）
 
@@ -150,7 +151,8 @@ Go 没有包内 vs 包外的私有共享，原本同包使用的未导出标识�
 
 ## 5. 仍留在根包的部分与后续路线图
 
-剩余未拆分部分是一个约 95 文件 / 108k 行的强连通分量（SCC），核心环为：
+剩余未拆分部分约 140 个生产文件 / 122k 行（不含 `compat_*.go` facade），
+核心强连通分量（SCC）为：
 
 ```
 app.go ── screen.go ── dom.go ── widget.go ── layout*.go ── compositor.go
@@ -220,13 +222,17 @@ app.go ── screen.go ── dom.go ── widget.go ── layout*.go ── 
 
 ```bash
 gofmt -l .                       # 应为空（忽略 ref/）
-timeout 120 go build .           # 根包
-timeout 180 go vet ./...         # 全部包 + 测试
-GOOS=linux GOARCH=amd64 timeout 180 go build ./...
-timeout 90 go build -o "$TEMP/tx-clock.exe" ./examples/clock
+timeout 90 go build .            # 根包
+timeout 120 go vet .             # 根包 + 测试
+timeout 120 go vet ./geometry ./color ./css/... ./reactive ./render ./selection ./binding ./validation ./navigation ./design ./keys ./ansi ./cells ./contracts ./duration ./sleep ./texterrors ./internal/...   # 子包，可分批
+timeout 90 go build -o "$TEMP/tx-clock.exe" ./examples/clock   # 示例逐个构建
 timeout 45 "$TEMP/tx-clock.exe" -test
 timeout 120 go test ./geometry ./color
 ```
+
+> 注意：不要一次性运行 `go build ./...` 或 `go test ./...`。根包测试包约 15 万行，
+> 15 个 example 每个都要链接大二进制，单条命令很容易超过 1 分钟；请按包 / 示例
+> 逐个带 `timeout` 执行，超时直接 kill。
 
 拆分波次后的针对性测试通过示例：
 

@@ -1,3 +1,10 @@
+// Package textual is a Go port of Python textual (Textualize/textual).
+//
+// The root package hosts the runtime core (App, Screen, DOMNode, Widget,
+// MessagePump, layout, compositor, stylesheet and built-in widgets) and a
+// compatibility facade (compat_*.go) that re-exports the public API of the
+// extracted subpackages. New code may import those subpackages directly;
+// existing code can keep using textual.*. See PACKAGES.md for the layout.
 package textual
 
 import (
