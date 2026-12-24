@@ -1,39 +1,13 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_footer.go is a faithful Go port of
-// textual/widgets/_footer.py (and the re-export shim textual/widgets/footer.py).
-//
-// Footer displays the active key bindings at the bottom of the screen. It is
-// composed dynamically from the screen's active bindings, grouped by action
-// and binding group, and is kept up to date via the screen's
-// bindings_updated_signal.
-//
-// Go conventions used by this port:
-//
-//   - Footer, FooterKey, KeyGroup and FooterLabel are value-embedded widgets
-//     registered with their Python class names and DEFAULT_CSS.
-//   - Reactive attributes are bound in the constructor and exposed through
-//     accessors and *Reactive descriptors.
-//   - Binding keys are displayed using the app's GetKeyDisplay method when
-//     available.
-
-import (
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

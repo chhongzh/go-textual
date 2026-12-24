@@ -1,30 +1,16 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
+	"math/big"
 
-import (
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
 // layouts_grid.go is a faithful Go port of textual/layouts/grid.py.
-
-import (
-	"math/big"
-)
 
 // GridLayout is used to layout Widgets into a grid (Python's GridLayout).
 type GridLayout struct {

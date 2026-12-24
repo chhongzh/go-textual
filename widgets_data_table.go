@@ -1,38 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_data_table.go is a faithful Go port of textual/widgets/_data_table.py
-// (plus the re-exports of textual/widgets/data_table.py).
-//
-// The DataTable widget displays tabular data with a keyboard/mouse cursor,
-// optional header, row labels, fixed rows/columns and zebra stripes. It is a
-// line API widget built on ScrollView: rows are rendered lazily into strips
-// which are cached in several LRU caches keyed by the table's update count and
-// pseudo-class state.
-//
-// Python's generic `DataTable(Generic[CellType])` becomes a plain struct; cell
-// values are stored as `any` (CellType is an alias for any).
-
-import (
 	"fmt"
 	"sort"
 	"strings"
@@ -40,6 +8,11 @@ import (
 	"sync/atomic"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------

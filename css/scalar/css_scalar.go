@@ -1,6 +1,15 @@
 package cssscalar
 
 import (
+	"errors"
+	"fmt"
+	"math"
+	"math/big"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -15,17 +24,6 @@ import (
 // Since Go methods cannot be overloaded, the optional `fraction_unit` argument
 // of Scalar.resolve is a variadic *big.Rat; pass at most one value or leave it
 // out to use 1 (Fraction(1)).
-
-import (
-	"errors"
-	"fmt"
-	"math"
-	"math/big"
-	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
-)
 
 // ---------------------------------------------------------------------------
 // Scalar errors

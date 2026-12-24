@@ -1,14 +1,12 @@
 package css
 
 import (
+	"math/big"
+
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
 // layout_resolve.go is a faithful Go port of textual/_layout_resolve.py.
-
-import (
-	"math/big"
-)
 
 // LayoutEdge is any object that defines an edge (such as a Layout) in
 // Python's EdgeProtocol.

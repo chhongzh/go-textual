@@ -1,19 +1,15 @@
 package css
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
+	"errors"
+	"sort"
+	"strconv"
+	"strings"
 
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
 // This file is a faithful Go port of textual/css/_help_text.py.
@@ -21,13 +17,6 @@ import (
 // Each function builds a *HelpText describing a style error, with the same
 // summaries, bullet points and examples (rich markup) as upstream. Python's
 // keyword-only arguments are represented with functional options.
-
-import (
-	"errors"
-	"sort"
-	"strconv"
-	"strings"
-)
 
 // StylingContext is the type of styling the user was using when the error was
 // encountered (Python's StylingContext literal). Used to give help text

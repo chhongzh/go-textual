@@ -1,11 +1,12 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"fmt"
+	"reflect"
+	"strings"
 
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_tabbed_content.go is a Go port of textual/widgets/_tabbed_content.py
@@ -13,12 +14,6 @@ import (
 //
 // It contains ContentTab, ContentTabs and TabbedContent. TabPane lives in
 // widgets_tab_pane.go.
-
-import (
-	"fmt"
-	"reflect"
-	"strings"
-)
 
 // tabbedContentDefaultCSS is TabbedContent.DEFAULT_CSS.
 const tabbedContentDefaultCSS = `

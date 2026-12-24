@@ -1,27 +1,20 @@
 package textual
 
 import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
+	"context"
+	"fmt"
+	"math"
+	"reflect"
+	"strings"
+	"sync"
+	"unicode"
 
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // animator.go is a faithful Go port of textual/_animator.py.
@@ -49,16 +42,6 @@ import (
 // Callbacks (on_complete) are scheduled through the app's call_later, as in
 // Python (SimpleAnimation wraps the callback with app.call_later; ScalarAnimation
 // does so in StylesBase.TextualAnimation).
-
-import (
-	"context"
-	"fmt"
-	"math"
-	"reflect"
-	"strings"
-	"sync"
-	"unicode"
-)
 
 // ---------------------------------------------------------------------------
 // Errors and types

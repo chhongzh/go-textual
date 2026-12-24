@@ -1,11 +1,8 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_collapsible.go is a faithful Go port of

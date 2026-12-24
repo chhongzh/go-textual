@@ -1,43 +1,6 @@
 package css
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/css/_style_properties.py.
-//
-// Python's style properties are descriptors attached to StylesBase which
-// validate and normalize values assigned to style attributes and then update
-// the underlying rules. In Go the descriptor classes are exported accessor
-// types; each implements the StyleProperty interface (GetProperty,
-// SetProperty) and typed Get/Set methods. StylesBase exposes typed accessor
-// methods (Color/SetColor, Width/SetWidth, ...) backed by these descriptors.
-
-import (
 	"fmt"
 	"reflect"
 	"sort"
@@ -46,6 +9,13 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------

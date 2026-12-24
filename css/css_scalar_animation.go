@@ -1,14 +1,11 @@
 package css
 
 import (
+	"fmt"
+	"math/big"
+
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -22,11 +19,6 @@ import (
 // behavior (on_complete callback invocation and equality) is implemented here
 // directly on ScalarAnimation without introducing a separate animation
 // framework. Callbacks are synchronous func() values.
-
-import (
-	"fmt"
-	"math/big"
-)
 
 // ScalarAnimationWidget is the subset of Widget used by ScalarAnimation.
 type ScalarAnimationWidget interface {

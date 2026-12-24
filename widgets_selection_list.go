@@ -1,63 +1,16 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_selection_list.go is a faithful Go port of
-// textual/widgets/_selection_list.py (and the re-export shim
-// textual/widgets/selection_list.py).
-//
-// SelectionList is an OptionList whose entries are Selection options, each
-// displayed with a checkbox-like button in a four cell left gutter. Toggling
-// options maintains an ordered collection of selected values and emits
-// SelectionList messages which wrap the OptionList events.
-//
-// Go conventions:
-//   - Python's nested `Selection` class is named SelectionListSelection to
-//     avoid colliding with the core text Selection type. It embeds Option by
-//     value and adds Value and InitialState fields. Construct one with
-//     NewSelectionListSelection or a struct literal.
-//   - Tuple selection inputs are represented by []any slices of length 2 or 3:
-//     {prompt, value} or {prompt, value, initial_state}. `[][]any` and typed
-//     slices of selections are also accepted by NewSelectionList; AddOptions
-//     takes a []any where each element is a selection or a []any tuple.
-//   - Python's SelectionError is the error type *SelectionError; constructors
-//     return it from NewSelectionListChecked / the mutator methods, and the
-//     convenience constructor NewSelectionList panics on invalid input.
-//   - Python's SelectionMessage / SelectionHighlighted / SelectionToggled /
-//     SelectedChanged messages are SelectionListSelectionMessage,
-//     SelectionListSelectionHighlighted, SelectionListSelectionToggled and
-//     SelectionListSelectedChanged. Handler names match Python
-//     (on_selection_list_selection_highlighted, ...).
-//   - OptionList's unexported getLeftGutterWidth() is not virtual, so
-//     SelectionList maintains its own gutter-aware line cache, option
-//     rendering, RenderLine/RenderLines and GetContentWidth (a four cell left
-//     gutter, like Python's _get_left_gutter_width override).
-//   - Python async handlers are synchronous Go methods.
-
-import (
 	"fmt"
 	"strings"
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------

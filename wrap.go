@@ -1,16 +1,11 @@
 package textual
 
 import (
-	txcells "github.com/chhongzh/go-textualize/cells"
-)
-
-// wrap.go is a faithful Go port of textual/_wrap.py.
-
-import (
 	"iter"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcells "github.com/chhongzh/go-textualize/cells"
 )
 
 // Chunk is a word (and any whitespace around it) together with its start and

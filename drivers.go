@@ -1,6 +1,13 @@
 package textual
 
 import (
+	"os"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -8,15 +15,6 @@ import (
 // textual/drivers/*.py: terminal size detection, the kitty keyboard protocol
 // flags, and the platform hooks used by the platform neutral drivers
 // (LinuxInlineDriver, WebDriver) so that they compile on every platform.
-
-import (
-	"os"
-	"runtime"
-	"strconv"
-	"strings"
-	"sync"
-	"time"
-)
 
 // Kitty keyboard protocol progressive enhancement flags
 // (https://sw.kovidgoyal.net/kitty/keyboard-protocol/#progressive-enhancement).

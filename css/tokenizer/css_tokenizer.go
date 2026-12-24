@@ -1,23 +1,18 @@
 package csstokenizer
 
 import (
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
+	"errors"
+	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+	"unicode/utf8"
 
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // This file is a faithful Go port of textual/css/tokenizer.py.
@@ -35,15 +30,6 @@ import (
 // Positions follow Python's conventions throughout: lines are 0-indexed,
 // columns are 0-indexed character (rune) offsets, while Token.Start/End and
 // error locations are 1-indexed.
-
-import (
-	"errors"
-	"fmt"
-	"regexp"
-	"sort"
-	"strings"
-	"unicode/utf8"
-)
 
 // ---------------------------------------------------------------------------
 // Errors

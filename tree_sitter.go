@@ -1,6 +1,8 @@
 package textual
 
 import (
+	"sync"
+
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -15,8 +17,6 @@ import (
 // The Go equivalent of importing a grammar module is registering a language
 // loader with RegisterLanguageLoader; GetLanguage then caches the loaded
 // language.
-
-import "sync"
 
 // TreeSitter reports whether tree-sitter support is available (Python's
 // TREE_SITTER). It is false unless a language loader has been registered.

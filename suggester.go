@@ -1,10 +1,9 @@
 package textual
 
 import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
+	"strings"
 
-import (
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -12,8 +11,6 @@ import (
 //
 // Contains the Suggester class used by the Input widget, and SuggestFromList,
 // which gives completion suggestions based on a fixed list of options.
-
-import "strings"
 
 // SuggestionReady is sent when a completion suggestion is ready (Python's
 // SuggestionReady message).

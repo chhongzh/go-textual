@@ -1,30 +1,19 @@
 package textual
 
 import (
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-)
+	"context"
+	"fmt"
+	"iter"
+	"reflect"
+	"sort"
+	"strings"
 
-import (
 	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -49,15 +38,6 @@ import (
 //     for Blur
 //   - SetDisplay/SetVisible/SetDisabled/SetLoading (or fields) for Set
 //   - Prune/PruneNodes (on the node or its App) for Remove
-
-import (
-	"context"
-	"fmt"
-	"iter"
-	"reflect"
-	"sort"
-	"strings"
-)
 
 // ---------------------------------------------------------------------------
 // Query errors

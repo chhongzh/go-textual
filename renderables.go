@@ -1,27 +1,12 @@
 package textual
 
 import (
-	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables.go contains shared helpers for the textual.renderables port.
-//
-// In Python, textual/renderables/__init__.py only declares the public module
-// names (`__all__ = ["bar", "blank", "digits", "gradient", "sparkline"]`). The
-// Go port keeps the renderable types in renderables_<name>.go files, and this
-// file holds the small pieces of infrastructure they share: a default console
-// for renders invoked without one, Rich color conversion, and a faithful port
-// of the ANSI-to-truecolor filter used by the opacity and tint renderables.
-
-import (
 	"math"
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // RenderablesAll lists the public renderables modules, mirroring the __all__

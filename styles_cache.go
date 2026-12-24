@@ -1,45 +1,18 @@
 package textual
 
 import (
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// styles_cache.go is a faithful Go port of textual/_styles_cache.py.
-//
-// StylesCache is responsible for rendering CSS styles and keeping a cache of
-// rendered lines. The render method applies border, outline, and padding set
-// in the styles object to widget content.
-
-import (
 	"context"
 	"fmt"
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // BorderLabelInfo is the tuple (Content, Color, Color, Style) passed to

@@ -1,14 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,6 +8,8 @@ import (
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

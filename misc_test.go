@@ -4019,16 +4019,16 @@ func TestMiscLoopHelpers(t *testing.T) {
 		t.Errorf("LoopLast = %v", last)
 	}
 	var single [][2]bool
-	for flag, _ := range LoopFirst([]int{1}) {
+	for flag := range LoopFirst([]int{1}) {
 		single = append(single, [2]bool{flag, true})
 	}
 	if len(single) != 1 || !single[0][0] {
 		t.Errorf("LoopFirst single = %v", single)
 	}
-	for flag, _ := range LoopFirst([]int{}) {
+	for flag := range LoopFirst([]int{}) {
 		t.Errorf("LoopFirst empty yielded %v", flag)
 	}
-	for flag, _ := range LoopLast([]int{}) {
+	for flag := range LoopLast([]int{}) {
 		t.Errorf("LoopLast empty yielded %v", flag)
 	}
 

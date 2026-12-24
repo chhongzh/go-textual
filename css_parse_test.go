@@ -1,6 +1,13 @@
 package textual
 
 import (
+	"errors"
+	"fmt"
+	"reflect"
+	"sort"
+	"strings"
+	"testing"
+
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -14,15 +21,6 @@ import (
 // textual implementation (the authoritative specification) via an oracle
 // script; they pin down token streams, source locations, error messages and
 // parsed rule sets.
-
-import (
-	"errors"
-	"fmt"
-	"reflect"
-	"sort"
-	"strings"
-	"testing"
-)
 
 // ---------------------------------------------------------------------------
 // Test helpers

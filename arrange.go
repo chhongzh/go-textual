@@ -1,30 +1,16 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
+	"fmt"
 
-import (
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
 // arrange.go is a faithful Go port of textual/_arrange.py.
-
-import (
-	"fmt"
-)
 
 // TopZ is the z-order used for docked and split widgets. It is a bit of a
 // fudge, need to ensure it is impossible for layouts to generate this value

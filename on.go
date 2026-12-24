@@ -1,15 +1,15 @@
 package textual
 
 import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
+	"fmt"
+	"reflect"
+	"sync"
+	"sync/atomic"
+	"unsafe"
 
-import (
 	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // on.go provides Go-native message handler registration and typed dispatch for
@@ -29,14 +29,6 @@ import (
 //     concrete message pointer, MessageItem, or no arguments, and may
 //     optionally return an error. Dispatch uses interface assertions and type
 //     switches, never runtime method-name lookup.
-
-import (
-	"fmt"
-	"reflect"
-	"sync"
-	"sync/atomic"
-	"unsafe"
-)
 
 // OnDecoratorError indicates an invalid selector handler registration
 // (Python textual._on.OnDecoratorError).

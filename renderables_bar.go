@@ -1,18 +1,13 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_bar.go is a Go port of textual/renderables/bar.py.
-
-import (
 	"fmt"
 	"math"
 	"sort"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // Bar drawing characters (Python: Bar.HALF_BAR_LEFT, Bar.BAR, Bar.HALF_BAR_RIGHT).

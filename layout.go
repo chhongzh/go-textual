@@ -1,55 +1,19 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// layout.go is a faithful Go port of textual/layout.py.
-//
-// It defines WidgetPlacement, DockArrangeResult and the Layout interface
-// (Python's Layout ABC). Python's Layout provides concrete default
-// implementations of get_content_width, get_content_height and render_keyline
-// which are shared by all layouts; in Go these are provided by BaseLayout,
-// which the concrete layouts embed.
-//
-// Widgets are being ported in parallel, so references to widgets in this file
-// (and in the layout implementations, arrange.go, styles_cache.go and
-// compositor.go) are `any`. The small reflection helpers in this file accept
-// both Go methods (e.g. Styles() *RenderStyles) and exported fields (e.g.
-// Styles *RenderStyles), matching the convention used by selection.go and
-// visual.go.
-
-import (
 	"fmt"
 	"math/big"
 	"reflect"
 	"sort"
 
 	rich "github.com/chhongzh/go-rich"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ArrangeResult is the result of Layout.Arrange: a placement for every widget

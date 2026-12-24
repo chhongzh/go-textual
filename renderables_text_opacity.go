@@ -1,26 +1,14 @@
 package textual
 
 import (
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-)
-
-import (
-	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_text_opacity.go is a Go port of
-// textual/renderables/text_opacity.py.
-
-import (
 	"context"
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 )
 
 // TextOpacity blends the foreground color of a renderable into its background

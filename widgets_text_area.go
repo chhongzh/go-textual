@@ -1,58 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcells "github.com/chhongzh/go-textualize/cells"
-)
-
-import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_text_area.go is a faithful Go port of textual/widgets/_text_area.py
-// (and the widgets/text_area.py re-export module).
-//
-// The document model that the TextArea is built on - textual/document/
-// _document.py, _edit.py, _history.py, _wrapped_document.py,
-// _document_navigator.py and _syntax_aware_document.py - is ported in the
-// first part of this file, followed by the TextArea widget itself. The
-// TextAreaTheme class lives in text_area_theme.go.
-//
-// Go naming notes:
-//   - Python's document `Selection` NamedTuple is called TextAreaSelection
-//     here, because the package already has a (screen text) Selection type
-//     from selection.py.
-//   - Python's `Location` tuple (row, column) is the comparable struct
-//     Location{Row, Column}.
-//   - Optional locations use *Location (nil means None), matching the style
-//     used elsewhere in the package for optional values.
-//   - Python's `language: str | None` is modelled as a string where "" means
-//     None.
-
-import (
 	"embed"
 	"fmt"
 	"sort"
@@ -64,6 +12,14 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcells "github.com/chhongzh/go-textualize/cells"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textualize/keys"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // textAreaHighlightQueries embeds the upstream tree-sitter highlight queries

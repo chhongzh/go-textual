@@ -1,11 +1,12 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"errors"
+	"sync/atomic"
+	"time"
 
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_content_switcher.go is a faithful Go port of
@@ -15,12 +16,6 @@ import (
 // ContentSwitcher is a Container that switches between the display of its
 // immediate children. Each child that may be shown needs a unique ID; the ID
 // of the currently displayed child is held in the `current` reactive.
-
-import (
-	"errors"
-	"sync/atomic"
-	"time"
-)
 
 // contentSwitcherDefaultCSS is ContentSwitcher's DEFAULT_CSS (Python:
 // ContentSwitcher.DEFAULT_CSS).

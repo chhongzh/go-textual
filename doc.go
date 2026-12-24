@@ -8,21 +8,6 @@
 package textual
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// doc.go is a Go port of textual/_doc.py.
-//
-// This module defines the SVG screenshot helpers used by the documentation
-// build, plus "custom fences" (formatters) for Markdown that insert SVG
-// screenshots. Python's format_svg and rich execute arbitrary Python code;
-// the Go versions work with Go renderables and a ScreenshotRunner app.
-
-import (
 	"crypto/md5"
 	"encoding/hex"
 	"fmt"
@@ -32,6 +17,8 @@ import (
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // ScreenshotCache is the directory where screenshots are cached (Python's

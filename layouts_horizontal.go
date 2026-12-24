@@ -1,26 +1,15 @@
 package textual
 
 import (
+	"math/big"
+
 	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // layouts_horizontal.go is a faithful Go port of textual/layouts/horizontal.py.
-
-import (
-	"math/big"
-)
 
 // HorizontalLayout is used to layout Widgets horizontally on screen, from left
 // to right (Python's HorizontalLayout).

@@ -1,19 +1,17 @@
 package css
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
+	"errors"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"unicode/utf8"
 
-import (
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // This file is a faithful Go port of textual/css/parse.py.
@@ -33,15 +31,6 @@ import (
 // DeclarationBuilder interface below; the StylesBuilder port registers its
 // factory with RegisterDeclarationBuilder (typically from init). Until then a
 // no-op placeholder builder is used, which records no styles and no errors.
-
-import (
-	"errors"
-	"regexp"
-	"sort"
-	"strings"
-	"sync"
-	"unicode/utf8"
-)
 
 // reIDSelector is the Go equivalent of Python's
 // `RE_ID_SELECTOR = re.compile("#" + IDENTIFIER)`.

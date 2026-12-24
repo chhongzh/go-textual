@@ -1,19 +1,16 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode/utf8"
 
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // markup.go is a faithful Go port of textual/markup.py.
@@ -28,14 +25,6 @@ import (
 // same rune length, so token locations are unchanged) and restore the
 // brackets in the token values afterwards. This reproduces Python's
 // single-character lookbehind exactly.
-
-import (
-	"fmt"
-	"regexp"
-	"strconv"
-	"strings"
-	"unicode/utf8"
-)
 
 // MarkupError is an error that occurred parsing content markup (Python's
 // MarkupError exception).

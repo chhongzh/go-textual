@@ -1,10 +1,6 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
 	"context"
 	"errors"
 	"fmt"
@@ -18,6 +14,7 @@ import (
 	"testing"
 
 	rich "github.com/chhongzh/go-rich"
+	txcss "github.com/chhongzh/go-textualize/css"
 )
 
 // ---------------------------------------------------------------------------

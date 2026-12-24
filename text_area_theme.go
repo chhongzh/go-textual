@@ -1,24 +1,8 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// text_area_theme.go is a faithful Go port of textual/_text_area_theme.py.
-//
-// TextAreaTheme allows theming the general TextArea widget (gutter,
-// selections, cursor, and so on) and mapping of tree-sitter tokens to Rich
-// styles.
-//
-// Python uses a dataclass with `None` defaults and records which fields were
-// explicitly configured in `_theme_configured_attributes` (used by `apply_css`
-// to decide which attributes fall back to CSS component styles). Go has no
-// keyword arguments, so a theme is constructed with NewTextAreaTheme and
-// functional options; fields are stored as pointers so `nil` means "not
-// configured", matching Python's `None`.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // TextAreaTheme is a theme for the TextArea widget (Python's TextAreaTheme).

@@ -1,54 +1,6 @@
 package textual
 
 import (
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// content.go is a faithful Go port of textual/content.py.
-//
-// Content is a container for text, with spans marked up with color / style.
-// It is equivalent to Rich's Text object, with support for more of Textual
-// features.
-//
-// Unlike Rich Text, Content is immutable: most methods return a new Content
-// instance rather than modifying the receiver in place. Internal caches are
-// updated in a way that is consistent with immutability.
-//
-// Notes on the Go port:
-//
-//   - Python strings are indexed by Unicode code points (runes). All offsets,
-//     lengths and slices in this file are rune based, matching Python.
-//   - Python's `Style | str` style values are represented by StyleOrString
-//     (an alias for any) holding either a Style (or *Style) or a string style
-//     definition.
-//   - Properties (Python's @property / cached_property) are exposed as
-//     methods, e.g. content.plain -> Content.Plain().
-
-import (
 	"context"
 	"errors"
 	"fmt"
@@ -62,6 +14,13 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // StyleOrString is a style value: either a textual Style (or *Style) or a

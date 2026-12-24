@@ -1,10 +1,11 @@
 package css
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
+	"sort"
+	"strconv"
+	"strings"
 
-import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -16,12 +17,6 @@ import (
 // NOTE: RuleSet.Styles is typed as *Styles. The real Styles type is provided
 // by css_styles.go (a port of textual/css/styles.py) and supplies the
 // `CSSLines() []string` method used when rendering rules.
-
-import (
-	"sort"
-	"strconv"
-	"strings"
-)
 
 // ---------------------------------------------------------------------------
 // SelectorType

@@ -1,15 +1,18 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
 
-import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
-
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // worker.go is a faithful Go port of textual/worker.py and
@@ -37,17 +40,6 @@ import (
 //
 // The active worker (Python's active_worker ContextVar) is tracked per
 // goroutine, mirroring the active message pump tracking in message_pump.go.
-
-import (
-	"context"
-	"errors"
-	"fmt"
-	"reflect"
-	"runtime"
-	"strings"
-	"sync"
-	"time"
-)
 
 // ---------------------------------------------------------------------------
 // Active worker tracking (active_worker ContextVar)

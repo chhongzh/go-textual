@@ -1,19 +1,11 @@
 package design
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// design.go is a faithful Go port of textual/design.py.
-//
-// It defines the ColorSystem, a standard set of colors and derived shades for
-// building a UI, and ShowDesign, a renderable showing all generated colors.
-
-import (
 	"fmt"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // NumberOfShades is the number of lighten/darken shades generated for each

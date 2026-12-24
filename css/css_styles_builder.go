@@ -1,41 +1,6 @@
 package css
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/css/_styles_builder.py.
-//
-// StylesBuilder implements the DeclarationBuilder interface consumed by
-// css_parse.go: it converts parsed declarations into raw style rules (the
-// values stored in Styles.Rules), with Python's validation and error messages.
-// It is registered as the default declaration builder from init().
-
-import (
 	"errors"
 	"fmt"
 	"regexp"
@@ -45,6 +10,13 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 func init() {

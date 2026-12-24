@@ -1,6 +1,9 @@
 package render
 
 import (
+	"fmt"
+	"math/big"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -9,11 +12,6 @@ import (
 // Python stores Fraction values in BoxModel; Go uses *big.Rat, the exact
 // rational type used throughout this port (see css_scalar.go). Use Equal to
 // compare box models by value.
-
-import (
-	"fmt"
-	"math/big"
-)
 
 // BoxModel is the result of get_box_model (Python's BoxModel NamedTuple).
 type BoxModel struct {

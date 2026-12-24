@@ -1,46 +1,6 @@
 package textual
 
 import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-// command.go is a faithful Go port of textual/command.py.
-//
-// This module contains classes for working with Textual's command palette:
-//
-//   - Hit / DiscoveryHit: the details of a single command search hit.
-//   - Provider / ProviderBase: the base for command palette command providers.
-//   - SimpleCommand / SimpleProvider: a simple provider for a fixed list of
-//     commands.
-//   - Command: an option in the command list, carrying a Hit.
-//   - CommandList / SearchIcon / CommandInput: the widgets used by the palette.
-//   - CommandPalette: the command palette modal screen itself.
-//
-// Cross-module notes:
-//
-//   - Provider is modelled as an interface (Python's abstract base class) with
-//     ProviderBase providing the shared implementation, following the
-//     Validator/ValidatorBase convention used elsewhere in this package.
-//   - CommandList embeds the real OptionList widget, SearchIcon embeds Static,
-//     CommandInput embeds Input, and CommandPalette embeds SystemModalScreen
-//     and composes real Vertical / Horizontal / Button / LoadingIndicator
-//     widgets. The palette is mounted with the normal App screen stack, so
-//     ctrl+p opens a rendered screen that handles navigation and selection.
-//   - CommandList maps the embedded Option of each Command back to its Command
-//     so OptionList messages (OptionSelected, OptionHighlighted) carry typed
-//     data. Handlers in this file use the concrete widget message types
-//     (InputChanged, InputSubmitted, OptionListOptionSelected, ...) and direct
-//     App/Screen interfaces rather than reflective name-based dispatch.
-
-import (
 	"context"
 	"fmt"
 	"iter"
@@ -52,6 +12,9 @@ import (
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------

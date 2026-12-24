@@ -1,11 +1,13 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"fmt"
+	"reflect"
+	"strings"
+	"sync"
 
-import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_placeholder.go is a faithful Go port of
@@ -16,13 +18,6 @@ import (
 // has three variants ("default", "size" and "text"); clicking the placeholder
 // cycles through them. Consecutive placeholders in the same app are assigned
 // consecutive background colours.
-
-import (
-	"fmt"
-	"reflect"
-	"strings"
-	"sync"
-)
 
 // PlaceholderVariant is the variant of a Placeholder (Python's
 // PlaceholderVariant Literal).

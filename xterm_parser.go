@@ -1,15 +1,20 @@
 package textual
 
 import (
+	"errors"
+	"fmt"
+	"os"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+
 	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
 // xterm_parser.go is a Go port of textual/_xterm_parser.py (together with the
@@ -31,19 +36,6 @@ import (
 //
 // Callers should call Tick() regularly (e.g. every 10-100ms) so that a lone
 // Escape key press is reported once ESCDELAY (default 100ms) has elapsed.
-
-import (
-	"errors"
-	"fmt"
-	"os"
-	"regexp"
-	"sort"
-	"strconv"
-	"strings"
-	"time"
-	"unicode"
-	"unicode/utf8"
-)
 
 // When trying to determine whether the current sequence is a supported/valid
 // escape sequence, at which length should we give up and consider our search

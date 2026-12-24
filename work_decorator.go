@@ -1,11 +1,14 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"strings"
 
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // work_decorator.go is a Go port of textual/_work_decorator.py.
@@ -14,14 +17,6 @@ import (
 // starts a Worker. Go has no decorators, so the equivalent is Work (and the
 // reusable WorkDecorator), which calls the method through a Worker created
 // with DOMNode.RunWorker.
-
-import (
-	"context"
-	"errors"
-	"fmt"
-	"reflect"
-	"strings"
-)
 
 // WorkerDeclarationError is an error in the declaration of a worker method
 // (Python's WorkerDeclarationError).

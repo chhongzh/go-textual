@@ -1,25 +1,13 @@
 package render
 
 import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/_segment_tools.py.
-//
-// The Python module operates on lists of rich Segments (the result of
-// rendering a line of text) and provides helpers to crop, trim, pad, align
-// and hatch them.
-
-import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // MakeBlank creates a blank segment of the given width and style

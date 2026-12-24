@@ -1,11 +1,10 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"fmt"
 
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_sparkline.go is a faithful Go port of textual/widgets/_sparkline.py
@@ -21,10 +20,6 @@ import (
 // textual.renderables.sparkline.Sparkline. Go has a single package namespace,
 // so the widget class (Python: textual.widgets._sparkline.Sparkline) is named
 // SparklineWidget here. Its CSS type name is still "Sparkline".
-
-import (
-	"fmt"
-)
 
 // sparklineWidgetDefaultCSS is Sparkline's DEFAULT_CSS (Python:
 // Sparkline.DEFAULT_CSS).

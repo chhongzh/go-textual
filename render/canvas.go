@@ -1,25 +1,13 @@
 package render
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/canvas.py.
-//
-// A Canvas is used to render keylines (box drawing characters). Primitives
-// (HorizontalLine, VerticalLine and Rectangle) draw themselves on to the
-// canvas, which is then rendered to a StripRenderable.
-
-import (
 	"fmt"
 	"iter"
 	"sort"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // CanvasLineType is the type of a canvas line: "thin", "heavy" or "double".

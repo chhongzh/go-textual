@@ -1,82 +1,21 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txvalidation "github.com/chhongzh/go-textualize/validation"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcells "github.com/chhongzh/go-textualize/cells"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_input.go is a faithful Go port of textual/widgets/_input.py (and the
-// re-export shim textual/widgets/input.py).
-//
-// Input is a single line text input widget built on ScrollView.
-//
-// Go conventions used by this port:
-//
-//   - The class-level configuration (DEFAULT_CSS, COMPONENT_CLASSES, BINDINGS
-//     and can_focus) is registered with RegisterWidgetClass and also exposed
-//     through the DOM* class methods read by the framework.
-//   - Reactive attributes (value, selection, placeholder, password, compact,
-//     cursor_blink, cursor_visible, suggestion, valid_empty) are bound in the
-//     constructor and read/written with accessors: Value()/SetValue,
-//     Selection()/SetSelection, Placeholder()/SetPlaceholder, ... The bound
-//     *Reactive values are available from the matching *Reactive() methods for
-//     data binding.
-//   - Python's `Input.Selection` NamedTuple collides with the core text
-//     Selection type, so it is named InputSelection here. Cursor positions and
-//     all string indexes are Unicode code point (rune) offsets, matching
-//     Python's str indexing.
-//   - Python's nested messages Changed, Submitted and Blurred are named
-//     InputChanged, InputSubmitted and InputBlurred. Their handler names match
-//     Python ("on_input_changed", ...).
-//   - Python's `type` argument is represented by the InputType string alias
-//     and its constants (InputTypeText, InputTypeInteger, InputTypeNumber).
-//   - Python async methods (submit, key/mouse handlers, suggester worker) are
-//     synchronous Go methods. Suggester lookups post SuggestionReady
-//     synchronously rather than running in a worker.
-//   - MaskedInput embeds Input and overrides behaviour through exported
-//     hook methods (ValueText, ValidateValue, WatchPlaceholder,
-//     WatchTemplate, InsertTextAtCursor, Validate, ...). Internally Input
-//     dispatches to those hooks through typed domOverride interfaces so that a
-//     subclass embedded in Input's owner chain is honoured.
-
-import (
 	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcells "github.com/chhongzh/go-textualize/cells"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
 // ---------------------------------------------------------------------------

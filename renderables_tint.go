@@ -1,13 +1,8 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_tint.go is a Go port of textual/renderables/tint.py.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // Tint applies a color on top of an existing renderable.

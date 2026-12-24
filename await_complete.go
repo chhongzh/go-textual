@@ -1,10 +1,11 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"fmt"
+	"reflect"
+	"sync"
 
-import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -13,12 +14,6 @@ import (
 // An "optionally-awaitable" object which runs one or more coroutines (or
 // other awaitables) concurrently. Python uses asyncio.gather and a Future; Go
 // runs each awaitable in a goroutine and waits for all of them to complete.
-
-import (
-	"fmt"
-	"reflect"
-	"sync"
-)
 
 // AwaitComplete is an optionally-awaitable object which runs one or more
 // awaitables concurrently (Python's AwaitComplete).

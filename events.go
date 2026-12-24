@@ -1,29 +1,11 @@
 package textual
 
 import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// events.go is a Go port of textual/events.py.
-//
-// Events are messages that carry their own handler names (`on_key`,
-// `on_mouse_down`, ...). Every event embeds Event (which embeds Message) so it
-// implements MessageItem; the message pump dispatches events to typed OnXxx
-// handler interfaces such as OnKey and OnMouseDown.
-//
-// Python's `events.Timer` is represented by the TimerEvent payload declared in
-// timer.go (which mirrors textual.events.Timer). A MessageItem adapter
-// (timerEventMessage) is created when a TimerEvent is posted or dispatched; its
-// handler name is `on_timer` (method `OnTimer`).
-
-import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
 // Event is the base class for all events.

@@ -1,10 +1,10 @@
 package textual
 
 import (
-	txdesign "github.com/chhongzh/go-textualize/design"
-)
+	"reflect"
+	"sort"
 
-import (
+	txdesign "github.com/chhongzh/go-textualize/design"
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -13,11 +13,6 @@ import (
 // It defines the Theme dataclass (an application theme) and the builtin
 // themes. Python's ThemeProvider (a command palette provider) is defined in
 // It also defines ThemeProvider, a command palette provider for themes.
-
-import (
-	"reflect"
-	"sort"
-)
 
 // Theme defines a theme for the application.
 //

@@ -1,21 +1,11 @@
 package textual
 
 import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// scroll_view.go is a faithful Go port of textual/scroll_view.py.
-//
-// ScrollView is a base class for a Widget that handles its own scrolling (i.e.
-// doesn't rely on the compositor to render children). This is typically the
-// wrong class for making something scrollable; use a scrolling container such
-// as VerticalScroll, or set the overflow style to auto or scroll.
-
-import (
 	"fmt"
 	"math"
 
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 const scrollViewDefaultCSS = `

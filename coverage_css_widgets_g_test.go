@@ -91,7 +91,7 @@ func TestCoverageListViewHelpersAndNil(t *testing.T) {
 
 	// appendWidgetChildren flattens supported slice types.
 	children := appendWidgetChildren(nil, []any{"a", []any{"b"}})
-	children = appendWidgetChildren(children, []*Widget{&Widget{}})
+	children = appendWidgetChildren(children, []*Widget{{}})
 	children = appendWidgetChildren(children, []*ListItem{NewListItem(NewLabel("y"))})
 	if len(children) != 4 || children[0] != "a" || children[1] != "b" {
 		t.Errorf("appendWidgetChildren = %v", children)

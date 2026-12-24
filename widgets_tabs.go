@@ -1,41 +1,18 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_tabs.go is a Go port of textual/widgets/_tabs.py.
-//
-// It contains the Underline widget (the animated bar beneath the active tab),
-// the Tabs widget and the Tabs messages.
-
-import (
 	"fmt"
 	"reflect"
 	"sync"
 	"time"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

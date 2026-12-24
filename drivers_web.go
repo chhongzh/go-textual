@@ -1,23 +1,6 @@
 package textual
 
 import (
-	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// drivers_web.go is a Go port of textual/drivers/web_driver.py.
-//
-// The Remote driver uses the following packet structure:
-//
-//   - 1 byte for packet type. "D" for data, "M" for meta, "P" for binary
-//     encoded data.
-//   - 4 bytes big endian integer for the size of the payload.
-//   - arbitrary payload.
-
-import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -30,7 +13,19 @@ import (
 	"sync"
 	"syscall"
 	"unicode/utf8"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
 )
+
+// drivers_web.go is a Go port of textual/drivers/web_driver.py.
+//
+// The Remote driver uses the following packet structure:
+//
+//   - 1 byte for packet type. "D" for data, "M" for meta, "P" for binary
+//     encoded data.
+//   - 4 bytes big endian integer for the size of the payload.
+//   - arbitrary payload.
 
 // webExitInput is the internal error used to force exit of the input loop
 // (Python's _ExitInput).

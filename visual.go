@@ -1,42 +1,16 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// visual.go is a faithful Go port of textual/visual.py.
-//
-// A Visual is a Textual "Visual" object: analogous to a Rich renderable, but
-// with support for transparency. Content, RichVisual and Padding are the
-// concrete Visual implementations in Textual.
-//
-// Python's Visual is an abstract base class. In Go it is represented by the
-// Visual interface, which Content, RichVisual and Padding (and any custom
-// visual, such as renderables.Blank) implement. Python's `Visual.to_strips`
-// classmethod is the package-level function VisualToStrips.
-
-import (
 	"fmt"
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // IsVisual checks if the given object is a Visual or supports the Visual

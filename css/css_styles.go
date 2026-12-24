@@ -1,35 +1,6 @@
 package css
 
 import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/css/styles.py.
-//
-// Python defines a StylesBase class with style descriptors, a Styles dataclass
-// storing the rules and a RenderStyles view combining base and inline styles.
-// In Go, StylesBase is the shared rule store (Styles is a type alias for
-// StylesBase) and RenderStyles embeds StylesBase while delegating rule access
-// to its base and inline Styles. All property descriptors live in
-// css_style_properties.go.
-
-import (
 	"fmt"
 	"reflect"
 	"sort"
@@ -37,6 +8,11 @@ import (
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------

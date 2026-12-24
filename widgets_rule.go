@@ -1,26 +1,10 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_rule.go is a Go port of textual/widgets/_rule.py.
-//
-// Rule is a widget to separate content, similar to an HTML <hr> tag. It has
-// two orientation values ("horizontal" and "vertical") and nine line styles.
-// The widget renders a HorizontalRuleRenderable or VerticalRuleRenderable using
-// the resolved Rich style of the widget.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // RuleOrientation is the valid orientations of the rule widget (Python's

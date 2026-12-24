@@ -1,6 +1,10 @@
 package textual
 
 import (
+	"os"
+	"strings"
+	"sync"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -11,12 +15,6 @@ import (
 // the alternate screen. The file is platform neutral so that it compiles on
 // every platform; raw mode and resize notifications are supplied by the
 // platform hooks in drivers.go (and degrade gracefully when unsupported).
-
-import (
-	"os"
-	"strings"
-	"sync"
-)
 
 // LinuxInlineDriver renders the application inline (Python's
 // LinuxInlineDriver).

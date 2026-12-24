@@ -1,36 +1,6 @@
 package textual
 
 import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// compositor.go is a faithful Go port of textual/_compositor.py.
-//
-// The compositor handles combining widgets into a single screen (i.e.
-// compositing). It also stores the results of that process, so that Textual
-// knows the widgets on the screen and their locations. The compositor uses
-// this information to answer queries regarding the widget under an offset, or
-// the style under an offset.
-//
-// Additionally, the compositor can render portions of the screen which may
-// have updated, without having to render the entire screen.
-//
-// Widgets and screens are being ported in parallel, so references to them in
-// this file are `any`; see layout.go for the widget reflection helpers.
-
-import (
 	"fmt"
 	"iter"
 	"reflect"
@@ -39,6 +9,10 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ReflowResult is the result of a reflow operation. It describes the changes

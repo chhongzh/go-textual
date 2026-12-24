@@ -1,61 +1,17 @@
 package textual
 
 import (
-	txnavigation "github.com/chhongzh/go-textualize/navigation"
-)
-
-import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_option_list.go is a faithful Go port of
-// textual/widgets/_option_list.py (and the re-export shim
-// textual/widgets/option_list.py).
-//
-// OptionList is a navigable list of options displayed in a scroll view. It
-// supports highlighting (by keyboard, mouse hover or programmatically),
-// selecting, enabling/disabling and modifying options, separators (created by
-// passing nil content) and compact mode.
-//
-// Go conventions used by this port:
-//
-//   - OptionList embeds ScrollView. The class-level configuration (DEFAULT_CSS,
-//     COMPONENT_CLASSES, BINDINGS, can_focus, ALLOW_SELECT) is registered with
-//     RegisterWidgetClass and also exposed through the DOM* class methods read
-//     by the framework.
-//   - Reactive attributes are bound in the constructor and read/written with
-//     accessors: Highlighted()/SetHighlighted, Compact()/SetCompact and
-//     MouseHoveringOver()/SetMouseHoveringOver. The bound *Reactive values are
-//     available from HighlightedReactive(), CompactReactive() and
-//     MouseHoveringOverReactive() for data binding.
-//   - Python's `highlighted: int | None` is represented as `*int` (nil means
-//     no highlight). Python negative indexes are accepted by the index based
-//     accessors.
-//   - Errors (DuplicateID, OptionDoesNotExist) are returned as error values
-//     instead of being raised.
-
-import (
 	"fmt"
 	"strings"
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------

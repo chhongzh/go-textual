@@ -3,6 +3,12 @@
 package textual
 
 import (
+	"os"
+	"sync"
+	"syscall"
+	"unicode/utf16"
+	"unsafe"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -11,14 +17,6 @@ import (
 // Python uses ctypes to call the Windows console API. The Go port uses the
 // standard library's syscall package (kernel32.dll) and mirrors the same
 // structures and functions.
-
-import (
-	"os"
-	"sync"
-	"syscall"
-	"unicode/utf16"
-	"unsafe"
-)
 
 // Console input modes.
 const (

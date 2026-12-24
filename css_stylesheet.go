@@ -1,55 +1,6 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-// This file is a faithful Go port of textual/css/stylesheet.py.
-//
-// It provides the Stylesheet class (loading TCSS from files or strings,
-// variables, lazy parsing, CSS error reporting, and applying rules to DOM
-// nodes) plus StylesheetErrors, StylesheetParseError and CssSource.
-//
-// The DOMNode / Widget port is a separate file. Stylesheet interacts with
-// nodes through optional interfaces and reflection-friendly hooks:
-//
-//   - SelectorNode / CSSPathProvider (css_model.go, css_match.go) for matching
-//   - Styles() *RenderStyles (or a Styles field / BaseStyles() method) to get
-//     a node's styles
-//   - NotifyStyleUpdate() to notify a node of rule replacement
-//   - SelectorNames() (or Classes() / CSSTypeNames()) for rule prefiltering
-//     and the apply cache key (when unavailable, all rules are checked)
-//   - SetPseudoStyleFlags(StylesheetPseudoFlags) for _has_* pseudo flags
-//   - StylesheetAnimatorNode for animated rule replacement
-//   - StylesheetScrollableNode for widget scrollbar styles in UpdateNodes
-//   - component class hooks (GetComponentClasses, ComponentStyles,
-//     NewComponentNode / RegisterStylesheetComponentNodeFactory)
-
-import (
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -65,6 +16,13 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // ---------------------------------------------------------------------------

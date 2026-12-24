@@ -1,19 +1,13 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"fmt"
+	"reflect"
 
-import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
 	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // widgets_list_view.go is a faithful Go port of textual/widgets/_list_view.py.
@@ -30,11 +24,6 @@ import (
 //     remove widgets return *AwaitRemove / *AwaitComplete.
 //   - Subclass overrides of ValidateIndex/WatchIndex are dispatched through
 //     typed domOverride interfaces.
-
-import (
-	"fmt"
-	"reflect"
-)
 
 // ---------------------------------------------------------------------------
 // Optional value helpers (shared by the list/log/progress widgets)

@@ -1,26 +1,15 @@
 package textual
 
 import (
+	"math/big"
+
 	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // layouts_vertical.go is a faithful Go port of textual/layouts/vertical.py.
-
-import (
-	"math/big"
-)
 
 // VerticalLayout is used to layout Widgets vertically on screen, from top to
 // bottom (Python's VerticalLayout).

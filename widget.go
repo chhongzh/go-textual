@@ -1,100 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widget.go is a faithful Go port of textual/widget.py.
-//
-// Widget is the base class for every Textual widget. In Go it embeds DOMNode
-// by value, mirroring Python's `class Widget(DOMNode)`:
-//
-//	type MyWidget struct {
-//	    textual.Widget
-//	}
-//
-//	type MyWidget struct {
-//	    textual.Widget
-//	}
-//
-// Subclasses initialise the embedded widget in their constructor:
-//
-//	func NewMyWidget(options ...textual.WidgetOption) *MyWidget {
-//	    m := &MyWidget{}
-//	    m.Init(m, options...)
-//	    return m
-//	}
-//
-// Class-level attributes that Python keeps as class variables (DEFAULT_CSS,
-// DEFAULT_CLASSES, COMPONENT_CLASSES, BINDINGS, ALLOW_MAXIMIZE, ALLOW_SELECT,
-// FOCUS_ON_CLICK, BLANK, BORDER_TITLE, BORDER_SUBTITLE, can_focus,
-// can_focus_children) are resolved from the dynamic type in one of two ways:
-//
-//   - declared methods on the widget type (checked first):
-//     DOMDefaultCSS() string, DOMDefaultClasses() string,
-//     DOMComponentClasses() []string, DOMBindings() []BindingType,
-//     DOMPseudoClasses() map[string]func(*DOMNode) bool, DOMCanFocus() bool,
-//     DOMCanFocusChildren() bool, DOMAllowMaximize() *bool,
-//     DOMAllowSelect() bool, DOMFocusOnClick() bool, DOMBlank() bool,
-//     DOMBorderTitle() string, DOMBorderSubtitle() string.
-//   - a registry populated with RegisterWidgetClass(prototype, config).
-//
-// Reactive attributes (Python's class-level Reactive descriptors) are bound
-// per instance in Init; read them with the accessor matching the Python
-// attribute name (w.Expand(), w.ScrollX(), ...) and set them with SetExpand,
-// SetScrollX, ... The bound *Reactive[T] values are available via the
-// ExpandReactive(), ScrollXReactive(), ... methods for data binding.
-//
-// Python calls that dynamically dispatch to subclass overrides
-// (`self.get_content_width(...)`, `self.render()`, ...) are resolved through
-// widgetOverride, which finds a method declared on a type between the
-// concrete widget type and Widget in the embedding hierarchy.
-//
-// Cross-module integration (Screen, App, Layout, ScrollBar, StylesCache and
-// the animator) is performed through optional interfaces and reflective
-// dispatch so that widget.go can be built and tested in isolation.
-
-import (
 	"fmt"
 	"math"
 	"math/big"
@@ -104,6 +10,17 @@ import (
 	"sync/atomic"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------

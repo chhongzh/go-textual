@@ -1,50 +1,16 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-// widgets_select.go is a faithful Go port of textual/widgets/_select.py (and
-// the re-export shim textual/widgets/select.py).
-//
-// Select is a widget to select from a list of possible options. It displays
-// the current selection and, when activated (enter/down/space/up), shows a
-// SelectOverlay containing an OptionList of the options. SelectCurrent shows
-// the currently selected option with a down/up arrow.
-//
-// Go conventions used by this port:
-//
-//   - Options are provided as a slice of SelectOption values (Python's
-//     (prompt, value) tuples). Configuration keyword arguments are passed as
-//     SelectOptionFunc values (or WidgetOption values for name/id/classes/
-//     disabled).
-//   - Python's Select.NULL sentinel is SelectNULL (a *NoSelection).
-//   - The value reactive holds `any`; Python's var(init=False) is modelled
-//     with WithReactiveInit(false). Validation errors are returned from
-//     SetValue/Clear (and panic from the reactive validator if set through a
-//     data binding), mirroring Python's InvalidSelectValueError.
-//   - Errors raised by the constructor are returned by NewSelectChecked and
-//     panic from NewSelect, matching Python's constructor raising.
-
-import (
 	"errors"
 	"fmt"
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textualize/keys"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

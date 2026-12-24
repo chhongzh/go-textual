@@ -1,19 +1,13 @@
 package css
 
 import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
+	"fmt"
+	"math/big"
 
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // resolve.go is a faithful Go port of textual/_resolve.py.
@@ -23,11 +17,6 @@ import (
 // converting a float value to a Fraction is exact (new(big.Rat).SetFloat64),
 // and sums of float scalars are performed in float64 before conversion, as
 // Python's sum(...) + Fraction(...) does.
-
-import (
-	"fmt"
-	"math/big"
-)
 
 // ResolvedDimension is a resolved offset and length (Python's
 // tuple[<OFFSET>, <LENGTH>]).

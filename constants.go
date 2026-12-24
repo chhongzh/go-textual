@@ -1,6 +1,12 @@
 package textual
 
 import (
+	"math"
+	"os"
+	"strconv"
+	"strings"
+	"unicode"
+
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -15,14 +21,6 @@ import (
 // Optional string constants (Python's `str | None`) are represented as
 // `*string`: nil means the environment variable is not set (Python's None),
 // and a pointer to "" means it was set to the empty string.
-
-import (
-	"math"
-	"os"
-	"strconv"
-	"strings"
-	"unicode"
-)
 
 // constantsIntPtr returns a pointer to value. It is used to pass optional
 // minimum / maximum bounds to getEnvironInt.

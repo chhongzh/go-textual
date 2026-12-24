@@ -1,45 +1,16 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// scrollbar.go is a faithful Go port of textual/scrollbar.py.
-//
-// It provides the scrollbar messages (ScrollMessage, ScrollUp, ScrollDown,
-// ScrollLeft, ScrollRight, ScrollTo), the ScrollBarRender renderable and the
-// ScrollBar and ScrollBarCorner widgets.
-//
-// Widget note: textual 8.2.8 defines only ScrollBar (with a Vertical flag) and
-// ScrollBarCorner; there are no separate VerticalScrollBar / HorizontalScrollBar
-// classes in the upstream source. Convenience constructors
-// NewVerticalScrollBar and NewHorizontalScrollBar are provided here.
-//
-// ScrollBar and ScrollBarCorner embed Widget, mirroring Python's
-// `class ScrollBar(Widget)` and `class ScrollBarCorner(Widget)`. Mouse capture,
-// anchor release/check and realtime animation hooks are called on the App and
-// parent widget through small interface/reflection helpers so that the
-// scrollbar works even when those hooks are provided dynamically by App.
-
-import (
 	"fmt"
 	"math"
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

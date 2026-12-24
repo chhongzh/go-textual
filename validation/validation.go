@@ -1,6 +1,15 @@
 package validation
 
 import (
+	"fmt"
+	"math"
+	"net"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -29,17 +38,6 @@ import (
 //	    }
 //	    return textual.ValidatorFailure(p, nil, &value)
 //	}
-
-import (
-	"fmt"
-	"math"
-	"net"
-	"regexp"
-	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
-)
 
 // ---------------------------------------------------------------------------
 // ValidationResult

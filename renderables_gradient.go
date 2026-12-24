@@ -1,15 +1,10 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_gradient.go is a Go port of textual/renderables/gradient.py.
-
-import (
 	"math"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // VerticalGradient draws a vertical gradient.

@@ -1,6 +1,8 @@
 package textual
 
 import (
+	"fmt"
+
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -12,8 +14,6 @@ import (
 // so the same protocol is implemented with a goroutine which runs a ParseFunc
 // and blocks in Read1/Peek1 until Feed or Tick supplies a character, EOF or a
 // timeout.
-
-import "fmt"
 
 // ParseError is the base class for parse related errors (Python's ParseError).
 type ParseError struct {

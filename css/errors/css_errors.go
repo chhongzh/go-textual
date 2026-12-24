@@ -1,6 +1,8 @@
 package csserrors
 
 import (
+	"fmt"
+
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -11,8 +13,6 @@ import (
 // UnresolvedVariableError(TokenError), StyleValueError(ValueError)) is
 // reflected through the type names and, where Go supports it, embedded types
 // and Unwrap methods.
-
-import "fmt"
 
 // DeclarationError is raised when there is an error parsing a CSS declaration
 // (Python's DeclarationError).

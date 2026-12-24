@@ -291,7 +291,7 @@ func TestCoverageScalarListPropertyEdgeCases(t *testing.T) {
 	if got := len(prop.Get(styles)); got != 4 {
 		t.Errorf("scalar list slice len = %d", got)
 	}
-	if err := prop.Set(styles, []Scalar{Scalar{Value: 1, Unit: UnitCells}}); err != nil {
+	if err := prop.Set(styles, []Scalar{{Value: 1, Unit: UnitCells}}); err != nil {
 		t.Fatalf("scalar list []Scalar: %v", err)
 	}
 	// Errors.

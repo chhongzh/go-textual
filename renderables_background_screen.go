@@ -1,17 +1,11 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_background_screen.go is a Go port of
-// textual/renderables/background_screen.py.
-
-import (
 	"reflect"
 
 	rich "github.com/chhongzh/go-rich"
 	"github.com/chhongzh/go-rich/core"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // BackgroundScreen tints a renderable and removes links / meta.

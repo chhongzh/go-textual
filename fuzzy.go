@@ -1,6 +1,11 @@
 package textual
 
 import (
+	"regexp"
+	"strings"
+	"sync"
+	"unicode/utf8"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -9,13 +14,6 @@ import (
 // FuzzySearch performs a fuzzy match which, unlike a regex solution, finds all
 // possible matches. Matcher wraps FuzzySearch to provide a simple match score
 // and a highlighted result.
-
-import (
-	"regexp"
-	"strings"
-	"sync"
-	"unicode/utf8"
-)
 
 // FuzzyMatch is a single fuzzy match: a score and the rune offsets of the
 // matched characters.

@@ -1,17 +1,12 @@
 package textual
 
 import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// renderables_digits.go is a Go port of textual/renderables/digits.py.
-
-import (
 	"slices"
 	"strings"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // DigitsCharacters are the characters that have a 3x3 unicode representation

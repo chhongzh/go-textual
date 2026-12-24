@@ -1,6 +1,11 @@
 package textual
 
 import (
+	"fmt"
+	"iter"
+	"slices"
+	"sync"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -17,13 +22,6 @@ import (
 // As in Python, `append`, `insert`, `remove`, `clear`, `sort` and `get_by_id`
 // are implemented as exported methods (Append, Insert, Remove, Clear, Sort,
 // SortFunc, GetByID, ...).
-
-import (
-	"fmt"
-	"iter"
-	"slices"
-	"sync"
-)
 
 // DuplicateIDs is returned when attempting to add a node with an ID that
 // already exists in the list (Python's DuplicateIds).

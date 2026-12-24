@@ -1,12 +1,12 @@
 package textual
 
 import (
+	"os"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // drivers_headless.go is a Go port of textual/drivers/headless_driver.py.
-
-import "os"
 
 // HeadlessDriver is a do-nothing driver for testing (Python's HeadlessDriver).
 type HeadlessDriver struct {

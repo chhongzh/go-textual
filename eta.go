@@ -1,16 +1,14 @@
 package textual
 
 import (
+	"fmt"
+	"math"
+	"strconv"
+
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // This file is a faithful Go port of textual/eta.py.
-
-import (
-	"fmt"
-	"math"
-	"strconv"
-)
 
 // ETA calculates speed and estimates time to arrival.
 type ETA struct {

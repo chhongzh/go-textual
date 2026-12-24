@@ -1,11 +1,18 @@
 package reactive
 
 import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
+	"cmp"
+	"context"
+	"fmt"
+	"reflect"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"unsafe"
 
-import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // reactive.go is a Go port of textual/reactive.py.
@@ -41,18 +48,6 @@ import (
 //
 // The Func and Initialize variants of each constructor accept Python's
 // callable defaults (reactive(lambda: ...)) and Initialize callbacks.
-
-import (
-	"cmp"
-	"context"
-	"fmt"
-	"reflect"
-	"slices"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"unsafe"
-)
 
 // ---------------------------------------------------------------------------
 // Errors

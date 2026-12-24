@@ -1,95 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// screen.go is a faithful Go port of textual/screen.py.
-//
-// Screen is a special widget which represents the content in the terminal. In
-// Go it embeds Widget by value (mirroring Python's `class Screen(Widget)`):
-//
-//	type MyScreen struct {
-//	    textual.Screen
-//	}
-//
-//	func NewMyScreen() *MyScreen {
-//	    s := &MyScreen{}
-//	    s.Init(s) // promoted Screen.Init(owner, options...)
-//	    return s
-//	}
-//
-// Class-level attributes (Python's class variables TITLE, SUB_TITLE,
-// AUTO_FOCUS, CSS, CSS_PATH, HORIZONTAL_BREAKPOINTS, VERTICAL_BREAKPOINTS,
-// COMMANDS, ALLOW_IN_MAXIMIZED_VIEW, ESCAPE_TO_MINIMIZE) are resolved from
-// methods declared on the screen type (checked first), or from the exported
-// fields of the same name:
-//
-//	DOMTitle() *string
-//	DOMSubTitle() *string
-//	DOMAutoFocus() *string
-//	DOMCSS() string
-//	DOMCSSPath() any
-//	DOMHorizontalBreakpoints() []ScreenBreakpoint
-//	DOMVerticalBreakpoints() []ScreenBreakpoint
-//	DOMCommands() []any
-//	DOMAllowInMaximizedView() *string
-//	DOMEscapeToMinimize() *bool
-//
-// DEFAULT_CSS, COMPONENT_CLASSES and BINDINGS use the conventions established
-// by widget.go: DOMDefaultCSS, DOMComponentClasses and DOMBindings.
-//
-// Python's reactive attributes are plain exported fields with explicit setters
-// which run the watchers:
-//
-//	Focused, StackUpdates, Title, SubTitle, Maximized, Selections, Selecting,
-//	SelectState, MouseDownOffset, PointerShape
-//
-// Cross-module integration (App, Compositor, Tooltip and ToastRack) is
-// performed through optional interfaces and reflective dispatch, in the same
-// spirit as widget.go.
-
-import (
 	"fmt"
 	"math"
 	"reflect"
@@ -98,6 +9,17 @@ import (
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textualize/keys"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txselection "github.com/chhongzh/go-textualize/selection"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // UpdatePeriod is the maximum rate at which a screen updates: Python's

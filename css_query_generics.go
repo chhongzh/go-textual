@@ -1,6 +1,10 @@
 package textual
 
 import (
+	"fmt"
+	"iter"
+	"reflect"
+
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -19,12 +23,6 @@ import (
 // *WrongType error on mismatch. ResultsAs/AllAs filter to nodes of type T
 // (like Results(QueryTypeOf[T]())). AtAs panics on an out-of-range index like
 // At and returns *WrongType for a mismatched node.
-
-import (
-	"fmt"
-	"iter"
-	"reflect"
-)
 
 // queryAs converts node to T, returning a *WrongType error when it does not
 // implement/equal T.

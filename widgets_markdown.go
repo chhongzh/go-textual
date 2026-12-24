@@ -1,25 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-// widgets_markdown.go is a faithful Go port of textual/widgets/_markdown.py.
-//
-// It implements the Markdown widget, its element widgets, the table of
-// contents widget, the Markdown stream helper and a Markdown parser which
-// produces markdown-it compatible tokens (the Python implementation uses
-// markdown-it-py with the "gfm-like" preset).
-
-import (
 	"errors"
 	"fmt"
 	"io/fs"
@@ -37,6 +18,9 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // markdownMutationLock serializes DOM/style mutations performed by markdown

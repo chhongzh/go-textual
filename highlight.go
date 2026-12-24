@@ -1,6 +1,10 @@
 package textual
 
 import (
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -12,12 +16,6 @@ import (
 // built-in lexer registry covering common languages (Python, JSON, XML/HTML,
 // CSS/SCSS, JavaScript, Go, ...). Unknown languages fall back to plain text,
 // like Python's fallback to Pygments' "text" lexer.
-
-import (
-	"strings"
-	"unicode"
-	"unicode/utf8"
-)
 
 // TokenType identifies a Pygments-style token type, e.g. "Keyword.Namespace".
 //

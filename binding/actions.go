@@ -1,10 +1,16 @@
 package binding
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
+	"fmt"
+	"math"
+	"math/big"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
-import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -31,17 +37,6 @@ import (
 //	set         -> ActionSet
 //	dict        -> ActionDict
 //	Ellipsis    -> ActionEllipsis
-
-import (
-	"fmt"
-	"math"
-	"math/big"
-	"regexp"
-	"strconv"
-	"strings"
-	"unicode"
-	"unicode/utf8"
-)
 
 // ActionParseResult is the parsed form of an action string: its namespace,
 // action name and the tuple of arguments.

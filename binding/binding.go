@@ -1,10 +1,12 @@
 package binding
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
+	"fmt"
+	"sort"
+	"strings"
+	"unicode/utf8"
 
-import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -20,13 +22,6 @@ import (
 // three strings. Go has no tuple type; BindingTuple2, BindingTuple3, [2]string,
 // [3]string and string slices are all accepted by MakeBindings and
 // NewBindingsMap.
-
-import (
-	"fmt"
-	"sort"
-	"strings"
-	"unicode/utf8"
-)
 
 // BindingIDString is the ID of a Binding defined somewhere in the application.
 //

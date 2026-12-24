@@ -1,47 +1,13 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// widgets_progress_bar.go is a faithful Go port of
-// textual/widgets/_progress_bar.py (and the re-export shim
-// textual/widgets/progress_bar.py).
-//
-// ProgressBar displays the progress of a task, optionally with a bar, a
-// percentage and an ETA. The three parts are widgets:
-//
-//   - ProgressBarBar (Python's Bar, CSS type name "Bar") is the bar portion.
-//   - PercentageStatus (a Label) shows the percentage.
-//   - ETAStatus (a Label) shows the estimated time remaining.
-//
-// Go conventions used by this port:
-//
-//   - Python's optional numbers (float | None) are represented by the
-//     comparable structs widgetOptFloat / widgetOptInt internally and exposed
-//     as *float64 / *int from the public accessors.
-//   - Reactive attributes are bound in the constructor and read/written with
-//     accessors (e.g. Progress()/SetProgress, Total()/SetTotal,
-//     Percentage()). The bound descriptors are available via the *Reactive
-//     accessors for data binding.
-//   - Python's UNUSED sentinel in ProgressBar.update is represented by the
-//     functional options ProgressBarUpdateOption.
-//   - Python's clock objects are accepted as any; *Clock and *MockClock are
-//     cloned like their Python counterparts.
-
-import (
 	"fmt"
 	"math"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

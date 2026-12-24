@@ -1,13 +1,8 @@
 package textual
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_sparkline.go is a Go port of textual/renderables/sparkline.py.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // SparklineBars are the eight bar characters used by [Sparkline]

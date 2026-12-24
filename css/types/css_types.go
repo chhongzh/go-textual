@@ -1,14 +1,8 @@
 package csstypes
 
 import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 

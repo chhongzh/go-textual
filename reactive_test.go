@@ -1,10 +1,6 @@
 package textual
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
 	"context"
 	"errors"
 	"math"
@@ -12,6 +8,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // ---------------------------------------------------------------------------

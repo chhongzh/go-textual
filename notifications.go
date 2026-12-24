@@ -1,6 +1,13 @@
 package textual
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"iter"
+	"strings"
+	"sync"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -25,15 +32,6 @@ import (
 //   - Python's App.notify posts a Notify message to the app itself and
 //     App._on_notify records it. PostNotify performs the emission step; the
 //     app message loop handles the Notify message via its OnNotify handler.
-
-import (
-	"crypto/rand"
-	"encoding/hex"
-	"fmt"
-	"iter"
-	"strings"
-	"sync"
-)
 
 // SeverityLevel is the severity level for a notification (Python's
 // SeverityLevel literal: "information", "warning", "error").

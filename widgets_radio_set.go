@@ -1,26 +1,15 @@
 package textual
 
 import (
-	txnavigation "github.com/chhongzh/go-textualize/navigation"
-)
+	"reflect"
 
-import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
 // widgets_radio_set.go is a faithful Go port of textual/widgets/_radio_set.py.
-
-import (
-	"reflect"
-)
 
 var radioSetDefaultCSS = `
     RadioSet {

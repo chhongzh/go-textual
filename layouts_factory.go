@@ -1,16 +1,13 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
+	"fmt"
 
-import (
+	txcss "github.com/chhongzh/go-textualize/css"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // layouts_factory.go is a faithful Go port of textual/layouts/factory.py.
-
-import "fmt"
 
 // MissingLayout is returned when a named layout doesn't exist (Python's
 // MissingLayout).

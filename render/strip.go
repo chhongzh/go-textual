@@ -1,36 +1,16 @@
 package render
 
 import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// This file is a faithful Go port of textual/strip.py.
-//
-// A Strip contains the result of rendering a widget: an immutable list of
-// rich Segments plus caches for common operations. The Python class overloads
-// indexing, iteration, concatenation and truthiness; the Go equivalents are
-// exported methods (Index, Slice, Segments, Len, Bool, Add) alongside the
-// original method names.
-
-import (
 	"fmt"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // SGRStyles maps style attribute bit offsets on to ANSI SGR parameters.

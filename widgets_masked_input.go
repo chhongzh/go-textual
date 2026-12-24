@@ -1,66 +1,15 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txvalidation "github.com/chhongzh/go-textualize/validation"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-// widgets_masked_input.go is a faithful Go port of
-// textual/widgets/_masked_input.py (and the re-export shim
-// textual/widgets/masked_input.py).
-//
-// MaskedInput is an Input subclass which enforces a template mask. The
-// template language is documented on TemplateOption/WithMaskedInputTemplate
-// and mirrors Python's _Template:
-//
-//	A  a   ASCII letter            [A-Za-z]        (A is required)
-//	N  n   ASCII letter or digit   [A-Za-z0-9]     (N is required)
-//	X  x   any non-space character [^ ]           (X is required)
-//	9  0   digit                   [0-9]          (9 is required)
-//	D  d   digit 1-9               [1-9]          (D is required)
-//	#      digit or + -            [0-9+\-]
-//	H  h   hexadecimal digit       [A-Fa-f0-9]    (H is required)
-//	B  b   binary digit            [0-1]          (B is required)
-//
-// Any other unescaped character is a separator (inserted automatically).
-//
-// Meta characters:
-//
-//	>   force following characters to uppercase
-//	<   force following characters to lowercase
-//	!   cancel case conversion
-//	\   escape the next character (making it a literal separator)
-//	;   end template; the first character after it is the blank placeholder
-//	    character (default " ").
-//
-// Go conventions:
-//   - Python's ValueError for an invalid template / value is an *InputError
-//     returned from NewMaskedInputChecked, SetTemplate and SetValue. The
-//     convenience constructors NewMaskedInput and NewMaskedInputChecked panic
-//     on invalid configuration / errors respectively mirroring Python
-//     exceptions raised from __init__.
-//   - The template reactive is exposed through Template()/SetTemplate/
-//     TemplateReactive.
-//   - Python's `_Template` validator is unexported (maskedTemplate); it embeds
-//     ValidatorBase and implements Validator.
-//   - Actions defined by MaskedInput ignore the optional select argument that
-//     Input's bindings pass (shift+arrow bindings), matching Python's
-//     no-argument action overrides without raising a dispatch error.
-
-import (
 	"fmt"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
 // ---------------------------------------------------------------------------

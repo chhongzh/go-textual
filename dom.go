@@ -1,80 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
-
-import (
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// dom.go is a faithful Go port of textual/dom.py.
-//
-// DOMNode is the base class for every object in the Textual DOM (App, Screen
-// and Widget). In Go it embeds MessagePump by value, mirroring Python's
-// `class DOMNode(MessagePump)`:
-//
-//	type Widget struct {
-//	    textual.DOMNode
-//	    ...
-//	}
-//
-// Derived types initialise their embedded DOMNode with
-//
-//	w.DOMNode.Init(w, parentPump, textual.WithDOMID("foo"), ...)
-//
-// The owner passed to Init is the outer object (the Widget); DOMNode uses it to
-// discover declared method overrides (Refresh, RefreshBindings, GetDOMBase,
-// IsOnScreen, IsModal, CheckAction, ...) and to compute its CSS type names.
-//
-// Class-level metadata that Python keeps in class variables (DEFAULT_CSS,
-// SCOPED_CSS, COMPONENT_CLASSES, BINDINGS, _PSEUDO_CLASSES, inherit_css, ...) is
-// resolved from the dynamic type in one of two ways:
-//
-//   - declared methods on the derived type (checked first):
-//     DOMDefaultCSS() string, DOMScopedCSS() bool, DOMComponentClasses() []string,
-//     DOMBindings() []BindingType, DOMPseudoClasses() map[string]func(*DOMNode) bool,
-//     DOMInheritCSS() bool, DOMInheritBindings() bool,
-//     DOMInheritComponentClasses() bool, DOMCSSTypeName() string,
-//     DOMHelp() string, DOMBindingGroupTitle() string. The non-prefixed names
-//     DefaultCSS, ScopedCSS, CSSTypeName, Help, BindingGroupTitle, InheritCSS,
-//     InheritBindings, InheritComponentClasses and ComponentClasses are also
-//     recognised when declared on the derived type.
-//   - a registry populated with RegisterDOMNodeClass(prototype, config).
-//
-// DOMNode implements the SelectorNode, CSSPathProvider, ReactiveHost and the
-// style/stylesheet hook interfaces used by css_model.go, css_match.go,
-// css_styles.go, css_stylesheet.go and css_query.go.
-
-import (
 	"fmt"
 	"reflect"
 	"runtime"
@@ -84,6 +10,15 @@ import (
 	"unicode"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

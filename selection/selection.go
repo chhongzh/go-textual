@@ -1,10 +1,11 @@
 package selection
 
 import (
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-)
+	"reflect"
+	"strings"
+	"unicode/utf8"
 
-import (
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -19,12 +20,6 @@ import (
 // are `any`. Widget attributes (region, scroll_offset, is_attached, ...) are
 // read through small reflection helpers which accept both Go methods (e.g.
 // Region() Region) and exported fields (e.g. Region Region).
-
-import (
-	"reflect"
-	"strings"
-	"unicode/utf8"
-)
 
 // Selection is a selected range of lines (Python's Selection NamedTuple).
 //

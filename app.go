@@ -1,61 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
-
-import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txansi "github.com/chhongzh/go-textualize/ansi"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// app.go is a Go port of textual/app.py.
-//
-// The App class is the base class for Textual applications. It inherits from
-// DOMNode (itself a MessagePump), owns the screen stacks, the driver, the
-// stylesheet and the animator, and runs the message loop.
-//
-// Asynchronous Python APIs are modelled with goroutines, channels and
-// synchronous callbacks. Methods that Python makes async are either
-// synchronous here (for example set_focus) or return a channel/awaitable
-// (for example push_screen_wait).
-
-import (
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -79,6 +24,17 @@ import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textualize/keys"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------

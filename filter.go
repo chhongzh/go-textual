@@ -1,21 +1,9 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// filter.go is a faithful Go port of textual/filter.py.
-//
-// Filters are used internally to process terminal output after it has been
-// rendered (for example to convert the application to monochrome when the
-// NO_COLOR environment variable is set).
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
 )
 
 // Filter is the interface implemented by line filters.

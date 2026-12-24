@@ -1,6 +1,9 @@
 package binding
 
 import (
+	"sort"
+	"strings"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -11,11 +14,6 @@ import (
 // slice of entries) is used for the faithful API; the helper
 // ExtractHandlerActionsFromMap accepts a plain map (such as rich.Style.Meta)
 // and processes its keys in sorted order for determinism.
-
-import (
-	"sort"
-	"strings"
-)
 
 // NoHandler is returned when a handler isn't found in the meta
 // (Python: textual._event_broker.NoHandler).

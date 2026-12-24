@@ -1,38 +1,11 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_rich_log.go is a faithful Go port of textual/widgets/_rich_log.py.
-//
-// RichLog is a scrollable widget for logging Rich renderables and text. Writes
-// issued before the widget's size is known are deferred until the first
-// resize event.
-//
-// Go conventions:
-//   - RichLog embeds ScrollView. The reactive vars (max_lines, min_width,
-//     wrap, highlight, markup, auto_scroll) are accessed with methods and
-//     exposed via *Reactive() accessors.
-//   - Write options (width, expand, shrink, scroll_end, animate) are supplied
-//     with RichLogWriteOption functional options.
-//   - `highlighter` is an exported field (Highlighter).
-//   - The `lines` attribute is available through Lines() and LineCount().
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------

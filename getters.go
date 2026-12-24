@@ -1,10 +1,11 @@
 package textual
 
 import (
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-)
+	"context"
+	"fmt"
+	"reflect"
 
-import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -15,12 +16,6 @@ import (
 // these are small getter objects with a Get method. Where Python reads the
 // active app from a contextvar, the Go getter takes a context.Context, or
 // falls back to walking the parent chain.
-
-import (
-	"context"
-	"fmt"
-	"reflect"
-)
 
 // AppGetter returns the active app (Python's getters.app).
 //

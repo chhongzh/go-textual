@@ -1,44 +1,15 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_log.go is a faithful Go port of textual/widgets/_log.py.
-//
-// Log is a scrollable widget to log plain text (with optional Rich
-// highlighting). It renders its own lines via RenderLine, caching rendered
-// strips and pruning to max_lines.
-//
-// Go conventions:
-//   - Log embeds ScrollView. max_lines and auto_scroll are reactive vars
-//     accessed with MaxLines()/SetMaxLines and AutoScroll()/SetAutoScroll.
-//   - The plain attributes `highlight` and `highlighter` are exported fields
-//     (Highlight, Highlighter) as they are plain Python instance attributes.
-//   - scroll_end arguments (Python's bool | None) are optional *bool values;
-//     nil or omitted means "use auto_scroll".
-
-import (
 	"strings"
 	"sync"
 
 	rich "github.com/chhongzh/go-rich"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------

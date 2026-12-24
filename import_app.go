@@ -1,6 +1,13 @@
 package textual
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"sync"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -20,15 +27,6 @@ import (
 // lookup). Paths ending in .py are recognised (including python shebangs) and
 // looked up in the registry by absolute path; if no importer is registered
 // an AppFail is returned.
-
-import (
-	"fmt"
-	"os"
-	"path/filepath"
-	"reflect"
-	"strings"
-	"sync"
-)
 
 // AppFail is raised if an app could not be found for any reason (Python's
 // AppFail).

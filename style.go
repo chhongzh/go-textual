@@ -1,29 +1,6 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// style.go is a faithful Go port of textual/style.py.
-//
-// Style contains all the information needed to generate styled terminal
-// output. It mirrors Python's frozen dataclass Style: colors and attributes
-// are optional (nil means "not set"), styles may be added together to combine
-// their attributes, and a Style converts to a rich.Style for rendering.
-//
-// Python stores meta data as pickled bytes (`_meta: bytes | None`); Go stores
-// it directly as a map[string]any (`Meta`). Like Python, a nil map means "no
-// meta" while a non-nil empty map is still considered meta data.
-
-import (
 	"fmt"
 	"hash/fnv"
 	"reflect"
@@ -32,6 +9,9 @@ import (
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // Style represents a style in the visual interface (color and other

@@ -1,25 +1,12 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-// widgets_key_panel.go is a faithful Go port of textual/widgets/_key_panel.py
-// (and the re-export shim textual/widgets/key_panel.py).
-//
-// It provides BindingsTable (a Static widget rendering the active key bindings
-// as a Rich Table) and KeyPanel (a VerticalScroll showing the bindings for the
-// currently focused widget).
-
-import (
 	"reflect"
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // bindingsTableDefaultCSS is BindingsTable's DEFAULT_CSS (Python:

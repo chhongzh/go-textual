@@ -1,19 +1,14 @@
 package duration
 
 import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
+	"fmt"
+	"regexp"
 
-import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // duration.go is a faithful Go port of textual/_duration.py.
-
-import (
-	"fmt"
-	"regexp"
-)
 
 // DurationError indicates a general issue with a CSS duration (Python's
 // DurationError exception).

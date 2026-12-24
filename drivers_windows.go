@@ -3,12 +3,12 @@
 package textual
 
 import (
+	"os"
+
 	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
 )
 
 // drivers_windows.go is a Go port of textual/drivers/windows_driver.py.
-
-import "os"
 
 // WindowsDriver powers display and input for Windows (Python's WindowsDriver).
 type WindowsDriver struct {

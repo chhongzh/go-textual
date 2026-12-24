@@ -1,15 +1,16 @@
 package textual
 
 import (
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-)
+	"context"
+	"fmt"
+	"reflect"
+	"strconv"
+	"strings"
+	"sync"
 
-import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
 	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // This file is a faithful Go port of textual/timer.py.
@@ -40,15 +41,6 @@ import (
 // of Python's textual.events.Timer) to its target's PostMessage method.
 // events.go declares NewTimerEvent, which constructs it, and adapts it into a
 // MessageItem for dispatch.
-
-import (
-	"context"
-	"fmt"
-	"reflect"
-	"strconv"
-	"strings"
-	"sync"
-)
 
 // TimerCallback is the type of valid callbacks to be used with timers.
 type TimerCallback = func()

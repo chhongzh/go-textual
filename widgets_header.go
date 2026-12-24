@@ -1,38 +1,13 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-// widgets_header.go is a faithful Go port of
-// textual/widgets/_header.py (and the re-export shim textual/widgets/header.py).
-//
-// Header is a widget docked to the top of the screen, showing an icon, the
-// app/screen title and (optionally) a clock. Clicking the header toggles a
-// taller header.
-//
-// Go conventions used by this port:
-//
-//   - HeaderIcon, HeaderClockSpace, HeaderClock, HeaderTitle and Header are
-//     value-embedded widgets registered with their Python class names and
-//     DEFAULT_CSS.
-//   - Reactive attributes are bound in the constructor and exposed through
-//     accessors and *Reactive descriptors.
-//   - Python watches the screen's reactive title / sub_title. In the Go port
-//     Screen.Title and Screen.SubTitle are plain fields without change
-//     notifications, so the Header additionally polls them on a short interval
-//     and updates the title when they differ from the last rendered title.
-
-import (
 	"fmt"
 	"reflect"
 	"time"
 
 	rich "github.com/chhongzh/go-rich"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------

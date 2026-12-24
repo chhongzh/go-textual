@@ -1,32 +1,11 @@
 package textual
 
 import (
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// widgets_loading_indicator.go is a faithful Go port of
-// textual/widgets/_loading_indicator.py (and the re-export shim
-// textual/widgets/loading_indicator.py).
-//
-// LoadingIndicator displays an animated loading indicator: five dots whose
-// brightness gradient rotates over time. While it is mounted it captures all
-// input events so that widgets underneath a loading widget are disabled.
-//
-// The Python widget uses the `@on(InputEvent)` decorator to catch every
-// InputEvent subclass. Go's message pump dispatches handlers by message type
-// name (Key -> OnKey, ...), so this port overrides OnEvent instead and stops
-// and prevents default for any event whose IsInputEvent is true. That has the
-// same effect: the event goes no further and nothing beneath the indicator
-// receives it.
-
-import (
 	"math"
 
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
 // loadingIndicatorDefaultCSS is LoadingIndicator's DEFAULT_CSS (Python:

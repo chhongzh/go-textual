@@ -1,6 +1,8 @@
 package navigation
 
 import (
+	"reflect"
+
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -9,10 +11,6 @@ import (
 // These utilities concern themselves with selections where not all options are
 // available; otherwise it would be enough to increment/decrement the index and
 // use the operator % to implement wrapping.
-
-import (
-	"reflect"
-)
 
 // Direction determines navigation direction (Python's Direction type alias,
 // Literal[-1, 1]).

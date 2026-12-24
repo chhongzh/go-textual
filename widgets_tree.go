@@ -1,63 +1,6 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
-
-import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
-
-import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_tree.go is a faithful Go port of textual/widgets/_tree.py and the
-// re-export shim textual/widgets/tree.py.
-//
-// Tree is a widget for displaying and navigating data in a tree. The Python
-// module is generic over the node data type (TreeDataType). Go has no need for
-// the type parameter in this port: the data associated with a node is stored as
-// `any` (Python's `TreeDataType | None`); the TreeDataType and EventTreeDataType
-// aliases are provided for documentation and source compatibility.
-//
-// Go conventions used by this port:
-//
-//   - Tree embeds ScrollView. The class-level configuration (DEFAULT_CSS,
-//     COMPONENT_CLASSES, BINDINGS, can_focus, ALLOW_SELECT) is registered with
-//     RegisterWidgetClass and also exposed through the DOM* class methods read
-//     by the framework.
-//   - Reactive attributes are bound in the constructor and read/written with
-//     accessors: ShowRoot()/SetShowRoot, HoverLine()/SetHoverLine,
-//     CursorLine()/SetCursorLine, ShowGuides()/SetShowGuides,
-//     GuideDepth()/SetGuideDepth, AutoExpand()/SetAutoExpand and
-//     CenterScroll()/SetCenterScroll. The bound *Reactive values are available
-//     from the matching *Reactive() methods for data binding.
-//   - Python's `TreeNode.data` is the exported field TreeNode.Data, and
-//     `Tree.root` is the exported field Tree.Root.
-//   - Node labels accept the same TextType as Python: a string (parsed as
-//     console markup) or a *rich.Text.
-//   - Methods whose Python version raises on bad arguments (TreeNode.Add and
-//     TreeNode.Remove) panic with a typed error (*AddNodeError,
-//     *RemoveRootError). Lookups return error values (Tree.GetNodeByID,
-//     Tree.MoveCursorToLine), like the other widgets in this package.
-//   - Python keyword-only arguments are Go functional options (TreeNodeOption,
-//     TreeNodeInitOption, TreeOption) and optional plain arguments are variadic
-//     (for example MoveCursor(node, animate...)).
-
-import (
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -67,6 +10,12 @@ import (
 	"strings"
 
 	rich "github.com/chhongzh/go-rich"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,8 @@
 package csstokenizer
 
 import (
+	"sort"
+
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -16,10 +18,6 @@ import (
 // Lazy streams are what allow later stages (variable substitution and rule
 // parsing) to report the first error in source order, exactly as Python's
 // generator pipeline does.
-
-import (
-	"sort"
-)
 
 // ---------------------------------------------------------------------------
 // Regular expression building blocks (Python's module level constants)

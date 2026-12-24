@@ -1,6 +1,13 @@
 package textual
 
 import (
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"runtime"
+	"sync"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -13,15 +20,6 @@ import (
 // Python's asyncio loop is replaced by MessagePump: sending a message from a
 // driver simply calls the (thread-safe) PostMessage on the App, and callbacks
 // are scheduled on the app's message loop directly.
-
-import (
-	"fmt"
-	"io"
-	"os"
-	"os/exec"
-	"runtime"
-	"sync"
-)
 
 // DriverSignalResume is an event sent to the app when a resume signal should
 // be published (Python's Driver.SignalResume).

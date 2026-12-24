@@ -1,17 +1,8 @@
 package textual
 
 import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-// border.go is a Go port of textual/_border.py.
-//
-// It defines the border character and background location tables for every
-// EdgeType, the segment boxes used to draw borders, the row and label
-// composition helpers, and border value normalization.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // Border location constants (Python: _border.INNER, _border.OUTER).

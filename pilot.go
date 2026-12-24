@@ -1,11 +1,19 @@
 package textual
 
 import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
-)
+	"context"
+	"fmt"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unicode/utf8"
 
-import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
 // pilot.go ports textual/pilot.py: the Pilot used by App.RunTest to drive an
@@ -27,19 +35,6 @@ import (
 //   - Pilot waits for the app's exception channel (App.exceptionEvent) and for
 //     every message pump of the current screen (and its descendants) exactly like
 //     Python's Pilot._wait_for_screen.
-
-import (
-	"context"
-	"fmt"
-	"reflect"
-	"runtime"
-	"strconv"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"time"
-	"unicode/utf8"
-)
 
 // PilotWaitForScreenTimeout is the default timeout, in seconds, used by Pilot
 // when waiting for the current screen and its children to process pending

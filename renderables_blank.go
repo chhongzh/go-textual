@@ -1,21 +1,10 @@
 package textual
 
 import (
-	txcss "github.com/chhongzh/go-textualize/css"
-)
-
-import (
-	txrender "github.com/chhongzh/go-textualize/render"
-)
-
-import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// renderables_blank.go is a Go port of textual/renderables/blank.py.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // Blank draws a solid background color.

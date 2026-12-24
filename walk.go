@@ -1,6 +1,10 @@
 package textual
 
 import (
+	"iter"
+	"reflect"
+	"sort"
+
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -8,12 +12,6 @@ import (
 //
 // Functions for walking the DOM. For most purposes you would be better off
 // using query, which uses these functions internally.
-
-import (
-	"iter"
-	"reflect"
-	"sort"
-)
 
 // walkFilter matches values against an optional type filter.
 type walkFilter struct {

@@ -1,10 +1,9 @@
 package render
 
 import (
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-)
+	"math/big"
 
-import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -12,10 +11,6 @@ import (
 //
 // Python uses fractions.Fraction for the extrema; Go uses *big.Rat (the same
 // exact rational type used by css_scalar.go).
-
-import (
-	"math/big"
-)
 
 // Extrema specifies minimum and maximum dimensions (Python's Extrema
 // NamedTuple). A nil field means no constraint.

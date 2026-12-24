@@ -6,8 +6,9 @@ package textual
 // textual package so existing callers keep compiling.
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	"iter"
+
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
 // CachedProperty lazily computes a value once and caches it (the Go equivalent

@@ -1,35 +1,12 @@
 package textual
 
 import (
-	txselection "github.com/chhongzh/go-textualize/selection"
-)
-
-import (
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-)
-
-import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-)
-
-// widgets_digits.go is a faithful Go port of textual/widgets/_digits.py (and
-// the re-export shim textual/widgets/digits.py).
-//
-// Digits displays numerical values using a 3x3 grid of unicode characters. The
-// actual glyph rendering is performed by the Digits renderable in
-// renderables_digits.go; this widget wraps it and aligns it according to the
-// widget's text-align style.
-//
-// NAMING NOTE: the renderable type in renderables_digits.go is already called
-// Digits (with constructor NewDigits), matching
-// textual.renderables.digits.Digits. Go has a single package namespace, so
-// the widget class (Python: textual.widgets._digits.Digits) is named
-// DigitsWidget here. Its CSS type name is still "Digits".
-
-import (
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // digitsDefaultCSS is Digits' DEFAULT_CSS (Python: Digits.DEFAULT_CSS).

@@ -1,6 +1,11 @@
 package textual
 
 import (
+	"context"
+	"fmt"
+	"log/slog"
+	"os"
+
 	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 )
 
@@ -11,13 +16,6 @@ import (
 // context.Context via ActiveApp, Go's equivalent of Python's active_app
 // context variable). When there is no active app, records are written to
 // stderr or stdout, depending on configuration.
-
-import (
-	"context"
-	"fmt"
-	"log/slog"
-	"os"
-)
 
 // TextualHandler is a slog.Handler for Textual apps. Records are forwarded to
 // the active app's slog logger when one is present in the context, and written

@@ -1,6 +1,10 @@
 package reactive
 
 import (
+	"fmt"
+	"reflect"
+	"sync"
+
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -13,12 +17,6 @@ import (
 // longer running/attached (matching Python's pruning). Implementations of
 // SignalNode should therefore be pointer types so node identity compares by
 // pointer.
-
-import (
-	"fmt"
-	"reflect"
-	"sync"
-)
 
 // SignalError is returned for Signal errors (Python: textual.signal.SignalError).
 type SignalError struct {

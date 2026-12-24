@@ -1,10 +1,18 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-)
+	"errors"
+	"fmt"
+	"reflect"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unsafe"
 
-import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -39,19 +47,6 @@ import (
 // The built-in App-dependent methods (OnEvent, OnCallback, OnTimer,
 // OnCloseMessages, OnInvokeLater) are exported methods on MessagePump so they
 // can be found by the same reflection dispatch as user handlers.
-
-import (
-	"errors"
-	"fmt"
-	"reflect"
-	"runtime"
-	"strconv"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"time"
-	"unsafe"
-)
 
 // ---------------------------------------------------------------------------
 // Errors

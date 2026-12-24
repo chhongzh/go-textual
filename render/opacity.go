@@ -1,13 +1,8 @@
 package render
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-)
-
-// This file is a faithful Go port of textual/_opacity.py.
-
-import (
 	rich "github.com/chhongzh/go-rich"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // ApplyOpacity takes a slice of foreground segments and blends them into the
