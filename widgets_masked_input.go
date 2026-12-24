@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txvalidation "github.com/chhongzh/go-textualize/validation"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -167,7 +171,7 @@ func maskedReplaceAt(value string, position int, replacement string) string {
 // maskedTemplate is a template mask enforcer (Python's _Template). It is a
 // Validator and also exposes the editing operations used by MaskedInput.
 type maskedTemplate struct {
-	ValidatorBase
+	txvalidation.ValidatorBase
 
 	input       *MaskedInput
 	definitions []maskedCharDefinition
@@ -178,7 +182,7 @@ type maskedTemplate struct {
 // returns an *InputError when the template has no non-separator characters.
 func newMaskedTemplate(input *MaskedInput, templateStr string) (*maskedTemplate, error) {
 	template := &maskedTemplate{
-		ValidatorBase: NewValidatorBase(nil),
+		ValidatorBase: txvalidation.NewValidatorBase(nil),
 		input:         input,
 		blank:         " ",
 	}
@@ -258,7 +262,7 @@ func newMaskedTemplate(input *MaskedInput, templateStr string) (*maskedTemplate,
 
 // Validate checks that value matches the template, always returning a
 // ValidationResult (Python's _Template.validate).
-func (t *maskedTemplate) Validate(value string) ValidationResult {
+func (t *maskedTemplate) Validate(value string) txvalidation.ValidationResult {
 	valueLength := utf8.RuneCountInString(value)
 	padded := value
 	if valueLength < len(t.definitions) {
@@ -267,7 +271,7 @@ func (t *maskedTemplate) Validate(value string) ValidationResult {
 	if t.Check(padded, false) {
 		return t.Success()
 	}
-	return ValidatorFailure(t, stringPtr("Value does not match template!"), stringPtr(value))
+	return txvalidation.ValidatorFailure(t, txvalidation.StringPtr("Value does not match template!"), txvalidation.StringPtr(value))
 }
 
 // Check reports whether value matches the template, considering spaces valid
@@ -592,7 +596,7 @@ func WithMaskedInputPlaceholder(placeholder string) MaskedInputOption {
 }
 
 // WithMaskedInputValidators adds validators (Python's validators).
-func WithMaskedInputValidators(validators ...Validator) MaskedInputOption {
+func WithMaskedInputValidators(validators ...txvalidation.Validator) MaskedInputOption {
 	return func(config *maskedInputConfig) {
 		for _, validator := range validators {
 			if validator != nil {
@@ -876,7 +880,7 @@ func (m *MaskedInput) ValidateValue(value string) (string, error) {
 
 // Validate runs Input's validators plus the template validator (Python's
 // MaskedInput.validate).
-func (m *MaskedInput) Validate(value string) *ValidationResult {
+func (m *MaskedInput) Validate(value string) *txvalidation.ValidationResult {
 	setClasses := func() {
 		valid := m.valid
 		_ = m.SetClass(!valid, "-invalid")
@@ -884,14 +888,14 @@ func (m *MaskedInput) Validate(value string) *ValidationResult {
 	}
 
 	result := m.Input.Validate(value)
-	validationResults := make([]ValidationResult, 0, 2)
+	validationResults := make([]txvalidation.ValidationResult, 0, 2)
 	if m.templateParser != nil {
 		validationResults = append(validationResults, m.templateParser.Validate(value))
 	}
 	if result != nil {
 		validationResults = append(validationResults, *result)
 	}
-	combined := MergeValidationResults(validationResults...)
+	combined := txvalidation.MergeValidationResults(validationResults...)
 	m.valid = combined.IsValid()
 	setClasses()
 	return &combined

@@ -1,4 +1,4 @@
-package textual
+package validation
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -421,7 +421,7 @@ func NewRegex(pattern string, options ...RegexOption) *Regex {
 			option(regex)
 		}
 	}
-	regex.compiled, regex.compileErr = compilePythonRegex(pattern, regex.Flags)
+	regex.compiled, regex.compileErr = CompilePythonRegex(pattern, regex.Flags)
 	regex.compiledOK = regex.compileErr == nil
 	return regex
 }
@@ -434,7 +434,7 @@ const (
 )
 
 // compilePythonRegex compiles a Python regular expression for full matching.
-func compilePythonRegex(pattern string, flags int) (*regexp.Regexp, error) {
+func CompilePythonRegex(pattern string, flags int) (*regexp.Regexp, error) {
 	var inline strings.Builder
 	if flags&regexFlagIgnoreCase != 0 {
 		inline.WriteByte('i')
@@ -458,7 +458,7 @@ func (r *Regex) fullmatch(value string) bool {
 		return r.compiled.MatchString(value)
 	}
 	// Fall back to compiling (for a Regex built as a struct literal).
-	compiled, err := compilePythonRegex(r.Regex, r.Flags)
+	compiled, err := CompilePythonRegex(r.Regex, r.Flags)
 	if err != nil {
 		return false
 	}
@@ -555,7 +555,7 @@ func (n *Number) Validate(value string) ValidationResult {
 func (n *Number) DescribeFailure(failure Failure) *string {
 	switch failure.Kind {
 	case FailureKindNumberNotANumber:
-		return stringPtr("Must be a valid number.")
+		return StringPtr("Must be a valid number.")
 	case FailureKindNumberNotInRange:
 		return numberRangeFailureDescription(n.Minimum, n.Maximum)
 	default:
@@ -569,13 +569,13 @@ func numberRangeFailureDescription(minimum, maximum any) *string {
 	var description string
 	switch {
 	case minimum == nil && maximum != nil:
-		description = fmt.Sprintf("Must be less than or equal to %s.", validationFormatNumber(maximum))
+		description = fmt.Sprintf("Must be less than or equal to %s.", ValidationFormatNumber(maximum))
 	case minimum != nil && maximum == nil:
-		description = fmt.Sprintf("Must be greater than or equal to %s.", validationFormatNumber(minimum))
+		description = fmt.Sprintf("Must be greater than or equal to %s.", ValidationFormatNumber(minimum))
 	default:
 		description = fmt.Sprintf(
 			"Must be between %s and %s.",
-			validationFormatNumber(minimum), validationFormatNumber(maximum),
+			ValidationFormatNumber(minimum), ValidationFormatNumber(maximum),
 		)
 	}
 	return &description
@@ -584,7 +584,7 @@ func numberRangeFailureDescription(minimum, maximum any) *string {
 // validateNumberValue implements Number.validate for validator, which may be a
 // *Number or an *Integer (so failures carry the right validator).
 func validateNumberValue(validator Validator, value string, minimum, maximum any) ValidationResult {
-	floatValue, ok := validationPythonFloat(value)
+	floatValue, ok := ValidationPythonFloat(value)
 	if !ok {
 		return FailureValidationResult(newKindFailure(validator, FailureKindNumberNotANumber, value))
 	}
@@ -600,12 +600,12 @@ func validateNumberValue(validator Validator, value string, minimum, maximum any
 // validateNumberRange reports whether value is within [minimum, maximum].
 func validateNumberRange(value float64, minimum, maximum any) bool {
 	if minimum != nil {
-		if minValue, ok := validationNumberAsFloat(minimum); ok && value < minValue {
+		if minValue, ok := ValidationNumberAsFloat(minimum); ok && value < minValue {
 			return false
 		}
 	}
 	if maximum != nil {
-		if maxValue, ok := validationNumberAsFloat(maximum); ok && value > maxValue {
+		if maxValue, ok := ValidationNumberAsFloat(maximum); ok && value > maxValue {
 			return false
 		}
 	}
@@ -613,7 +613,7 @@ func validateNumberRange(value float64, minimum, maximum any) bool {
 }
 
 // validationNumberAsFloat converts a numeric bound to float64.
-func validationNumberAsFloat(value any) (float64, bool) {
+func ValidationNumberAsFloat(value any) (float64, bool) {
 	switch number := value.(type) {
 	case int:
 		return float64(number), true
@@ -645,7 +645,7 @@ func validationNumberAsFloat(value any) (float64, bool) {
 }
 
 // validationFormatNumber formats a numeric bound like Python's f"{value}".
-func validationFormatNumber(value any) string {
+func ValidationFormatNumber(value any) string {
 	switch number := value.(type) {
 	case int:
 		return strconv.Itoa(number)
@@ -668,16 +668,16 @@ func validationFormatNumber(value any) string {
 	case uint64:
 		return strconv.FormatUint(number, 10)
 	case float32:
-		return validationFormatFloat(float64(number))
+		return ValidationFormatFloat(float64(number))
 	case float64:
-		return validationFormatFloat(number)
+		return ValidationFormatFloat(number)
 	default:
 		return fmt.Sprint(value)
 	}
 }
 
 // validationFormatFloat formats a float like Python's repr (e.g. 10.0, 1.5).
-func validationFormatFloat(value float64) string {
+func ValidationFormatFloat(value float64) string {
 	if math.IsNaN(value) {
 		return "nan"
 	}
@@ -695,7 +695,7 @@ func validationFormatFloat(value float64) string {
 }
 
 // validationPythonFloat mimics Python's float(value) conversion for strings.
-func validationPythonFloat(value string) (float64, bool) {
+func ValidationPythonFloat(value string) (float64, bool) {
 	text := strings.TrimSpace(value)
 	if text == "" {
 		return 0, false
@@ -754,7 +754,7 @@ func validationNormalizeDigits(text string) (string, bool) {
 			builder.WriteByte(byte(char))
 			continue
 		}
-		if digit, ok := validationDigitValue(char); ok {
+		if digit, ok := ValidationDigitValue(char); ok {
 			builder.WriteByte(byte('0' + digit))
 			continue
 		}
@@ -764,7 +764,7 @@ func validationNormalizeDigits(text string) (string, bool) {
 }
 
 // validationDigitValue returns the decimal value of a Unicode digit rune.
-func validationDigitValue(char rune) (int, bool) {
+func ValidationDigitValue(char rune) (int, bool) {
 	if char >= '0' && char <= '9' {
 		return int(char - '0'), true
 	}
@@ -939,7 +939,7 @@ func (i *Integer) Validate(value string) ValidationResult {
 func (i *Integer) DescribeFailure(failure Failure) *string {
 	switch failure.Kind {
 	case FailureKindNumberNotANumber, FailureKindIntegerNotAnInteger:
-		return stringPtr("Must be a valid integer.")
+		return StringPtr("Must be a valid integer.")
 	case FailureKindNumberNotInRange:
 		return numberRangeFailureDescription(i.Minimum, i.Maximum)
 	default:
@@ -1102,7 +1102,7 @@ func (u *URL) Validate(value string) ValidationResult {
 // DescribeFailure describes why the validator failed (Python's
 // URL.describe_failure).
 func (u *URL) DescribeFailure(failure Failure) *string {
-	return stringPtr("Must be a valid URL.")
+	return StringPtr("Must be a valid URL.")
 }
 
 // ---------------------------------------------------------------------------
@@ -1150,7 +1150,7 @@ func validationURLParse(value string) (scheme string, netloc string, err error) 
 			return scheme, "", fmt.Errorf("Invalid IPv6 URL")
 		}
 		if openBracket && closeBracket {
-			if err := validationCheckBracketedNetloc(netloc); err != nil {
+			if err := ValidationCheckBracketedNetloc(netloc); err != nil {
 				return scheme, "", err
 			}
 		}
@@ -1164,7 +1164,7 @@ func isURLSchemeChar(char byte) bool {
 }
 
 // validationCheckBracketedNetloc mirrors urllib.parse._check_bracketed_netloc.
-func validationCheckBracketedNetloc(netloc string) error {
+func ValidationCheckBracketedNetloc(netloc string) error {
 	hostnameAndPort := netloc
 	if at := strings.LastIndexByte(netloc, '@'); at >= 0 {
 		hostnameAndPort = netloc[at+1:]
@@ -1178,14 +1178,14 @@ func validationCheckBracketedNetloc(netloc string) error {
 		if port != "" && !strings.HasPrefix(port, ":") {
 			return fmt.Errorf("Invalid IPv6 URL")
 		}
-		return validationCheckBracketedHost(hostname)
+		return ValidationCheckBracketedHost(hostname)
 	}
 	hostname, _, _ := strings.Cut(hostnameAndPort, ":")
-	return validationCheckBracketedHost(hostname)
+	return ValidationCheckBracketedHost(hostname)
 }
 
 // validationCheckBracketedHost mirrors urllib.parse._check_bracketed_host.
-func validationCheckBracketedHost(hostname string) error {
+func ValidationCheckBracketedHost(hostname string) error {
 	if strings.HasPrefix(hostname, "v") || strings.HasPrefix(hostname, "V") {
 		matched, _ := regexp.MatchString(`\A[vV][a-fA-F0-9]+\..+\z`, hostname)
 		if !matched {
@@ -1204,4 +1204,4 @@ func validationCheckBracketedHost(hostname string) error {
 }
 
 // stringPtr returns a pointer to the given string.
-func stringPtr(value string) *string { return &value }
+func StringPtr(value string) *string { return &value }

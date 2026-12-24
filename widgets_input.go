@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txvalidation "github.com/chhongzh/go-textualize/validation"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -304,11 +308,11 @@ type InputChanged struct {
 	Value string
 	// ValidationResult is the result of validating the value, or nil if
 	// validation was not performed.
-	ValidationResult *ValidationResult
+	ValidationResult *txvalidation.ValidationResult
 }
 
 // NewInputChanged constructs an InputChanged message.
-func NewInputChanged(input any, value string, validationResult *ValidationResult) *InputChanged {
+func NewInputChanged(input any, value string, validationResult *txvalidation.ValidationResult) *InputChanged {
 	message := &InputChanged{Input: input, Value: value, ValidationResult: validationResult}
 	InitMessage(message)
 	return message
@@ -332,11 +336,11 @@ type InputSubmitted struct {
 	Value string
 	// ValidationResult is the result of validating the value on submission,
 	// or nil if validation was not performed.
-	ValidationResult *ValidationResult
+	ValidationResult *txvalidation.ValidationResult
 }
 
 // NewInputSubmitted constructs an InputSubmitted message.
-func NewInputSubmitted(input any, value string, validationResult *ValidationResult) *InputSubmitted {
+func NewInputSubmitted(input any, value string, validationResult *txvalidation.ValidationResult) *InputSubmitted {
 	message := &InputSubmitted{Input: input, Value: value, ValidationResult: validationResult}
 	InitMessage(message)
 	return message
@@ -360,11 +364,11 @@ type InputBlurred struct {
 	Value string
 	// ValidationResult is the result of validating the value on blur, or nil
 	// if validation was not performed.
-	ValidationResult *ValidationResult
+	ValidationResult *txvalidation.ValidationResult
 }
 
 // NewInputBlurred constructs an InputBlurred message.
-func NewInputBlurred(input any, value string, validationResult *ValidationResult) *InputBlurred {
+func NewInputBlurred(input any, value string, validationResult *txvalidation.ValidationResult) *InputBlurred {
 	message := &InputBlurred{Input: input, Value: value, ValidationResult: validationResult}
 	InitMessage(message)
 	return message
@@ -399,7 +403,7 @@ type inputConfig struct {
 	inputType     InputType
 	maxLength     int
 	suggester     *Suggester
-	validators    []Validator
+	validators    []txvalidation.Validator
 	validateOn    []InputValidationOn
 	validateOnSet bool
 	validEmpty    bool
@@ -482,7 +486,7 @@ func WithInputSuggester(suggester *Suggester) InputOption {
 }
 
 // WithInputValidator adds a single validator.
-func WithInputValidator(validator Validator) InputOption {
+func WithInputValidator(validator txvalidation.Validator) InputOption {
 	return func(config *inputConfig) {
 		if validator != nil {
 			config.validators = append(config.validators, validator)
@@ -491,7 +495,7 @@ func WithInputValidator(validator Validator) InputOption {
 }
 
 // WithInputValidators adds validators (Python's validators).
-func WithInputValidators(validators ...Validator) InputOption {
+func WithInputValidators(validators ...txvalidation.Validator) InputOption {
 	return func(config *inputConfig) {
 		for _, validator := range validators {
 			if validator != nil {
@@ -555,7 +559,7 @@ type Input struct {
 	// maximum).
 	MaxLength int
 	// Validators are the validators run by Validate.
-	Validators []Validator
+	Validators []txvalidation.Validator
 	// Suggester provides completion suggestions as the user types.
 	Suggester *Suggester
 	// Highlighter styles the rendered value (used when not a password).
@@ -701,13 +705,13 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	}
 
 	// Validators (copy, then add the default validator for integer/number).
-	i.Validators = append([]Validator(nil), config.validators...)
+	i.Validators = append([]txvalidation.Validator(nil), config.validators...)
 	if len(i.Validators) == 0 {
 		switch i.Type {
 		case InputTypeInteger:
-			i.Validators = append(i.Validators, NewInteger())
+			i.Validators = append(i.Validators, txvalidation.NewInteger())
 		case InputTypeNumber:
-			i.Validators = append(i.Validators, NewNumber())
+			i.Validators = append(i.Validators, txvalidation.NewNumber())
 		}
 	}
 	i.selecting = false
@@ -1054,9 +1058,9 @@ func (i *Input) callValidateValue(value string) (string, error) {
 }
 
 // dispatchValidate invokes a subclass Validate override when present.
-func (i *Input) dispatchValidate(value string) *ValidationResult {
+func (i *Input) dispatchValidate(value string) *txvalidation.ValidationResult {
 	if validator, ok := domOverride[interface {
-		Validate(string) *ValidationResult
+		Validate(string) *txvalidation.ValidationResult
 	}](i.outerSelf()); ok {
 		return validator.Validate(value)
 	}
@@ -1081,7 +1085,7 @@ func (i *Input) ValidateSelection(selection InputSelection) InputSelection {
 // (Python's Input.validate). It returns nil when validation was not performed
 // (no validators, or a valid empty value). It also updates the -invalid and
 // -valid CSS classes.
-func (i *Input) Validate(value string) *ValidationResult {
+func (i *Input) Validate(value string) *txvalidation.ValidationResult {
 	setClasses := func() {
 		valid := i.valid
 		_ = i.SetClass(!valid, "-invalid")
@@ -1098,14 +1102,14 @@ func (i *Input) Validate(value string) *ValidationResult {
 		setClasses()
 		return nil
 	}
-	results := make([]ValidationResult, 0, len(i.Validators))
+	results := make([]txvalidation.ValidationResult, 0, len(i.Validators))
 	for _, validator := range i.Validators {
 		if validator == nil {
 			continue
 		}
 		results = append(results, validator.Validate(value))
 	}
-	combined := MergeValidationResults(results...)
+	combined := txvalidation.MergeValidationResults(results...)
 	i.valid = combined.IsValid()
 	setClasses()
 	return &combined
@@ -1270,7 +1274,7 @@ func (i *Input) WatchValue(value string) {
 		i.Refresh(WithDOMRefreshLayout(true))
 	}
 
-	var validationResult *ValidationResult
+	var validationResult *txvalidation.ValidationResult
 	if i.ValidateOn[InputValidationOnChanged] {
 		validationResult = i.dispatchValidate(value)
 	}
@@ -1521,7 +1525,7 @@ func (i *Input) OnMount(event *Mount) {
 // InputBlurred (Python's _on_blur).
 func (i *Input) OnBlur(event *Blur) {
 	i.pauseBlink(false)
-	var validationResult *ValidationResult
+	var validationResult *txvalidation.ValidationResult
 	if i.ValidateOn[InputValidationOnBlur] {
 		validationResult = i.dispatchValidate(i.Value())
 	}
@@ -1725,7 +1729,7 @@ func (i *Input) SelectedText() string {
 // inputFullMatch reports whether value matches pattern in full, using Python
 // re.fullmatch semantics. A pattern which fails to compile does not match.
 func inputFullMatch(pattern, value string) bool {
-	compiled, err := compilePythonRegex(pattern, 0)
+	compiled, err := txvalidation.CompilePythonRegex(pattern, 0)
 	if err != nil {
 		return false
 	}
@@ -2074,7 +2078,7 @@ func (i *Input) ActionDeleteLeftAll() {
 // ActionSubmit handles a submit action, validating when configured and posting
 // InputSubmitted (Python's action_submit).
 func (i *Input) ActionSubmit() error {
-	var validationResult *ValidationResult
+	var validationResult *txvalidation.ValidationResult
 	if i.ValidateOn[InputValidationOnSubmitted] {
 		validationResult = i.dispatchValidate(i.Value())
 	}
@@ -2120,7 +2124,7 @@ type compiledPattern struct {
 
 // newCompiledPattern compiles pattern, panicking if it is invalid.
 func newCompiledPattern(pattern string) *compiledPattern {
-	compiled, err := compilePythonRegex(pattern, 0)
+	compiled, err := txvalidation.CompilePythonRegex(pattern, 0)
 	if err != nil {
 		panic(err)
 	}
