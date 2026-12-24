@@ -132,7 +132,11 @@ func ImportApp(importName string) (any, error) {
 
 	drive, remainder := pySplitDrive(first)
 	lib, name, hasName := remainder, "", false
-	if lib, name, ok = strings.Cut(remainder, ":"); ok { ... }
+	if cutLib, cutName, ok := strings.Cut(remainder, ":"); ok {
+		lib = cutLib
+		name = cutName
+		hasName = true
+	}
 	if drive != "" {
 		lib = filepath.Join(drive+string(os.PathSeparator), lib)
 	}
@@ -358,7 +362,7 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 	runes := []rune(s)
 	for index := 0; index < len(runes); index++ {
 		character := runes[index]
-		switch  character{
+		switch character {
 		case ' ', '\t', '\r', '\n':
 			if inToken {
 				tokens = append(tokens, current.String())
