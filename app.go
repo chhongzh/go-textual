@@ -1,6 +1,14 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -228,7 +236,7 @@ type appConfig struct {
 	subTitle                  *string
 	css                       *string
 	defaultCSS                *string
-	bindings                  []BindingType
+	bindings                  []txbinding.BindingType
 	hasBindings               bool
 	screens                   map[string]any
 	modes                     map[string]any
@@ -318,9 +326,9 @@ func WithAppDefaultCSS(css string) AppOption {
 }
 
 // WithAppBindings sets the app bindings (Python BINDINGS).
-func WithAppBindings(bindings ...BindingType) AppOption {
+func WithAppBindings(bindings ...txbinding.BindingType) AppOption {
 	return func(c *appConfig) {
-		c.bindings = append([]BindingType(nil), bindings...)
+		c.bindings = append([]txbinding.BindingType(nil), bindings...)
 		c.hasBindings = true
 	}
 }
@@ -578,7 +586,7 @@ type App struct {
 
 	// Actions & bindings.
 	actionTargets map[string]bool
-	keymap        Keymap
+	keymap        txbinding.Keymap
 
 	// Animation.
 	animator *Animator
@@ -958,7 +966,9 @@ type appSubTitleProvider interface{ DOMSubTitle() string }
 type appCSSPathProvider interface{ DOMCSSPath() any }
 type appCSSProvider interface{ DOMCSS() string }
 type appDefaultCSSProvider interface{ DOMDefaultCSS() string }
-type appBindingsProvider interface{ DOMBindings() []BindingType }
+type appBindingsProvider interface {
+	DOMBindings() []txbinding.BindingType
+}
 type appScreensProvider interface{ DOMScreens() map[string]any }
 type appModesProvider interface{ DOMModes() map[string]any }
 type appEnableCommandPaletteProvider interface{ DOMEnableCommandPalette() bool }
@@ -1068,7 +1078,7 @@ func (a *App) applyClassConfig(owner any) {
 	}
 	if !a.config.hasBindings {
 		if provider, ok := appOwnerProvider[appBindingsProvider](owner); ok {
-			a.config.bindings = append([]BindingType(nil), provider.DOMBindings()...)
+			a.config.bindings = append([]txbinding.BindingType(nil), provider.DOMBindings()...)
 			a.config.hasBindings = true
 		}
 	}
@@ -2470,7 +2480,7 @@ func callFromThread[R any](a *App, fn func() (R, error)) (R, error) {
 		func() {
 			defer func() {
 				if recovered := recover(); recovered != nil {
-					result.err = textualPanicError(recovered)
+					result.err = txtexterrors.TextualPanicError(recovered)
 				}
 			}()
 			result.value, result.err = fn()
@@ -2886,7 +2896,7 @@ func (a *App) MousePosition() txgeom.Offset {
 }
 
 // Keymap returns the app's keymap (Python's _keymap).
-func (a *App) Keymap() Keymap {
+func (a *App) Keymap() txbinding.Keymap {
 	if a == nil {
 		return nil
 	}
@@ -2895,7 +2905,7 @@ func (a *App) Keymap() Keymap {
 	if a.keymap == nil {
 		return nil
 	}
-	result := make(Keymap, len(a.keymap))
+	result := make(txbinding.Keymap, len(a.keymap))
 	for key, value := range a.keymap {
 		result[key] = value
 	}
@@ -2959,9 +2969,9 @@ func (a *App) EscapeToMinimizeScreen() bool { return a.escapeToMinimizeEffective
 
 // HandleBindingsClash handles a clash between bindings (Python's
 // handle_bindings_clash; intended to be overridden).
-func (a *App) HandleBindingsClash(clashedBindings []Binding, node any) {
+func (a *App) HandleBindingsClash(clashedBindings []txbinding.Binding, node any) {
 	if provider, ok := appOwnerProvider[interface {
-		DOMHandleBindingsClash([]Binding, any)
+		DOMHandleBindingsClash([]txbinding.Binding, any)
 	}](a.outerSelf()); ok {
 		provider.DOMHandleBindingsClash(clashedBindings, node)
 	}
@@ -3458,7 +3468,7 @@ func appScreenGetWidgetAt(screen any, x, y int) (any, txgeom.Region, error) {
 	if s := screenOf(screen); s != nil {
 		return s.GetWidgetAt(x, y)
 	}
-	return nil, txgeom.Region{}, NewNoWidget()
+	return nil, txgeom.Region{}, txtexterrors.NewNoWidget()
 }
 
 func appScreenGetHoverWidgetsAt(screen any, position txgeom.Offset) (*HoverWidgets, error) {
@@ -3470,7 +3480,7 @@ func appScreenGetHoverWidgetsAt(screen any, position txgeom.Offset) (*HoverWidge
 	if s := screenOf(screen); s != nil {
 		return s.GetHoverWidgetsAt(position.X, position.Y)
 	}
-	return nil, NewNoWidget()
+	return nil, txtexterrors.NewNoWidget()
 }
 
 func appScreenUpdatePointerShape(screen any) {
@@ -4962,17 +4972,17 @@ const AppDefaultCSS = `
     `
 
 // AppDefaultBindings returns the default App bindings (Python's App.BINDINGS).
-func AppDefaultBindings() []BindingType {
-	return []BindingType{
-		NewBinding(
+func AppDefaultBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding(
 			"ctrl+q",
 			"quit",
-			WithBindingDescription("Quit"),
-			WithBindingTooltip("Quit the app and return to the command prompt."),
-			WithBindingShow(false),
-			WithBindingPriority(true),
+			txbinding.WithBindingDescription("Quit"),
+			txbinding.WithBindingTooltip("Quit the app and return to the command prompt."),
+			txbinding.WithBindingShow(false),
+			txbinding.WithBindingPriority(true),
 		),
-		NewBinding("ctrl+c", "help_quit", WithBindingShow(false), WithBindingSystem(true)),
+		txbinding.NewBinding("ctrl+c", "help_quit", txbinding.WithBindingShow(false), txbinding.WithBindingSystem(true)),
 	}
 }
 
@@ -5055,9 +5065,9 @@ func (a *App) GetDefaultCSS() []DefaultCSSRule {
 }
 
 // DOMBindings returns the bindings for App (Python's App.BINDINGS).
-func (a *App) DOMBindings() []BindingType {
+func (a *App) DOMBindings() []txbinding.BindingType {
 	if a != nil && a.config.hasBindings {
-		return append([]BindingType(nil), a.config.bindings...)
+		return append([]txbinding.BindingType(nil), a.config.bindings...)
 	}
 	return AppDefaultBindings()
 }
@@ -5096,17 +5106,17 @@ func (a *App) addCommandPaletteBinding() {
 	if a.config.commandPaletteBind != nil && *a.config.commandPaletteBind != "" {
 		key = *a.config.commandPaletteBind
 	}
-	options := []BindingOption{
-		WithBindingDescription("palette"),
-		WithBindingShow(false),
-		WithBindingPriority(true),
-		WithBindingTooltip("Open the command palette"),
+	options := []txbinding.BindingOption{
+		txbinding.WithBindingDescription("palette"),
+		txbinding.WithBindingShow(false),
+		txbinding.WithBindingPriority(true),
+		txbinding.WithBindingTooltip("Open the command palette"),
 	}
 	if a.config.commandPaletteDisp != nil && *a.config.commandPaletteDisp != "" {
-		options = append(options, WithBindingKeyDisplay(*a.config.commandPaletteDisp))
+		options = append(options, txbinding.WithBindingKeyDisplay(*a.config.commandPaletteDisp))
 	}
 	if bindings == nil {
-		bindings = NewBindingsMapFromBindings()
+		bindings = txbinding.NewBindingsMapFromBindings()
 	}
 	bindings.Bind(key, "command_palette", options...)
 }
@@ -5530,8 +5540,8 @@ func appDispatchKey(node any, event *Key) error {
 	if node == nil || event == nil {
 		return nil
 	}
-	if dispatchNode, ok := node.(KeyDispatchNode); ok {
-		_, err := DispatchKey(dispatchNode, event)
+	if dispatchNode, ok := node.(txbinding.KeyDispatchNode); ok {
+		_, err := txbinding.DispatchKey(dispatchNode, event)
 		return err
 	}
 	value := reflect.ValueOf(node)
@@ -5577,7 +5587,7 @@ func appDispatchKey(node any, event *Key) error {
 func appReflectCall(fn reflect.Value, args []reflect.Value) (results []reflect.Value, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	if fn.Type().IsVariadic() {
@@ -5715,7 +5725,7 @@ func (a *App) Display(screen any, update any) {
 		defer func() {
 			if recovered := recover(); recovered != nil {
 				displayFailed = true
-				a.HandleException(textualPanicError(recovered))
+				a.HandleException(txtexterrors.TextualPanicError(recovered))
 			}
 		}()
 		if compositorUpdate, ok := update.(CompositorUpdate); ok {
@@ -5803,7 +5813,7 @@ func (a *App) HandleException(err error) {
 		a.mu.Unlock()
 		close(a.exceptionEvent)
 	})
-	if renderable := appErrorRenderable(err); renderable != nil {
+	if renderable := txtexterrors.AppErrorRenderable(err); renderable != nil {
 		a.Panic(renderable)
 		return
 	}
@@ -5832,7 +5842,7 @@ func (a *App) FatalError() {
 	err := a.exception
 	a.mu.Unlock()
 	if err != nil {
-		if renderable := appErrorRenderable(err); renderable != nil {
+		if renderable := txtexterrors.AppErrorRenderable(err); renderable != nil {
 			a.Panic(renderable)
 			return
 		}
@@ -5953,20 +5963,20 @@ func (a *App) Render() any {
 
 // ActiveBindings returns the currently active bindings (Python's
 // active_bindings).
-func (a *App) ActiveBindings() map[string]ActiveBinding {
+func (a *App) ActiveBindings() map[string]txbinding.ActiveBinding {
 	screen := a.Screen()
 	if screen == nil {
-		return map[string]ActiveBinding{}
+		return map[string]txbinding.ActiveBinding{}
 	}
 	if provider, ok := screen.(interface {
-		ActiveBindings() map[string]ActiveBinding
+		ActiveBindings() map[string]txbinding.ActiveBinding
 	}); ok {
 		return provider.ActiveBindings()
 	}
 	if s := screenOf(screen); s != nil {
 		return s.ActiveBindings()
 	}
-	return map[string]ActiveBinding{}
+	return map[string]txbinding.ActiveBinding{}
 }
 
 // Focused returns the widget that is focused on the current screen (Python's
@@ -6053,14 +6063,14 @@ func reverseScreenBindings(chain []ScreenBinding) []ScreenBinding {
 }
 
 // SetKeymap sets the keymap (Python's set_keymap).
-func (a *App) SetKeymap(keymap Keymap) {
+func (a *App) SetKeymap(keymap txbinding.Keymap) {
 	a.keymap = a.normalizeKeymap(keymap)
 	a.RefreshBindings()
 }
 
 // UpdateKeymap merges keymap into the app's keymap (Python's update_keymap).
-func (a *App) UpdateKeymap(keymap Keymap) {
-	merged := make(Keymap, len(a.keymap)+len(keymap))
+func (a *App) UpdateKeymap(keymap txbinding.Keymap) {
+	merged := make(txbinding.Keymap, len(a.keymap)+len(keymap))
 	for id, keys := range a.keymap {
 		merged[id] = keys
 	}
@@ -6072,8 +6082,8 @@ func (a *App) UpdateKeymap(keymap Keymap) {
 }
 
 // normalizeKeymap normalizes the keys in a keymap (Python's _normalize_keymap).
-func (a *App) normalizeKeymap(keymap Keymap) Keymap {
-	normalized := make(Keymap, len(keymap))
+func (a *App) normalizeKeymap(keymap txbinding.Keymap) txbinding.Keymap {
+	normalized := make(txbinding.Keymap, len(keymap))
 	for id, keys := range keymap {
 		normalized[id] = txkeys.NormalizeKeyList(keys)
 	}
@@ -6081,8 +6091,8 @@ func (a *App) normalizeKeymap(keymap Keymap) Keymap {
 }
 
 // Bind binds a key to an action dynamically (Python's App.bind).
-func (a *App) Bind(keys string, action string, options ...BindingOption) {
-	config := Binding{Show: true}
+func (a *App) Bind(keys string, action string, options ...txbinding.BindingOption) {
+	config := txbinding.Binding{Show: true}
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -6094,7 +6104,7 @@ func (a *App) Bind(keys string, action string, options ...BindingOption) {
 	}
 	for _, rawKey := range strings.Split(keys, ",") {
 		key := strings.TrimSpace(rawKey)
-		binding := Binding{
+		binding := txbinding.Binding{
 			Key:         key,
 			Action:      action,
 			Description: config.Description,
@@ -6106,13 +6116,13 @@ func (a *App) Bind(keys string, action string, options ...BindingOption) {
 			System:      config.System,
 			Group:       config.Group,
 		}
-		bindings.addBinding(binding)
+		bindings.AddBinding(binding)
 	}
 	a.RefreshBindings()
 }
 
 // GetKeyDisplay formats a binding's key for display (Python's get_key_display).
-func (a *App) GetKeyDisplay(binding Binding) string {
+func (a *App) GetKeyDisplay(binding txbinding.Binding) string {
 	if binding.KeyDisplay != nil && *binding.KeyDisplay != "" {
 		return *binding.KeyDisplay
 	}
@@ -6137,33 +6147,33 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 	var params []any
 	switch typed := action.(type) {
 	case string:
-		parsed, err := ParseAction(typed)
+		parsed, err := txbinding.ParseAction(typed)
 		if err != nil {
 			return nil, "", nil, err
 		}
 		destination = parsed.Namespace
 		actionName = parsed.Name
 		params = parsed.Arguments
-	case ActionParseResult:
+	case txbinding.ActionParseResult:
 		destination = typed.Namespace
 		actionName = typed.Name
 		params = typed.Arguments
-	case *ActionParseResult:
+	case *txbinding.ActionParseResult:
 		if typed == nil {
-			return nil, "", nil, NewActionError("Invalid action: nil")
+			return nil, "", nil, txbinding.NewActionError("Invalid action: nil")
 		}
 		destination = typed.Namespace
 		actionName = typed.Name
 		params = typed.Arguments
-	case ActionTuple:
+	case txbinding.ActionTuple:
 		if len(typed) < 3 {
-			return nil, "", nil, NewActionError(fmt.Sprintf("Invalid action tuple: %v", typed))
+			return nil, "", nil, txbinding.NewActionError(fmt.Sprintf("Invalid action tuple: %v", typed))
 		}
 		destination = fmt.Sprint(typed[0])
 		actionName = fmt.Sprint(typed[1])
 		params, _ = appAnySlice(typed[2])
 	default:
-		return nil, "", nil, NewActionError(fmt.Sprintf("Invalid action: %v", action))
+		return nil, "", nil, txbinding.NewActionError(fmt.Sprintf("Invalid action: %v", action))
 	}
 	var target any
 	if namespaces != nil && destination != "" {
@@ -6171,7 +6181,7 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 	}
 	if destination != "" && target == nil {
 		if !a.actionTargets[destination] {
-			return nil, "", nil, NewActionError(fmt.Sprintf("Action namespace %s is not known", destination))
+			return nil, "", nil, txbinding.NewActionError(fmt.Sprintf("Action namespace %s is not known", destination))
 		}
 		switch destination {
 		case "app":
@@ -6182,7 +6192,7 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 			target = a.Focused()
 		}
 		if target == nil {
-			return nil, "", nil, NewActionError(fmt.Sprintf("Action target %s not available", txpycompat.StrRepr(destination)))
+			return nil, "", nil, txbinding.NewActionError(fmt.Sprintf("Action target %s not available", txpycompat.StrRepr(destination)))
 		}
 	}
 	if target == nil {
@@ -6269,13 +6279,13 @@ func (a *App) DispatchAction(namespace any, actionName string, params []any) (bo
 		}
 		results, err := appCallMethodWithParams(method, params)
 		if err != nil {
-			if _, isSkip := err.(*SkipAction); isSkip {
+			if _, isSkip := err.(*txbinding.SkipAction); isSkip {
 				return false, nil
 			}
 			return false, err
 		}
 		if err := firstErrorResult(results); err != nil {
-			if _, isSkip := err.(*SkipAction); isSkip {
+			if _, isSkip := err.(*txbinding.SkipAction); isSkip {
 				return false, nil
 			}
 			return false, err
@@ -6394,7 +6404,7 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 	if len(meta) == 0 {
 		return false
 	}
-	arguments, err := ExtractHandlerActionsFromMap(eventName, meta)
+	arguments, err := txbinding.ExtractHandlerActionsFromMap(eventName, meta)
 	if err != nil {
 		return false
 	}
@@ -6406,13 +6416,13 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 	case string:
 		_, _ = a.RunAction(typed, defaultNamespace)
 		return true
-	case ActionTuple:
+	case txbinding.ActionTuple:
 		if len(typed) != 2 {
 			return false
 		}
 		actionName := fmt.Sprint(typed[0])
 		actionParams, _ := appAnySlice(typed[1])
-		parsed, err := ParseAction(actionName)
+		parsed, err := txbinding.ParseAction(actionName)
 		if err != nil {
 			return false
 		}
@@ -6425,7 +6435,7 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 		}
 		actionName := fmt.Sprint(typed[0])
 		actionParams, _ := appAnySlice(typed[1])
-		parsed, err := ParseAction(actionName)
+		parsed, err := txbinding.ParseAction(actionName)
 		if err != nil {
 			return false
 		}
@@ -7897,7 +7907,7 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 			defer close(autoPilotDone)
 			defer func() {
 				if recovered := recover(); recovered != nil {
-					panicErr := textualPanicError(recovered)
+					panicErr := txtexterrors.TextualPanicError(recovered)
 					autoPilotErr = panicErr
 					a.HandleException(panicErr)
 				}

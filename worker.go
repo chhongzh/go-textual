@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -812,7 +816,7 @@ func (w *Worker) Run() (any, error) {
 func (w *Worker) runWork() (result any, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 			result = nil
 		}
 	}()

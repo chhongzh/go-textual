@@ -1,4 +1,8 @@
-package textual
+package binding
+
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -134,7 +138,7 @@ func duplicateKeyHandlersMessage(keyName, firstHandler, secondHandler string) st
 func callKeyHandler(handler KeyHandler, event KeyDispatchEvent) (result any, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 			result = nil
 		}
 	}()
@@ -169,7 +173,7 @@ func DispatchKey(node KeyDispatchNode, event KeyDispatchEvent) (bool, error) {
 			handlerName = "key_" + alias
 		}
 		if invokedName != "" {
-			return false, NewDuplicateKeyHandlers(
+			return false, txtexterrors.NewDuplicateKeyHandlers(
 				duplicateKeyHandlersMessage(keyName, invokedName, handlerName),
 			)
 		}

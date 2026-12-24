@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -691,7 +695,7 @@ func animatorSetAttribute(obj any, attribute string, value any) error {
 func animatorSafeCall(fn reflect.Value, args []reflect.Value) (results []reflect.Value, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 			results = nil
 		}
 	}()

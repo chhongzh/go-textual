@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -250,10 +254,10 @@ const tabsDefaultCSS = `
 func underlineComponentClasses() []string { return []string{"underline--bar"} }
 
 // tabsBindings returns the BINDINGS of Tabs.
-func tabsBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "left", Action: "previous_tab", Description: "Previous tab", Show: false},
-		Binding{Key: "right", Action: "next_tab", Description: "Next tab", Show: false},
+func tabsBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "left", Action: "previous_tab", Description: "Previous tab", Show: false},
+		txbinding.Binding{Key: "right", Action: "next_tab", Description: "Next tab", Show: false},
 	}
 }
 
@@ -781,7 +785,7 @@ func (t *Tabs) initTabs(owner any, tabArgs []any, widgetOptions []WidgetOption, 
 func (t *Tabs) DOMCSSTypeName() string { return "Tabs" }
 
 // DOMBindings returns the keyboard bindings for Tabs.
-func (t *Tabs) DOMBindings() []BindingType { return tabsBindings() }
+func (t *Tabs) DOMBindings() []txbinding.BindingType { return tabsBindings() }
 
 // DOMCanFocus returns can_focus=True.
 func (t *Tabs) DOMCanFocus() bool { return true }

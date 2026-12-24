@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -381,11 +385,11 @@ type Button struct {
 func (b *Button) DOMCSSTypeName() string { return "Button" }
 
 // DOMBindings returns the keyboard bindings for Button.
-func (b *Button) DOMBindings() []BindingType { return buttonBindings() }
+func (b *Button) DOMBindings() []txbinding.BindingType { return buttonBindings() }
 
-func buttonBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter", "press", WithBindingDescription("Press button"), WithBindingShow(false)),
+func buttonBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter", "press", txbinding.WithBindingDescription("Press button"), txbinding.WithBindingShow(false)),
 	}
 }
 

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -282,7 +286,7 @@ type WidgetClassConfig struct {
 	// ComponentClasses is the COMPONENT_CLASSES class variable.
 	ComponentClasses []string
 	// Bindings is the BINDINGS class variable.
-	Bindings []BindingType
+	Bindings []txbinding.BindingType
 	// CanFocus is the can_focus class attribute (default false).
 	CanFocus *bool
 	// CanFocusChildren is the can_focus_children class attribute (default true).
@@ -6144,22 +6148,22 @@ func widgetPascalCase(name string) string {
 
 // KeyHandler returns the key handler registered for keyName, if any (Python's
 // key_<name> / _key_<name> methods). It implements KeyDispatchNode.
-func (w *Widget) KeyHandler(keyName string) (KeyHandler, bool) {
+func (w *Widget) KeyHandler(keyName string) (txbinding.KeyHandler, bool) {
 	if keyName == "" {
-		return KeyHandler{}, false
+		return txbinding.KeyHandler{}, false
 	}
 	outer := w.widgetHookOuter()
 	if outer == nil {
-		return KeyHandler{}, false
+		return txbinding.KeyHandler{}, false
 	}
 	value := reflect.ValueOf(outer)
 	method := value.MethodByName("Key" + widgetPascalCase(keyName))
 	if !method.IsValid() || method.Kind() != reflect.Func {
-		return KeyHandler{}, false
+		return txbinding.KeyHandler{}, false
 	}
-	return KeyHandler{
+	return txbinding.KeyHandler{
 		Name: "key_" + keyName,
-		Func: func(event KeyDispatchEvent) any {
+		Func: func(event txbinding.KeyDispatchEvent) any {
 			var args []reflect.Value
 			if method.Type().NumIn() > 0 {
 				arg := reflect.ValueOf(event)
@@ -6200,7 +6204,7 @@ func (w *Widget) HandleKey(event *Key) bool {
 	if event == nil {
 		return false
 	}
-	handled, err := DispatchKey(w, event)
+	handled, err := txbinding.DispatchKey(w, event)
 	if err != nil {
 		w.handleException(err)
 		return false
@@ -6563,7 +6567,7 @@ func (w *Widget) MessageLoopExit() {
 // ActionScrollHome scrolls to the home position (Python's action_scroll_home).
 func (w *Widget) ActionScrollHome() error {
 	if !w.AllowScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollHome(WithScrollXAxis(w.ScrollY() == 0))
 	return nil
@@ -6572,7 +6576,7 @@ func (w *Widget) ActionScrollHome() error {
 // ActionScrollEnd scrolls to the end (Python's action_scroll_end).
 func (w *Widget) ActionScrollEnd() error {
 	if !w.AllowScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	// Python compares scroll_y (float) with is_vertical_scroll_end (bool),
 	// where True == 1.0 and False == 0.0.
@@ -6587,7 +6591,7 @@ func (w *Widget) ActionScrollEnd() error {
 // ActionScrollLeft scrolls left (Python's action_scroll_left).
 func (w *Widget) ActionScrollLeft() error {
 	if !w.callAllowHorizontalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollLeft()
 	return nil
@@ -6596,7 +6600,7 @@ func (w *Widget) ActionScrollLeft() error {
 // ActionScrollRight scrolls right (Python's action_scroll_right).
 func (w *Widget) ActionScrollRight() error {
 	if !w.callAllowHorizontalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollRight()
 	return nil
@@ -6605,7 +6609,7 @@ func (w *Widget) ActionScrollRight() error {
 // ActionScrollUp scrolls up (Python's action_scroll_up).
 func (w *Widget) ActionScrollUp() error {
 	if !w.callAllowVerticalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollUp()
 	return nil
@@ -6614,7 +6618,7 @@ func (w *Widget) ActionScrollUp() error {
 // ActionScrollDown scrolls down (Python's action_scroll_down).
 func (w *Widget) ActionScrollDown() error {
 	if !w.callAllowVerticalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollDown()
 	return nil
@@ -6623,7 +6627,7 @@ func (w *Widget) ActionScrollDown() error {
 // ActionPageDown scrolls a page down (Python's action_page_down).
 func (w *Widget) ActionPageDown() error {
 	if !w.callAllowVerticalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollPageDown()
 	return nil
@@ -6632,7 +6636,7 @@ func (w *Widget) ActionPageDown() error {
 // ActionPageUp scrolls a page up (Python's action_page_up).
 func (w *Widget) ActionPageUp() error {
 	if !w.callAllowVerticalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollPageUp()
 	return nil
@@ -6641,7 +6645,7 @@ func (w *Widget) ActionPageUp() error {
 // ActionPageLeft scrolls a page left (Python's action_page_left).
 func (w *Widget) ActionPageLeft() error {
 	if !w.callAllowHorizontalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollPageLeft()
 	return nil
@@ -6650,7 +6654,7 @@ func (w *Widget) ActionPageLeft() error {
 // ActionPageRight scrolls a page right (Python's action_page_right).
 func (w *Widget) ActionPageRight() error {
 	if !w.callAllowHorizontalScroll() {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	w.ScrollPageRight()
 	return nil

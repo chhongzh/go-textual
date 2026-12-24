@@ -1,6 +1,7 @@
-package textual
+package texterrors
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -21,7 +22,7 @@ import (
 //
 // Recovered errors keep their identity through *rich.PanicError.Unwrap, so
 // errors.Is and errors.As continue to work.
-func textualPanicError(recovered any) error {
+func TextualPanicError(recovered any) error {
 	return rich.NewPanicError(recovered)
 }
 
@@ -40,7 +41,7 @@ func appErrorTracebackOptions() []rich.TracebackOption {
 // __rich__ protocol, represented by rich.Renderable) are kept as-is;
 // everything else is rendered as a rich traceback so panics show their frames
 // and source lines instead of a bare error string.
-func appErrorRenderable(err error) any {
+func AppErrorRenderable(err error) any {
 	if err == nil {
 		return nil
 	}
@@ -48,7 +49,7 @@ func appErrorRenderable(err error) any {
 		return renderable
 	}
 	trace := rich.ExtractError(err)
-	appFilterTrace(trace)
+	AppFilterTrace(trace)
 	return rich.NewTraceback(trace, appErrorTracebackOptions()...)
 }
 
@@ -62,6 +63,7 @@ var (
 	appFrameFilterPrefixes     []string
 	appFrameFilterPackageDir   string
 	appFrameFilterPackageReady bool
+	appFrameFilterModuleRoot   string
 )
 
 func initAppFrameFilter() {
@@ -83,6 +85,21 @@ func initAppFrameFilter() {
 		if _, file, _, ok := runtime.Caller(0); ok && file != "" {
 			appFrameFilterPackageDir = appFramePathKey(filepath.Dir(file))
 			appFrameFilterPackageReady = appFrameFilterPackageDir != ""
+			// Locate the module root (the directory holding go.mod) so that
+			// framework frames in every subpackage are suppressed, while
+			// application code under examples/ is kept.
+			dir := filepath.Dir(file)
+			for {
+				if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil {
+					appFrameFilterModuleRoot = appFramePathKey(dir)
+					break
+				}
+				parent := filepath.Dir(dir)
+				if parent == dir {
+					break
+				}
+				dir = parent
+			}
 		}
 	})
 }
@@ -99,7 +116,7 @@ func appFramePathKey(path string) string {
 
 // appFrameSuppressed reports whether frame points into the rendering runtime
 // or framework plumbing rather than application code.
-func appFrameSuppressed(frame rich.Frame) bool {
+func AppFrameSuppressed(frame rich.Frame) bool {
 	if frame.Filename == "" || strings.HasPrefix(frame.Filename, "<") {
 		return false
 	}
@@ -113,13 +130,21 @@ func appFrameSuppressed(frame rich.Frame) bool {
 	if appFrameFilterPackageReady && appFramePathKey(filepath.Dir(frame.Filename)) == appFrameFilterPackageDir {
 		return !strings.HasSuffix(filepath.Base(frame.Filename), "_test.go")
 	}
+	if appFrameFilterModuleRoot != "" {
+		rootPrefix := appFrameFilterModuleRoot + "/"
+		if strings.HasPrefix(key, rootPrefix) &&
+			!strings.HasPrefix(key, rootPrefix+"examples/") &&
+			!strings.HasSuffix(filepath.Base(frame.Filename), "_test.go") {
+			return true
+		}
+	}
 	return false
 }
 
 // appFilterTrace removes rendering plumbing from every stack in trace. A stack
 // whose frames are all suppressed keeps the original frames so the traceback
 // still shows where the failure happened.
-func appFilterTrace(trace *rich.Trace) {
+func AppFilterTrace(trace *rich.Trace) {
 	if trace == nil {
 		return
 	}
@@ -135,7 +160,7 @@ func appFilterStack(stack *rich.TracebackStack) {
 	if len(stack.Frames) > 0 {
 		kept := make([]rich.Frame, 0, len(stack.Frames))
 		for _, frame := range stack.Frames {
-			if !appFrameSuppressed(frame) {
+			if !AppFrameSuppressed(frame) {
 				kept = append(kept, frame)
 			}
 		}
@@ -144,6 +169,6 @@ func appFilterStack(stack *rich.TracebackStack) {
 		}
 	}
 	for _, group := range stack.Exceptions {
-		appFilterTrace(group)
+		AppFilterTrace(group)
 	}
 }

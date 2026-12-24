@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -1253,7 +1257,7 @@ func (c *Compositor) GetOffset(widget any) (txgeom.Offset, error) {
 	}
 	geometry, ok := fullMap.Get(widget)
 	if !ok {
-		return txgeom.Offset{}, NewNoWidget("Widget is not in layout")
+		return txgeom.Offset{}, txtexterrors.NewNoWidget("Widget is not in layout")
 	}
 	return geometry.Region.Offset(), nil
 }
@@ -1271,7 +1275,7 @@ func (c *Compositor) GetWidgetAt(x int, y int) (any, txgeom.Region, error) {
 			}
 		}
 	}
-	return nil, txgeom.Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
+	return nil, txgeom.Region{}, txtexterrors.NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
 }
 
 // GetWidgetsAt gets all widgets under a given coordinate (Python's
@@ -1522,7 +1526,7 @@ func compositorIntValue(value any) (int, bool) {
 // It returns a *NoWidget error if the widget is not contained in this layout.
 func (c *Compositor) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	if c.Root == nil {
-		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, txtexterrors.NewNoWidget("Widget is not in layout")
 	}
 	if !c.fullMapInvalidated {
 		if geometry, ok := c.fullMap.Get(widget); ok {
@@ -1540,7 +1544,7 @@ func (c *Compositor) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	}
 	geometry, ok := fullMap.Get(widget)
 	if !ok {
-		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, txtexterrors.NewNoWidget("Widget is not in layout")
 	}
 	return geometry, nil
 }

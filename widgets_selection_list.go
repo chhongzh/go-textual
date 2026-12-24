@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -224,9 +228,9 @@ func selectionListComponentClasses() []string {
 	}
 }
 
-func selectionListBindings() []BindingType {
-	return []BindingType{
-		NewBinding("space", "select", WithBindingDescription("Toggle option"), WithBindingShow(false)),
+func selectionListBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("space", "select", txbinding.WithBindingDescription("Toggle option"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -558,7 +562,7 @@ func (m *SelectionList) DOMDefaultCSS() string { return SelectionListDefaultCSS 
 
 // DOMBindings returns the BINDINGS of SelectionList (the space binding; the
 // OptionList bindings are merged from the base class).
-func (m *SelectionList) DOMBindings() []BindingType { return selectionListBindings() }
+func (m *SelectionList) DOMBindings() []txbinding.BindingType { return selectionListBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of SelectionList.
 func (m *SelectionList) DOMComponentClasses() []string { return selectionListComponentClasses() }

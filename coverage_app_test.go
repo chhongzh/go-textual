@@ -458,26 +458,26 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 
 func TestCoverageAppActionNumberHelpers(t *testing.T) {
 	// actionNumberFromFloat
-	if got := actionNumberFromFloat(math.NaN()); !got.nan {
+	if got := actionNumberFromFloat(math.NaN()); !got.Nan {
 		t.Errorf("actionNumberFromFloat(NaN) = %+v", got)
 	}
-	if got := actionNumberFromFloat(math.Inf(1)); got.inf != 1 {
+	if got := actionNumberFromFloat(math.Inf(1)); got.Inf != 1 {
 		t.Errorf("actionNumberFromFloat(+Inf) = %+v", got)
 	}
-	if got := actionNumberFromFloat(math.Inf(-1)); got.inf != -1 {
+	if got := actionNumberFromFloat(math.Inf(-1)); got.Inf != -1 {
 		t.Errorf("actionNumberFromFloat(-Inf) = %+v", got)
 	}
 	// actionNumberPartEqual
-	if actionNumberPartEqual(actionNumberPart{nan: true}, actionNumberPart{nan: true}) {
+	if actionNumberPartEqual(actionNumberPart{Nan: true}, actionNumberPart{Nan: true}) {
 		t.Error("NaN should not equal NaN")
 	}
-	if actionNumberPartEqual(actionNumberPart{inf: 1}, actionNumberPart{inf: -1}) {
+	if actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: -1}) {
 		t.Error("+Inf should not equal -Inf")
 	}
-	if actionNumberPartEqual(actionNumberPart{inf: 1}, actionNumberPart{inf: 0}) {
+	if actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: 0}) {
 		t.Error("Inf should not equal finite")
 	}
-	if !actionNumberPartEqual(actionNumberPart{inf: 1}, actionNumberPart{inf: 1}) {
+	if !actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: 1}) {
 		t.Error("+Inf should equal +Inf")
 	}
 	// actionNumberParts
@@ -492,13 +492,13 @@ func TestCoverageAppActionNumberHelpers(t *testing.T) {
 		t.Error("actionNumberParts(nil *big.Int) ok")
 	}
 	bigOne, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
-	if realPart, imagPart, ok := actionNumberParts(bigOne); !ok || realPart.rat == nil || imagPart.rat != nil {
+	if realPart, imagPart, ok := actionNumberParts(bigOne); !ok || realPart.Rat == nil || imagPart.Rat != nil {
 		t.Errorf("actionNumberParts(big) = %+v, %+v, %v", realPart, imagPart, ok)
 	}
-	if realPart, _, ok := actionNumberParts(true); !ok || realPart.rat.Cmp(big.NewRat(1, 1)) != 0 {
+	if realPart, _, ok := actionNumberParts(true); !ok || realPart.Rat.Cmp(big.NewRat(1, 1)) != 0 {
 		t.Errorf("actionNumberParts(true) = %+v, %v", realPart, ok)
 	}
-	if realPart, imagPart, ok := actionNumberParts(complex(1, 2)); !ok || realPart.rat == nil || imagPart.rat == nil {
+	if realPart, imagPart, ok := actionNumberParts(complex(1, 2)); !ok || realPart.Rat == nil || imagPart.Rat == nil {
 		t.Errorf("actionNumberParts(complex) = %+v, %+v, %v", realPart, imagPart, ok)
 	}
 	// actionValuesEqual
@@ -5499,10 +5499,10 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 	if _, err := actionParsePyFloat("not-a-float"); err == nil {
 		t.Error("actionParsePyFloat(invalid) expected error")
 	}
-	if _, err := (&actionLiteralParser{src: "x"}).parseNumber(); err == nil {
+	if _, err := (&actionLiteralParser{Src: "x"}).ParseNumber(); err == nil {
 		t.Error("parseNumber(non-digit) expected error")
 	}
-	if _, err := (&actionLiteralParser{src: ".e"}).parseNumber(); err == nil {
+	if _, err := (&actionLiteralParser{Src: ".e"}).ParseNumber(); err == nil {
 		t.Error("parseNumber(.e) expected error")
 	}
 
@@ -5528,7 +5528,7 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 	if _, _, ok := actionStringPrefix("q'x'", 0); ok {
 		t.Error("actionStringPrefix(q'x') = true")
 	}
-	if _, _, err := (&actionLiteralParser{src: "x"}).parseStringToken(); err == nil {
+	if _, _, err := (&actionLiteralParser{Src: "x"}).ParseStringToken(); err == nil {
 		t.Error("parseStringToken(non-string) expected error")
 	}
 	if _, err := evalActionLiteral(`f"hello"`); err == nil {
@@ -5633,7 +5633,7 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 	}
 
 	// Binary conversion branches.
-	badBinary := &actionLiteralNode{kind: actionNodeBinary, value: "+", left: nil, right: &actionLiteralNode{kind: actionNodeConstant, value: 1}}
+	badBinary := &actionLiteralNode{Kind: actionNodeBinary, Value: "+", Left: nil, Right: &actionLiteralNode{Kind: actionNodeConstant, Value: 1}}
 	if _, err := convertActionLiteral(badBinary); err == nil {
 		t.Error("convertActionLiteral(nil left) expected error")
 	}

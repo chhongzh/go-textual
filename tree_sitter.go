@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
 // tree_sitter.go is a Go port of textual/_tree_sitter.py.
 //
 // Python optionally imports the tree_sitter package and loads per-language
@@ -67,7 +71,7 @@ func treeSitterSafeLoad(loader func() (any, error)) (language any, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			language = nil
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	return loader()

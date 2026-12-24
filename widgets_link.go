@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
 // widgets_link.go is a faithful Go port of textual/widgets/_link.py (and the
 // re-export shim textual/widgets/link.py).
 //
@@ -22,9 +26,9 @@ const linkDefaultCSS = `
 
 // linkBindings returns the BINDINGS of Link (Python:
 // BINDINGS = [Binding("enter", "open_link", "Open link")]).
-func linkBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter", "open_link", WithBindingDescription("Open link")),
+func linkBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter", "open_link", txbinding.WithBindingDescription("Open link")),
 	}
 }
 

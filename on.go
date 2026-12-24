@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -273,7 +277,7 @@ func (p *MessagePump) OnSelectorTarget[T any](selector string, target func(T) an
 func recoverHandlerCall(call func() error) (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	return call()

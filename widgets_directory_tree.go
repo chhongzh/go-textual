@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	"os"
 	"path/filepath"
 	"reflect"
@@ -252,7 +256,7 @@ func (d *DirectoryTree) DOMCSSTypeName() string { return "DirectoryTree" }
 func (d *DirectoryTree) DOMDefaultCSS() string { return DirectoryTreeDefaultCSS }
 
 // DOMBindings returns the bindings inherited from Tree.
-func (d *DirectoryTree) DOMBindings() []BindingType { return treeBindings() }
+func (d *DirectoryTree) DOMBindings() []txbinding.BindingType { return treeBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of DirectoryTree.
 func (d *DirectoryTree) DOMComponentClasses() []string { return directoryTreeComponentClasses() }

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
 // await_complete.go is a Go port of textual/await_complete.py.
 //
 // An "optionally-awaitable" object which runs one or more coroutines (or
@@ -76,7 +80,7 @@ func awaitCompleteAwait(value any) (result any, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			result = nil
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	if value == nil {

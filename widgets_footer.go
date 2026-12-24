@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -86,9 +90,11 @@ func widgetAppCommandPaletteBinding(app any) string {
 
 // widgetAppGetKeyDisplay formats a binding's key for display using the app's
 // GetKeyDisplay method (Python: app.get_key_display(binding)).
-func widgetAppGetKeyDisplay(app any, binding Binding) string {
+func widgetAppGetKeyDisplay(app any, binding txbinding.Binding) string {
 	if app != nil {
-		if provider, ok := app.(interface{ GetKeyDisplay(Binding) string }); ok {
+		if provider, ok := app.(interface {
+			GetKeyDisplay(txbinding.Binding) string
+		}); ok {
 			return provider.GetKeyDisplay(binding)
 		}
 	}
@@ -785,18 +791,18 @@ func (f *Footer) CombineGroupsReactive() *Reactive[bool] { return f.combineGroup
 
 // footerBindingEntry is a displayed binding: binding, enabled and tooltip.
 type footerBindingEntry struct {
-	binding Binding
+	binding txbinding.Binding
 	enabled bool
 	tooltip string
 }
 
 // footerActiveBindingsMap returns the screen's active bindings map, or nil.
-func footerActiveBindingsMap(screen any) map[string]ActiveBinding {
+func footerActiveBindingsMap(screen any) map[string]txbinding.ActiveBinding {
 	if screen == nil {
 		return nil
 	}
 	if provider, ok := screen.(interface {
-		ActiveBindings() map[string]ActiveBinding
+		ActiveBindings() map[string]txbinding.ActiveBinding
 	}); ok {
 		return provider.ActiveBindings()
 	}
@@ -809,7 +815,7 @@ func footerActiveBindingsMap(screen any) map[string]ActiveBinding {
 // footerOrderedActiveBindings returns the screen's active bindings in Python's
 // insertion order (the order keys are first encountered walking the screen's
 // modal binding chain).
-func footerOrderedActiveBindings(screen any) []ActiveBinding {
+func footerOrderedActiveBindings(screen any) []txbinding.ActiveBinding {
 	activeMap := footerActiveBindingsMap(screen)
 	if len(activeMap) == 0 {
 		return nil
@@ -823,7 +829,7 @@ func footerOrderedActiveBindings(screen any) []ActiveBinding {
 		chain = base.ModalBindingChain()
 	}
 	seen := make(map[string]bool, len(activeMap))
-	result := make([]ActiveBinding, 0, len(activeMap))
+	result := make([]txbinding.ActiveBinding, 0, len(activeMap))
 	for _, namespace := range chain {
 		if namespace.Bindings == nil {
 			continue
@@ -899,7 +905,7 @@ func (f *Footer) Compose() []any {
 	// over the per-action binding lists).
 	type actionGroup struct {
 		actions [][]footerBindingEntry
-		group   *BindingGroup
+		group   *txbinding.BindingGroup
 	}
 	actionGroups := make([]actionGroup, 0, len(actionOrder))
 	for _, action := range actionOrder {

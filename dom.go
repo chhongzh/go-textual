@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -146,112 +150,6 @@ func CheckIdentifiers(description string, names ...string) error {
 	return nil
 }
 
-// DOMError is the base error class for errors relating to the DOM (Python's
-// DOMError).
-type DOMError struct {
-	Message string
-}
-
-// NewDOMError creates a DOMError.
-func NewDOMError(message string) *DOMError { return &DOMError{Message: message} }
-
-// Error implements the error interface.
-func (e *DOMError) Error() string {
-	if e == nil {
-		return ""
-	}
-	return e.Message
-}
-
-// NoScreen is raised when a node has no associated screen (Python's
-// NoScreen).
-type NoScreen struct {
-	DOMError
-}
-
-// NewNoScreen creates a NoScreen error.
-func NewNoScreen(message ...string) *NoScreen {
-	text := "node has no screen"
-	if len(message) > 0 {
-		text = message[0]
-	}
-	return &NoScreen{DOMError: DOMError{Message: text}}
-}
-
-// Unwrap exposes the embedded DOMError.
-func (e *NoScreen) Unwrap() error {
-	if e == nil {
-		return nil
-	}
-	return &e.DOMError
-}
-
-// DOMValueError represents Python's ValueError raised by DOM methods.
-type DOMValueError struct {
-	Message string
-}
-
-// NewDOMValueError creates a DOMValueError.
-func NewDOMValueError(message string) *DOMValueError { return &DOMValueError{Message: message} }
-
-// Error implements the error interface.
-func (e *DOMValueError) Error() string {
-	if e == nil {
-		return ""
-	}
-	return e.Message
-}
-
-// DOMAttributeError represents Python's AttributeError raised by DOM methods.
-type DOMAttributeError struct {
-	Message string
-}
-
-// NewDOMAttributeError creates a DOMAttributeError.
-func NewDOMAttributeError(message string) *DOMAttributeError {
-	return &DOMAttributeError{Message: message}
-}
-
-// Error implements the error interface.
-func (e *DOMAttributeError) Error() string {
-	if e == nil {
-		return ""
-	}
-	return e.Message
-}
-
-// DOMTypeError represents Python's TypeError raised by DOM methods.
-type DOMTypeError struct {
-	Message string
-}
-
-// NewDOMTypeError creates a DOMTypeError.
-func NewDOMTypeError(message string) *DOMTypeError { return &DOMTypeError{Message: message} }
-
-// Error implements the error interface.
-func (e *DOMTypeError) Error() string {
-	if e == nil {
-		return ""
-	}
-	return e.Message
-}
-
-// DOMKeyError represents Python's KeyError raised by DOM methods.
-type DOMKeyError struct {
-	Message string
-}
-
-// NewDOMKeyError creates a DOMKeyError.
-func NewDOMKeyError(message string) *DOMKeyError { return &DOMKeyError{Message: message} }
-
-// Error implements the error interface.
-func (e *DOMKeyError) Error() string {
-	if e == nil {
-		return ""
-	}
-	return e.Message
-}
-
 // ---------------------------------------------------------------------------
 // Class-level metadata registry
 // ---------------------------------------------------------------------------
@@ -277,7 +175,7 @@ type DOMNodeClassConfig struct {
 	// ComponentClasses is the COMPONENT_CLASSES class variable.
 	ComponentClasses []string
 	// Bindings is the BINDINGS class variable.
-	Bindings []BindingType
+	Bindings []txbinding.BindingType
 	// PseudoClasses is the _PSEUDO_CLASSES class variable.
 	PseudoClasses map[string]func(*DOMNode) bool
 	// CSSTypeName overrides the CSS type name (_css_type_name).
@@ -473,7 +371,9 @@ type domHelpProvider interface{ DOMHelp() string }
 type domBindingGroupTitleProvider interface{ DOMBindingGroupTitle() string }
 type domCSSTypeNameProvider interface{ DOMCSSTypeName() string }
 type domComponentClassesProvider interface{ DOMComponentClasses() []string }
-type domBindingsProvider interface{ DOMBindings() []BindingType }
+type domBindingsProvider interface {
+	DOMBindings() []txbinding.BindingType
+}
 type domPseudoClassesProvider interface {
 	DOMPseudoClasses() map[string]func(*DOMNode) bool
 }
@@ -761,7 +661,7 @@ func domTypeComponentClasses(node typeNode) ([]string, bool) {
 	return nil, false
 }
 
-func domTypeBindings(node typeNode) ([]BindingType, bool) {
+func domTypeBindings(node typeNode) ([]txbinding.BindingType, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return nil, false
 	}
@@ -769,10 +669,10 @@ func domTypeBindings(node typeNode) ([]BindingType, bool) {
 		return provider.DOMBindings(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.Bindings != nil {
-		return append([]BindingType(nil), config.Bindings...), true
+		return append([]txbinding.BindingType(nil), config.Bindings...), true
 	}
 	if config, ok := widgetLookupClassConfig(node.typ); ok && config.Bindings != nil {
-		return append([]BindingType(nil), config.Bindings...), true
+		return append([]txbinding.BindingType(nil), config.Bindings...), true
 	}
 	return nil, false
 }
@@ -870,7 +770,7 @@ type DOMNode struct {
 	autoRefresh      *float64
 	autoRefreshTimer *Timer
 
-	bindings    *BindingsMap
+	bindings    *txbinding.BindingsMap
 	bindingsSet bool
 
 	hasHoverStyle  bool
@@ -921,7 +821,7 @@ func (d *DOMNode) ensureDOMInit() {
 		d.styles = txcss.NewRenderStyles(d, d.cssStyles, d.inlineStyles)
 		d.queryOneCache = txpycompat.NewLRUCache[queryOneCacheKey, any](1024)
 		d.reactiveState = NewReactiveState()
-		d.bindings = &BindingsMap{KeyToBindings: map[string][]Binding{}}
+		d.bindings = &txbinding.BindingsMap{KeyToBindings: map[string][]txbinding.Binding{}}
 	})
 }
 
@@ -3636,9 +3536,9 @@ func domTypeCSSLocation(node typeNode, variableSuffix string) txcsstypes.CSSLoca
 
 // MergedBindings computes the bindings merged from the base types (Python's
 // _merge_bindings).
-func (d *DOMNode) MergedBindings() *BindingsMap {
+func (d *DOMNode) MergedBindings() *txbinding.BindingsMap {
 	chain := domFullClassChain(d.outerSelf())
-	maps := make([]*BindingsMap, 0, len(chain))
+	maps := make([]*txbinding.BindingsMap, 0, len(chain))
 	for index := len(chain) - 1; index >= 0; index-- {
 		node := chain[index]
 		if inherit, present := domTypeInheritBindings(node); present && !inherit {
@@ -3648,13 +3548,13 @@ func (d *DOMNode) MergedBindings() *BindingsMap {
 		if !ok {
 			continue
 		}
-		merged, err := NewBindingsMap(bindings...)
+		merged, err := txbinding.NewBindingsMap(bindings...)
 		if err != nil {
 			continue
 		}
 		maps = append(maps, merged)
 	}
-	keys := map[string][]Binding{}
+	keys := map[string][]txbinding.Binding{}
 	order := make([]string, 0)
 	for _, bindingMap := range maps {
 		for _, key := range bindingMap.Keys() {
@@ -3664,15 +3564,15 @@ func (d *DOMNode) MergedBindings() *BindingsMap {
 			keys[key] = bindingMap.KeyToBindings[key]
 		}
 	}
-	entries := make([]BindingKeyEntry, 0, len(order))
+	entries := make([]txbinding.BindingKeyEntry, 0, len(order))
 	for _, key := range order {
-		entries = append(entries, BindingKeyEntry{Key: key, Bindings: keys[key]})
+		entries = append(entries, txbinding.BindingKeyEntry{Key: key, Bindings: keys[key]})
 	}
-	return BindingsMapFromKeysOrdered(entries)
+	return txbinding.BindingsMapFromKeysOrdered(entries)
 }
 
 // Bindings returns the node's merged bindings map (Python's `_bindings`).
-func (d *DOMNode) Bindings() *BindingsMap {
+func (d *DOMNode) Bindings() *txbinding.BindingsMap {
 	d.ensureDOMInit()
 	if !d.bindingsSet || d.bindings == nil {
 		d.bindings = d.MergedBindings()

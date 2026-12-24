@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -129,11 +133,11 @@ type Switch struct {
 func (s *Switch) DOMCSSTypeName() string { return "Switch" }
 
 // DOMBindings returns the keyboard bindings for Switch.
-func (s *Switch) DOMBindings() []BindingType { return switchBindings() }
+func (s *Switch) DOMBindings() []txbinding.BindingType { return switchBindings() }
 
-func switchBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter,space", "toggle_switch", WithBindingDescription("Toggle"), WithBindingShow(false)),
+func switchBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter,space", "toggle_switch", txbinding.WithBindingDescription("Toggle"), txbinding.WithBindingShow(false)),
 	}
 }
 

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
 // message_pump.go is a Go port of textual/message_pump.py.
 //
 // Python's MessagePump is built around asyncio tasks, an unbounded asyncio
@@ -1426,7 +1430,7 @@ func runTypedCallback(callback func() error) (err error) {
 	}
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	return callback()
@@ -1931,7 +1935,7 @@ func (p *MessagePump) ProcessMessages() (err error) {
 	defer p.setLoopGoroutine(0)
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 		p.SetRunning(false)
 	}()

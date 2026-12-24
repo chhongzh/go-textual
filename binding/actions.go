@@ -1,4 +1,4 @@
-package textual
+package binding
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -142,7 +142,7 @@ func ParseAction(action string) (ActionParseResult, error) {
 		if actionArgsString != "" {
 			// Wrap in a tuple to disambiguate a comma-separated list of
 			// values from a single tuple argument, exactly as Python does.
-			value, err := evalActionLiteral("(" + actionArgsString + ",)")
+			value, err := EvalActionLiteral("(" + actionArgsString + ",)")
 			if err != nil {
 				return ActionParseResult{}, NewActionError(fmt.Sprintf(
 					"unable to parse %s in action %s",
@@ -185,7 +185,7 @@ func ParseAction(action string) (ActionParseResult, error) {
 type actionLiteralKind int
 
 const (
-	actionNodeConstant actionLiteralKind = iota
+	ActionNodeConstant actionLiteralKind = iota
 	actionNodeTuple
 	actionNodeList
 	actionNodeSet
@@ -193,54 +193,54 @@ const (
 	actionNodeName
 	actionNodeCall
 	actionNodeUnary
-	actionNodeBinary
+	ActionNodeBinary
 )
 
-type actionLiteralNode struct {
-	kind     actionLiteralKind
-	value    any // constant value, operator or name
-	left     *actionLiteralNode
-	right    *actionLiteralNode
-	elts     []actionLiteralNode
-	keys     []actionLiteralNode
-	values   []actionLiteralNode
+type ActionLiteralNode struct {
+	Kind     actionLiteralKind
+	Value    any // constant value, operator or name
+	Left     *ActionLiteralNode
+	Right    *ActionLiteralNode
+	elts     []ActionLiteralNode
+	keys     []ActionLiteralNode
+	values   []ActionLiteralNode
 	funcName string
 }
 
 var errActionLiteral = fmt.Errorf("invalid Python literal")
 
-type actionLiteralParser struct {
-	src string
+type ActionLiteralParser struct {
+	Src string
 	pos int
 }
 
 // evalActionLiteral evaluates a Python literal expression (mirroring
 // ast.literal_eval).
-func evalActionLiteral(source string) (any, error) {
-	parser := &actionLiteralParser{src: source}
+func EvalActionLiteral(source string) (any, error) {
+	parser := &ActionLiteralParser{Src: source}
 	node, err := parser.parseTop()
 	if err != nil {
 		return nil, err
 	}
 	parser.skipSpace()
-	if parser.pos != len(parser.src) {
+	if parser.pos != len(parser.Src) {
 		return nil, errActionLiteral
 	}
-	return convertActionLiteral(&node)
+	return ConvertActionLiteral(&node)
 }
 
-func (p *actionLiteralParser) eof() bool { return p.pos >= len(p.src) }
+func (p *ActionLiteralParser) eof() bool { return p.pos >= len(p.Src) }
 
-func (p *actionLiteralParser) peek() byte {
-	if p.pos < len(p.src) {
-		return p.src[p.pos]
+func (p *ActionLiteralParser) peek() byte {
+	if p.pos < len(p.Src) {
+		return p.Src[p.pos]
 	}
 	return 0
 }
 
-func (p *actionLiteralParser) skipSpace() {
-	for p.pos < len(p.src) {
-		switch p.src[p.pos] {
+func (p *ActionLiteralParser) skipSpace() {
+	for p.pos < len(p.Src) {
+		switch p.Src[p.pos] {
 		case ' ', '\t', '\n', '\r', '\f', '\v':
 			p.pos++
 		default:
@@ -250,16 +250,16 @@ func (p *actionLiteralParser) skipSpace() {
 }
 
 // parseTop parses a top-level expression, including a bare tuple "1, 2".
-func (p *actionLiteralParser) parseTop() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseTop() (ActionLiteralNode, error) {
 	first, err := p.parseExpression()
 	if err != nil {
-		return actionLiteralNode{}, err
+		return ActionLiteralNode{}, err
 	}
 	p.skipSpace()
 	if p.peek() != ',' {
 		return first, nil
 	}
-	elements := []actionLiteralNode{first}
+	elements := []ActionLiteralNode{first}
 	for p.peek() == ',' {
 		p.pos++
 		p.skipSpace()
@@ -268,19 +268,19 @@ func (p *actionLiteralParser) parseTop() (actionLiteralNode, error) {
 		}
 		element, err := p.parseExpression()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
 		elements = append(elements, element)
 		p.skipSpace()
 	}
-	return actionLiteralNode{kind: actionNodeTuple, elts: elements}, nil
+	return ActionLiteralNode{Kind: actionNodeTuple, elts: elements}, nil
 }
 
 // parseExpression parses unary expressions joined by binary + and -.
-func (p *actionLiteralParser) parseExpression() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseExpression() (ActionLiteralNode, error) {
 	left, err := p.parseUnary()
 	if err != nil {
-		return actionLiteralNode{}, err
+		return ActionLiteralNode{}, err
 	}
 	for {
 		p.skipSpace()
@@ -291,42 +291,42 @@ func (p *actionLiteralParser) parseExpression() (actionLiteralNode, error) {
 		p.pos++
 		right, err := p.parseUnary()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
 		leftCopy := left
 		rightCopy := right
-		left = actionLiteralNode{
-			kind:  actionNodeBinary,
-			value: string(operator),
-			left:  &leftCopy,
-			right: &rightCopy,
+		left = ActionLiteralNode{
+			Kind:  ActionNodeBinary,
+			Value: string(operator),
+			Left:  &leftCopy,
+			Right: &rightCopy,
 		}
 	}
 	return left, nil
 }
 
-func (p *actionLiteralParser) parseUnary() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseUnary() (ActionLiteralNode, error) {
 	p.skipSpace()
 	operator := p.peek()
 	if operator == '+' || operator == '-' {
 		p.pos++
 		operand, err := p.parseUnary()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
-		return actionLiteralNode{
-			kind:  actionNodeUnary,
-			value: string(operator),
-			elts:  []actionLiteralNode{operand},
+		return ActionLiteralNode{
+			Kind:  actionNodeUnary,
+			Value: string(operator),
+			elts:  []ActionLiteralNode{operand},
 		}, nil
 	}
 	return p.parsePrimary()
 }
 
-func (p *actionLiteralParser) parsePrimary() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parsePrimary() (ActionLiteralNode, error) {
 	p.skipSpace()
 	if p.eof() {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 	c := p.peek()
 
@@ -346,46 +346,46 @@ func (p *actionLiteralParser) parsePrimary() (actionLiteralNode, error) {
 	if c == '\'' || c == '"' {
 		return p.parseStringLiteral()
 	}
-	if _, _, ok := actionStringPrefix(p.src, p.pos); ok {
+	if _, _, ok := ActionStringPrefix(p.Src, p.pos); ok {
 		return p.parseStringLiteral()
 	}
 	// Ellipsis.
 	if c == '.' {
-		if strings.HasPrefix(p.src[p.pos:], "...") {
+		if strings.HasPrefix(p.Src[p.pos:], "...") {
 			p.pos += 3
-			return actionLiteralNode{kind: actionNodeConstant, value: ActionEllipsis}, nil
+			return ActionLiteralNode{Kind: ActionNodeConstant, Value: ActionEllipsis}, nil
 		}
-		if p.pos+1 < len(p.src) && isDecimalDigit(p.src[p.pos+1]) {
-			return p.parseNumber()
+		if p.pos+1 < len(p.Src) && isDecimalDigit(p.Src[p.pos+1]) {
+			return p.ParseNumber()
 		}
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 	// Number.
 	if isDecimalDigit(c) {
-		return p.parseNumber()
+		return p.ParseNumber()
 	}
 	// Identifier, keyword literal or call.
-	r, _ := utf8.DecodeRuneInString(p.src[p.pos:])
+	r, _ := utf8.DecodeRuneInString(p.Src[p.pos:])
 	if r == '_' || unicode.IsLetter(r) {
 		return p.parseNameOrCall()
 	}
-	return actionLiteralNode{}, errActionLiteral
+	return ActionLiteralNode{}, errActionLiteral
 }
 
-func (p *actionLiteralParser) parseParen() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseParen() (ActionLiteralNode, error) {
 	p.pos++ // consume '('
 	p.skipSpace()
 	if p.peek() == ')' {
 		p.pos++
-		return actionLiteralNode{kind: actionNodeTuple}, nil
+		return ActionLiteralNode{Kind: actionNodeTuple}, nil
 	}
 	first, err := p.parseExpression()
 	if err != nil {
-		return actionLiteralNode{}, err
+		return ActionLiteralNode{}, err
 	}
 	p.skipSpace()
 	if p.peek() == ',' {
-		elements := []actionLiteralNode{first}
+		elements := []ActionLiteralNode{first}
 		for p.peek() == ',' {
 			p.pos++
 			p.skipSpace()
@@ -394,36 +394,36 @@ func (p *actionLiteralParser) parseParen() (actionLiteralNode, error) {
 			}
 			element, err := p.parseExpression()
 			if err != nil {
-				return actionLiteralNode{}, err
+				return ActionLiteralNode{}, err
 			}
 			elements = append(elements, element)
 			p.skipSpace()
 		}
 		if p.peek() != ')' {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		p.pos++
-		return actionLiteralNode{kind: actionNodeTuple, elts: elements}, nil
+		return ActionLiteralNode{Kind: actionNodeTuple, elts: elements}, nil
 	}
 	if p.peek() != ')' {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 	p.pos++
 	return first, nil
 }
 
-func (p *actionLiteralParser) parseList() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseList() (ActionLiteralNode, error) {
 	p.pos++ // consume '['
 	p.skipSpace()
-	elements := []actionLiteralNode{}
+	elements := []ActionLiteralNode{}
 	if p.peek() == ']' {
 		p.pos++
-		return actionLiteralNode{kind: actionNodeList, elts: elements}, nil
+		return ActionLiteralNode{Kind: actionNodeList, elts: elements}, nil
 	}
 	for {
 		element, err := p.parseExpression()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
 		elements = append(elements, element)
 		p.skipSpace()
@@ -437,32 +437,32 @@ func (p *actionLiteralParser) parseList() (actionLiteralNode, error) {
 		}
 	}
 	if p.peek() != ']' {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 	p.pos++
-	return actionLiteralNode{kind: actionNodeList, elts: elements}, nil
+	return ActionLiteralNode{Kind: actionNodeList, elts: elements}, nil
 }
 
-func (p *actionLiteralParser) parseDictOrSet() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseDictOrSet() (ActionLiteralNode, error) {
 	p.pos++ // consume '{'
 	p.skipSpace()
 	if p.peek() == '}' {
 		p.pos++
-		return actionLiteralNode{kind: actionNodeDict}, nil
+		return ActionLiteralNode{Kind: actionNodeDict}, nil
 	}
 	first, err := p.parseExpression()
 	if err != nil {
-		return actionLiteralNode{}, err
+		return ActionLiteralNode{}, err
 	}
 	p.skipSpace()
 	if p.peek() == ':' {
 		p.pos++
 		firstValue, err := p.parseExpression()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
-		keys := []actionLiteralNode{first}
-		values := []actionLiteralNode{firstValue}
+		keys := []ActionLiteralNode{first}
+		values := []ActionLiteralNode{firstValue}
 		p.skipSpace()
 		for p.peek() == ',' {
 			p.pos++
@@ -472,30 +472,30 @@ func (p *actionLiteralParser) parseDictOrSet() (actionLiteralNode, error) {
 			}
 			key, err := p.parseExpression()
 			if err != nil {
-				return actionLiteralNode{}, err
+				return ActionLiteralNode{}, err
 			}
 			p.skipSpace()
 			if p.peek() != ':' {
-				return actionLiteralNode{}, errActionLiteral
+				return ActionLiteralNode{}, errActionLiteral
 			}
 			p.pos++
 			value, err := p.parseExpression()
 			if err != nil {
-				return actionLiteralNode{}, err
+				return ActionLiteralNode{}, err
 			}
 			keys = append(keys, key)
 			values = append(values, value)
 			p.skipSpace()
 		}
 		if p.peek() != '}' {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		p.pos++
-		return actionLiteralNode{kind: actionNodeDict, keys: keys, values: values}, nil
+		return ActionLiteralNode{Kind: actionNodeDict, keys: keys, values: values}, nil
 	}
 
 	// Set literal.
-	elements := []actionLiteralNode{first}
+	elements := []ActionLiteralNode{first}
 	p.skipSpace()
 	for p.peek() == ',' {
 		p.pos++
@@ -505,42 +505,42 @@ func (p *actionLiteralParser) parseDictOrSet() (actionLiteralNode, error) {
 		}
 		element, err := p.parseExpression()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
 		elements = append(elements, element)
 		p.skipSpace()
 	}
 	if p.peek() != '}' {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 	p.pos++
-	return actionLiteralNode{kind: actionNodeSet, elts: elements}, nil
+	return ActionLiteralNode{Kind: actionNodeSet, elts: elements}, nil
 }
 
-func (p *actionLiteralParser) parseNameOrCall() (actionLiteralNode, error) {
+func (p *ActionLiteralParser) parseNameOrCall() (ActionLiteralNode, error) {
 	start := p.pos
-	for p.pos < len(p.src) {
-		r, size := utf8.DecodeRuneInString(p.src[p.pos:])
+	for p.pos < len(p.Src) {
+		r, size := utf8.DecodeRuneInString(p.Src[p.pos:])
 		if r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) {
 			p.pos += size
 			continue
 		}
 		break
 	}
-	name := p.src[start:p.pos]
+	name := p.Src[start:p.pos]
 	p.skipSpace()
 	if p.peek() == '(' {
 		p.pos++ // consume '('
 		p.skipSpace()
-		args := []actionLiteralNode{}
+		args := []ActionLiteralNode{}
 		if p.peek() == ')' {
 			p.pos++
-			return actionLiteralNode{kind: actionNodeCall, funcName: name, elts: args}, nil
+			return ActionLiteralNode{Kind: actionNodeCall, funcName: name, elts: args}, nil
 		}
 		for {
 			arg, err := p.parseExpression()
 			if err != nil {
-				return actionLiteralNode{}, err
+				return ActionLiteralNode{}, err
 			}
 			args = append(args, arg)
 			p.skipSpace()
@@ -554,21 +554,21 @@ func (p *actionLiteralParser) parseNameOrCall() (actionLiteralNode, error) {
 			}
 		}
 		if p.peek() != ')' {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		p.pos++
-		return actionLiteralNode{kind: actionNodeCall, funcName: name, elts: args}, nil
+		return ActionLiteralNode{Kind: actionNodeCall, funcName: name, elts: args}, nil
 	}
 
 	switch name {
 	case "True":
-		return actionLiteralNode{kind: actionNodeConstant, value: true}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: true}, nil
 	case "False":
-		return actionLiteralNode{kind: actionNodeConstant, value: false}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: false}, nil
 	case "None":
-		return actionLiteralNode{kind: actionNodeConstant, value: nil}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: nil}, nil
 	}
-	return actionLiteralNode{kind: actionNodeName, value: name}, nil
+	return ActionLiteralNode{Kind: actionNodeName, Value: name}, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -620,7 +620,7 @@ func isIdentifierContinueByte(c byte) bool {
 	return c == '_' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c >= 0x80
 }
 
-func actionParsePyInt(digits string, base int) any {
+func ActionParsePyInt(digits string, base int) any {
 	if value, err := strconv.ParseInt(digits, base, 64); err == nil {
 		return int(value)
 	}
@@ -631,7 +631,7 @@ func actionParsePyInt(digits string, base int) any {
 	return value
 }
 
-func actionParsePyFloat(text string) (float64, error) {
+func ActionParsePyFloat(text string) (float64, error) {
 	value, err := strconv.ParseFloat(text, 64)
 	if err != nil {
 		if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
@@ -644,8 +644,8 @@ func actionParsePyFloat(text string) (float64, error) {
 	return value, nil
 }
 
-func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
-	src := p.src
+func (p *ActionLiteralParser) ParseNumber() (ActionLiteralNode, error) {
+	src := p.Src
 
 	// Base-prefixed integers.
 	if src[p.pos] == '0' && p.pos+1 < len(src) {
@@ -666,13 +666,13 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 			}
 			digits, next, ok := scanDigitRun(src, index, valid)
 			if !ok {
-				return actionLiteralNode{}, errActionLiteral
+				return ActionLiteralNode{}, errActionLiteral
 			}
 			if next < len(src) && isIdentifierContinueByte(src[next]) {
-				return actionLiteralNode{}, errActionLiteral
+				return ActionLiteralNode{}, errActionLiteral
 			}
 			p.pos = next
-			return actionLiteralNode{kind: actionNodeConstant, value: actionParsePyInt(digits, base)}, nil
+			return ActionLiteralNode{Kind: ActionNodeConstant, Value: ActionParsePyInt(digits, base)}, nil
 		}
 	}
 
@@ -681,7 +681,7 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 	if src[index] != '.' {
 		digits, next, ok := scanDigitRun(src, index, isDecimalDigit)
 		if !ok {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		intPart = digits
 		index = next
@@ -694,16 +694,16 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 		if index < len(src) && isDecimalDigit(src[index]) {
 			digits, next, ok := scanDigitRun(src, index, isDecimalDigit)
 			if !ok {
-				return actionLiteralNode{}, errActionLiteral
+				return ActionLiteralNode{}, errActionLiteral
 			}
 			fracPart = digits
 			index = next
 		}
 		if intPart == "" && fracPart == "" {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 	} else if intPart == "" {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 
 	exponent := ""
@@ -717,7 +717,7 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 		}
 		digits, next, ok := scanDigitRun(src, index, isDecimalDigit)
 		if !ok {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		exponent = "e" + sign + digits
 		index = next
@@ -727,7 +727,7 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 	if index < len(src) && (src[index] == 'j' || src[index] == 'J') {
 		index++
 		if index < len(src) && isIdentifierContinueByte(src[index]) {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		numberText := intPart
 		if isFloat {
@@ -736,16 +736,16 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 			}
 			numberText = numberText + "." + fracPart + exponent
 		}
-		value, err := actionParsePyFloat(numberText)
+		value, err := ActionParsePyFloat(numberText)
 		if err != nil {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		p.pos = index
-		return actionLiteralNode{kind: actionNodeConstant, value: complex(0, value)}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: complex(0, value)}, nil
 	}
 
 	if index < len(src) && isIdentifierContinueByte(src[index]) {
-		return actionLiteralNode{}, errActionLiteral
+		return ActionLiteralNode{}, errActionLiteral
 	}
 
 	p.pos = index
@@ -760,11 +760,11 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 			numberText += "." + fracPart
 		}
 		numberText += exponent
-		value, err := actionParsePyFloat(numberText)
+		value, err := ActionParsePyFloat(numberText)
 		if err != nil {
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
-		return actionLiteralNode{kind: actionNodeConstant, value: value}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: value}, nil
 	}
 
 	// Python 3 forbids leading zeros on non-zero decimal integers, but allows
@@ -772,11 +772,11 @@ func (p *actionLiteralParser) parseNumber() (actionLiteralNode, error) {
 	if len(intPart) > 1 && intPart[0] == '0' {
 		for index := 0; index < len(intPart); index++ {
 			if intPart[index] != '0' {
-				return actionLiteralNode{}, errActionLiteral
+				return ActionLiteralNode{}, errActionLiteral
 			}
 		}
 	}
-	return actionLiteralNode{kind: actionNodeConstant, value: actionParsePyInt(intPart, 10)}, nil
+	return ActionLiteralNode{Kind: ActionNodeConstant, Value: ActionParsePyInt(intPart, 10)}, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -789,7 +789,7 @@ func isASCIILetter(c byte) bool {
 
 // actionStringPrefix reports whether a string literal starts at pos. It
 // returns the lower-cased prefix and the index of the opening quote.
-func actionStringPrefix(src string, pos int) (prefix string, quotePos int, ok bool) {
+func ActionStringPrefix(src string, pos int) (prefix string, quotePos int, ok bool) {
 	index := pos
 	for index < len(src) && index-pos < 2 && isASCIILetter(src[index]) {
 		index++
@@ -806,10 +806,10 @@ func actionStringPrefix(src string, pos int) (prefix string, quotePos int, ok bo
 	}
 }
 
-func (p *actionLiteralParser) parseStringLiteral() (actionLiteralNode, error) {
-	firstBytes, firstValue, err := p.parseStringToken()
+func (p *ActionLiteralParser) parseStringLiteral() (ActionLiteralNode, error) {
+	firstBytes, firstValue, err := p.ParseStringToken()
 	if err != nil {
-		return actionLiteralNode{}, err
+		return ActionLiteralNode{}, err
 	}
 	isBytes := firstBytes
 	var strBuilder strings.Builder
@@ -821,16 +821,16 @@ func (p *actionLiteralParser) parseStringLiteral() (actionLiteralNode, error) {
 	}
 	for {
 		p.skipSpace()
-		if _, _, ok := actionStringPrefix(p.src, p.pos); !ok {
+		if _, _, ok := ActionStringPrefix(p.Src, p.pos); !ok {
 			break
 		}
-		nextBytes, nextValue, err := p.parseStringToken()
+		nextBytes, nextValue, err := p.ParseStringToken()
 		if err != nil {
-			return actionLiteralNode{}, err
+			return ActionLiteralNode{}, err
 		}
 		if nextBytes != isBytes {
 			// Python: cannot mix bytes and nonbytes literals.
-			return actionLiteralNode{}, errActionLiteral
+			return ActionLiteralNode{}, errActionLiteral
 		}
 		if isBytes {
 			byteBuilder = append(byteBuilder, nextValue.([]byte)...)
@@ -839,14 +839,14 @@ func (p *actionLiteralParser) parseStringLiteral() (actionLiteralNode, error) {
 		}
 	}
 	if isBytes {
-		return actionLiteralNode{kind: actionNodeConstant, value: byteBuilder}, nil
+		return ActionLiteralNode{Kind: ActionNodeConstant, Value: byteBuilder}, nil
 	}
-	return actionLiteralNode{kind: actionNodeConstant, value: strBuilder.String()}, nil
+	return ActionLiteralNode{Kind: ActionNodeConstant, Value: strBuilder.String()}, nil
 }
 
 // parseStringToken parses a single Python string/bytes literal token.
-func (p *actionLiteralParser) parseStringToken() (isBytes bool, value any, err error) {
-	prefix, quotePos, ok := actionStringPrefix(p.src, p.pos)
+func (p *ActionLiteralParser) ParseStringToken() (isBytes bool, value any, err error) {
+	prefix, quotePos, ok := ActionStringPrefix(p.Src, p.pos)
 	if !ok {
 		return false, nil, errActionLiteral
 	}
@@ -856,8 +856,8 @@ func (p *actionLiteralParser) parseStringToken() (isBytes bool, value any, err e
 	}
 	isBytes = strings.Contains(prefix, "b")
 	isRaw := strings.Contains(prefix, "r")
-	quote := p.src[quotePos]
-	triple := quotePos+2 < len(p.src) && p.src[quotePos+1] == quote && p.src[quotePos+2] == quote
+	quote := p.Src[quotePos]
+	triple := quotePos+2 < len(p.Src) && p.Src[quotePos+1] == quote && p.Src[quotePos+2] == quote
 	index := quotePos + 1
 	if triple {
 		index = quotePos + 3
@@ -877,7 +877,7 @@ func (p *actionLiteralParser) parseStringToken() (isBytes bool, value any, err e
 		return nil
 	}
 
-	src := p.src
+	src := p.Src
 	closed := false
 	for index < len(src) {
 		if triple {
@@ -917,14 +917,14 @@ func (p *actionLiteralParser) parseStringToken() (isBytes bool, value any, err e
 				continue
 			}
 			if isBytes {
-				decoded, next, decodeErr := decodeBytesEscape(src, index)
+				decoded, next, decodeErr := DecodeBytesEscape(src, index)
 				if decodeErr != nil {
 					return false, nil, decodeErr
 				}
 				byteBuilder = append(byteBuilder, decoded...)
 				index = next
 			} else {
-				decoded, next, decodeErr := decodeStrEscape(src, index)
+				decoded, next, decodeErr := DecodeStrEscape(src, index)
 				if decodeErr != nil {
 					return false, nil, decodeErr
 				}
@@ -961,7 +961,7 @@ func (p *actionLiteralParser) parseStringToken() (isBytes bool, value any, err e
 	return false, strBuilder.String(), nil
 }
 
-func decodeStrEscape(src string, pos int) (string, int, error) {
+func DecodeStrEscape(src string, pos int) (string, int, error) {
 	c := src[pos+1]
 	switch c {
 	case '\n':
@@ -1054,7 +1054,7 @@ func decodeStrEscape(src string, pos int) (string, int, error) {
 	}
 }
 
-func decodeBytesEscape(src string, pos int) ([]byte, int, error) {
+func DecodeBytesEscape(src string, pos int) ([]byte, int, error) {
 	c := src[pos+1]
 	switch c {
 	case '\n':
@@ -1117,14 +1117,14 @@ func decodeBytesEscape(src string, pos int) ([]byte, int, error) {
 // Conversion (mirrors ast._convert_literal)
 // ---------------------------------------------------------------------------
 
-func convertActionLiteral(node *actionLiteralNode) (any, error) {
-	switch node.kind {
-	case actionNodeConstant:
-		return node.value, nil
+func ConvertActionLiteral(node *ActionLiteralNode) (any, error) {
+	switch node.Kind {
+	case ActionNodeConstant:
+		return node.Value, nil
 	case actionNodeTuple:
 		values := make(ActionTuple, 0, len(node.elts))
 		for index := range node.elts {
-			value, err := convertActionLiteral(&node.elts[index])
+			value, err := ConvertActionLiteral(&node.elts[index])
 			if err != nil {
 				return nil, err
 			}
@@ -1134,7 +1134,7 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 	case actionNodeList:
 		values := make([]any, 0, len(node.elts))
 		for index := range node.elts {
-			value, err := convertActionLiteral(&node.elts[index])
+			value, err := ConvertActionLiteral(&node.elts[index])
 			if err != nil {
 				return nil, err
 			}
@@ -1144,16 +1144,16 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 	case actionNodeSet:
 		values := make(ActionSet, 0, len(node.elts))
 		for index := range node.elts {
-			value, err := convertActionLiteral(&node.elts[index])
+			value, err := ConvertActionLiteral(&node.elts[index])
 			if err != nil {
 				return nil, err
 			}
-			if !actionValueHashable(value) {
+			if !ActionValueHashable(value) {
 				return nil, errActionLiteral
 			}
 			duplicate := false
 			for _, existing := range values {
-				if actionValuesEqual(existing, value) {
+				if ActionValuesEqual(existing, value) {
 					duplicate = true
 					break
 				}
@@ -1166,20 +1166,20 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 	case actionNodeDict:
 		dict := make(ActionDict, 0, len(node.keys))
 		for index := range node.keys {
-			key, err := convertActionLiteral(&node.keys[index])
+			key, err := ConvertActionLiteral(&node.keys[index])
 			if err != nil {
 				return nil, err
 			}
-			if !actionValueHashable(key) {
+			if !ActionValueHashable(key) {
 				return nil, errActionLiteral
 			}
-			value, err := convertActionLiteral(&node.values[index])
+			value, err := ConvertActionLiteral(&node.values[index])
 			if err != nil {
 				return nil, err
 			}
 			found := false
 			for entryIndex := range dict {
-				if actionValuesEqual(dict[entryIndex].Key, key) {
+				if ActionValuesEqual(dict[entryIndex].Key, key) {
 					dict[entryIndex].Value = value
 					found = true
 					break
@@ -1198,11 +1198,11 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 		}
 		return nil, errActionLiteral
 	case actionNodeUnary:
-		operator, _ := node.value.(string)
-		if len(node.elts) != 1 || node.elts[0].kind != actionNodeConstant {
+		operator, _ := node.Value.(string)
+		if len(node.elts) != 1 || node.elts[0].Kind != ActionNodeConstant {
 			return nil, errActionLiteral
 		}
-		switch operand := node.elts[0].value.(type) {
+		switch operand := node.elts[0].Value.(type) {
 		case bool:
 			return nil, errActionLiteral
 		case int:
@@ -1228,22 +1228,22 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 		default:
 			return nil, errActionLiteral
 		}
-	case actionNodeBinary:
-		operator, _ := node.value.(string)
-		if node.left == nil || node.right == nil {
+	case ActionNodeBinary:
+		operator, _ := node.Value.(string)
+		if node.Left == nil || node.Right == nil {
 			return nil, errActionLiteral
 		}
-		if node.left.kind != actionNodeConstant && node.left.kind != actionNodeUnary {
+		if node.Left.Kind != ActionNodeConstant && node.Left.Kind != actionNodeUnary {
 			return nil, errActionLiteral
 		}
-		if node.right.kind != actionNodeConstant {
+		if node.Right.Kind != ActionNodeConstant {
 			return nil, errActionLiteral
 		}
-		leftValue, err := convertActionLiteral(node.left)
+		leftValue, err := ConvertActionLiteral(node.Left)
 		if err != nil {
 			return nil, err
 		}
-		rightValue, err := convertActionLiteral(node.right)
+		rightValue, err := ConvertActionLiteral(node.Right)
 		if err != nil {
 			return nil, err
 		}
@@ -1283,13 +1283,13 @@ func convertActionLiteral(node *actionLiteralNode) (any, error) {
 
 // actionValueHashable reports whether a converted Python literal value would
 // be hashable in Python (used for dict keys and set members).
-func actionValueHashable(value any) bool {
+func ActionValueHashable(value any) bool {
 	switch typed := value.(type) {
 	case []any, ActionDict, ActionSet:
 		return false
 	case ActionTuple:
 		for _, element := range typed {
-			if !actionValueHashable(element) {
+			if !ActionValueHashable(element) {
 				return false
 			}
 		}
@@ -1301,37 +1301,37 @@ func actionValueHashable(value any) bool {
 
 // actionNumberPart is one component (real or imaginary) of a Python numeric
 // literal, used for Python-compatible numeric equality in sets and dicts.
-type actionNumberPart struct {
-	rat *big.Rat
-	inf int // -1, 0 (finite), or +1
-	nan bool
+type ActionNumberPart struct {
+	Rat *big.Rat
+	Inf int // -1, 0 (finite), or +1
+	Nan bool
 }
 
-func actionNumberFromFloat(value float64) actionNumberPart {
+func ActionNumberFromFloat(value float64) ActionNumberPart {
 	switch {
 	case math.IsNaN(value):
-		return actionNumberPart{nan: true}
+		return ActionNumberPart{Nan: true}
 	case math.IsInf(value, 1):
-		return actionNumberPart{inf: 1}
+		return ActionNumberPart{Inf: 1}
 	case math.IsInf(value, -1):
-		return actionNumberPart{inf: -1}
+		return ActionNumberPart{Inf: -1}
 	default:
-		return actionNumberPart{rat: new(big.Rat).SetFloat64(value)}
+		return ActionNumberPart{Rat: new(big.Rat).SetFloat64(value)}
 	}
 }
 
-func actionNumberPartEqual(first, second actionNumberPart) bool {
-	if first.nan || second.nan {
+func ActionNumberPartEqual(first, second ActionNumberPart) bool {
+	if first.Nan || second.Nan {
 		return false
 	}
-	if first.inf != 0 || second.inf != 0 {
-		return first.inf == second.inf
+	if first.Inf != 0 || second.Inf != 0 {
+		return first.Inf == second.Inf
 	}
-	firstRat := first.rat
+	firstRat := first.Rat
 	if firstRat == nil {
 		firstRat = new(big.Rat)
 	}
-	secondRat := second.rat
+	secondRat := second.Rat
 	if secondRat == nil {
 		secondRat = new(big.Rat)
 	}
@@ -1340,24 +1340,24 @@ func actionNumberPartEqual(first, second actionNumberPart) bool {
 
 // actionNumberParts converts a Python numeric literal value (bool is a subclass
 // of int) into real and imaginary rational components.
-func actionNumberParts(value any) (realPart, imagPart actionNumberPart, ok bool) {
+func ActionNumberParts(value any) (realPart, imagPart ActionNumberPart, ok bool) {
 	switch typed := value.(type) {
 	case bool:
 		if typed {
-			realPart.rat = big.NewRat(1, 1)
+			realPart.Rat = big.NewRat(1, 1)
 		}
 	case int:
-		realPart.rat = new(big.Rat).SetInt64(int64(typed))
+		realPart.Rat = new(big.Rat).SetInt64(int64(typed))
 	case *big.Int:
 		if typed == nil {
 			return realPart, imagPart, false
 		}
-		realPart.rat = new(big.Rat).SetInt(typed)
+		realPart.Rat = new(big.Rat).SetInt(typed)
 	case float64:
-		realPart = actionNumberFromFloat(typed)
+		realPart = ActionNumberFromFloat(typed)
 	case complex128:
-		realPart = actionNumberFromFloat(real(typed))
-		imagPart = actionNumberFromFloat(imag(typed))
+		realPart = ActionNumberFromFloat(real(typed))
+		imagPart = ActionNumberFromFloat(imag(typed))
 	default:
 		return realPart, imagPart, false
 	}
@@ -1367,7 +1367,7 @@ func actionNumberParts(value any) (realPart, imagPart actionNumberPart, ok bool)
 // actionValuesEqual compares two converted literal values for the purpose of
 // set/dict deduplication, following Python equality semantics (including bool
 // and int/float/complex numeric equality).
-func actionValuesEqual(first, second any) bool {
+func ActionValuesEqual(first, second any) bool {
 	if first == nil || second == nil {
 		return first == nil && second == nil
 	}
@@ -1378,7 +1378,7 @@ func actionValuesEqual(first, second any) bool {
 			return false
 		}
 		for index := range a {
-			if !actionValuesEqual(a[index], b[index]) {
+			if !ActionValuesEqual(a[index], b[index]) {
 				return false
 			}
 		}
@@ -1389,13 +1389,13 @@ func actionValuesEqual(first, second any) bool {
 		_, ok := second.(ActionEllipsisType)
 		return ok
 	case bool, int, *big.Int, float64, complex128:
-		firstReal, firstImaginary, firstOK := actionNumberParts(first)
-		secondReal, secondImaginary, secondOK := actionNumberParts(second)
+		firstReal, firstImaginary, firstOK := ActionNumberParts(first)
+		secondReal, secondImaginary, secondOK := ActionNumberParts(second)
 		if !firstOK || !secondOK {
 			return false
 		}
-		return actionNumberPartEqual(firstReal, secondReal) &&
-			actionNumberPartEqual(firstImaginary, secondImaginary)
+		return ActionNumberPartEqual(firstReal, secondReal) &&
+			ActionNumberPartEqual(firstImaginary, secondImaginary)
 	case string:
 		b, ok := second.(string)
 		return ok && a == b

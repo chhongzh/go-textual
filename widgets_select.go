@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -469,9 +473,9 @@ func NewSelectOverlayUpdateSelection(optionIndex int) *SelectOverlayUpdateSelect
 }
 
 // selectOverlayBindings returns the BINDINGS of SelectOverlay.
-func selectOverlayBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "escape", Action: "dismiss", Description: "Dismiss menu", Show: true},
+func selectOverlayBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "escape", Action: "dismiss", Description: "Dismiss menu", Show: true},
 	}
 }
 
@@ -531,7 +535,7 @@ func NewSelectOverlay(typeToSearch ...bool) *SelectOverlay {
 func (o *SelectOverlay) DOMCSSTypeName() string { return "SelectOverlay" }
 
 // DOMBindings returns the bindings of SelectOverlay (escape to dismiss).
-func (o *SelectOverlay) DOMBindings() []BindingType { return selectOverlayBindings() }
+func (o *SelectOverlay) DOMBindings() []txbinding.BindingType { return selectOverlayBindings() }
 
 // DOMAllowSelect returns ALLOW_SELECT=False.
 func (o *SelectOverlay) DOMAllowSelect() bool { return false }
@@ -734,9 +738,9 @@ const SelectDefaultCSS = `
     `
 
 // selectBindings returns the BINDINGS of Select.
-func selectBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "enter,down,space,up", Action: "show_overlay", Description: "Show menu", Show: false},
+func selectBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "enter,down,space,up", Action: "show_overlay", Description: "Show menu", Show: false},
 	}
 }
 
@@ -974,7 +978,7 @@ func (s *Select) bindSelectReactives() {
 func (s *Select) DOMCSSTypeName() string { return "Select" }
 
 // DOMBindings returns the bindings of Select.
-func (s *Select) DOMBindings() []BindingType { return selectBindings() }
+func (s *Select) DOMBindings() []txbinding.BindingType { return selectBindings() }
 
 // DOMAllowSelect returns ALLOW_SELECT=False.
 func (s *Select) DOMAllowSelect() bool { return false }

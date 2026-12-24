@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -115,13 +119,13 @@ type RadioSet struct {
 func (r *RadioSet) DOMCSSTypeName() string { return "RadioSet" }
 
 // DOMBindings returns the keyboard bindings for RadioSet.
-func (r *RadioSet) DOMBindings() []BindingType { return radioSetBindings() }
+func (r *RadioSet) DOMBindings() []txbinding.BindingType { return radioSetBindings() }
 
-func radioSetBindings() []BindingType {
-	return []BindingType{
-		NewBinding("down,right", "next_button", WithBindingDescription("Next option"), WithBindingShow(false)),
-		NewBinding("enter,space", "toggle_button", WithBindingDescription("Toggle"), WithBindingShow(false)),
-		NewBinding("up,left", "previous_button", WithBindingDescription("Previous option"), WithBindingShow(false)),
+func radioSetBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("down,right", "next_button", txbinding.WithBindingDescription("Next option"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("enter,space", "toggle_button", txbinding.WithBindingDescription("Toggle"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("up,left", "previous_button", txbinding.WithBindingDescription("Previous option"), txbinding.WithBindingShow(false)),
 	}
 }
 

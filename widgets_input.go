@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -235,31 +239,31 @@ func inputComponentClasses() []string {
 	}
 }
 
-func inputBindings() []BindingType {
-	return []BindingType{
-		NewBinding("left", "cursor_left", WithBindingDescription("Move cursor left"), WithBindingShow(false)),
-		NewBinding("shift+left", "cursor_left(True)", WithBindingDescription("Move cursor left and select"), WithBindingShow(false)),
-		NewBinding("ctrl+left", "cursor_left_word", WithBindingDescription("Move cursor left a word"), WithBindingShow(false)),
-		NewBinding("ctrl+shift+left", "cursor_left_word(True)", WithBindingDescription("Move cursor left a word and select"), WithBindingShow(false)),
-		NewBinding("right", "cursor_right", WithBindingDescription("Move cursor right or accept the completion suggestion"), WithBindingShow(false)),
-		NewBinding("shift+right", "cursor_right(True)", WithBindingDescription("Move cursor right and select"), WithBindingShow(false)),
-		NewBinding("ctrl+right", "cursor_right_word", WithBindingDescription("Move cursor right a word"), WithBindingShow(false)),
-		NewBinding("ctrl+shift+right", "cursor_right_word(True)", WithBindingDescription("Move cursor right a word and select"), WithBindingShow(false)),
-		NewBinding("backspace", "delete_left", WithBindingDescription("Delete character left"), WithBindingShow(false)),
-		NewBinding("ctrl+shift+a", "select_all", WithBindingDescription("Select all"), WithBindingShow(false)),
-		NewBinding("home,ctrl+a", "home", WithBindingDescription("Go to start"), WithBindingShow(false)),
-		NewBinding("end,ctrl+e", "end", WithBindingDescription("Go to end"), WithBindingShow(false)),
-		NewBinding("shift+home", "home(True)", WithBindingDescription("Select line start"), WithBindingShow(false)),
-		NewBinding("shift+end", "end(True)", WithBindingDescription("Select line end"), WithBindingShow(false)),
-		NewBinding("delete,ctrl+d", "delete_right", WithBindingDescription("Delete character right"), WithBindingShow(false)),
-		NewBinding("enter", "submit", WithBindingDescription("Submit"), WithBindingShow(false)),
-		NewBinding("ctrl+w", "delete_left_word", WithBindingDescription("Delete left to start of word"), WithBindingShow(false)),
-		NewBinding("ctrl+u,super+backspace", "delete_left_all", WithBindingDescription("Delete all to the left"), WithBindingShow(false)),
-		NewBinding("ctrl+backspace,alt+backspace", "delete_right_word", WithBindingDescription("Delete right to start of word"), WithBindingShow(false)),
-		NewBinding("ctrl+k", "delete_right_all", WithBindingDescription("Delete all to the right"), WithBindingShow(false)),
-		NewBinding("ctrl+x", "cut", WithBindingDescription("Cut selected text"), WithBindingShow(false)),
-		NewBinding("ctrl+c,super+c", "copy", WithBindingDescription("Copy selected text"), WithBindingShow(false)),
-		NewBinding("ctrl+v", "paste", WithBindingDescription("Paste text from the clipboard"), WithBindingShow(false)),
+func inputBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("left", "cursor_left", txbinding.WithBindingDescription("Move cursor left"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("shift+left", "cursor_left(True)", txbinding.WithBindingDescription("Move cursor left and select"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+left", "cursor_left_word", txbinding.WithBindingDescription("Move cursor left a word"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+shift+left", "cursor_left_word(True)", txbinding.WithBindingDescription("Move cursor left a word and select"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("right", "cursor_right", txbinding.WithBindingDescription("Move cursor right or accept the completion suggestion"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("shift+right", "cursor_right(True)", txbinding.WithBindingDescription("Move cursor right and select"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+right", "cursor_right_word", txbinding.WithBindingDescription("Move cursor right a word"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+shift+right", "cursor_right_word(True)", txbinding.WithBindingDescription("Move cursor right a word and select"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("backspace", "delete_left", txbinding.WithBindingDescription("Delete character left"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+shift+a", "select_all", txbinding.WithBindingDescription("Select all"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("home,ctrl+a", "home", txbinding.WithBindingDescription("Go to start"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("end,ctrl+e", "end", txbinding.WithBindingDescription("Go to end"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("shift+home", "home(True)", txbinding.WithBindingDescription("Select line start"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("shift+end", "end(True)", txbinding.WithBindingDescription("Select line end"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("delete,ctrl+d", "delete_right", txbinding.WithBindingDescription("Delete character right"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("enter", "submit", txbinding.WithBindingDescription("Submit"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+w", "delete_left_word", txbinding.WithBindingDescription("Delete left to start of word"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+u,super+backspace", "delete_left_all", txbinding.WithBindingDescription("Delete all to the left"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+backspace,alt+backspace", "delete_right_word", txbinding.WithBindingDescription("Delete right to start of word"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+k", "delete_right_all", txbinding.WithBindingDescription("Delete all to the right"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+x", "cut", txbinding.WithBindingDescription("Cut selected text"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+c,super+c", "copy", txbinding.WithBindingDescription("Copy selected text"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+v", "paste", txbinding.WithBindingDescription("Paste text from the clipboard"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -802,7 +806,7 @@ func (i *Input) mustBindReactive(host ReactiveHost, r interface {
 func (i *Input) DOMCSSTypeName() string { return "Input" }
 
 // DOMBindings returns the keyboard bindings for Input.
-func (i *Input) DOMBindings() []BindingType { return inputBindings() }
+func (i *Input) DOMBindings() []txbinding.BindingType { return inputBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of Input.
 func (i *Input) DOMComponentClasses() []string { return inputComponentClasses() }
@@ -2090,7 +2094,7 @@ func (i *Input) ActionCut() {
 func (i *Input) ActionCopy() error {
 	selectedText := i.SelectedText()
 	if selectedText == "" {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	i.dispatchCopyToClipboard(selectedText)
 	return nil

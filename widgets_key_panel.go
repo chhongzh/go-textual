@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
 // widgets_key_panel.go is a faithful Go port of textual/widgets/_key_panel.py
 // (and the re-export shim textual/widgets/key_panel.py).
 //
@@ -158,9 +162,11 @@ func bindingsTableGroupTitle(node any) string {
 
 // bindingsTableKeyDisplay returns the key display for a binding using the
 // app's get_key_display method (Python: self.app.get_key_display(binding)).
-func bindingsTableKeyDisplay(app any, binding Binding) string {
+func bindingsTableKeyDisplay(app any, binding txbinding.Binding) string {
 	if app != nil {
-		if provider, ok := app.(interface{ GetKeyDisplay(Binding) string }); ok {
+		if provider, ok := app.(interface {
+			GetKeyDisplay(txbinding.Binding) string
+		}); ok {
 			return provider.GetKeyDisplay(binding)
 		}
 	}
@@ -170,7 +176,7 @@ func bindingsTableKeyDisplay(app any, binding Binding) string {
 // activeBindingsOrdered returns the screen's active bindings in Python's
 // insertion order: the order in which keys are first encountered walking the
 // screen's modal binding chain, with the values from Screen.ActiveBindings.
-func (b *BindingsTable) activeBindingsOrdered() []ActiveBinding {
+func (b *BindingsTable) activeBindingsOrdered() []txbinding.ActiveBinding {
 	screen := b.Screen()
 	if screen == nil {
 		return nil
@@ -180,14 +186,14 @@ func (b *BindingsTable) activeBindingsOrdered() []ActiveBinding {
 		return nil
 	}
 	activeProvider, ok := screen.(interface {
-		ActiveBindings() map[string]ActiveBinding
+		ActiveBindings() map[string]txbinding.ActiveBinding
 	})
 	if !ok {
 		return nil
 	}
 	activeMap := activeProvider.ActiveBindings()
 	seen := make(map[string]bool, len(activeMap))
-	result := make([]ActiveBinding, 0, len(activeMap))
+	result := make([]txbinding.ActiveBinding, 0, len(activeMap))
 	for _, namespace := range chainProvider.ModalBindingChain() {
 		if namespace.Bindings == nil {
 			continue
@@ -209,7 +215,7 @@ func (b *BindingsTable) activeBindingsOrdered() []ActiveBinding {
 
 // bindingsTableRenderDescription renders the description text for a binding
 // (Python's BindingsTable.render_bindings_table.render_description).
-func bindingsTableRenderDescription(binding Binding, descriptionStyle rich.Style) *rich.Text {
+func bindingsTableRenderDescription(binding txbinding.Binding, descriptionStyle rich.Style) *rich.Text {
 	text, err := rich.TextFromMarkup(
 		binding.Description,
 		rich.WithTextEnd(""),
@@ -281,7 +287,7 @@ func (b *BindingsTable) RenderBindingsTable() *rich.Table {
 		// Group bindings by action, preserving first-seen order
 		// (Python: defaultdict(list)).
 		actionOrder := make([]string, 0, len(group))
-		actionToBindings := make(map[string][]ActiveBinding)
+		actionToBindings := make(map[string][]txbinding.ActiveBinding)
 		for _, active := range group {
 			if active.Binding.System {
 				continue

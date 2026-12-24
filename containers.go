@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
 // containers.go is a faithful Go port of textual/containers.py.
 //
 // Container widgets for quick styling. With the exception of Center and
@@ -62,18 +66,18 @@ func (s *ScrollableContainer) DOMCanFocus() bool { return true }
 func (s *ScrollableContainer) DOMAllowMaximize() bool { return false }
 
 // DOMBindings returns the keyboard bindings for scrollable containers.
-func (s *ScrollableContainer) DOMBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "up", Action: "scroll_up", Description: "Scroll Up", Show: false},
-		Binding{Key: "down", Action: "scroll_down", Description: "Scroll Down", Show: false},
-		Binding{Key: "left", Action: "scroll_left", Description: "Scroll Left", Show: false},
-		Binding{Key: "right", Action: "scroll_right", Description: "Scroll Right", Show: false},
-		Binding{Key: "home", Action: "scroll_home", Description: "Scroll Home", Show: false},
-		Binding{Key: "end", Action: "scroll_end", Description: "Scroll End", Show: false},
-		Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
-		Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
-		Binding{Key: "ctrl+pageup", Action: "page_left", Description: "Page Left", Show: false},
-		Binding{Key: "ctrl+pagedown", Action: "page_right", Description: "Page Right", Show: false},
+func (s *ScrollableContainer) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "up", Action: "scroll_up", Description: "Scroll Up", Show: false},
+		txbinding.Binding{Key: "down", Action: "scroll_down", Description: "Scroll Down", Show: false},
+		txbinding.Binding{Key: "left", Action: "scroll_left", Description: "Scroll Left", Show: false},
+		txbinding.Binding{Key: "right", Action: "scroll_right", Description: "Scroll Right", Show: false},
+		txbinding.Binding{Key: "home", Action: "scroll_home", Description: "Scroll Home", Show: false},
+		txbinding.Binding{Key: "end", Action: "scroll_end", Description: "Scroll End", Show: false},
+		txbinding.Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
+		txbinding.Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
+		txbinding.Binding{Key: "ctrl+pageup", Action: "page_left", Description: "Page Left", Show: false},
+		txbinding.Binding{Key: "ctrl+pagedown", Action: "page_right", Description: "Page Right", Show: false},
 	}
 }
 

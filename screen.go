@@ -1,6 +1,14 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -259,7 +267,7 @@ type ScreenBinding struct {
 	// Node is the namespace node (screen, widget or app).
 	Node any
 	// Bindings is a copy of the node's bindings.
-	Bindings *BindingsMap
+	Bindings *txbinding.BindingsMap
 }
 
 // ScreenClassConfig is the optional class-level configuration of a Screen,
@@ -277,7 +285,7 @@ type ScreenClassConfig struct {
 	AllowInMaximizedView  *string
 	EscapeToMinimize      *bool
 	DefaultCSS            *string
-	Bindings              []BindingType
+	Bindings              []txbinding.BindingType
 	Modal                 *bool
 	InheritCSS            *bool
 }
@@ -322,7 +330,7 @@ func RegisterScreenClass(prototype any, config ScreenClassConfig) {
 			domConfig.DefaultCSS = &css
 		}
 		if config.Bindings != nil {
-			domConfig.Bindings = append([]BindingType(nil), config.Bindings...)
+			domConfig.Bindings = append([]txbinding.BindingType(nil), config.Bindings...)
 		}
 		if config.InheritCSS != nil {
 			inherit := *config.InheritCSS
@@ -624,11 +632,11 @@ func (s *Screen) DOMComponentClasses() []string {
 }
 
 // DOMBindings returns Screen.BINDINGS.
-func (s *Screen) DOMBindings() []BindingType {
-	return []BindingType{
-		NewBinding("tab", "app.focus_next", WithBindingDescription("Focus Next"), WithBindingShow(false)),
-		NewBinding("shift+tab", "app.focus_previous", WithBindingDescription("Focus Previous"), WithBindingShow(false)),
-		NewBinding("ctrl+c,super+c", "screen.copy_text", WithBindingDescription("Copy selected text"), WithBindingShow(false)),
+func (s *Screen) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("tab", "app.focus_next", txbinding.WithBindingDescription("Focus Next"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("shift+tab", "app.focus_previous", txbinding.WithBindingDescription("Focus Previous"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+c,super+c", "screen.copy_text", txbinding.WithBindingDescription("Copy selected text"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -1146,7 +1154,7 @@ func (s *Screen) BindingChain() []ScreenBinding {
 		}
 	} else {
 		for _, node := range screenAncestorsWithSelf(focused) {
-			var bindings *BindingsMap
+			var bindings *txbinding.BindingsMap
 			if dn := domNodeOf(node); dn != nil {
 				bindings = dn.Bindings()
 			} else {
@@ -1220,8 +1228,8 @@ func (s *Screen) ModalBindingChain() []ScreenBinding {
 
 // ActiveBindings returns the currently active bindings for this screen
 // (Python active_bindings).
-func (s *Screen) ActiveBindings() map[string]ActiveBinding {
-	bindingsMap := map[string]ActiveBinding{}
+func (s *Screen) ActiveBindings() map[string]txbinding.ActiveBinding {
+	bindingsMap := map[string]txbinding.ActiveBinding{}
 	app := s.appAny()
 	for _, namespace := range s.ModalBindingChain() {
 		for _, pair := range namespace.Bindings.Iter() {
@@ -1234,7 +1242,7 @@ func (s *Screen) ActiveBindings() map[string]ActiveBinding {
 			enabled := state != nil && *state
 			if existing, ok := bindingsMap[pair.Key]; ok {
 				if pair.Binding.Priority && !existing.Binding.Priority {
-					bindingsMap[pair.Key] = ActiveBinding{
+					bindingsMap[pair.Key] = txbinding.ActiveBinding{
 						Node:    namespace.Node,
 						Binding: pair.Binding,
 						Enabled: enabled,
@@ -1242,7 +1250,7 @@ func (s *Screen) ActiveBindings() map[string]ActiveBinding {
 					}
 				}
 			} else {
-				bindingsMap[pair.Key] = ActiveBinding{
+				bindingsMap[pair.Key] = txbinding.ActiveBinding{
 					Node:    namespace.Node,
 					Binding: pair.Binding,
 					Enabled: enabled,
@@ -1434,7 +1442,7 @@ func (s *Screen) GetOffset(widget any) txgeom.Offset {
 // coordinate.
 func (s *Screen) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	if s.compositor == nil {
-		return nil, txgeom.Region{}, NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
+		return nil, txgeom.Region{}, txtexterrors.NewNoWidget(fmt.Sprintf("No widget under screen coordinate (%d, %d)", x, y))
 	}
 	return s.compositor.GetWidgetAt(x, y)
 }
@@ -1447,7 +1455,7 @@ func (s *Screen) GetHoverWidgetsAt(x, y int) (*HoverWidgets, error) {
 		widgets = s.compositor.GetWidgetsAt(x, y)
 	}
 	if len(widgets) == 0 {
-		return nil, NewNoWidget(fmt.Sprintf("No hover widget under screen coordinate (%d, %d)", x, y))
+		return nil, txtexterrors.NewNoWidget(fmt.Sprintf("No hover widget under screen coordinate (%d, %d)", x, y))
 	}
 	top := widgets[0]
 	if !screenHasHoverStyle(top.Widget) {
@@ -1510,7 +1518,7 @@ func (s *Screen) GetWidgetAndOffsetAt(x, y int) (any, *txgeom.Offset) {
 // FindWidget returns the screen region of a widget (Python find_widget).
 func (s *Screen) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	if s.compositor == nil {
-		return txgeom.MapGeometry{}, NewNoWidget("Widget is not in layout")
+		return txgeom.MapGeometry{}, txtexterrors.NewNoWidget("Widget is not in layout")
 	}
 	return s.compositor.FindWidget(widget)
 }
@@ -1633,7 +1641,7 @@ func screenWidgetSelection(widget any, selection txselection.Selection) (string,
 func (s *Screen) ActionCopyText() error {
 	selection := s.GetSelectedText()
 	if selection == nil {
-		return NewSkipAction()
+		return txbinding.NewSkipAction()
 	}
 	screenAppCopyToClipboard(s.appAny(), *selection)
 	return nil
@@ -4463,34 +4471,36 @@ func screenAppStylesheet(app any) *Stylesheet {
 	return nil
 }
 
-func screenAppKeymap(app any) Keymap {
-	if provider, ok := screenAppAs[interface{ Keymap() Keymap }](app); ok {
+func screenAppKeymap(app any) txbinding.Keymap {
+	if provider, ok := screenAppAs[interface{ Keymap() txbinding.Keymap }](app); ok {
 		return provider.Keymap()
 	}
 	return nil
 }
 
-func screenAppBindings(app any) *BindingsMap {
+func screenAppBindings(app any) *txbinding.BindingsMap {
 	if a := appOf(app); a != nil {
 		if bindings := a.Bindings(); bindings != nil {
 			return bindings.Copy()
 		}
-		return NewBindingsMapFromBindings()
+		return txbinding.NewBindingsMapFromBindings()
 	}
-	if provider, ok := app.(interface{ Bindings() *BindingsMap }); ok {
+	if provider, ok := app.(interface{ Bindings() *txbinding.BindingsMap }); ok {
 		if bindings := provider.Bindings(); bindings != nil {
 			return bindings.Copy()
 		}
 	}
-	return NewBindingsMapFromBindings()
+	return txbinding.NewBindingsMapFromBindings()
 }
 
-func screenAppHandleBindingsClash(app any, clashed []Binding, node any) {
+func screenAppHandleBindingsClash(app any, clashed []txbinding.Binding, node any) {
 	if a := appOf(app); a != nil {
 		a.HandleBindingsClash(clashed, node)
 		return
 	}
-	if provider, ok := app.(interface{ HandleBindingsClash([]Binding, any) }); ok {
+	if provider, ok := app.(interface {
+		HandleBindingsClash([]txbinding.Binding, any)
+	}); ok {
 		provider.HandleBindingsClash(clashed, node)
 	}
 }

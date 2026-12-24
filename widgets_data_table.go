@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -1018,19 +1022,19 @@ func DataTableComponentClasses() []string {
 
 // DataTableBindings returns the BINDINGS of DataTable (Python's
 // DataTable.BINDINGS).
-func DataTableBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter", "select_cursor", WithBindingDescription("Select"), WithBindingShow(false)),
-		NewBinding("up", "cursor_up", WithBindingDescription("Cursor up"), WithBindingShow(false)),
-		NewBinding("down", "cursor_down", WithBindingDescription("Cursor down"), WithBindingShow(false)),
-		NewBinding("right", "cursor_right", WithBindingDescription("Cursor right"), WithBindingShow(false)),
-		NewBinding("left", "cursor_left", WithBindingDescription("Cursor left"), WithBindingShow(false)),
-		NewBinding("pageup", "page_up", WithBindingDescription("Page up"), WithBindingShow(false)),
-		NewBinding("pagedown", "page_down", WithBindingDescription("Page down"), WithBindingShow(false)),
-		NewBinding("ctrl+home", "scroll_top", WithBindingDescription("Top"), WithBindingShow(false)),
-		NewBinding("ctrl+end", "scroll_bottom", WithBindingDescription("Bottom"), WithBindingShow(false)),
-		NewBinding("home", "scroll_home", WithBindingDescription("Home"), WithBindingShow(false)),
-		NewBinding("end", "scroll_end", WithBindingDescription("End"), WithBindingShow(false)),
+func DataTableBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter", "select_cursor", txbinding.WithBindingDescription("Select"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("up", "cursor_up", txbinding.WithBindingDescription("Cursor up"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("down", "cursor_down", txbinding.WithBindingDescription("Cursor down"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("right", "cursor_right", txbinding.WithBindingDescription("Cursor right"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("left", "cursor_left", txbinding.WithBindingDescription("Cursor left"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("pageup", "page_up", txbinding.WithBindingDescription("Page up"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("pagedown", "page_down", txbinding.WithBindingDescription("Page down"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+home", "scroll_top", txbinding.WithBindingDescription("Top"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("ctrl+end", "scroll_bottom", txbinding.WithBindingDescription("Bottom"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("home", "scroll_home", txbinding.WithBindingDescription("Home"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("end", "scroll_end", txbinding.WithBindingDescription("End"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -1344,7 +1348,7 @@ func (d *DataTable) DOMCSSTypeName() string { return "DataTable" }
 func (d *DataTable) DOMComponentClasses() []string { return DataTableComponentClasses() }
 
 // DOMBindings returns the BINDINGS class variable of DataTable.
-func (d *DataTable) DOMBindings() []BindingType { return DataTableBindings() }
+func (d *DataTable) DOMBindings() []txbinding.BindingType { return DataTableBindings() }
 
 // initState initializes the internal maps and caches of a new DataTable
 // (the body of Python's DataTable.__init__ after super().__init__).

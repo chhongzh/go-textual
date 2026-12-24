@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -1969,44 +1973,44 @@ func TextAreaComponentClasses() []string {
 }
 
 // TextAreaBindings returns the BINDINGS of TextArea.
-func TextAreaBindings() []BindingType {
-	return []BindingType{
+func TextAreaBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
 		// Cursor movement
-		Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
-		Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
-		Binding{Key: "left", Action: "cursor_left", Description: "Cursor left", Show: false},
-		Binding{Key: "right", Action: "cursor_right", Description: "Cursor right", Show: false},
-		Binding{Key: "ctrl+left", Action: "cursor_word_left", Description: "Cursor word left", Show: false},
-		Binding{Key: "ctrl+right", Action: "cursor_word_right", Description: "Cursor word right", Show: false},
-		Binding{Key: "home,ctrl+a", Action: "cursor_line_start", Description: "Cursor line start", Show: false},
-		Binding{Key: "end,ctrl+e", Action: "cursor_line_end", Description: "Cursor line end", Show: false},
-		Binding{Key: "pageup", Action: "cursor_page_up", Description: "Cursor page up", Show: false},
-		Binding{Key: "pagedown", Action: "cursor_page_down", Description: "Cursor page down", Show: false},
+		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
+		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
+		txbinding.Binding{Key: "left", Action: "cursor_left", Description: "Cursor left", Show: false},
+		txbinding.Binding{Key: "right", Action: "cursor_right", Description: "Cursor right", Show: false},
+		txbinding.Binding{Key: "ctrl+left", Action: "cursor_word_left", Description: "Cursor word left", Show: false},
+		txbinding.Binding{Key: "ctrl+right", Action: "cursor_word_right", Description: "Cursor word right", Show: false},
+		txbinding.Binding{Key: "home,ctrl+a", Action: "cursor_line_start", Description: "Cursor line start", Show: false},
+		txbinding.Binding{Key: "end,ctrl+e", Action: "cursor_line_end", Description: "Cursor line end", Show: false},
+		txbinding.Binding{Key: "pageup", Action: "cursor_page_up", Description: "Cursor page up", Show: false},
+		txbinding.Binding{Key: "pagedown", Action: "cursor_page_down", Description: "Cursor page down", Show: false},
 		// Making selections (generally holding the shift key and moving cursor)
-		Binding{Key: "ctrl+shift+left", Action: "cursor_word_left(True)", Description: "Cursor left word select", Show: false},
-		Binding{Key: "ctrl+shift+right", Action: "cursor_word_right(True)", Description: "Cursor right word select", Show: false},
-		Binding{Key: "shift+home", Action: "cursor_line_start(True)", Description: "Cursor line start select", Show: false},
-		Binding{Key: "shift+end", Action: "cursor_line_end(True)", Description: "Cursor line end select", Show: false},
-		Binding{Key: "shift+up", Action: "cursor_up(True)", Description: "Cursor up select", Show: false},
-		Binding{Key: "shift+down", Action: "cursor_down(True)", Description: "Cursor down select", Show: false},
-		Binding{Key: "shift+left", Action: "cursor_left(True)", Description: "Cursor left select", Show: false},
-		Binding{Key: "shift+right", Action: "cursor_right(True)", Description: "Cursor right select", Show: false},
+		txbinding.Binding{Key: "ctrl+shift+left", Action: "cursor_word_left(True)", Description: "Cursor left word select", Show: false},
+		txbinding.Binding{Key: "ctrl+shift+right", Action: "cursor_word_right(True)", Description: "Cursor right word select", Show: false},
+		txbinding.Binding{Key: "shift+home", Action: "cursor_line_start(True)", Description: "Cursor line start select", Show: false},
+		txbinding.Binding{Key: "shift+end", Action: "cursor_line_end(True)", Description: "Cursor line end select", Show: false},
+		txbinding.Binding{Key: "shift+up", Action: "cursor_up(True)", Description: "Cursor up select", Show: false},
+		txbinding.Binding{Key: "shift+down", Action: "cursor_down(True)", Description: "Cursor down select", Show: false},
+		txbinding.Binding{Key: "shift+left", Action: "cursor_left(True)", Description: "Cursor left select", Show: false},
+		txbinding.Binding{Key: "shift+right", Action: "cursor_right(True)", Description: "Cursor right select", Show: false},
 		// Shortcut ways of making selections
-		Binding{Key: "f6", Action: "select_line", Description: "Select line", Show: false},
-		Binding{Key: "f7", Action: "select_all", Description: "Select all", Show: false},
+		txbinding.Binding{Key: "f6", Action: "select_line", Description: "Select line", Show: false},
+		txbinding.Binding{Key: "f7", Action: "select_all", Description: "Select all", Show: false},
 		// Deletion
-		Binding{Key: "backspace", Action: "delete_left", Description: "Delete character left", Show: false},
-		Binding{Key: "ctrl+w,ctrl+backspace,alt+backspace", Action: "delete_word_left", Description: "Delete left to start of word", Show: false},
-		Binding{Key: "delete,ctrl+d", Action: "delete_right", Description: "Delete character right", Show: false},
-		Binding{Key: "alt+delete", Action: "delete_word_right", Description: "Delete right to start of word", Show: false},
-		Binding{Key: "ctrl+x,super+x", Action: "cut", Description: "Cut", Show: false},
-		Binding{Key: "ctrl+c,super+c", Action: "copy", Description: "Copy", Show: false},
-		Binding{Key: "ctrl+v", Action: "paste", Description: "Paste", Show: false},
-		Binding{Key: "ctrl+u,super+backspace", Action: "delete_to_start_of_line", Description: "Delete to line start", Show: false},
-		Binding{Key: "ctrl+k", Action: "delete_to_end_of_line_or_delete_line", Description: "Delete to line end", Show: false},
-		Binding{Key: "ctrl+shift+k", Action: "delete_line", Description: "Delete line", Show: false},
-		Binding{Key: "ctrl+z,super+z", Action: "undo", Description: "Undo", Show: false},
-		Binding{Key: "ctrl+y,super+y", Action: "redo", Description: "Redo", Show: false},
+		txbinding.Binding{Key: "backspace", Action: "delete_left", Description: "Delete character left", Show: false},
+		txbinding.Binding{Key: "ctrl+w,ctrl+backspace,alt+backspace", Action: "delete_word_left", Description: "Delete left to start of word", Show: false},
+		txbinding.Binding{Key: "delete,ctrl+d", Action: "delete_right", Description: "Delete character right", Show: false},
+		txbinding.Binding{Key: "alt+delete", Action: "delete_word_right", Description: "Delete right to start of word", Show: false},
+		txbinding.Binding{Key: "ctrl+x,super+x", Action: "cut", Description: "Cut", Show: false},
+		txbinding.Binding{Key: "ctrl+c,super+c", Action: "copy", Description: "Copy", Show: false},
+		txbinding.Binding{Key: "ctrl+v", Action: "paste", Description: "Paste", Show: false},
+		txbinding.Binding{Key: "ctrl+u,super+backspace", Action: "delete_to_start_of_line", Description: "Delete to line start", Show: false},
+		txbinding.Binding{Key: "ctrl+k", Action: "delete_to_end_of_line_or_delete_line", Description: "Delete to line end", Show: false},
+		txbinding.Binding{Key: "ctrl+shift+k", Action: "delete_line", Description: "Delete line", Show: false},
+		txbinding.Binding{Key: "ctrl+z,super+z", Action: "undo", Description: "Undo", Show: false},
+		txbinding.Binding{Key: "ctrl+y,super+y", Action: "redo", Description: "Redo", Show: false},
 	}
 }
 
@@ -2564,7 +2568,7 @@ func (t *TextArea) DOMCSSTypeName() string { return "TextArea" }
 func (t *TextArea) DOMDefaultCSS() string { return TextAreaDefaultCSS }
 
 // DOMBindings returns the keyboard bindings for TextArea.
-func (t *TextArea) DOMBindings() []BindingType { return TextAreaBindings() }
+func (t *TextArea) DOMBindings() []txbinding.BindingType { return TextAreaBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of TextArea.
 func (t *TextArea) DOMComponentClasses() []string { return TextAreaComponentClasses() }
@@ -4793,7 +4797,7 @@ func (t *TextArea) ActionCopy() error {
 		t.appCopyToClipboard(selectedText)
 		return nil
 	}
-	return NewSkipAction()
+	return txbinding.NewSkipAction()
 }
 
 // ActionPaste pastes from the local clipboard (Python's action_paste).

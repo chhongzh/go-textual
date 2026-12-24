@@ -1,6 +1,14 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -765,7 +773,7 @@ func (b *ProviderBase) ShutdownProvider(ctx context.Context, owner Provider) (er
 // commandRecoveredError converts a recovered panic value into an error that
 // keeps the panic value and the Go stack capture.
 func commandRecoveredError(recovered any) error {
-	return textualPanicError(recovered)
+	return txtexterrors.TextualPanicError(recovered)
 }
 
 // ProviderFactory creates a Provider for a screen and optional match style
@@ -1657,7 +1665,7 @@ func (l *CommandList) DOMCSSTypeName() string { return "CommandList" }
 func (l *CommandList) DOMDefaultCSS() string { return CommandListDefaultCSS }
 
 // DOMBindings returns the keyboard bindings of OptionList (inherited).
-func (l *CommandList) DOMBindings() []BindingType { return optionListBindings() }
+func (l *CommandList) DOMBindings() []txbinding.BindingType { return optionListBindings() }
 
 // DOMComponentClasses returns the component classes of OptionList (inherited).
 func (l *CommandList) DOMComponentClasses() []string { return optionListComponentClasses() }
@@ -2323,35 +2331,35 @@ func CommandPaletteComponentClasses() []string {
 
 // CommandPaletteBindings returns the key bindings of the command palette
 // (Python's CommandPalette.BINDINGS).
-func CommandPaletteBindings() []BindingType {
-	return []BindingType{
-		NewBinding(
+func CommandPaletteBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding(
 			"ctrl+end, shift+end",
 			"command_list('last')",
-			WithBindingDescription("Go to bottom"),
-			WithBindingShow(false),
+			txbinding.WithBindingDescription("Go to bottom"),
+			txbinding.WithBindingShow(false),
 		),
-		NewBinding(
+		txbinding.NewBinding(
 			"ctrl+home, shift+home",
 			"command_list('first')",
-			WithBindingDescription("Go to top"),
-			WithBindingShow(false),
+			txbinding.WithBindingDescription("Go to top"),
+			txbinding.WithBindingShow(false),
 		),
-		NewBinding("down", "cursor_down", WithBindingDescription("Next command"), WithBindingShow(false)),
-		NewBinding("escape", "escape", WithBindingDescription("Exit the command palette")),
-		NewBinding(
+		txbinding.NewBinding("down", "cursor_down", txbinding.WithBindingDescription("Next command"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("escape", "escape", txbinding.WithBindingDescription("Exit the command palette")),
+		txbinding.NewBinding(
 			"pagedown",
 			"command_list('page_down')",
-			WithBindingDescription("Next page"),
-			WithBindingShow(false),
+			txbinding.WithBindingDescription("Next page"),
+			txbinding.WithBindingShow(false),
 		),
-		NewBinding(
+		txbinding.NewBinding(
 			"pageup",
 			"command_list('page_up')",
-			WithBindingDescription("Previous page"),
-			WithBindingShow(false),
+			txbinding.WithBindingDescription("Previous page"),
+			txbinding.WithBindingShow(false),
 		),
-		NewBinding("up", "command_list('cursor_up')", WithBindingDescription("Previous command"), WithBindingShow(false)),
+		txbinding.NewBinding("up", "command_list('cursor_up')", txbinding.WithBindingDescription("Previous command"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -2493,7 +2501,7 @@ func (p *CommandPalette) DOMComponentClasses() []string {
 }
 
 // DOMBindings returns the bindings of the command palette.
-func (p *CommandPalette) DOMBindings() []BindingType { return CommandPaletteBindings() }
+func (p *CommandPalette) DOMBindings() []txbinding.BindingType { return CommandPaletteBindings() }
 
 // DOMAutoFocus returns the AUTO_FOCUS selector of the palette.
 func (p *CommandPalette) DOMAutoFocus() *string {

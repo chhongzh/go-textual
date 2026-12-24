@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -160,11 +164,11 @@ type ToggleButton struct {
 func (t *ToggleButton) DOMCSSTypeName() string { return "ToggleButton" }
 
 // DOMBindings returns the keyboard bindings for ToggleButton.
-func (t *ToggleButton) DOMBindings() []BindingType { return toggleButtonBindings() }
+func (t *ToggleButton) DOMBindings() []txbinding.BindingType { return toggleButtonBindings() }
 
-func toggleButtonBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter,space", "toggle_button", WithBindingDescription("Toggle"), WithBindingShow(false)),
+func toggleButtonBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter,space", "toggle_button", txbinding.WithBindingDescription("Toggle"), txbinding.WithBindingShow(false)),
 	}
 }
 

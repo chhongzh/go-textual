@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
 // widgets_collapsible.go is a faithful Go port of
 // textual/widgets/_collapsible.py and textual/widgets/collapsible.py.
 
@@ -72,11 +76,11 @@ func (t *CollapsibleTitle) DOMCSSTypeName() string { return "CollapsibleTitle" }
 func (t *CollapsibleTitle) DOMBindingGroupTitle() string { return "Collapsible" }
 
 // DOMBindings returns the keyboard bindings for CollapsibleTitle.
-func (t *CollapsibleTitle) DOMBindings() []BindingType { return collapsibleTitleBindings() }
+func (t *CollapsibleTitle) DOMBindings() []txbinding.BindingType { return collapsibleTitleBindings() }
 
-func collapsibleTitleBindings() []BindingType {
-	return []BindingType{
-		NewBinding("enter", "toggle_collapsible", WithBindingDescription("Toggle collapsible"), WithBindingShow(false)),
+func collapsibleTitleBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("enter", "toggle_collapsible", txbinding.WithBindingDescription("Toggle collapsible"), txbinding.WithBindingShow(false)),
 	}
 }
 

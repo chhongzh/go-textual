@@ -1,4 +1,4 @@
-package textual
+package binding
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -401,7 +401,7 @@ func NewBindingsMap(bindings ...BindingType) (*BindingsMap, error) {
 		return nil, err
 	}
 	for _, binding := range expanded {
-		result.addBinding(binding)
+		result.AddBinding(binding)
 	}
 	return result, nil
 }
@@ -411,7 +411,7 @@ func NewBindingsMap(bindings ...BindingType) (*BindingsMap, error) {
 func NewBindingsMapFromBindings(bindings ...Binding) *BindingsMap {
 	result := &BindingsMap{KeyToBindings: map[string][]Binding{}}
 	for _, binding := range bindings {
-		result.addBinding(binding)
+		result.AddBinding(binding)
 	}
 	return result
 }
@@ -446,7 +446,7 @@ func (m *BindingsMap) deleteKey(key string) {
 }
 
 // addBinding adds a fully-formed Binding (Python: BindingsMap._add_binding).
-func (m *BindingsMap) addBinding(binding Binding) {
+func (m *BindingsMap) AddBinding(binding Binding) {
 	m.ensureMap()
 	if _, exists := m.KeyToBindings[binding.Key]; !exists {
 		// A key that was deleted directly from the map may still be present
@@ -750,7 +750,7 @@ func (m *BindingsMap) Bind(keys string, action string, opts ...BindingOption) {
 		binding.Key = key
 		binding.Action = action
 		binding.Show = binding.Description != "" && binding.Show
-		m.addBinding(binding)
+		m.AddBinding(binding)
 	}
 }
 

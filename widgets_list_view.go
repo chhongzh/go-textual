@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -153,11 +157,11 @@ const ListViewDefaultCSS = `
     `
 
 // listViewBindings returns the BINDINGS of ListView (Python's ListView.BINDINGS).
-func listViewBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
-		Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
-		Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
+func listViewBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
+		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
+		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
 	}
 }
 
@@ -367,7 +371,7 @@ func (l *ListView) DOMCSSTypeName() string { return "ListView" }
 func (l *ListView) DOMDefaultCSS() string { return ListViewDefaultCSS }
 
 // DOMBindings returns the keyboard bindings of ListView.
-func (l *ListView) DOMBindings() []BindingType { return listViewBindings() }
+func (l *ListView) DOMBindings() []txbinding.BindingType { return listViewBindings() }
 
 // DOMCanFocus returns can_focus=True.
 func (l *ListView) DOMCanFocus() bool { return true }

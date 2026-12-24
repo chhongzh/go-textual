@@ -1,4 +1,4 @@
-package textual
+package binding
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"

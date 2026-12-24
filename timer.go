@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
+import (
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
 
@@ -446,7 +450,7 @@ func (t *Timer) reportError(err error) {
 // timerRecoveredError converts a recovered panic value to an error that keeps
 // the panic value and the Go stack capture.
 func timerRecoveredError(recovered any) error {
-	return textualPanicError(recovered)
+	return txtexterrors.TextualPanicError(recovered)
 }
 
 // tick triggers the Timer's action: either call its callback, or send an

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -227,17 +231,17 @@ func treeComponentClasses() []string {
 }
 
 // treeBindings returns the BINDINGS of Tree.
-func treeBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "shift+left", Action: "cursor_parent", Description: "Cursor to parent", Show: false},
-		Binding{Key: "shift+right", Action: "cursor_parent_next_sibling", Description: "Cursor to next ancestor", Show: false},
-		Binding{Key: "shift+up", Action: "cursor_previous_sibling", Description: "Cursor to previous sibling", Show: false},
-		Binding{Key: "shift+down", Action: "cursor_next_sibling", Description: "Cursor to next sibling", Show: false},
-		Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
-		Binding{Key: "space", Action: "toggle_node", Description: "Toggle", Show: false},
-		Binding{Key: "shift+space", Action: "toggle_expand_all", Description: "Expand or collapse all", Show: false},
-		Binding{Key: "up", Action: "cursor_up", Description: "Cursor Up", Show: false},
-		Binding{Key: "down", Action: "cursor_down", Description: "Cursor Down", Show: false},
+func treeBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "shift+left", Action: "cursor_parent", Description: "Cursor to parent", Show: false},
+		txbinding.Binding{Key: "shift+right", Action: "cursor_parent_next_sibling", Description: "Cursor to next ancestor", Show: false},
+		txbinding.Binding{Key: "shift+up", Action: "cursor_previous_sibling", Description: "Cursor to previous sibling", Show: false},
+		txbinding.Binding{Key: "shift+down", Action: "cursor_next_sibling", Description: "Cursor to next sibling", Show: false},
+		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
+		txbinding.Binding{Key: "space", Action: "toggle_node", Description: "Toggle", Show: false},
+		txbinding.Binding{Key: "shift+space", Action: "toggle_expand_all", Description: "Expand or collapse all", Show: false},
+		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor Up", Show: false},
+		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor Down", Show: false},
 	}
 }
 
@@ -1254,7 +1258,7 @@ func (t *Tree) DOMCSSTypeName() string { return "Tree" }
 func (t *Tree) DOMDefaultCSS() string { return TreeDefaultCSS }
 
 // DOMBindings returns the keyboard bindings of Tree.
-func (t *Tree) DOMBindings() []BindingType { return treeBindings() }
+func (t *Tree) DOMBindings() []txbinding.BindingType { return treeBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of Tree.
 func (t *Tree) DOMComponentClasses() []string { return treeComponentClasses() }

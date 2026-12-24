@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
 // signal.go is a faithful Go port of textual/signal.py.
 //
 // Python's Signal stores a WeakKeyDictionary mapping subscribing DOMNodes to
@@ -221,7 +225,7 @@ func (s *Signal[T]) publishCallback(node SignalNode, callback func(T), data T) {
 			if s.onError == nil {
 				return
 			}
-			s.onError(node, textualPanicError(recovered))
+			s.onError(node, txtexterrors.TextualPanicError(recovered))
 		}
 	}()
 	callback(data)

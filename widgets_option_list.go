@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinding "github.com/chhongzh/go-textualize/binding"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -343,15 +347,15 @@ func optionListComponentClasses() []string {
 }
 
 // optionListBindings returns the BINDINGS of OptionList.
-func optionListBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "down", Action: "cursor_down", Description: "Down", Show: false},
-		Binding{Key: "end", Action: "last", Description: "Last", Show: false},
-		Binding{Key: "enter", Action: "select", Description: "Select", Show: false},
-		Binding{Key: "home", Action: "first", Description: "First", Show: false},
-		Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
-		Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
-		Binding{Key: "up", Action: "cursor_up", Description: "Up", Show: false},
+func optionListBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Down", Show: false},
+		txbinding.Binding{Key: "end", Action: "last", Description: "Last", Show: false},
+		txbinding.Binding{Key: "enter", Action: "select", Description: "Select", Show: false},
+		txbinding.Binding{Key: "home", Action: "first", Description: "First", Show: false},
+		txbinding.Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
+		txbinding.Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
+		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Up", Show: false},
 	}
 }
 
@@ -636,7 +640,7 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 func (l *OptionList) DOMCSSTypeName() string { return "OptionList" }
 
 // DOMBindings returns the keyboard bindings for OptionList.
-func (l *OptionList) DOMBindings() []BindingType { return optionListBindings() }
+func (l *OptionList) DOMBindings() []txbinding.BindingType { return optionListBindings() }
 
 // DOMComponentClasses returns the COMPONENT_CLASSES of OptionList.
 func (l *OptionList) DOMComponentClasses() []string { return optionListComponentClasses() }

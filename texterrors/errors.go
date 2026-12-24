@@ -1,4 +1,4 @@
-package textual
+package texterrors
 
 // This file is a faithful Go port of textual/errors.py.
 //

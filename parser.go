@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
+
 // parser.go is a Go port of textual/_parser.py.
 //
 // Python's Parser is built on a generator-based coroutine: the parse method
@@ -166,7 +170,7 @@ func newParsePanicError(recovered any) *ParseError {
 		message = err.Error()
 	}
 	parseErr := NewParseError(message)
-	parseErr.Cause = textualPanicError(recovered)
+	parseErr.Cause = txtexterrors.TextualPanicError(recovered)
 	return parseErr
 }
 
