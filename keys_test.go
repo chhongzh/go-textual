@@ -890,12 +890,12 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"dict", NewDict(DictEntry{"foo", "bar"}), func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, NewDict(DictEntry{"foo", "bar"})) {
+		{"dict", NewDict(DictEntry{Key: "foo", Value: "bar"}), func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, NewDict(DictEntry{Key: "foo", Value: "bar"})) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"dict with bytes keys", NewDict(DictEntry{"foo", "bar"}, DictEntry{[]byte("egg"), []byte("baz")}), func(t *testing.T, d any) {
+		{"dict with bytes keys", NewDict(DictEntry{Key: "foo", Value: "bar"}, DictEntry{Key: []byte("egg"), Value: []byte("baz")}), func(t *testing.T, d any) {
 			got := d.(*Dict)
 			if v, ok := got.Get("foo"); !ok || v != "bar" {
 				t.Errorf("Get(foo) = %#v, %t", v, ok)
@@ -905,16 +905,16 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 			}
 		}},
 		{"dict with list", NewDict(
-			DictEntry{"foo", "bar"},
-			DictEntry{[]byte("egg"), []byte("baz")},
-			DictEntry{"list_of_things", []any{1, 2, 3, "Paul", "Jessica"}},
+			DictEntry{Key: "foo", Value: "bar"},
+			DictEntry{Key: []byte("egg"), Value: []byte("baz")},
+			DictEntry{Key: "list_of_things", Value: []any{1, 2, 3, "Paul", "Jessica"}},
 		), func(t *testing.T, d any) {
 			got := d.(*Dict)
 			if v, ok := got.Get("list_of_things"); !ok || !reflect.DeepEqual(v, []any{1, 2, 3, "Paul", "Jessica"}) {
 				t.Errorf("Get(list_of_things) = %#v, %t", v, ok)
 			}
 		}},
-		{"dict with tuple keys", NewDict(DictEntry{Tuple{1, 2}, "x"}, DictEntry{Tuple{"a", []byte("b")}, "y"}), func(t *testing.T, d any) {
+		{"dict with tuple keys", NewDict(DictEntry{Key: Tuple{1, 2}, Value: "x"}, DictEntry{Key: Tuple{"a", []byte("b")}, Value: "y"}), func(t *testing.T, d any) {
 			got := d.(*Dict)
 			if v, ok := got.Get(Tuple{1, 2}); !ok || v != "x" {
 				t.Errorf("Get(tuple) = %#v, %t", v, ok)
@@ -991,8 +991,8 @@ func TestDumpExactBytes(t *testing.T) {
 		{[]any{"hello", []byte("world")}, "ls5:hello5:world" + "e"},
 		{Tuple{"hello", []byte("world")}, "ts5:hello5:world" + "e"},
 		{NewDict(), "de"},
-		{NewDict(DictEntry{"foo", "bar"}), "ds3:foos3:bare"},
-		{NewDict(DictEntry{"foo", "bar"}, DictEntry{[]byte("egg"), []byte("baz")}), "ds3:foos3:bar3:egg3:baze"},
+		{NewDict(DictEntry{Key: "foo", Value: "bar"}), "ds3:foos3:bare"},
+		{NewDict(DictEntry{Key: "foo", Value: "bar"}, DictEntry{Key: []byte("egg"), Value: []byte("baz")}), "ds3:foos3:bar3:egg3:baze"},
 		{[]any{NewDict()}, "ldee"},
 		{[]any{[]any{1}}, "lli1eee"},
 		{[]any{Tuple{1, 2}, Tuple{3, 4}}, "lti1ei2eeti3ei4eee"},
@@ -1040,7 +1040,7 @@ func TestDumpGoMapsAndDicts(t *testing.T) {
 		t.Errorf("Dump(nil map) = %q, %v", encoded, err)
 	}
 	// Dict values (not just pointers) are accepted.
-	encoded, err = Dump(*NewDict(DictEntry{"k", "v"}))
+	encoded, err = Dump(*NewDict(DictEntry{Key: "k", Value: "v"}))
 	if err != nil || string(encoded) != "ds1:ks1:ve" {
 		t.Errorf("Dump(Dict value) = %q, %v", encoded, err)
 	}
@@ -1050,14 +1050,14 @@ func TestDumpGoMapsAndDicts(t *testing.T) {
 		t.Errorf("Dump(nil *Dict) = %q, %v", encoded, err)
 	}
 	// Dicts nested in structures.
-	encoded, err = Dump([]any{NewDict(DictEntry{"x", []any{1, Tuple{"y", []byte("z")}}})})
+	encoded, err = Dump([]any{NewDict(DictEntry{Key: "x", Value: []any{1, Tuple{"y", []byte("z")}}})})
 	if err != nil {
 		t.Fatalf("Dump nested: %v", err)
 	}
 	if want := "lds1:xli1ets1:y1:zeeee"; string(encoded) != want {
 		t.Errorf("Dump(nested) = %q, want %q", encoded, want)
 	}
-	encoded, err = Dump([]any{NewDict(DictEntry{[]byte("bb"), []byte("cc")}), Tuple{1.0}})
+	encoded, err = Dump([]any{NewDict(DictEntry{Key: []byte("bb"), Value: []byte("cc")}), Tuple{1.0}})
 	if !errors.Is(err, ErrUnsupportedType) {
 		t.Errorf("Dump with nested float error = %v, want ErrUnsupportedType", err)
 	}
@@ -1407,11 +1407,11 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 	}
 
 	// Dict.Equal distinguishes value and key mismatches.
-	a := NewDict(DictEntry{"a", 1}, DictEntry{"b", 2})
-	if a.Equal(NewDict(DictEntry{"a", 1}, DictEntry{"b", 9})) {
+	a := NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "b", Value: 2})
+	if a.Equal(NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "b", Value: 9})) {
 		t.Errorf("dicts with different values should not be Equal")
 	}
-	if a.Equal(NewDict(DictEntry{"a", 1}, DictEntry{"c", 2})) {
+	if a.Equal(NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "c", Value: 2})) {
 		t.Errorf("dicts with different keys should not be Equal")
 	}
 
@@ -1436,8 +1436,8 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 		name  string
 		value any
 	}{
-		{"dict key", NewDict(DictEntry{1.5, "v"})},
-		{"dict value", NewDict(DictEntry{"k", 1.5})},
+		{"dict key", NewDict(DictEntry{Key: 1.5, Value: "v"})},
+		{"dict value", NewDict(DictEntry{Key: "k", Value: 1.5})},
 		{"map key", map[float64]any{1.5: "v"}},
 		{"map value", map[string]any{"k": 1.5}},
 		{"slice", []any{"ok", 1.5}},

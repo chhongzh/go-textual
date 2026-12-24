@@ -2622,7 +2622,7 @@ func TestIntegrationStreamDone(t *testing.T) {
 
 func TestIntegrationBinaryEncodeEdges(t *testing.T) {
 	// Dump accepts a Dict value (not only a *Dict).
-	dict := Dict{entries: []DictEntry{
+	dict := Dict{EntriesSlice: []DictEntry{
 		{Key: "a", Value: 1},
 		{Key: "b", Value: Tuple{"x", 2}},
 	}}
@@ -2653,7 +2653,7 @@ func TestIntegrationBinaryEncodeEdges(t *testing.T) {
 	}
 	// Errors from dumpDict propagate for both Dict and *Dict.
 	for _, bad := range []any{
-		Dict{entries: []DictEntry{{Key: "x", Value: 1.5}}},
+		Dict{EntriesSlice: []DictEntry{{Key: "x", Value: 1.5}}},
 		NewDict(DictEntry{Key: 1.5, Value: "x"}),
 	} {
 		if _, err := Dump(bad); !errors.Is(err, ErrUnsupportedType) {

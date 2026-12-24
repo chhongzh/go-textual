@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -142,7 +146,7 @@ func (d *WebDriver) WriteMeta(data map[string]any) {
 // WriteBinaryEncoded binary encodes a data structure and writes it to stdout
 // (Python's WebDriver.write_binary_encoded).
 func (d *WebDriver) WriteBinaryEncoded(data any) {
-	packedBytes, err := Dump(data)
+	packedBytes, err := txbinaryencode.Dump(data)
 	if err != nil {
 		return
 	}
@@ -384,7 +388,7 @@ func (d *WebDriver) OnMeta(packetType string, payload map[string]any) error {
 			return nil
 		}
 		chunk = chunk[:count]
-		d.WriteBinaryEncoded(Tuple{"deliver_chunk", deliveryKey, chunk})
+		d.WriteBinaryEncoded(txbinaryencode.Tuple{"deliver_chunk", deliveryKey, chunk})
 		if count == 0 {
 			d.mu.Lock()
 			delete(d.deliveries, deliveryKey)

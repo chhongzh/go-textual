@@ -1,4 +1,4 @@
-package textual
+package binaryencode
 
 // binary_encode.go is a Go port of textual/_binary_encode.py.
 //
@@ -73,7 +73,7 @@ type DictEntry struct {
 // compared by value: nil, bool/int/uint numerically, strings, []byte
 // byte-wise, Tuple element-wise, and anything else with reflect.DeepEqual.
 type Dict struct {
-	entries []DictEntry
+	EntriesSlice []DictEntry
 }
 
 // NewDict returns a Dict containing the given entries, in order.
@@ -88,18 +88,18 @@ func NewDict(entries ...DictEntry) *Dict {
 // Set sets key to value, preserving the position of an existing key or
 // appending a new entry (mirroring Python's dict[key] = value).
 func (d *Dict) Set(key, value any) {
-	for i := range d.entries {
-		if dictKeyEqual(d.entries[i].Key, key) {
-			d.entries[i].Value = value
+	for i := range d.EntriesSlice {
+		if dictKeyEqual(d.EntriesSlice[i].Key, key) {
+			d.EntriesSlice[i].Value = value
 			return
 		}
 	}
-	d.entries = append(d.entries, DictEntry{Key: key, Value: value})
+	d.EntriesSlice = append(d.EntriesSlice, DictEntry{Key: key, Value: value})
 }
 
 // Get returns the value for key and whether the key was found.
 func (d *Dict) Get(key any) (any, bool) {
-	for _, entry := range d.entries {
+	for _, entry := range d.EntriesSlice {
 		if dictKeyEqual(entry.Key, key) {
 			return entry.Value, true
 		}
@@ -115,9 +115,9 @@ func (d *Dict) Has(key any) bool {
 
 // Delete removes key from the dict and reports whether it was present.
 func (d *Dict) Delete(key any) bool {
-	for i, entry := range d.entries {
+	for i, entry := range d.EntriesSlice {
 		if dictKeyEqual(entry.Key, key) {
-			d.entries = append(d.entries[:i], d.entries[i+1:]...)
+			d.EntriesSlice = append(d.EntriesSlice[:i], d.EntriesSlice[i+1:]...)
 			return true
 		}
 	}
@@ -125,19 +125,19 @@ func (d *Dict) Delete(key any) bool {
 }
 
 // Len returns the number of entries in the dict.
-func (d *Dict) Len() int { return len(d.entries) }
+func (d *Dict) Len() int { return len(d.EntriesSlice) }
 
 // Entries returns a copy of the dict entries in insertion order.
 func (d *Dict) Entries() []DictEntry {
-	entries := make([]DictEntry, len(d.entries))
-	copy(entries, d.entries)
+	entries := make([]DictEntry, len(d.EntriesSlice))
+	copy(entries, d.EntriesSlice)
 	return entries
 }
 
 // Keys returns the dict keys in insertion order.
 func (d *Dict) Keys() []any {
-	keys := make([]any, len(d.entries))
-	for i, entry := range d.entries {
+	keys := make([]any, len(d.EntriesSlice))
+	for i, entry := range d.EntriesSlice {
 		keys[i] = entry.Key
 	}
 	return keys
@@ -145,19 +145,19 @@ func (d *Dict) Keys() []any {
 
 // Values returns the dict values in insertion order.
 func (d *Dict) Values() []any {
-	values := make([]any, len(d.entries))
-	for i, entry := range d.entries {
+	values := make([]any, len(d.EntriesSlice))
+	for i, entry := range d.EntriesSlice {
 		values[i] = entry.Value
 	}
 	return values
 }
 
 // Clear removes all entries from the dict.
-func (d *Dict) Clear() { d.entries = nil }
+func (d *Dict) Clear() { d.EntriesSlice = nil }
 
 // Clone returns a shallow copy of the dict.
 func (d *Dict) Clone() *Dict {
-	return &Dict{entries: d.Entries()}
+	return &Dict{EntriesSlice: d.Entries()}
 }
 
 // Equal reports whether d and other contain the same entries in the same
@@ -166,14 +166,14 @@ func (d *Dict) Equal(other *Dict) bool {
 	if d == nil || other == nil {
 		return d == other
 	}
-	if len(d.entries) != len(other.entries) {
+	if len(d.EntriesSlice) != len(other.EntriesSlice) {
 		return false
 	}
-	for i := range d.entries {
-		if !dictKeyEqual(d.entries[i].Key, other.entries[i].Key) {
+	for i := range d.EntriesSlice {
+		if !dictKeyEqual(d.EntriesSlice[i].Key, other.EntriesSlice[i].Key) {
 			return false
 		}
-		if !reflect.DeepEqual(d.entries[i].Value, other.entries[i].Value) {
+		if !reflect.DeepEqual(d.EntriesSlice[i].Value, other.EntriesSlice[i].Value) {
 			return false
 		}
 	}
@@ -272,7 +272,7 @@ func Dump(data any) ([]byte, error) {
 // dumpDict encodes a Dict in insertion order.
 func dumpDict(buffer *bytes.Buffer, dict *Dict) error {
 	buffer.WriteByte('d')
-	for _, entry := range dict.entries {
+	for _, entry := range dict.EntriesSlice {
 		if err := dumpValue(buffer, reflect.ValueOf(entry.Key)); err != nil {
 			return err
 		}
