@@ -2,6 +2,7 @@ package textual
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"sync"
@@ -193,9 +194,15 @@ func (k StringKey) Hash() int {
 			hash ^= uint64(k.value[index])
 			hash *= prime64
 		}
-		return int(hash)
+		if hash > math.MaxInt {
+			hash = math.MaxInt
+		}
+		return int(hash) //nolint:gosec // value is clamped to math.MaxInt before conversion.
 	}
-	return int(k.id)
+	if k.id > math.MaxInt {
+		return math.MaxInt
+	}
+	return int(k.id) //nolint:gosec // value is clamped to math.MaxInt before conversion.
 }
 
 func (k StringKey) reprWithName(name string) string {
@@ -318,6 +325,13 @@ func dataTableColumnKey(value any) ColumnKey {
 	return NewColumnKey()
 }
 
+// Python string representations of common literal values.
+const (
+	dataTableNoneLiteral  = "None"
+	dataTableTrueLiteral  = "True"
+	dataTableFalseLiteral = "False"
+)
+
 // dataTableKeyRepr formats a key value for an error message (Python's `!r`).
 func dataTableKeyRepr(value any) string {
 	switch key := value.(type) {
@@ -330,7 +344,7 @@ func dataTableKeyRepr(value any) string {
 	case string:
 		return txpycompat.StrRepr(key)
 	case nil:
-		return "None"
+		return dataTableNoneLiteral
 	}
 	return fmt.Sprintf("%v", value)
 }
@@ -366,12 +380,12 @@ func dataTableTruthy(value any) bool {
 func dataTablePyStr(value any) string {
 	switch typed := value.(type) {
 	case nil:
-		return "None"
+		return dataTableNoneLiteral
 	case bool:
 		if typed {
-			return "True"
+			return dataTableTrueLiteral
 		}
-		return "False"
+		return dataTableFalseLiteral
 	case string:
 		return typed
 	case fmt.Stringer:
@@ -1381,49 +1395,49 @@ const (
 // (Python's class-level Reactive descriptors).
 func (d *DataTable) initReactives() {
 	d.showHeaderReactive = txreactive.NewReactiveDescriptor(true)
-	d.showHeaderReactive.Watch(func(oldValue, value bool) {
+	_ = d.showHeaderReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowHeader, oldValue, value)
 	})
 	_ = d.showHeaderReactive.Bind(d, "show_header")
 
 	d.showRowLabelsReactive = txreactive.NewReactiveDescriptor(true)
-	d.showRowLabelsReactive.Watch(func(oldValue, value bool) {
+	_ = d.showRowLabelsReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowRowLabels, oldValue, value)
 	})
 	_ = d.showRowLabelsReactive.Bind(d, "show_row_labels")
 
 	d.fixedRowsReactive = txreactive.NewReactiveDescriptor(0)
-	d.fixedRowsReactive.Watch(func(oldValue, value int) {
+	_ = d.fixedRowsReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchFixedRows, oldValue, value)
 	})
 	_ = d.fixedRowsReactive.Bind(d, "fixed_rows")
 
 	d.fixedColumnsReactive = txreactive.NewReactiveDescriptor(0)
-	d.fixedColumnsReactive.Watch(func(oldValue, value int) {
+	_ = d.fixedColumnsReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchFixedColumns, oldValue, value)
 	})
 	_ = d.fixedColumnsReactive.Bind(d, "fixed_columns")
 
 	d.zebraStripesReactive = txreactive.NewReactiveDescriptor(false)
-	d.zebraStripesReactive.Watch(func(oldValue, value bool) {
+	_ = d.zebraStripesReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchZebraStripes, oldValue, value)
 	})
 	_ = d.zebraStripesReactive.Bind(d, "zebra_stripes")
 
 	d.headerHeightReactive = txreactive.NewReactiveDescriptor(1)
-	d.headerHeightReactive.Watch(func(oldValue, value int) {
+	_ = d.headerHeightReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchHeaderHeight, oldValue, value)
 	})
 	_ = d.headerHeightReactive.Bind(d, "header_height")
 
 	d.showCursorReactive = txreactive.NewReactiveDescriptor(true)
-	d.showCursorReactive.Watch(func(oldValue, value bool) {
+	_ = d.showCursorReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowCursor, oldValue, value)
 	})
 	_ = d.showCursorReactive.Bind(d, "show_cursor")
 
 	d.cursorTypeReactive = txreactive.NewReactiveDescriptor[CursorType](CursorTypeCell)
-	d.cursorTypeReactive.Watch(func(oldValue, value CursorType) {
+	_ = d.cursorTypeReactive.Watch(func(oldValue, value CursorType) {
 		dataTableDispatchWatchCursorType(d, oldValue, value)
 	})
 	_ = d.cursorTypeReactive.Bind(d, "cursor_type")
@@ -1435,7 +1449,7 @@ func (d *DataTable) initReactives() {
 		}
 		return d.ValidateCellPadding(value)
 	})
-	d.cellPaddingReactive.Watch(func(oldValue, value int) {
+	_ = d.cellPaddingReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchCellPadding, oldValue, value)
 	})
 	_ = d.cellPaddingReactive.Bind(d, "cell_padding")
@@ -1449,13 +1463,13 @@ func (d *DataTable) initReactives() {
 		}
 		return d.ValidateCursorCoordinate(value)
 	})
-	d.cursorCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
+	_ = d.cursorCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
 		dataTableDispatchWatchCoordinate(d, dataTableWatchCursorCoordinate, oldValue, value)
 	})
 	_ = d.cursorCoordinateReactive.Bind(d, "cursor_coordinate")
 
 	d.hoverCoordinateReactive = txreactive.NewReactiveDescriptor(txgeom.Coordinate{}, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveAlwaysUpdate(true))
-	d.hoverCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
+	_ = d.hoverCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
 		dataTableDispatchWatchCoordinate(d, dataTableWatchHoverCoordinate, oldValue, value)
 	})
 	_ = d.hoverCoordinateReactive.Bind(d, "hover_coordinate")
@@ -1523,6 +1537,8 @@ func dataTableDispatchWatchBool(d *DataTable, hook dataTableWatchHook, oldValue,
 			return
 		}
 		d.WatchShowCursor(newValue)
+	default:
+		// Integer and coordinate hooks are dispatched by their own helpers.
 	}
 }
 
@@ -1588,6 +1604,9 @@ func dataTableDispatchWatchInt(d *DataTable, hook dataTableWatchHook, oldValue, 
 			return
 		}
 		d.WatchCellPadding(oldValue, newValue)
+	default:
+		// Boolean, cursor type and coordinate hooks are dispatched by their
+		// own helpers.
 	}
 }
 
@@ -2085,7 +2104,7 @@ func (d *DataTable) NotifyStyleUpdate() {
 }
 
 // OnResize handles resize events, invalidating caches (Python's _on_resize).
-func (d *DataTable) OnResize(event *Resize) {
+func (d *DataTable) OnResize(_ *Resize) {
 	d.updateCount++
 }
 
@@ -2236,7 +2255,7 @@ func (d *DataTable) clampCursorCoordinate(coordinate txgeom.Coordinate) txgeom.C
 
 // WatchCursorType is called when cursor_type changes (Python's
 // watch_cursor_type).
-func (d *DataTable) WatchCursorType(oldValue, newValue CursorType) {
+func (d *DataTable) WatchCursorType(oldValue, _ CursorType) {
 	d.setHoverCursor(false)
 	if d.ShowCursor() {
 		d.highlightCursor()
@@ -2500,7 +2519,35 @@ type dataTableRenderedCell struct {
 // the new rows need to have their height computed.
 func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 	console := d.appConsole()
-	autoHeightRows := make([]dataTableAutoHeightRow, 0)
+	autoHeightRows := d.measureNewRows(console, newRows)
+
+	// If there are rows that need to have their height computed, render them
+	// correctly so that we can cache this rendering for later.
+	if len(autoHeightRows) > 0 {
+		d.renderAutoHeightRows(autoHeightRows)
+	}
+
+	dataCellsWidth := 0
+	for _, column := range d.columns {
+		dataCellsWidth += column.GetRenderWidth(d)
+	}
+	totalWidth := dataCellsWidth + d.rowLabelColumnWidth()
+	headerHeight := 0
+	if d.ShowHeader() {
+		headerHeight = d.HeaderHeight()
+	}
+	_ = d.SetVirtualSize(txgeom.Size{
+		Width:  totalWidth,
+		Height: d.totalRowHeight() + headerHeight,
+	})
+	d.invalidateScreenLayout()
+}
+
+// measureNewRows measures the row labels and cells of newly added rows,
+// updating column content widths and returning the rows that need auto-height
+// calculation.
+func (d *DataTable) measureNewRows(console *rich.Console, newRows map[RowKey]struct{}) []dataTableAutoHeightRow {
+	autoHeightRows := make([]dataTableAutoHeightRow, 0, len(newRows))
 
 	for rowKey := range newRows {
 		rowIndex, ok := d.rowLocations.Get(rowKey)
@@ -2545,96 +2592,86 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 			})
 		}
 	}
+	return autoHeightRows
+}
 
-	// If there are rows that need to have their height computed, render them
-	// correctly so that we can cache this rendering for later.
-	if len(autoHeightRows) > 0 {
-		d.offsetCache.Clear()
-		cursorType := d.CursorType()
-		cursorLocation := d.CursorCoordinate()
-		hoverLocation := d.HoverCoordinate()
-		baseStyle := d.RichStyle()
-		fixedStyle := d.GetComponentRichStyle("datatable--fixed")
-		fixedMeta := rich.StyleFromMeta(map[string]any{"fixed": true})
-		fixedStyle = fixedStyle.Add(&fixedMeta)
-		orderedColumns := d.OrderedColumns()
-		fixedColumns := d.FixedColumns()
+// renderAutoHeightRows computes the heights of auto-height rows, caches their
+// rendered cells and pads cells that were rendered with the wrong height.
+func (d *DataTable) renderAutoHeightRows(autoHeightRows []dataTableAutoHeightRow) {
+	d.offsetCache.Clear()
+	cursorType := d.CursorType()
+	cursorLocation := d.CursorCoordinate()
+	hoverLocation := d.HoverCoordinate()
+	baseStyle := d.RichStyle()
+	fixedStyle := d.GetComponentRichStyle("datatable--fixed")
+	fixedMeta := rich.StyleFromMeta(map[string]any{"fixed": true})
+	fixedStyle = fixedStyle.Add(&fixedMeta)
+	orderedColumns := d.OrderedColumns()
+	fixedColumns := d.FixedColumns()
 
-		for _, autoRow := range autoHeightRows {
-			height := 0
-			rowStyle := d.getRowStyle(autoRow.rowIndex, baseStyle)
+	for _, autoRow := range autoHeightRows {
+		height := 0
+		rowStyle := d.getRowStyle(autoRow.rowIndex, baseStyle)
 
-			// As we go through the cells, save their rendering, height, and
-			// column width. After we compute the height of the row, go over
-			// the cells that were rendered with the wrong height and append
-			// the missing padding.
-			renderedCells := make([]dataTableRenderedCell, 0, len(orderedColumns))
-			for columnIndex, column := range orderedColumns {
-				style := rowStyle
-				if columnIndex < fixedColumns {
-					style = fixedStyle
-				}
-				cellLocation := txgeom.Coordinate{Row: autoRow.rowIndex, Column: columnIndex}
-				columnWidth := column.GetRenderWidth(d)
-				renderedCell := d.renderCell(
-					autoRow.rowIndex,
-					columnIndex,
-					style,
-					columnWidth,
-					d.shouldHighlight(cursorLocation, cellLocation, cursorType),
-					d.shouldHighlight(hoverLocation, cellLocation, cursorType),
-				)
-				cellHeight := len(renderedCell.Lines)
-				renderedCells = append(renderedCells, dataTableRenderedCell{
-					lines:  renderedCell,
-					height: cellHeight,
-					width:  columnWidth,
-				})
-				if cellHeight > height {
-					height = cellHeight
-				}
+		// As we go through the cells, save their rendering, height, and
+		// column width. After we compute the height of the row, go over
+		// the cells that were rendered with the wrong height and append
+		// the missing padding.
+		renderedCells := make([]dataTableRenderedCell, 0, len(orderedColumns))
+		for columnIndex, column := range orderedColumns {
+			style := rowStyle
+			if columnIndex < fixedColumns {
+				style = fixedStyle
 			}
-
-			autoRow.row.Height = height
-
-			// Do surgery on the cache for cells that were rendered with the
-			// incorrect height during the first pass.
-			for _, cell := range renderedCells {
-				if cell.height < height {
-					var firstLineSpaceStyle *rich.Style
-					if len(cell.lines.Lines) > 0 && len(cell.lines.Lines[0]) > 0 {
-						firstLineSpaceStyle = cell.lines.Lines[0][0].Style
-					}
-					for extra := 0; extra < height-cell.height; extra++ {
-						cell.lines.Lines = append(cell.lines.Lines, []rich.Segment{{
-							Text:  strings.Repeat(" ", cell.width),
-							Style: firstLineSpaceStyle,
-						}})
-					}
-				}
+			cellLocation := txgeom.Coordinate{Row: autoRow.rowIndex, Column: columnIndex}
+			columnWidth := column.GetRenderWidth(d)
+			renderedCell := d.renderCell(
+				autoRow.rowIndex,
+				columnIndex,
+				style,
+				columnWidth,
+				d.shouldHighlight(cursorLocation, cellLocation, cursorType),
+				d.shouldHighlight(hoverLocation, cellLocation, cursorType),
+			)
+			cellHeight := len(renderedCell.Lines)
+			renderedCells = append(renderedCells, dataTableRenderedCell{
+				lines:  renderedCell,
+				height: cellHeight,
+				width:  columnWidth,
+			})
+			if cellHeight > height {
+				height = cellHeight
 			}
 		}
 
-		d.lineCache.Clear()
-		if d.stylesCache != nil {
-			d.stylesCache.Clear()
-		}
+		autoRow.row.Height = height
+		dataTablePadRenderedCells(renderedCells, height)
 	}
 
-	dataCellsWidth := 0
-	for _, column := range d.columns {
-		dataCellsWidth += column.GetRenderWidth(d)
+	d.lineCache.Clear()
+	if d.stylesCache != nil {
+		d.stylesCache.Clear()
 	}
-	totalWidth := dataCellsWidth + d.rowLabelColumnWidth()
-	headerHeight := 0
-	if d.ShowHeader() {
-		headerHeight = d.HeaderHeight()
+}
+
+// dataTablePadRenderedCells appends blank lines to rendered cells so they all
+// reach the given height.
+func dataTablePadRenderedCells(renderedCells []dataTableRenderedCell, height int) {
+	for _, cell := range renderedCells {
+		if cell.height >= height {
+			continue
+		}
+		var firstLineSpaceStyle *rich.Style
+		if len(cell.lines.Lines) > 0 && len(cell.lines.Lines[0]) > 0 {
+			firstLineSpaceStyle = cell.lines.Lines[0][0].Style
+		}
+		for extra := 0; extra < height-cell.height; extra++ {
+			cell.lines.Lines = append(cell.lines.Lines, []rich.Segment{{
+				Text:  strings.Repeat(" ", cell.width),
+				Style: firstLineSpaceStyle,
+			}})
+		}
 	}
-	_ = d.SetVirtualSize(txgeom.Size{
-		Width:  totalWidth,
-		Height: d.totalRowHeight() + headerHeight,
-	})
-	d.invalidateScreenLayout()
 }
 
 // ---------------------------------------------------------------------------
@@ -2818,7 +2855,7 @@ func (d *DataTable) AddColumn(label any, options ...DataTableColumnOption) (Colu
 		columnKey = NewColumnKey()
 	}
 	if d.columnLocations.Contains(columnKey) {
-		keyRepr := "None"
+		keyRepr := dataTableNoneLiteral
 		if config.key != nil {
 			keyRepr = txpycompat.StrRepr(*config.key)
 		}
@@ -2958,7 +2995,7 @@ func (d *DataTable) AddRow(cells []any, options ...DataTableRowOption) (RowKey, 
 
 	orderedColumns := d.OrderedColumns()
 	if len(cells) > len(orderedColumns) {
-		return RowKey{}, fmt.Errorf("More values provided than there are columns.")
+		return RowKey{}, fmt.Errorf("More values provided than there are columns.") //nolint:revive,staticcheck // Python-compatible error message from DataTable.add_row.
 	}
 
 	var labelText *rich.Text
@@ -3183,7 +3220,7 @@ func (d *DataTable) RemoveColumn(columnKey any) error {
 // and re-computing column widths after some cells have been updated happen
 // here, ensuring that high frequency updates only do the expensive
 // computation once.
-func (d *DataTable) OnIdle(event *Idle) {
+func (d *DataTable) OnIdle(_ *Idle) {
 	if len(d.updatedCells) > 0 {
 		// Cell contents have already been updated at this point. Now we only
 		// need to worry about measuring column widths.
@@ -3245,13 +3282,12 @@ func (d *DataTable) RefreshColumn(columnIndex int) *DataTable {
 // refreshRegion refreshes a region of the DataTable, if it's visible within
 // the window (Python's _refresh_region). This method translates the region to
 // account for scrolling.
-func (d *DataTable) refreshRegion(region txgeom.Region) *DataTable {
+func (d *DataTable) refreshRegion(region txgeom.Region) {
 	if !d.WindowRegion().Overlaps(region) {
-		return d
+		return
 	}
 	region = region.Translate(d.ScrollOffset().Negate())
 	d.RefreshRegions([]txgeom.Region{region})
-	return d
 }
 
 // IsValidRowIndex returns whether rowIndex is within table bounds (Python's
@@ -3440,7 +3476,10 @@ func dataTableMetaInt(meta map[string]any, key string) (int, bool) {
 	case uint32:
 		return int(typed), true
 	case uint64:
-		return int(typed), true
+		if typed > math.MaxInt {
+			return math.MaxInt, true
+		}
+		return int(typed), true //nolint:gosec // value is clamped to math.MaxInt before conversion.
 	case float32:
 		return int(typed), true
 	case float64:
@@ -3499,15 +3538,16 @@ func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle rich.Style, 
 	rowLabel, rowCells := rowRenderables.Label, rowRenderables.Cells
 
 	var cell any
-	if isRowLabelCell {
+	switch {
+	case isRowLabelCell:
 		if rowLabel != nil {
 			cell = rowLabel
 		} else {
 			cell = ""
 		}
-	} else if columnIndex >= 0 && columnIndex < len(rowCells) {
+	case columnIndex >= 0 && columnIndex < len(rowCells):
 		cell = rowCells[columnIndex]
-	} else {
+	default:
 		cell = ""
 	}
 
@@ -3999,7 +4039,7 @@ func (d *DataTable) OnMouseMove(event *MouseMove) {
 
 // OnLeave hides the hover cursor when the mouse leaves the widget (Python's
 // _on_leave).
-func (d *DataTable) OnLeave(event *Leave) {
+func (d *DataTable) OnLeave(_ *Leave) {
 	d.setHoverCursor(false)
 }
 
@@ -4023,20 +4063,21 @@ func (d *DataTable) OnClick(event *Click) {
 
 	isHeaderClick := d.ShowHeader() && rowIndex == -1
 	isRowLabelClick := d.ShowRowLabels() && columnIndex == -1
-	if isHeaderClick {
+	switch {
+	case isHeaderClick:
 		// Header clicks work even if cursor is off, and don't move the cursor.
 		columns := d.OrderedColumns()
 		if columnIndex >= 0 && columnIndex < len(columns) {
 			column := columns[columnIndex]
 			d.PostMessage(NewDataTableHeaderSelected(d, column.Key, columnIndex, column.Label))
 		}
-	} else if isRowLabelClick {
+	case isRowLabelClick:
 		rows := d.OrderedRows()
 		if rowIndex >= 0 && rowIndex < len(rows) {
 			row := rows[rowIndex]
 			d.PostMessage(NewDataTableRowLabelSelected(d, row.Key, rowIndex, row.Label))
 		}
-	} else if d.ShowCursor() && d.CursorType() != CursorTypeNone {
+	case d.ShowCursor() && d.CursorType() != CursorTypeNone:
 		// Only post selection events if there is a visible row/col/cell cursor.
 		newCoordinate := txgeom.Coordinate{Row: rowIndex, Column: columnIndex}
 		highlightClick := newCoordinate == d.CursorCoordinate()

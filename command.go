@@ -17,6 +17,14 @@ import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
+// Python representations and action names used by the command palette.
+const (
+	commandNoneLiteral      = "None"
+	commandActionCursorDown = "cursor_down"
+	commandActionCursorUp   = "cursor_up"
+	commandActionSelect     = "select"
+)
+
 // ---------------------------------------------------------------------------
 // Hits
 // ---------------------------------------------------------------------------
@@ -387,19 +395,19 @@ func commandHitsEqual(first, second CommandHit) bool {
 func commandDisplayText(display VisualType) string {
 	switch value := display.(type) {
 	case nil:
-		return "None"
+		return commandNoneLiteral
 	case string:
 		return value
 	case *Content:
 		if value == nil {
-			return "None"
+			return commandNoneLiteral
 		}
 		return value.Plain()
 	case Content:
 		return value.Plain()
 	case *rich.Text:
 		if value == nil {
-			return "None"
+			return commandNoneLiteral
 		}
 		return value.Plain()
 	case rich.Text:
@@ -422,9 +430,6 @@ func commandCloneStringPtr(value *string) *string {
 
 // commandIntPtr returns a pointer to value.
 func commandIntPtr(value int) *int { return &value }
-
-// commandStringPtr returns a pointer to value.
-func commandStringPtr(value string) *string { return &value }
 
 // ---------------------------------------------------------------------------
 // Provider
@@ -583,18 +588,18 @@ func (b *ProviderBase) Matcher(userInput string, caseSensitive ...bool) *Matcher
 // Startup is called after the Provider is initialized, but before any calls
 // to Search (Python's Provider.startup). The default implementation does
 // nothing.
-func (b *ProviderBase) Startup(ctx context.Context) error { return nil }
+func (b *ProviderBase) Startup(_ context.Context) error { return nil }
 
 // Shutdown is called when the Provider is shut down (Python's
 // Provider.shutdown). The default implementation does nothing.
-func (b *ProviderBase) Shutdown(ctx context.Context) error { return nil }
+func (b *ProviderBase) Shutdown(_ context.Context) error { return nil }
 
 // Search is the default search implementation: it yields no hits.
-func (b *ProviderBase) Search(ctx context.Context, query string) Hits { return EmptyHits() }
+func (b *ProviderBase) Search(_ context.Context, _ string) Hits { return EmptyHits() }
 
 // Discover is the default discovery implementation: it yields no hits
 // (Python's Provider.discover).
-func (b *ProviderBase) Discover(ctx context.Context) Hits { return EmptyHits() }
+func (b *ProviderBase) Discover(_ context.Context) Hits { return EmptyHits() }
 
 // PostInit starts the provider's startup task in a goroutine (Python's
 // Provider._post_init).
@@ -1161,7 +1166,7 @@ func commandSimpleCommandFromItem(item any) (SimpleCommand, error) {
 		return value, nil
 	case *SimpleCommand:
 		if value == nil {
-			return SimpleCommand{}, fmt.Errorf("Invalid command: None")
+			return SimpleCommand{}, fmt.Errorf("Invalid command: None") //nolint:staticcheck // mirrors Python ValueError text, asserted by tests
 		}
 		return *value, nil
 	case SimpleCommandTuple2:
@@ -1179,7 +1184,7 @@ func commandSimpleCommandFromItem(item any) (SimpleCommand, error) {
 	reflected := reflect.ValueOf(item)
 	for reflected.Kind() == reflect.Pointer || reflected.Kind() == reflect.Interface {
 		if reflected.IsNil() {
-			return SimpleCommand{}, fmt.Errorf("Invalid command: None")
+			return SimpleCommand{}, fmt.Errorf("Invalid command: None") //nolint:staticcheck // mirrors Python ValueError text, asserted by tests
 		}
 		reflected = reflected.Elem()
 	}
@@ -1195,7 +1200,7 @@ func commandSimpleCommandFromItem(item any) (SimpleCommand, error) {
 		}
 		return commandSimpleCommandFromFieldsSlice(fields)
 	}
-	return SimpleCommand{}, fmt.Errorf("Invalid command: %v", item)
+	return SimpleCommand{}, fmt.Errorf("Invalid command: %v", item) //nolint:staticcheck // mirrors Python ValueError text, asserted by tests
 }
 
 // commandSimpleCommandFromFieldsSlice builds a SimpleCommand from positional
@@ -1207,7 +1212,7 @@ func commandSimpleCommandFromFieldsSlice(fields []any) (SimpleCommand, error) {
 	case 3:
 		return commandSimpleCommandFromFields(fields[0], fields[1], fields[2])
 	}
-	return SimpleCommand{}, fmt.Errorf("Invalid command: %v", fields)
+	return SimpleCommand{}, fmt.Errorf("Invalid command: %v", fields) //nolint:staticcheck // mirrors Python ValueError text, asserted by tests
 }
 
 // commandSimpleCommandFromFields builds a SimpleCommand from name, callback
@@ -1215,7 +1220,7 @@ func commandSimpleCommandFromFieldsSlice(fields []any) (SimpleCommand, error) {
 func commandSimpleCommandFromFields(name any, callback any, help any) (SimpleCommand, error) {
 	commandName, ok := name.(string)
 	if !ok {
-		return SimpleCommand{}, fmt.Errorf("Invalid command: %v", []any{name, callback, help})
+		return SimpleCommand{}, fmt.Errorf("Invalid command: %v", []any{name, callback, help}) //nolint:staticcheck // mirrors Python ValueError text, asserted by tests
 	}
 	command := SimpleCommand{Name: commandName, Callback: callback}
 	switch value := help.(type) {
@@ -1450,9 +1455,9 @@ func (c *Command) HitScore() float64 {
 // Repr returns a representation of the command.
 func (c *Command) Repr() string {
 	if c == nil {
-		return "None"
+		return commandNoneLiteral
 	}
-	id := "None"
+	id := commandNoneLiteral
 	if c.ID != nil {
 		id = txpycompat.StrRepr(*c.ID)
 	}
@@ -1850,6 +1855,7 @@ func (l *CommandList) GetOptionAtIndex(index int) (*Command, error) {
 // (Python's OptionList.remove_option).
 func (l *CommandList) RemoveOption(optionID string) (*CommandList, error) {
 	if l == nil {
+		//nolint:nilnil // mirrors Python returning None for a nil receiver.
 		return nil, nil
 	}
 	option, err := l.OptionList.GetOption(optionID)
@@ -1867,6 +1873,7 @@ func (l *CommandList) RemoveOption(optionID string) (*CommandList, error) {
 // list (Python's OptionList.remove_option_at_index).
 func (l *CommandList) RemoveOptionAtIndex(index int) (*CommandList, error) {
 	if l == nil {
+		//nolint:nilnil // mirrors Python returning None for a nil receiver.
 		return nil, nil
 	}
 	option, err := l.OptionList.GetOptionAtIndex(index)
@@ -2090,7 +2097,7 @@ func (i *CommandInput) AllowVerticalScroll() bool { return false }
 // CheckAction disables the inherited vertical scroll actions so that the
 // palette's up/down/page bindings receive those keys (Python scroll actions
 // raise SkipAction for a non-vertical-scrollable input).
-func (i *CommandInput) CheckAction(action string, parameters ...any) *bool {
+func (i *CommandInput) CheckAction(action string, _ ...any) *bool {
 	enabled := true
 	switch action {
 	case "scroll_up", "scroll_down", "page_up", "page_down", "scroll_home", "scroll_end":
@@ -2308,7 +2315,7 @@ func CommandPaletteBindings() []txbinding.BindingType {
 			txbinding.WithBindingDescription("Go to top"),
 			txbinding.WithBindingShow(false),
 		),
-		txbinding.NewBinding("down", "cursor_down", txbinding.WithBindingDescription("Next command"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("down", commandActionCursorDown, txbinding.WithBindingDescription("Next command"), txbinding.WithBindingShow(false)),
 		txbinding.NewBinding("escape", "escape", txbinding.WithBindingDescription("Exit the command palette")),
 		txbinding.NewBinding(
 			"pagedown",
@@ -2692,7 +2699,7 @@ func (p *CommandPalette) OnCompose(event *Compose) {
 
 // OnMount configures the command palette once the DOM is ready (Python's
 // CommandPalette._on_mount).
-func (p *CommandPalette) OnMount(event *Mount) {
+func (p *CommandPalette) OnMount(_ *Mount) {
 	p.postToApp(NewCommandPaletteOpened())
 	callingScreen := p.callingScreenFromApp()
 	p.mu.Lock()
@@ -2734,7 +2741,7 @@ func (p *CommandPalette) OnMount(event *Mount) {
 
 // OnUnmount shuts down providers when the command palette is closed (Python's
 // CommandPalette._on_unmount).
-func (p *CommandPalette) OnUnmount(event *Unmount) {
+func (p *CommandPalette) OnUnmount(_ *Unmount) {
 	p.mu.Lock()
 	providers := p.providers
 	p.providers = nil
@@ -2966,10 +2973,11 @@ func (p *CommandPalette) commandInput() *CommandInput {
 // CommandPalette._search_for).
 func (p *CommandPalette) SearchFor(ctx context.Context, searchValue string) Hits {
 	return func(yield func(CommandHit) bool) {
-		if ctx == nil {
-			ctx = context.Background()
+		searchCtx := ctx
+		if searchCtx == nil {
+			searchCtx = context.Background()
 		}
-		ctx, cancel := context.WithCancel(ctx)
+		searchCtx, cancel := context.WithCancel(searchCtx)
 		defer cancel()
 
 		p.mu.Lock()
@@ -2987,36 +2995,7 @@ func (p *CommandPalette) SearchFor(ctx context.Context, searchValue string) Hits
 				continue
 			}
 			waitGroup.Add(1)
-			go func(provider Provider) {
-				defer waitGroup.Done()
-				defer func() {
-					if recovered := recover(); recovered != nil {
-						p.recordProviderError(commandRecoveredError(recovered))
-					}
-				}()
-				if base := provider.Base(); base != nil && !base.WaitInit(ctx) {
-					return
-				}
-				var sequence Hits
-				if searchValue != "" {
-					sequence = provider.Search(ctx, searchValue)
-				} else {
-					sequence = provider.Discover(ctx)
-				}
-				if sequence == nil {
-					return
-				}
-				for hit := range sequence {
-					if hit == nil {
-						continue
-					}
-					select {
-					case hits <- hit:
-					case <-ctx.Done():
-						return
-					}
-				}
-			}(provider)
+			go p.streamProviderHits(searchCtx, provider, searchValue, hits, &waitGroup)
 		}
 		go func() {
 			waitGroup.Wait()
@@ -3041,6 +3020,45 @@ func (p *CommandPalette) SearchFor(ctx context.Context, searchValue string) Hits
 		// Ensure all of the searches are cancelled and have finished.
 		cancel()
 		for range hits {
+		}
+	}
+}
+
+// streamProviderHits streams the hits of one provider into hits until the
+// context is cancelled or the provider's sequence is exhausted.
+func (p *CommandPalette) streamProviderHits(
+	ctx context.Context,
+	provider Provider,
+	searchValue string,
+	hits chan<- CommandHit,
+	waitGroup *sync.WaitGroup,
+) {
+	defer waitGroup.Done()
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			p.recordProviderError(commandRecoveredError(recovered))
+		}
+	}()
+	if base := provider.Base(); base != nil && !base.WaitInit(ctx) {
+		return
+	}
+	var sequence Hits
+	if searchValue != "" {
+		sequence = provider.Search(ctx, searchValue)
+	} else {
+		sequence = provider.Discover(ctx)
+	}
+	if sequence == nil {
+		return
+	}
+	for hit := range sequence {
+		if hit == nil {
+			continue
+		}
+		select {
+		case hits <- hit:
+		case <-ctx.Done():
+			return
 		}
 	}
 }
@@ -3355,12 +3373,12 @@ func (p *CommandPalette) selectOrCommand(event MessageItem) {
 			p.ActionCursorDown()
 			// If there is one option, assume the user wants to select it.
 			if commandList.OptionCount() == 1 {
-				p.ActionCommandList("select")
+				p.ActionCommandList(commandActionSelect)
 			}
 		} else {
 			// The list is visible and something is highlighted; the user made
 			// a selection gesture, so select it.
-			p.ActionCommandList("select")
+			p.ActionCommandList(commandActionSelect)
 		}
 		return
 	}
@@ -3412,11 +3430,11 @@ func (p *CommandPalette) ActionCommandList(action string) {
 		commandList.ActionPageDown()
 	case "page_up":
 		commandList.ActionPageUp()
-	case "cursor_down":
+	case commandActionCursorDown:
 		commandList.ActionCursorDown()
-	case "cursor_up":
+	case commandActionCursorUp:
 		commandList.ActionCursorUp()
-	case "select":
+	case commandActionSelect:
 		commandList.ActionSelect()
 	}
 }
@@ -3436,7 +3454,7 @@ func (p *CommandPalette) ActionCursorDown() {
 	} else if count > 0 {
 		first, err := commandList.GetOptionAtIndex(0)
 		if err != nil || first == nil || first.ID == nil || *first.ID != CommandPaletteNoMatchesID {
-			p.ActionCommandList("cursor_down")
+			p.ActionCommandList(commandActionCursorDown)
 		}
 	}
 }
@@ -3462,16 +3480,17 @@ func (p *CommandPalette) callingScreenFromApp() any {
 }
 
 // postToApp posts a message to the app (Python's app.post_message).
-func (p *CommandPalette) postToApp(message MessageItem) bool {
+func (p *CommandPalette) postToApp(message MessageItem) {
 	if p == nil || message == nil {
-		return false
+		return
 	}
 	if app := p.App(); app != nil {
 		if poster, ok := app.(interface{ PostMessage(message any) bool }); ok {
-			return poster.PostMessage(message)
+			poster.PostMessage(message)
+			return
 		}
 	}
-	return p.PostMessage(message)
+	p.PostMessage(message)
 }
 
 // delayUpdate calls app.delay_update when the app provides it.
@@ -3607,13 +3626,3 @@ func commandReflectIsNil(value reflect.Value) bool {
 	}
 	return false
 }
-
-// Transitional aliases for the real widget messages that replaced the old
-// command palette stand-in messages. on.go's generated handler interfaces
-// reference these names until they are regenerated.
-type (
-	commandButtonPressedMessage  = ButtonPressed
-	commandInputChangedMessage   = InputChanged
-	commandInputSubmittedMessage = InputSubmitted
-	commandOptionMessage         = OptionListOptionMessage
-)

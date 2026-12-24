@@ -176,25 +176,11 @@ func importAppPath(lib, name string, hasName bool, argv []string) (any, error) {
 		}
 		result = app
 	} else {
-		// "app" exists in globals, or is a map of globals; otherwise take the
-		// mapped value.
-		if app, lookupErr := selectNamedApp(result, "app"); lookupErr == nil && app != nil {
-			result = app
-		} else if values, ok := result.(map[string]any); ok {
-			apps := make([]any, 0, len(values))
-			for _, value := range values {
-				if value != nil {
-					apps = append(apps, value)
-				}
-			}
-			if len(apps) == 1 {
-				result = apps[0]
-			} else if len(apps) == 0 {
-				return nil, NewAppFail(fmt.Sprintf("Unable to find app in %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
-			} else {
-				return nil, NewAppFail(fmt.Sprintf("Multiple apps found %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
-			}
+		selected, selectErr := importAppDefaultResult(result, lib)
+		if selectErr != nil {
+			return nil, selectErr
 		}
+		result = selected
 	}
 	app, instantiateErr := instantiateApp(result)
 	if instantiateErr != nil {
@@ -202,6 +188,34 @@ func importAppPath(lib, name string, hasName bool, argv []string) (any, error) {
 	}
 	setAppBasePath(app, absolutePath)
 	return app, nil
+}
+
+// importAppDefaultResult resolves the default app from an imported module
+// result.
+func importAppDefaultResult(result any, lib string) (any, error) {
+	// "app" exists in globals, or is a map of globals; otherwise take the
+	// mapped value.
+	if app, err := selectNamedApp(result, "app"); err == nil && app != nil {
+		return app, nil
+	}
+	values, ok := result.(map[string]any)
+	if !ok {
+		return result, nil
+	}
+	apps := make([]any, 0, len(values))
+	for _, value := range values {
+		if value != nil {
+			apps = append(apps, value)
+		}
+	}
+	switch len(apps) {
+	case 0:
+		return nil, NewAppFail(fmt.Sprintf("Unable to find app in %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
+	case 1:
+		return apps[0], nil
+	default:
+		return nil, NewAppFail(fmt.Sprintf("Multiple apps found %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
+	}
 }
 
 // importAppModule resolves an app from a registered module/import name.
@@ -213,9 +227,7 @@ func importAppModule(lib, name string, hasName bool, argv []string) (any, error)
 	var factory AppFactory
 	var found bool
 	if hasName {
-		if factory, found = LookupAppImporter(lib + ":" + name); found {
-			// exact "module:name" registration
-		}
+		factory, found = LookupAppImporter(lib + ":" + name)
 	}
 	if !found {
 		factory, found = LookupAppImporter(lib)
@@ -380,7 +392,7 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 				current.WriteRune(runes[index])
 			}
 			if !closed {
-				return nil, fmt.Errorf("No closing quotation at position %d", tokenStart)
+				return nil, fmt.Errorf("no closing quotation at position %d", tokenStart)
 			}
 		case '"':
 			inToken = true
@@ -402,7 +414,7 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 				current.WriteRune(inner)
 			}
 			if !closed {
-				return nil, fmt.Errorf("No closing quotation at position %d", tokenStart)
+				return nil, fmt.Errorf("no closing quotation at position %d", tokenStart)
 			}
 		case '\\':
 			inToken = true

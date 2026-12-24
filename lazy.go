@@ -54,7 +54,7 @@ func (l *Lazy) ComposeAddChild(widget any) error {
 
 // MountComposedWidgets mounts the wrapped widget after this one and removes
 // this lazy widget (Python's Lazy.mount_composed_widgets).
-func (l *Lazy) MountComposedWidgets(widgets []any) {
+func (l *Lazy) MountComposedWidgets(_ []any) {
 	if l == nil {
 		return
 	}
@@ -148,7 +148,7 @@ func (r *Reveal) ComposeAddChild(widget any) error {
 // MountComposedWidgets mounts the wrapped widget, removes this reveal widget
 // and reveals the collected children sequentially (Python's
 // Reveal.mount_composed_widgets).
-func (r *Reveal) MountComposedWidgets(widgets []any) {
+func (r *Reveal) MountComposedWidgets(_ []any) {
 	if r == nil {
 		return
 	}

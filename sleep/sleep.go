@@ -85,7 +85,10 @@ func (s *Sleeper) SleepContext(ctx context.Context, sleepTime float64) error {
 	case <-done:
 		return nil
 	case <-ctx.Done():
-		return ctx.Err()
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("sleep cancelled: %w", err)
+		}
+		return nil
 	}
 }
 
@@ -118,7 +121,7 @@ func CheckSleeps(w io.Writer) error {
 		difference := (elapsed / sleepTime * 100) - 100
 		if _, err := fmt.Fprintf(w, "sleep=%.01fms clock=%.01fms diff=%.02f%%\n",
 			sleepTime*1000, elapsed*1000, difference); err != nil {
-			return err
+			return fmt.Errorf("write sleep profile: %w", err)
 		}
 	}
 	return nil

@@ -32,7 +32,7 @@ func NewVerticalGradient(color1, color2 string) (*VerticalGradient, error) {
 }
 
 // Render implements [rich.Renderable]. It mirrors VerticalGradient.__rich_console__.
-func (g *VerticalGradient) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (g *VerticalGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
 	width := options.MaxWidth
 	height := renderablesOptionsHeight(options)
 	color1 := g.Color1
@@ -90,7 +90,7 @@ func NewLinearGradient(angle float64, stops []txcolor.GradientStop) (*LinearGrad
 }
 
 // Render implements [rich.Renderable]. It mirrors LinearGradient.__rich_console__.
-func (g *LinearGradient) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (g *LinearGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
 	width := options.MaxWidth
 	height := renderablesOptionsHeight(options)
 

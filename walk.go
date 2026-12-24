@@ -197,51 +197,6 @@ func WalkSelectableWidgets(root any, bounds txgeom.Shape, containers map[*DOMNod
 		if root == nil {
 			return
 		}
-		getChildren := func(node any) []any {
-			// displayed_and_visible_children sorted by _selection_order
-			var displayed []any
-			if nodeDom := domNodeOf(node); nodeDom != nil {
-				displayed = nodeDom.DisplayedAndVisibleChildren()
-			} else {
-				displayed = walkChildrenOf(node)
-			}
-			children := make([]any, 0, len(displayed))
-			for _, child := range displayed {
-				if child != nil {
-					children = append(children, child)
-				}
-			}
-			sort.SliceStable(children, func(left, right int) bool {
-				return walkSelectionLess(walkSelectionOrder(children[left]), walkSelectionOrder(children[right]))
-			})
-			if nodeDom := domNodeOf(node); nodeDom != nil {
-				if _, isContainer := containers[nodeDom]; isContainer {
-					filtered := children[:0]
-					for _, child := range children {
-						if region, ok := walkContentRegion(child); ok && bounds.Overlaps(region) {
-							filtered = append(filtered, child)
-						}
-					}
-					children = filtered
-				}
-			} else if containers != nil {
-				// Containers passed as interface values perhaps; match by equality.
-				for container := range containers {
-					if walkNodesEqual(node, container) {
-						filtered := children[:0]
-						for _, child := range children {
-							if region, ok := walkContentRegion(child); ok && bounds.Overlaps(region) {
-								filtered = append(filtered, child)
-							}
-						}
-						children = filtered
-						break
-					}
-				}
-			}
-			return children
-		}
-
 		type frame struct {
 			nodes []any
 			index int
@@ -260,19 +215,59 @@ func WalkSelectableWidgets(root any, bounds txgeom.Shape, containers map[*DOMNod
 					return
 				}
 			}
-			if children := getChildren(node); len(children) > 0 {
+			if children := walkSelectableChildren(node, bounds, containers); len(children) > 0 {
 				stack = append(stack, frame{nodes: children})
 			}
 		}
 	}
 }
 
-// walkSelectableNode is implemented by nodes that can be walked by
-// WalkSelectableWidgets. *Widget implements it.
-type walkSelectableNode interface {
-	IsContainer() bool
-	AllowSelect() bool
-	ContentRegion() txgeom.Region
+// walkSelectableChildren returns the displayed and visible children of node
+// sorted by selection order, filtered to those within bounds when node is a
+// container.
+func walkSelectableChildren(node any, bounds txgeom.Shape, containers map[*DOMNode]struct{}) []any {
+	// displayed_and_visible_children sorted by _selection_order
+	nodeDom := domNodeOf(node)
+	var displayed []any
+	if nodeDom != nil {
+		displayed = nodeDom.DisplayedAndVisibleChildren()
+	} else {
+		displayed = walkChildrenOf(node)
+	}
+	children := make([]any, 0, len(displayed))
+	for _, child := range displayed {
+		if child != nil {
+			children = append(children, child)
+		}
+	}
+	sort.SliceStable(children, func(left, right int) bool {
+		return walkSelectionLess(walkSelectionOrder(children[left]), walkSelectionOrder(children[right]))
+	})
+	if nodeDom != nil {
+		if _, isContainer := containers[nodeDom]; isContainer {
+			children = walkFilterInBounds(children, bounds)
+		}
+	} else {
+		// Containers passed as interface values perhaps; match by equality.
+		for container := range containers {
+			if walkNodesEqual(node, container) {
+				children = walkFilterInBounds(children, bounds)
+				break
+			}
+		}
+	}
+	return children
+}
+
+// walkFilterInBounds keeps the children whose content region overlaps bounds.
+func walkFilterInBounds(children []any, bounds txgeom.Shape) []any {
+	filtered := children[:0]
+	for _, child := range children {
+		if region, ok := walkContentRegion(child); ok && bounds.Overlaps(region) {
+			filtered = append(filtered, child)
+		}
+	}
+	return filtered
 }
 
 // walkSelectionOrdered is implemented by nodes sorted in selection order

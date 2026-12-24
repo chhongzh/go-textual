@@ -2,6 +2,7 @@ package css
 
 import (
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -150,11 +151,13 @@ func PropertyInvalidValueHelpText(propertyName string, context StylingContext, o
 // spacing_wrong_number_of_values_help_text).
 func SpacingWrongNumberOfValuesHelpText(propertyName string, numValuesSupplied int, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("You supplied " + strconv.Itoa(numValuesSupplied) + " values for the [i]" + propertyName + "[/] property"),
-		*NewBullet("Spacing properties like [i]margin[/] and [i]padding[/] require either 1, 2 or 4 integer values"),
-	}
-	bullets = append(bullets, spacingExamples(propertyName).GetByContext(context)...)
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("You supplied " + strconv.Itoa(numValuesSupplied) + " values for the [i]" + propertyName + "[/] property"),
+			*NewBullet("Spacing properties like [i]margin[/] and [i]padding[/] require either 1, 2 or 4 integer values"),
+		},
+		spacingExamples(propertyName).GetByContext(context),
+	)
 	return NewHelpText(
 		"Invalid number of values for the [i]"+propertyName+"[/] property",
 		bullets...,
@@ -176,27 +179,29 @@ func SpacingInvalidValueHelpText(propertyName string, context StylingContext) *H
 // value for a scalar property (Python's scalar_help_text).
 func ScalarHelpText(propertyName string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("Scalar properties like [i]" + propertyName + "[/] require numerical values and an optional unit"),
-		*NewBullet("Valid units are " + txcsstokenizer.FriendlyList(mapKeys(txcssscalar.SymbolUnit))),
-	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet(
-				"Assign a string, int or Scalar object itself",
-				*NewExample("widget.styles." + propertyName + ` = "50%"`),
-				*NewExample("widget.styles." + propertyName + " = 10"),
-				*NewExample("widget.styles." + propertyName + " = Scalar(...)"),
-			),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("Scalar properties like [i]" + propertyName + "[/] require numerical values and an optional unit"),
+			*NewBullet("Valid units are " + txcsstokenizer.FriendlyList(mapKeys(txcssscalar.SymbolUnit))),
 		},
-		CSS: []Bullet{
-			*NewBullet(
-				"Write the number followed by the unit",
-				*NewExample(propertyName + ": 50%;"),
-				*NewExample(propertyName + ": 5;"),
-			),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet(
+					"Assign a string, int or Scalar object itself",
+					*NewExample("widget.styles." + propertyName + ` = "50%"`),
+					*NewExample("widget.styles." + propertyName + " = 10"),
+					*NewExample("widget.styles." + propertyName + " = Scalar(...)"),
+				),
+			},
+			CSS: []Bullet{
+				*NewBullet(
+					"Write the number followed by the unit",
+					*NewExample(propertyName + ": 50%;"),
+					*NewExample(propertyName + ": 5;"),
+				),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText("Invalid value for the [i]"+propertyName+"[/] property", bullets...)
 }
 
@@ -204,9 +209,6 @@ func ScalarHelpText(propertyName string, context StylingContext) *HelpText {
 // invalid value for a string enum property (Python's string_enum_help_text).
 func StringEnumHelpText(propertyName string, validValues []string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("The [i]" + propertyName + "[/] property can only be set to " + txcsstokenizer.FriendlyList(validValues)),
-	}
 	sortedValues := append([]string(nil), validValues...)
 	sort.Strings(sortedValues)
 	inlineExamples := make([]Example, 0, len(sortedValues))
@@ -215,14 +217,19 @@ func StringEnumHelpText(propertyName string, validValues []string, context Styli
 		inlineExamples = append(inlineExamples, *NewExample("widget.styles." + propertyName + ` = "` + validValue + `"`))
 		cssExamples = append(cssExamples, *NewExample(propertyName + ": " + validValue + ";"))
 	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet("Assign any of the valid strings to the property", inlineExamples...),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("The [i]" + propertyName + "[/] property can only be set to " + txcsstokenizer.FriendlyList(validValues)),
 		},
-		CSS: []Bullet{
-			*NewBullet("Assign any of the valid strings to the property", cssExamples...),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet("Assign any of the valid strings to the property", inlineExamples...),
+			},
+			CSS: []Bullet{
+				*NewBullet("Assign any of the valid strings to the property", cssExamples...),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText("Invalid value for the [i]"+propertyName+"[/] property", bullets...)
 }
 
@@ -273,29 +280,31 @@ func ColorPropertyHelpText(propertyName string, context StylingContext, options 
 			summary += ". Did you mean '" + colorError.SuggestedColor + "'?"
 		}
 	}
-	bullets := []Bullet{
-		*NewBullet("The [i]" + propertyName + "[/] property can only be set to a valid color"),
-		*NewBullet("Colors can be specified using hex, RGB, or ANSI color names"),
-	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet(
-				"Assign colors using strings or Color objects",
-				*NewExample("widget.styles." + propertyName + ` = "#ff00aa"`),
-				*NewExample("widget.styles." + propertyName + ` = "rgb(12,231,45)"`),
-				*NewExample("widget.styles." + propertyName + ` = "red"`),
-				*NewExample("widget.styles." + propertyName + " = Color(1, 5, 29, a=0.5)"),
-			),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("The [i]" + propertyName + "[/] property can only be set to a valid color"),
+			*NewBullet("Colors can be specified using hex, RGB, or ANSI color names"),
 		},
-		CSS: []Bullet{
-			*NewBullet(
-				"Colors can be set as follows",
-				*NewExample(propertyName + ": [#ff00aa]#ff00aa[/];"),
-				*NewExample(propertyName + ": rgb(12,231,45);"),
-				*NewExample(propertyName + ": [rgb(255,0,0)]red[/];"),
-			),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet(
+					"Assign colors using strings or Color objects",
+					*NewExample("widget.styles." + propertyName + ` = "#ff00aa"`),
+					*NewExample("widget.styles." + propertyName + ` = "rgb(12,231,45)"`),
+					*NewExample("widget.styles." + propertyName + ` = "red"`),
+					*NewExample("widget.styles." + propertyName + " = Color(1, 5, 29, a=0.5)"),
+				),
+			},
+			CSS: []Bullet{
+				*NewBullet(
+					"Colors can be set as follows",
+					*NewExample(propertyName + ": [#ff00aa]#ff00aa[/];"),
+					*NewExample(propertyName + ": rgb(12,231,45);"),
+					*NewExample(propertyName + ": [rgb(255,0,0)]red[/];"),
+				),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText(summary, bullets...)
 }
 
@@ -343,23 +352,25 @@ func LayoutPropertyHelpText(propertyName string, context StylingContext) *HelpTe
 // invalid value for dock (Python's dock_property_help_text).
 func DockPropertyHelpText(propertyName string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("The value must be one of 'top', 'right', 'bottom', 'left' or 'none'"),
-	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet(
-				"The 'dock' rule attaches a widget to the edge of a container.",
-				*NewExample(`header.styles.dock = "top"`),
-			),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("The value must be one of 'top', 'right', 'bottom', 'left' or 'none'"),
 		},
-		CSS: []Bullet{
-			*NewBullet(
-				"The 'dock' rule attaches a widget to the edge of a container.",
-				*NewExample("dock: top"),
-			),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet(
+					"The 'dock' rule attaches a widget to the edge of a container.",
+					*NewExample(`header.styles.dock = "top"`),
+				),
+			},
+			CSS: []Bullet{
+				*NewBullet(
+					"The 'dock' rule attaches a widget to the edge of a container.",
+					*NewExample("dock: top"),
+				),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText("Invalid value for [i]"+propertyName+"[/] property", bullets...)
 }
 
@@ -367,23 +378,25 @@ func DockPropertyHelpText(propertyName string, context StylingContext) *HelpText
 // invalid value for split (Python's split_property_help_text).
 func SplitPropertyHelpText(propertyName string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("The value must be one of 'top', 'right', 'bottom' or 'left'"),
-	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet(
-				"The 'split' splits the container and aligns the widget to the given edge.",
-				*NewExample(`header.styles.split = "top"`),
-			),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("The value must be one of 'top', 'right', 'bottom' or 'left'"),
 		},
-		CSS: []Bullet{
-			*NewBullet(
-				"The 'split' splits the container and aligns the widget to the given edge.",
-				*NewExample("split: top"),
-			),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet(
+					"The 'split' splits the container and aligns the widget to the given edge.",
+					*NewExample(`header.styles.split = "top"`),
+				),
+			},
+			CSS: []Bullet{
+				*NewBullet(
+					"The 'split' splits the container and aligns the widget to the given edge.",
+					*NewExample("split: top"),
+				),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText("Invalid value for [i]"+propertyName+"[/] property", bullets...)
 }
 
@@ -560,25 +573,27 @@ func ExpandHelpText(propertyName string) *HelpText {
 // style_flags_property_help_text).
 func StyleFlagsPropertyHelpText(propertyName string, value string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
-	bullets := []Bullet{
-		*NewBullet("Style flag values such as [i]" + propertyName + "[/] expect space-separated values"),
-		*NewBullet("Permitted values are " + txcsstokenizer.FriendlyList(mapKeys(txcssconstants.ValidStyleFlags))),
-		*NewBullet("The value 'none' cannot be mixed with others"),
-	}
-	bullets = append(bullets, ContextSpecificBullets{
-		Inline: []Bullet{
-			*NewBullet(
-				"Supply a string or Style object",
-				*NewExample("widget.styles." + propertyName + ` = "bold italic underline"`),
-			),
+	bullets := slices.Concat(
+		[]Bullet{
+			*NewBullet("Style flag values such as [i]" + propertyName + "[/] expect space-separated values"),
+			*NewBullet("Permitted values are " + txcsstokenizer.FriendlyList(mapKeys(txcssconstants.ValidStyleFlags))),
+			*NewBullet("The value 'none' cannot be mixed with others"),
 		},
-		CSS: []Bullet{
-			*NewBullet(
-				"Supply style flags separated by spaces",
-				*NewExample(propertyName + ": bold italic underline;"),
-			),
-		},
-	}.GetByContext(context)...)
+		ContextSpecificBullets{
+			Inline: []Bullet{
+				*NewBullet(
+					"Supply a string or Style object",
+					*NewExample("widget.styles." + propertyName + ` = "bold italic underline"`),
+				),
+			},
+			CSS: []Bullet{
+				*NewBullet(
+					"Supply style flags separated by spaces",
+					*NewExample(propertyName + ": bold italic underline;"),
+				),
+			},
+		}.GetByContext(context),
+	)
 	return NewHelpText(
 		"Invalid value '"+value+"' in [i]"+propertyName+"[/] property",
 		bullets...,

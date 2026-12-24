@@ -189,62 +189,9 @@ func getterIsInstance(value any, target reflect.Type) bool {
 func resolveAppFromNode(node any) any {
 	const maxDepth = 10000
 	for depth := 0; depth < maxDepth && node != nil; depth++ {
-		// Try a MessagePump App() lookup first (checks owner and parents).
-		if pump, ok := node.(*MessagePump); ok {
-			if pump == nil {
-				return nil
-			}
-			if app := pump.App(); app != nil {
-				return app
-			}
-			parent := pump.Parent()
-			if parent == nil {
-				return nil
-			}
-			node = parent
-			continue
-		}
-		if dom := domNodeOf(node); dom != nil {
-			if app := dom.App(); app != nil {
-				return app
-			}
-			node = dom.ParentNode()
-			continue
-		}
-		if provider, ok := node.(interface{ App() AppHost }); ok {
-			if app := provider.App(); app != nil {
-				return app
-			}
-		} else if provider, ok := node.(interface{ App() any }); ok {
-			if app := provider.App(); app != nil {
-				return app
-			}
-		}
-		// Fall back to a generic Parent() or ParentNode() method.
-		var next any
-		switch parented := node.(type) {
-		case interface{ Parent() any }:
-			next = parented.Parent()
-		case interface{ ParentNode() *DOMNode }:
-			if parent := parented.ParentNode(); parent != nil {
-				next = parent
-			}
-		}
-		// Fall back to an exported Parent field (Python's node._parent
-		// attribute lookup on arbitrary objects).
-		if next == nil {
-			value := reflect.ValueOf(node)
-			if value.Kind() == reflect.Pointer && !value.IsNil() {
-				value = value.Elem()
-			}
-			if value.Kind() == reflect.Struct {
-				if field := value.FieldByName("Parent"); field.IsValid() && field.CanInterface() {
-					next = field.Interface()
-					if parentValue := reflect.ValueOf(next); parentValue.Kind() == reflect.Pointer && parentValue.IsNil() {
-						next = nil
-					}
-				}
-			}
+		app, next := resolveAppStep(node)
+		if app != nil {
+			return app
 		}
 		if next == nil || next == node {
 			return nil
@@ -252,4 +199,78 @@ func resolveAppFromNode(node any) any {
 		node = next
 	}
 	return nil
+}
+
+// resolveAppStep inspects one node of the parent chain, returning either the
+// app found on it or the next node to visit.
+func resolveAppStep(node any) (app any, next any) {
+	// Try a MessagePump App() lookup first (checks owner and parents).
+	if pump, ok := node.(*MessagePump); ok {
+		if pump == nil {
+			return nil, nil
+		}
+		if found := pump.App(); found != nil {
+			return found, nil
+		}
+		if parent := pump.Parent(); parent != nil {
+			return nil, parent
+		}
+		return nil, nil
+	}
+	if dom := domNodeOf(node); dom != nil {
+		if found := dom.App(); found != nil {
+			return found, nil
+		}
+		return nil, dom.ParentNode()
+	}
+	if found := appFromProvider(node); found != nil {
+		return found, nil
+	}
+	return nil, genericParent(node)
+}
+
+// appFromProvider checks node for an App() method returning an AppHost or any.
+func appFromProvider(node any) any {
+	if provider, ok := node.(interface{ App() AppHost }); ok {
+		return provider.App()
+	}
+	if provider, ok := node.(interface{ App() any }); ok {
+		return provider.App()
+	}
+	return nil
+}
+
+// genericParent looks up the parent of an arbitrary node via an interface
+// method or an exported Parent field (Python's node._parent attribute lookup).
+func genericParent(node any) any {
+	// Fall back to a generic Parent() or ParentNode() method.
+	var next any
+	switch parented := node.(type) {
+	case interface{ Parent() any }:
+		next = parented.Parent()
+	case interface{ ParentNode() *DOMNode }:
+		if parent := parented.ParentNode(); parent != nil {
+			next = parent
+		}
+	}
+	if next != nil {
+		return next
+	}
+	// Fall back to an exported Parent field.
+	value := reflect.ValueOf(node)
+	if value.Kind() == reflect.Pointer && !value.IsNil() {
+		value = value.Elem()
+	}
+	if value.Kind() != reflect.Struct {
+		return nil
+	}
+	field := value.FieldByName("Parent")
+	if !field.IsValid() || !field.CanInterface() {
+		return nil
+	}
+	next = field.Interface()
+	if parentValue := reflect.ValueOf(next); parentValue.Kind() == reflect.Pointer && parentValue.IsNil() {
+		return nil
+	}
+	return next
 }

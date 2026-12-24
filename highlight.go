@@ -17,6 +17,38 @@ import (
 // CSS/SCSS, JavaScript, Go, ...). Unknown languages fall back to plain text,
 // like Python's fallback to Pygments' "text" lexer.
 
+// Shared highlight theme style tokens and lexer keyword strings.
+const (
+	highlightStyleBold         = "bold"
+	highlightStyleItalic       = "italic"
+	highlightStyleANSIRed      = "ansi_red"
+	highlightStyleANSIBlue     = "ansi_blue"
+	highlightStyleANSICyan     = "ansi_cyan"
+	highlightStyleANSIDefault  = "ansi_default"
+	highlightLexerText         = "text"
+	highlightLexerDefault      = "default"
+	highlightKeywordTrue       = "true"
+	highlightKeywordFalseUpper = "False"
+	highlightKeywordFalse      = "false"
+	highlightKeywordClass      = "class"
+	highlightKeywordElse       = "else"
+	highlightKeywordImport     = "import"
+	highlightKeywordReturn     = "return"
+	highlightKeywordWhile      = "while"
+	highlightKeywordASCII      = "ascii"
+	highlightKeywordFloat      = "float"
+	highlightKeywordType       = "type"
+	highlightKeywordLeft       = "left"
+	highlightKeywordCase       = "case"
+	highlightKeywordDelete     = "delete"
+	highlightKeywordFunction   = "function"
+	highlightKeywordSelect     = "select"
+	highlightKeywordString     = "string"
+	highlightKeywordTable      = "table"
+	highlightKeywordDouble     = "double"
+	highlightCSSBorder         = "border"
+)
+
 // TokenType identifies a Pygments-style token type, e.g. "Keyword.Namespace".
 //
 // Python's TokenType is a tuple of token names (Pygments' _TokenType, with the
@@ -34,7 +66,7 @@ const (
 	HighlightTokenCommentMultiline      TokenType = "Comment.Multiline"
 	HighlightTokenKeyword               TokenType = "Keyword"
 	HighlightTokenKeywordConstant       TokenType = "Keyword.Constant"
-	HighlightTokenKeywordNamespace      TokenType = "Keyword.Namespace"
+	HighlightTokenKeywordNamespace      TokenType = "Keyword.Namespace" //nolint:gosec // Pygments token type name, not a credential
 	HighlightTokenKeywordType           TokenType = "Keyword.Type"
 	HighlightTokenLiteralNumber         TokenType = "Literal.Number"
 	HighlightTokenLiteralNumberInteger  TokenType = "Literal.Number.Integer"
@@ -48,7 +80,7 @@ const (
 	HighlightTokenName                  TokenType = "Name"
 	HighlightTokenNameAttribute         TokenType = "Name.Attribute"
 	HighlightTokenNameBuiltin           TokenType = "Name.Builtin"
-	HighlightTokenNameBuiltinPseudo     TokenType = "Name.Builtin.Pseudo"
+	HighlightTokenNameBuiltinPseudo     TokenType = "Name.Builtin.Pseudo" //nolint:gosec // Pygments token type name, not a credential
 	HighlightTokenNameClass             TokenType = "Name.Class"
 	HighlightTokenNameConstant          TokenType = "Name.Constant"
 	HighlightTokenNameDecorator         TokenType = "Name.Decorator"
@@ -61,7 +93,7 @@ const (
 	HighlightTokenOperatorWord          TokenType = "Operator.Word"
 	HighlightTokenPunctuation           TokenType = "Punctuation"
 	HighlightTokenGenericStrong         TokenType = "Generic.Strong"
-	HighlightTokenGenericEmph           TokenType = "Generic.Emph"
+	HighlightTokenGenericEmph           TokenType = "Generic.Emph" //nolint:gosec // Pygments token type name, not a credential
 	HighlightTokenGenericError          TokenType = "Generic.Error"
 	HighlightTokenGenericHeading        TokenType = "Generic.Heading"
 	HighlightTokenGenericSubheading     TokenType = "Generic.Subheading"
@@ -112,18 +144,18 @@ func (t *HighlightTheme) StyleFor(tokenType TokenType) (string, bool) {
 
 // DefaultHighlightTheme is the default highlight theme (Python's
 // HighlightTheme.STYLES).
-var DefaultHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{
+var DefaultHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{ //nolint:gosec // style table, not credentials
 	HighlightTokenComment:               "$text 60%",
 	HighlightTokenError:                 "$text-error on $error-muted",
-	HighlightTokenGenericStrong:         "bold",
-	HighlightTokenGenericEmph:           "italic",
+	HighlightTokenGenericStrong:         highlightStyleBold,
+	HighlightTokenGenericEmph:           highlightStyleItalic,
 	HighlightTokenGenericError:          "$text-error on $error-muted",
 	HighlightTokenGenericHeading:        "$text-primary underline",
 	HighlightTokenGenericSubheading:     "$text-primary",
 	HighlightTokenKeyword:               "$text-accent",
 	HighlightTokenKeywordConstant:       "bold $text-success 80%",
 	HighlightTokenKeywordNamespace:      "$text-error",
-	HighlightTokenKeywordType:           "bold",
+	HighlightTokenKeywordType:           highlightStyleBold,
 	HighlightTokenLiteralNumber:         "$text-warning",
 	HighlightTokenLiteralStringBacktick: "$text 60%",
 	HighlightTokenLiteralString:         "$text-success",
@@ -132,7 +164,7 @@ var DefaultHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{
 	HighlightTokenName:                  "$text-primary",
 	HighlightTokenNameAttribute:         "$text-warning",
 	HighlightTokenNameBuiltin:           "$text-accent",
-	HighlightTokenNameBuiltinPseudo:     "italic",
+	HighlightTokenNameBuiltinPseudo:     highlightStyleItalic,
 	HighlightTokenNameClass:             "$text-warning bold",
 	HighlightTokenNameConstant:          "$text-error",
 	HighlightTokenNameDecorator:         "$text-primary bold",
@@ -140,77 +172,77 @@ var DefaultHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{
 	HighlightTokenNameFunctionMagic:     "$text-warning underline",
 	HighlightTokenNameTag:               "$text-primary bold",
 	HighlightTokenNameVariable:          "$text-secondary",
-	HighlightTokenOperator:              "bold",
+	HighlightTokenOperator:              highlightStyleBold,
 	HighlightTokenOperatorWord:          "bold $text-error",
 	HighlightTokenWhitespace:            "",
 }}
 
 // ANSIDarkHighlightTheme is the ANSI dark highlight theme (Python's
 // ANSIDarkHighlightTheme.STYLES).
-var ANSIDarkHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{
+var ANSIDarkHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{ //nolint:gosec // style table, not credentials
 	HighlightTokenComment:               "dim italic",
-	HighlightTokenError:                 "ansi_red",
-	HighlightTokenGenericStrong:         "bold",
-	HighlightTokenGenericEmph:           "italic",
-	HighlightTokenGenericError:          "ansi_red",
+	HighlightTokenError:                 highlightStyleANSIRed,
+	HighlightTokenGenericStrong:         highlightStyleBold,
+	HighlightTokenGenericEmph:           highlightStyleItalic,
+	HighlightTokenGenericError:          highlightStyleANSIRed,
 	HighlightTokenGenericHeading:        "ansi_blue underline",
-	HighlightTokenGenericSubheading:     "ansi_blue",
+	HighlightTokenGenericSubheading:     highlightStyleANSIBlue,
 	HighlightTokenKeyword:               "bold ansi_magenta",
-	HighlightTokenKeywordConstant:       "ansi_cyan",
+	HighlightTokenKeywordConstant:       highlightStyleANSICyan,
 	HighlightTokenKeywordNamespace:      "ansi_magenta",
-	HighlightTokenKeywordType:           "ansi_cyan",
+	HighlightTokenKeywordType:           highlightStyleANSICyan,
 	HighlightTokenLiteralNumber:         "ansi_yellow",
 	HighlightTokenLiteralStringBacktick: "ansi_bright_black",
 	HighlightTokenLiteralString:         "ansi_greenb",
 	HighlightTokenLiteralStringDoc:      "ansi_green italic",
 	HighlightTokenLiteralStringDouble:   "ansi_green",
-	HighlightTokenName:                  "ansi_default",
+	HighlightTokenName:                  highlightStyleANSIDefault,
 	HighlightTokenNameAttribute:         "ansi_yelllow",
-	HighlightTokenNameBuiltin:           "ansi_cyan",
-	HighlightTokenNameBuiltinPseudo:     "italic",
+	HighlightTokenNameBuiltin:           highlightStyleANSICyan,
+	HighlightTokenNameBuiltinPseudo:     highlightStyleItalic,
 	HighlightTokenNameClass:             "ansi_yellow",
-	HighlightTokenNameConstant:          "ansi_red",
+	HighlightTokenNameConstant:          highlightStyleANSIRed,
 	HighlightTokenNameDecorator:         "ansi_blue bold",
-	HighlightTokenNameFunction:          "ansi_blue",
+	HighlightTokenNameFunction:          highlightStyleANSIBlue,
 	HighlightTokenNameFunctionMagic:     "ansi_blow",
 	HighlightTokenNameTag:               "ansi_blue bold",
-	HighlightTokenNameVariable:          "ansi_default",
-	HighlightTokenOperator:              "ansi_default",
+	HighlightTokenNameVariable:          highlightStyleANSIDefault,
+	HighlightTokenOperator:              highlightStyleANSIDefault,
 	HighlightTokenOperatorWord:          "ansi_magenta",
 	HighlightTokenWhitespace:            "",
 }}
 
 // ANSILightHighlightTheme is the ANSI light highlight theme (Python's
 // ANSILightHighlightTheme.STYLES).
-var ANSILightHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{
+var ANSILightHighlightTheme = &HighlightTheme{Styles: map[TokenType]string{ //nolint:gosec // style table, not credentials
 	HighlightTokenComment:               "dim italic",
 	HighlightTokenError:                 "ans_red",
-	HighlightTokenGenericStrong:         "bold",
-	HighlightTokenGenericEmph:           "italic",
-	HighlightTokenGenericError:          "ansi_red",
+	HighlightTokenGenericStrong:         highlightStyleBold,
+	HighlightTokenGenericEmph:           highlightStyleItalic,
+	HighlightTokenGenericError:          highlightStyleANSIRed,
 	HighlightTokenGenericHeading:        "ansi_blue underline",
-	HighlightTokenGenericSubheading:     "ansi_blue",
+	HighlightTokenGenericSubheading:     highlightStyleANSIBlue,
 	HighlightTokenKeyword:               "bold ansi_magenta",
-	HighlightTokenKeywordConstant:       "ansi_cyan",
+	HighlightTokenKeywordConstant:       highlightStyleANSICyan,
 	HighlightTokenKeywordNamespace:      "ansi_magenta",
-	HighlightTokenKeywordType:           "ansi_cyan",
+	HighlightTokenKeywordType:           highlightStyleANSICyan,
 	HighlightTokenLiteralNumber:         "bold ansi_blue",
 	HighlightTokenLiteralStringBacktick: "ansi_bright_black",
 	HighlightTokenLiteralString:         "ansi_greenb",
 	HighlightTokenLiteralStringDoc:      "ansi_green italic",
 	HighlightTokenLiteralStringDouble:   "ansi_green",
-	HighlightTokenName:                  "ansi_default",
+	HighlightTokenName:                  highlightStyleANSIDefault,
 	HighlightTokenNameAttribute:         "ansi_yelllow",
-	HighlightTokenNameBuiltin:           "ansi_cyan",
-	HighlightTokenNameBuiltinPseudo:     "italic",
+	HighlightTokenNameBuiltin:           highlightStyleANSICyan,
+	HighlightTokenNameBuiltinPseudo:     highlightStyleItalic,
 	HighlightTokenNameClass:             "bold ansi_blue",
-	HighlightTokenNameConstant:          "ansi_red",
+	HighlightTokenNameConstant:          highlightStyleANSIRed,
 	HighlightTokenNameDecorator:         "ansi_blue bold",
-	HighlightTokenNameFunction:          "ansi_blue",
+	HighlightTokenNameFunction:          highlightStyleANSIBlue,
 	HighlightTokenNameFunctionMagic:     "ansi_blow",
 	HighlightTokenNameTag:               "ansi_blue bold",
-	HighlightTokenNameVariable:          "ansi_default",
-	HighlightTokenOperator:              "ansi_default",
+	HighlightTokenNameVariable:          highlightStyleANSIDefault,
+	HighlightTokenOperator:              highlightStyleANSIDefault,
 	HighlightTokenOperatorWord:          "ansi_magenta",
 	HighlightTokenWhitespace:            "",
 }}
@@ -252,7 +284,7 @@ func registerHighlightLexer(lexer *highlightLexer) {
 func init() {
 	registerHighlightLexer(&highlightLexer{
 		name:       "Text only",
-		aliases:    []string{"text", "txt"},
+		aliases:    []string{highlightLexerText, "txt"},
 		extensions: []string{".txt"},
 		tokenize: func(code string) []highlightToken {
 			if code == "" {
@@ -383,7 +415,7 @@ func highlightGetLexerByName(name string) *highlightLexer {
 }
 
 // pythonSplitext mirrors Python's os.path.splitext.
-func pythonSplitext(path string) (string, string) {
+func pythonSplitext(path string) (string, string) { //nolint:unparam // keeps os.path.splitext's (root, ext) signature
 	separatorIndex := strings.LastIndexAny(path, `/\`)
 	baseStart := separatorIndex + 1
 	base := path[baseStart:]
@@ -469,7 +501,7 @@ func GuessLanguage(code string, path ...string) string {
 	}
 
 	var lexer *highlightLexer
-	lexerName := "default"
+	lexerName := highlightLexerDefault
 	if code != "" {
 		if filePath != "" {
 			if _, extension := pythonSplitext(filePath); extension != "" {
@@ -559,7 +591,7 @@ func Highlight(code string, options ...HighlightOption) *Content {
 
 	lexer := highlightGetLexerByName(language)
 	if lexer == nil {
-		lexer = highlightGetLexerByName("text")
+		lexer = highlightGetLexerByName(highlightLexerText)
 	}
 
 	lexerCode := code
@@ -708,30 +740,103 @@ func tokenizeTextLines(code string) []highlightToken {
 }
 
 var highlightPythonKeywords = map[string]TokenType{
-	"False": HighlightTokenKeywordConstant, "None": HighlightTokenKeywordConstant, "True": HighlightTokenKeywordConstant,
+	highlightKeywordFalseUpper: HighlightTokenKeywordConstant, "None": HighlightTokenKeywordConstant, "True": HighlightTokenKeywordConstant,
 	"and": HighlightTokenOperatorWord, "as": HighlightTokenKeyword, "assert": HighlightTokenKeyword, "async": HighlightTokenKeyword,
-	"await": HighlightTokenKeyword, "break": HighlightTokenKeyword, "class": HighlightTokenKeyword, "continue": HighlightTokenKeyword,
-	"def": HighlightTokenKeyword, "del": HighlightTokenKeyword, "elif": HighlightTokenKeyword, "else": HighlightTokenKeyword,
+	"await": HighlightTokenKeyword, "break": HighlightTokenKeyword, highlightKeywordClass: HighlightTokenKeyword, "continue": HighlightTokenKeyword,
+	"def": HighlightTokenKeyword, "del": HighlightTokenKeyword, "elif": HighlightTokenKeyword, highlightKeywordElse: HighlightTokenKeyword,
 	"except": HighlightTokenKeyword, "finally": HighlightTokenKeyword, "for": HighlightTokenKeyword, "from": HighlightTokenKeyword,
-	"global": HighlightTokenKeyword, "if": HighlightTokenKeyword, "import": HighlightTokenKeywordNamespace,
+	"global": HighlightTokenKeyword, "if": HighlightTokenKeyword, highlightKeywordImport: HighlightTokenKeywordNamespace,
 	"in": HighlightTokenOperatorWord, "is": HighlightTokenOperatorWord, "lambda": HighlightTokenKeyword,
 	"nonlocal": HighlightTokenKeyword, "not": HighlightTokenOperatorWord, "or": HighlightTokenOperatorWord,
-	"pass": HighlightTokenKeyword, "raise": HighlightTokenKeyword, "return": HighlightTokenKeyword, "try": HighlightTokenKeyword,
-	"while": HighlightTokenKeyword, "with": HighlightTokenKeyword, "yield": HighlightTokenKeyword,
+	"pass": HighlightTokenKeyword, "raise": HighlightTokenKeyword, highlightKeywordReturn: HighlightTokenKeyword, "try": HighlightTokenKeyword,
+	highlightKeywordWhile: HighlightTokenKeyword, "with": HighlightTokenKeyword, "yield": HighlightTokenKeyword,
 }
 
 var highlightPythonBuiltins = map[string]struct{}{
-	"abs": {}, "all": {}, "any": {}, "ascii": {}, "bin": {}, "bool": {}, "bytearray": {},
+	"abs": {}, "all": {}, "any": {}, highlightKeywordASCII: {}, "bin": {}, "bool": {}, "bytearray": {},
 	"bytes": {}, "callable": {}, "chr": {}, "classmethod": {}, "compile": {}, "complex": {},
 	"delattr": {}, "dict": {}, "dir": {}, "divmod": {}, "enumerate": {}, "eval": {},
-	"exec": {}, "filter": {}, "float": {}, "format": {}, "frozenset": {}, "getattr": {},
+	"exec": {}, "filter": {}, highlightKeywordFloat: {}, "format": {}, "frozenset": {}, "getattr": {},
 	"globals": {}, "hasattr": {}, "hash": {}, "help": {}, "hex": {}, "id": {}, "input": {},
 	"int": {}, "isinstance": {}, "issubclass": {}, "iter": {}, "len": {}, "list": {},
 	"locals": {}, "map": {}, "max": {}, "memoryview": {}, "min": {}, "next": {}, "object": {},
 	"oct": {}, "open": {}, "ord": {}, "pow": {}, "print": {}, "property": {}, "range": {},
 	"repr": {}, "reversed": {}, "round": {}, "set": {}, "setattr": {}, "slice": {},
 	"sorted": {}, "staticmethod": {}, "str": {}, "sum": {}, "super": {}, "tuple": {},
-	"type": {}, "vars": {}, "zip": {}, "__import__": {},
+	highlightKeywordType: {}, "vars": {}, "zip": {}, "__import__": {},
+}
+
+// highlightScanLineComment consumes and returns the rest of the current line.
+func highlightScanLineComment(scanner *highlightRuneScanner) string {
+	start := scanner.index
+	for !scanner.eof() && scanner.peek() != '\n' {
+		scanner.take(1)
+	}
+	return string(scanner.runes[start:scanner.index])
+}
+
+// highlightScanTripleString consumes a triple-quoted string.
+func highlightScanTripleString(scanner *highlightRuneScanner, quote rune) string {
+	triple := string([]rune{quote, quote, quote})
+	start := scanner.index
+	scanner.take(3)
+	for !scanner.eof() {
+		if scanner.peek() == '\\' {
+			scanner.take(2)
+			continue
+		}
+		if scanner.hasPrefix(triple) {
+			scanner.take(3)
+			break
+		}
+		scanner.take(1)
+	}
+	return string(scanner.runes[start:scanner.index])
+}
+
+// highlightScanPythonString scans a single- or triple-quoted Python string.
+func highlightScanPythonString(scanner *highlightRuneScanner) (TokenType, string) {
+	r := scanner.peek()
+	if scanner.hasPrefix(string([]rune{r, r, r})) {
+		return HighlightTokenLiteralStringDoc, highlightScanTripleString(scanner, r)
+	}
+	if r == '"' {
+		return HighlightTokenLiteralStringDouble, highlightScanString(scanner, r)
+	}
+	return HighlightTokenLiteralStringSingle, highlightScanString(scanner, r)
+}
+
+// pythonPendingName returns the token type to apply to the name following a
+// Python keyword (e.g. `def name`, `class Name`, `import module`).
+func pythonPendingName(word string) TokenType {
+	switch word {
+	case "def":
+		return HighlightTokenNameFunction
+	case highlightKeywordClass:
+		return HighlightTokenNameClass
+	case highlightKeywordImport, "from":
+		return HighlightTokenNameNamespace
+	default:
+		return ""
+	}
+}
+
+// tokenizePythonWord classifies a Python word and returns its token type plus
+// the pending name token state for the next word.
+func tokenizePythonWord(word string, pendingName TokenType) (TokenType, TokenType) {
+	if tokenType, ok := highlightPythonKeywords[word]; ok {
+		return tokenType, pythonPendingName(word)
+	}
+	if pendingName != "" {
+		return pendingName, ""
+	}
+	if _, ok := highlightPythonBuiltins[word]; ok {
+		return HighlightTokenNameBuiltin, pendingName
+	}
+	if word == "self" || word == "cls" {
+		return HighlightTokenNameBuiltinPseudo, pendingName
+	}
+	return HighlightTokenName, pendingName
 }
 
 func tokenizePython(code string) []highlightToken {
@@ -749,32 +854,10 @@ func tokenizePython(code string) []highlightToken {
 		case highlightIsWhitespace(r):
 			emit(HighlightTokenTextWhitespace, scanner.takeWhile(highlightIsWhitespace))
 		case r == '#':
-			start := scanner.index
-			for !scanner.eof() && scanner.peek() != '\n' {
-				scanner.take(1)
-			}
-			emit(HighlightTokenCommentSingle, string(scanner.runes[start:scanner.index]))
+			emit(HighlightTokenCommentSingle, highlightScanLineComment(scanner))
 		case r == '"' || r == '\'':
-			if scanner.hasPrefix(string([]rune{r, r, r})) {
-				start := scanner.index
-				scanner.take(3)
-				for !scanner.eof() {
-					if scanner.peek() == '\\' {
-						scanner.take(2)
-						continue
-					}
-					if scanner.hasPrefix(string([]rune{r, r, r})) {
-						scanner.take(3)
-						break
-					}
-					scanner.take(1)
-				}
-				emit(HighlightTokenLiteralStringDoc, string(scanner.runes[start:scanner.index]))
-			} else if r == '"' {
-				emit(HighlightTokenLiteralStringDouble, highlightScanString(scanner, r))
-			} else {
-				emit(HighlightTokenLiteralStringSingle, highlightScanString(scanner, r))
-			}
+			tokenType, value := highlightScanPythonString(scanner)
+			emit(tokenType, value)
 			pendingName = ""
 		case r == '@' && highlightIsWordStart(scanner.peekAt(1)):
 			scanner.take(1)
@@ -786,34 +869,9 @@ func tokenizePython(code string) []highlightToken {
 			pendingName = ""
 		case highlightIsWordStart(r):
 			word := scanner.takeWhile(highlightIsWordChar)
-			if tokenType, ok := highlightPythonKeywords[word]; ok {
-				emit(tokenType, word)
-				switch word {
-				case "def":
-					pendingName = HighlightTokenNameFunction
-				case "class":
-					pendingName = HighlightTokenNameClass
-				case "import", "from":
-					pendingName = HighlightTokenNameNamespace
-				default:
-					pendingName = ""
-				}
-				continue
-			}
-			if pendingName != "" {
-				emit(pendingName, word)
-				pendingName = ""
-				continue
-			}
-			if _, ok := highlightPythonBuiltins[word]; ok {
-				emit(HighlightTokenNameBuiltin, word)
-				continue
-			}
-			if word == "self" || word == "cls" {
-				emit(HighlightTokenNameBuiltinPseudo, word)
-				continue
-			}
-			emit(HighlightTokenName, word)
+			tokenType, nextPending := tokenizePythonWord(word, pendingName)
+			emit(tokenType, word)
+			pendingName = nextPending
 		case strings.ContainsRune("+-*/%=<>!&|^~", r):
 			start := scanner.index
 			scanner.takeWhile(func(r rune) bool { return strings.ContainsRune("+-*/%=<>!&|^~", r) })
@@ -865,7 +923,7 @@ func tokenizeJSON(code string) []highlightToken {
 		case highlightIsWordStart(r):
 			word := scanner.takeWhile(highlightIsWordChar)
 			switch word {
-			case "true", "false", "null":
+			case highlightKeywordTrue, highlightKeywordFalse, "null":
 				emit(HighlightTokenKeywordConstant, word)
 			default:
 				emit(HighlightTokenError, word)
@@ -874,6 +932,57 @@ func tokenizeJSON(code string) []highlightToken {
 			emit(HighlightTokenPunctuation, scanner.take(1))
 		default:
 			emit(HighlightTokenError, scanner.take(1))
+		}
+	}
+	return tokens
+}
+
+// tokenizeMarkupTag scans a single XML/HTML tag starting at '<'.
+func tokenizeMarkupTag(scanner *highlightRuneScanner) []highlightToken {
+	tokens := make([]highlightToken, 0, 8)
+	emit := func(tokenType TokenType, value string) {
+		if value != "" {
+			tokens = append(tokens, highlightToken{tokenType, value})
+		}
+	}
+	closing := scanner.hasPrefix("</")
+	emit(HighlightTokenPunctuation, scanner.take(1))
+	if closing {
+		emit(HighlightTokenPunctuation, scanner.take(1))
+	}
+	name := scanner.takeWhile(func(r rune) bool {
+		return highlightIsWordChar(r) || r == '-' || r == ':' || r == '.'
+	})
+	emit(HighlightTokenNameTag, name)
+	for !scanner.eof() {
+		r := scanner.peek()
+		if r == '>' {
+			emit(HighlightTokenPunctuation, scanner.take(1))
+			break
+		}
+		if r == '/' && scanner.peekAt(1) == '>' {
+			emit(HighlightTokenPunctuation, scanner.take(2))
+			break
+		}
+		if highlightIsWhitespace(r) {
+			emit(HighlightTokenTextWhitespace, scanner.takeWhile(highlightIsWhitespace))
+			continue
+		}
+		if r == '"' || r == '\'' {
+			emit(HighlightTokenLiteralStringDouble, highlightScanString(scanner, r))
+			continue
+		}
+		if r == '=' {
+			emit(HighlightTokenOperator, scanner.take(1))
+			continue
+		}
+		attr := scanner.takeWhile(func(r rune) bool {
+			return highlightIsWordChar(r) || r == '-' || r == ':' || r == '.'
+		})
+		if attr != "" {
+			emit(HighlightTokenNameAttribute, attr)
+		} else {
+			emit(HighlightTokenText, scanner.take(1))
 		}
 	}
 	return tokens
@@ -888,72 +997,32 @@ func tokenizeMarkupLang(code string) []highlightToken {
 		}
 	}
 	for !scanner.eof() {
-		if scanner.hasPrefix("<!--") {
+		switch {
+		case scanner.hasPrefix("<!--"):
 			start := scanner.index
 			for !scanner.eof() && !scanner.hasPrefix("-->") {
 				scanner.take(1)
 			}
 			scanner.take(3)
 			emit(HighlightTokenCommentMultiline, string(scanner.runes[start:scanner.index]))
-			continue
-		}
-		if scanner.hasPrefix("</") || scanner.peek() == '<' {
-			closing := scanner.hasPrefix("</")
-			emit(HighlightTokenPunctuation, scanner.take(1))
-			if closing {
-				emit(HighlightTokenPunctuation, scanner.take(1))
+		case scanner.peek() == '<':
+			tokens = append(tokens, tokenizeMarkupTag(scanner)...)
+		default:
+			start := scanner.index
+			for !scanner.eof() && scanner.peek() != '<' {
+				scanner.take(1)
 			}
-			name := scanner.takeWhile(func(r rune) bool {
-				return highlightIsWordChar(r) || r == '-' || r == ':' || r == '.'
-			})
-			emit(HighlightTokenNameTag, name)
-			for !scanner.eof() {
-				r := scanner.peek()
-				if r == '>' {
-					emit(HighlightTokenPunctuation, scanner.take(1))
-					break
-				}
-				if r == '/' && scanner.peekAt(1) == '>' {
-					emit(HighlightTokenPunctuation, scanner.take(2))
-					break
-				}
-				if highlightIsWhitespace(r) {
-					emit(HighlightTokenTextWhitespace, scanner.takeWhile(highlightIsWhitespace))
-					continue
-				}
-				if r == '"' || r == '\'' {
-					emit(HighlightTokenLiteralStringDouble, highlightScanString(scanner, r))
-					continue
-				}
-				if r == '=' {
-					emit(HighlightTokenOperator, scanner.take(1))
-					continue
-				}
-				attr := scanner.takeWhile(func(r rune) bool {
-					return highlightIsWordChar(r) || r == '-' || r == ':' || r == '.'
-				})
-				if attr != "" {
-					emit(HighlightTokenNameAttribute, attr)
-				} else {
-					emit(HighlightTokenText, scanner.take(1))
-				}
-			}
-			continue
+			emit(HighlightTokenText, string(scanner.runes[start:scanner.index]))
 		}
-		start := scanner.index
-		for !scanner.eof() && scanner.peek() != '<' {
-			scanner.take(1)
-		}
-		emit(HighlightTokenText, string(scanner.runes[start:scanner.index]))
 	}
 	return tokens
 }
 
 var highlightCSSProperties = map[string]struct{}{
-	"color": {}, "background": {}, "background-color": {}, "border": {}, "margin": {},
+	"color": {}, "background": {}, "background-color": {}, highlightCSSBorder: {}, "margin": {},
 	"padding": {}, "width": {}, "height": {}, "display": {}, "position": {}, "font-size": {},
 	"font-family": {}, "font-weight": {}, "text-align": {}, "opacity": {}, "overflow": {},
-	"flex": {}, "grid": {}, "gap": {}, "top": {}, "left": {}, "right": {}, "bottom": {},
+	"flex": {}, "grid": {}, "gap": {}, "top": {}, highlightKeywordLeft: {}, "right": {}, "bottom": {},
 	"align-items": {}, "justify-content": {}, "z-index": {}, "cursor": {}, "content": {},
 }
 
@@ -1014,16 +1083,16 @@ func tokenizeCSS(code string) []highlightToken {
 }
 
 var highlightJSKeywords = map[string]TokenType{
-	"break": HighlightTokenKeyword, "case": HighlightTokenKeyword, "catch": HighlightTokenKeyword, "class": HighlightTokenKeyword,
+	"break": HighlightTokenKeyword, highlightKeywordCase: HighlightTokenKeyword, "catch": HighlightTokenKeyword, highlightKeywordClass: HighlightTokenKeyword,
 	"const": HighlightTokenKeyword, "continue": HighlightTokenKeyword, "debugger": HighlightTokenKeyword,
-	"default": HighlightTokenKeyword, "delete": HighlightTokenKeyword, "do": HighlightTokenKeyword, "else": HighlightTokenKeyword,
+	highlightLexerDefault: HighlightTokenKeyword, highlightKeywordDelete: HighlightTokenKeyword, "do": HighlightTokenKeyword, highlightKeywordElse: HighlightTokenKeyword,
 	"export": HighlightTokenKeyword, "extends": HighlightTokenKeyword, "finally": HighlightTokenKeyword, "for": HighlightTokenKeyword,
-	"function": HighlightTokenKeyword, "if": HighlightTokenKeyword, "import": HighlightTokenKeywordNamespace,
+	highlightKeywordFunction: HighlightTokenKeyword, "if": HighlightTokenKeyword, highlightKeywordImport: HighlightTokenKeywordNamespace,
 	"in": HighlightTokenOperatorWord, "instanceof": HighlightTokenOperatorWord, "let": HighlightTokenKeyword,
-	"new": HighlightTokenKeyword, "return": HighlightTokenKeyword, "super": HighlightTokenKeyword, "switch": HighlightTokenKeyword,
+	"new": HighlightTokenKeyword, highlightKeywordReturn: HighlightTokenKeyword, "super": HighlightTokenKeyword, "switch": HighlightTokenKeyword,
 	"this": HighlightTokenKeyword, "throw": HighlightTokenKeyword, "try": HighlightTokenKeyword, "typeof": HighlightTokenKeyword,
-	"var": HighlightTokenKeyword, "void": HighlightTokenKeyword, "while": HighlightTokenKeyword, "with": HighlightTokenKeyword,
-	"yield": HighlightTokenKeyword, "true": HighlightTokenKeywordConstant, "false": HighlightTokenKeywordConstant,
+	"var": HighlightTokenKeyword, "void": HighlightTokenKeyword, highlightKeywordWhile: HighlightTokenKeyword, "with": HighlightTokenKeyword,
+	"yield": HighlightTokenKeyword, highlightKeywordTrue: HighlightTokenKeywordConstant, highlightKeywordFalse: HighlightTokenKeywordConstant,
 	"null": HighlightTokenKeywordConstant, "undefined": HighlightTokenKeywordConstant,
 }
 
@@ -1080,23 +1149,23 @@ func tokenizeJavaScript(code string) []highlightToken {
 }
 
 var highlightGoKeywords = map[string]TokenType{
-	"break": HighlightTokenKeyword, "case": HighlightTokenKeyword, "chan": HighlightTokenKeyword, "const": HighlightTokenKeyword,
-	"continue": HighlightTokenKeyword, "default": HighlightTokenKeyword, "defer": HighlightTokenKeyword, "else": HighlightTokenKeyword,
+	"break": HighlightTokenKeyword, highlightKeywordCase: HighlightTokenKeyword, "chan": HighlightTokenKeyword, "const": HighlightTokenKeyword,
+	"continue": HighlightTokenKeyword, highlightLexerDefault: HighlightTokenKeyword, "defer": HighlightTokenKeyword, highlightKeywordElse: HighlightTokenKeyword,
 	"fallthrough": HighlightTokenKeyword, "for": HighlightTokenKeyword, "func": HighlightTokenKeyword, "go": HighlightTokenKeyword,
-	"goto": HighlightTokenKeyword, "if": HighlightTokenKeyword, "import": HighlightTokenKeywordNamespace,
+	"goto": HighlightTokenKeyword, "if": HighlightTokenKeyword, highlightKeywordImport: HighlightTokenKeywordNamespace,
 	"interface": HighlightTokenKeyword, "map": HighlightTokenKeyword, "package": HighlightTokenKeyword, "range": HighlightTokenKeyword,
-	"return": HighlightTokenKeyword, "select": HighlightTokenKeyword, "struct": HighlightTokenKeyword, "switch": HighlightTokenKeyword,
-	"type": HighlightTokenKeyword, "var": HighlightTokenKeyword, "true": HighlightTokenKeywordConstant,
-	"false": HighlightTokenKeywordConstant, "nil": HighlightTokenKeywordConstant, "iota": HighlightTokenKeywordConstant,
+	highlightKeywordReturn: HighlightTokenKeyword, highlightKeywordSelect: HighlightTokenKeyword, "struct": HighlightTokenKeyword, "switch": HighlightTokenKeyword,
+	highlightKeywordType: HighlightTokenKeyword, "var": HighlightTokenKeyword, highlightKeywordTrue: HighlightTokenKeywordConstant,
+	highlightKeywordFalse: HighlightTokenKeywordConstant, "nil": HighlightTokenKeywordConstant, "iota": HighlightTokenKeywordConstant,
 	"int": HighlightTokenKeywordType, "int8": HighlightTokenKeywordType, "int16": HighlightTokenKeywordType,
 	"int32": HighlightTokenKeywordType, "int64": HighlightTokenKeywordType, "uint": HighlightTokenKeywordType,
 	"uint8": HighlightTokenKeywordType, "uint16": HighlightTokenKeywordType, "uint32": HighlightTokenKeywordType,
 	"uint64": HighlightTokenKeywordType, "float32": HighlightTokenKeywordType, "float64": HighlightTokenKeywordType,
-	"string": HighlightTokenKeywordType, "bool": HighlightTokenKeywordType, "byte": HighlightTokenKeywordType,
+	highlightKeywordString: HighlightTokenKeywordType, "bool": HighlightTokenKeywordType, "byte": HighlightTokenKeywordType,
 	"rune": HighlightTokenKeywordType, "error": HighlightTokenKeywordType, "any": HighlightTokenKeywordType,
 	"len": HighlightTokenNameBuiltin, "cap": HighlightTokenNameBuiltin, "make": HighlightTokenNameBuiltin,
 	"new": HighlightTokenNameBuiltin, "append": HighlightTokenNameBuiltin, "copy": HighlightTokenNameBuiltin,
-	"delete": HighlightTokenNameBuiltin, "panic": HighlightTokenNameBuiltin, "recover": HighlightTokenNameBuiltin,
+	highlightKeywordDelete: HighlightTokenNameBuiltin, "panic": HighlightTokenNameBuiltin, "recover": HighlightTokenNameBuiltin,
 	"print": HighlightTokenNameBuiltin, "println": HighlightTokenNameBuiltin, "close": HighlightTokenNameBuiltin,
 }
 
@@ -1180,7 +1249,7 @@ func tokenizeShell(code string) []highlightToken {
 		case highlightIsWordStart(r):
 			word := scanner.takeWhile(highlightIsWordChar)
 			switch word {
-			case "if", "then", "else", "elif", "fi", "for", "do", "done", "while", "case", "esac", "function", "in", "return", "local", "export", "echo":
+			case "if", "then", highlightKeywordElse, "elif", "fi", "for", "do", "done", highlightKeywordWhile, highlightKeywordCase, "esac", highlightKeywordFunction, "in", highlightKeywordReturn, "local", "export", "echo":
 				emit(HighlightTokenKeyword, word)
 			default:
 				emit(HighlightTokenName, word)
@@ -1193,12 +1262,12 @@ func tokenizeShell(code string) []highlightToken {
 }
 
 var highlightRubyKeywords = map[string]TokenType{
-	"def": HighlightTokenKeyword, "end": HighlightTokenKeyword, "class": HighlightTokenKeyword, "module": HighlightTokenKeyword,
-	"if": HighlightTokenKeyword, "elsif": HighlightTokenKeyword, "else": HighlightTokenKeyword, "unless": HighlightTokenKeyword,
-	"while": HighlightTokenKeyword, "until": HighlightTokenKeyword, "for": HighlightTokenKeyword, "in": HighlightTokenOperatorWord,
+	"def": HighlightTokenKeyword, "end": HighlightTokenKeyword, highlightKeywordClass: HighlightTokenKeyword, "module": HighlightTokenKeyword,
+	"if": HighlightTokenKeyword, "elsif": HighlightTokenKeyword, highlightKeywordElse: HighlightTokenKeyword, "unless": HighlightTokenKeyword,
+	highlightKeywordWhile: HighlightTokenKeyword, "until": HighlightTokenKeyword, "for": HighlightTokenKeyword, "in": HighlightTokenOperatorWord,
 	"do": HighlightTokenKeyword, "begin": HighlightTokenKeyword, "rescue": HighlightTokenKeyword, "ensure": HighlightTokenKeyword,
-	"return": HighlightTokenKeyword, "yield": HighlightTokenKeyword, "require": HighlightTokenKeyword,
-	"true": HighlightTokenKeywordConstant, "false": HighlightTokenKeywordConstant, "nil": HighlightTokenKeywordConstant,
+	highlightKeywordReturn: HighlightTokenKeyword, "yield": HighlightTokenKeyword, "require": HighlightTokenKeyword,
+	highlightKeywordTrue: HighlightTokenKeywordConstant, highlightKeywordFalse: HighlightTokenKeywordConstant, "nil": HighlightTokenKeywordConstant,
 }
 
 func tokenizeRuby(code string) []highlightToken {
@@ -1247,14 +1316,14 @@ func tokenizeRuby(code string) []highlightToken {
 }
 
 var highlightSQLKeywords = map[string]struct{}{
-	"select": {}, "from": {}, "where": {}, "insert": {}, "into": {}, "values": {},
-	"update": {}, "set": {}, "delete": {}, "create": {}, "table": {}, "drop": {},
-	"alter": {}, "join": {}, "left": {}, "right": {}, "inner": {}, "outer": {},
+	highlightKeywordSelect: {}, "from": {}, "where": {}, "insert": {}, "into": {}, "values": {},
+	"update": {}, "set": {}, highlightKeywordDelete: {}, "create": {}, highlightKeywordTable: {}, "drop": {},
+	"alter": {}, "join": {}, highlightKeywordLeft: {}, "right": {}, "inner": {}, "outer": {},
 	"on": {}, "group": {}, "by": {}, "order": {}, "having": {}, "limit": {},
 	"offset": {}, "as": {}, "and": {}, "or": {}, "not": {}, "null": {}, "is": {},
-	"in": {}, "like": {}, "distinct": {}, "union": {}, "all": {}, "case": {},
-	"when": {}, "then": {}, "else": {}, "end": {}, "primary": {}, "key": {},
-	"foreign": {}, "references": {}, "index": {}, "default": {}, "true": {}, "false": {},
+	"in": {}, "like": {}, "distinct": {}, "union": {}, "all": {}, highlightKeywordCase: {},
+	"when": {}, "then": {}, highlightKeywordElse: {}, "end": {}, "primary": {}, "key": {},
+	"foreign": {}, "references": {}, "index": {}, highlightLexerDefault: {}, highlightKeywordTrue: {}, highlightKeywordFalse: {},
 }
 
 func tokenizeSQL(code string) []highlightToken {
@@ -1299,24 +1368,24 @@ func tokenizeSQL(code string) []highlightToken {
 }
 
 var highlightCLikeKeywords = map[string]TokenType{
-	"if": HighlightTokenKeyword, "else": HighlightTokenKeyword, "for": HighlightTokenKeyword, "while": HighlightTokenKeyword,
-	"do": HighlightTokenKeyword, "switch": HighlightTokenKeyword, "case": HighlightTokenKeyword, "default": HighlightTokenKeyword,
-	"break": HighlightTokenKeyword, "continue": HighlightTokenKeyword, "return": HighlightTokenKeyword, "goto": HighlightTokenKeyword,
+	"if": HighlightTokenKeyword, highlightKeywordElse: HighlightTokenKeyword, "for": HighlightTokenKeyword, highlightKeywordWhile: HighlightTokenKeyword,
+	"do": HighlightTokenKeyword, "switch": HighlightTokenKeyword, highlightKeywordCase: HighlightTokenKeyword, highlightLexerDefault: HighlightTokenKeyword,
+	"break": HighlightTokenKeyword, "continue": HighlightTokenKeyword, highlightKeywordReturn: HighlightTokenKeyword, "goto": HighlightTokenKeyword,
 	"sizeof": HighlightTokenKeyword, "struct": HighlightTokenKeyword, "union": HighlightTokenKeyword, "enum": HighlightTokenKeyword,
 	"typedef": HighlightTokenKeyword, "const": HighlightTokenKeyword, "static": HighlightTokenKeyword, "extern": HighlightTokenKeyword,
 	"volatile": HighlightTokenKeyword, "unsigned": HighlightTokenKeyword, "signed": HighlightTokenKeyword, "void": HighlightTokenKeyword,
-	"int": HighlightTokenKeywordType, "char": HighlightTokenKeywordType, "float": HighlightTokenKeywordType,
-	"double": HighlightTokenKeywordType, "long": HighlightTokenKeywordType, "short": HighlightTokenKeywordType,
-	"bool": HighlightTokenKeywordType, "class": HighlightTokenKeyword, "public": HighlightTokenKeyword, "private": HighlightTokenKeyword,
-	"protected": HighlightTokenKeyword, "virtual": HighlightTokenKeyword, "new": HighlightTokenKeyword, "delete": HighlightTokenKeyword,
+	"int": HighlightTokenKeywordType, "char": HighlightTokenKeywordType, highlightKeywordFloat: HighlightTokenKeywordType,
+	highlightKeywordDouble: HighlightTokenKeywordType, "long": HighlightTokenKeywordType, "short": HighlightTokenKeywordType,
+	"bool": HighlightTokenKeywordType, highlightKeywordClass: HighlightTokenKeyword, "public": HighlightTokenKeyword, "private": HighlightTokenKeyword,
+	"protected": HighlightTokenKeyword, "virtual": HighlightTokenKeyword, "new": HighlightTokenKeyword, highlightKeywordDelete: HighlightTokenKeyword,
 	"namespace": HighlightTokenKeyword, "using": HighlightTokenKeyword, "template": HighlightTokenKeyword, "typename": HighlightTokenKeyword,
-	"true": HighlightTokenKeywordConstant, "false": HighlightTokenKeywordConstant, "null": HighlightTokenKeywordConstant,
+	highlightKeywordTrue: HighlightTokenKeywordConstant, highlightKeywordFalse: HighlightTokenKeywordConstant, "null": HighlightTokenKeywordConstant,
 	"nullptr": HighlightTokenKeywordConstant, "fn": HighlightTokenKeyword, "let": HighlightTokenKeyword, "mut": HighlightTokenKeyword,
 	"impl": HighlightTokenKeyword, "trait": HighlightTokenKeyword, "pub": HighlightTokenKeyword, "use": HighlightTokenKeyword,
 	"mod": HighlightTokenKeyword, "match": HighlightTokenKeyword, "loop": HighlightTokenKeyword, "in": HighlightTokenOperatorWord,
-	"package": HighlightTokenKeyword, "import": HighlightTokenKeywordNamespace, "func": HighlightTokenKeyword,
-	"var": HighlightTokenKeyword, "type": HighlightTokenKeyword, "interface": HighlightTokenKeyword, "map": HighlightTokenKeyword,
-	"range": HighlightTokenKeyword, "defer": HighlightTokenKeyword, "go": HighlightTokenKeyword, "select": HighlightTokenKeyword,
+	"package": HighlightTokenKeyword, highlightKeywordImport: HighlightTokenKeywordNamespace, "func": HighlightTokenKeyword,
+	"var": HighlightTokenKeyword, highlightKeywordType: HighlightTokenKeyword, "interface": HighlightTokenKeyword, "map": HighlightTokenKeyword,
+	"range": HighlightTokenKeyword, "defer": HighlightTokenKeyword, "go": HighlightTokenKeyword, highlightKeywordSelect: HighlightTokenKeyword,
 	"chan": HighlightTokenKeyword, "final": HighlightTokenKeyword, "throws": HighlightTokenKeyword, "try": HighlightTokenKeyword,
 	"catch": HighlightTokenKeyword, "finally": HighlightTokenKeyword, "extends": HighlightTokenKeyword, "implements": HighlightTokenKeyword,
 }

@@ -228,7 +228,7 @@ func (t *Tab) Update(content any, layout ...bool) {
 
 // OnClick informs the Tabs widget that the tab was clicked (Python's
 // _on_click).
-func (t *Tab) OnClick(event *Click) {
+func (t *Tab) OnClick(_ *Click) {
 	t.PostMessage(NewTabClicked(t))
 }
 

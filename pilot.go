@@ -218,7 +218,7 @@ func pilotRunOnPumpUntil(ctx context.Context, pump *MessagePump, fn func(), stop
 		mu.Unlock()
 		return nil
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("pilot run on pump: %w", ctx.Err())
 	}
 }
 
@@ -803,7 +803,7 @@ func (p *Pilot) waitForScreen(timeout float64) (bool, error) {
 		}
 		return false, NewWaitForScreenTimeout()
 	case <-ctx.Done():
-		return false, ctx.Err()
+		return false, fmt.Errorf("wait for screen: %w", ctx.Err())
 	}
 }
 
@@ -811,7 +811,7 @@ func (p *Pilot) waitForScreen(timeout float64) (bool, error) {
 func pilotSleep(ctx context.Context, seconds float64) error {
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("pilot sleep: %w", ctx.Err())
 	default:
 	}
 	if seconds <= 0 {
@@ -824,7 +824,7 @@ func pilotSleep(ctx context.Context, seconds float64) error {
 	case <-timer.C:
 		return nil
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("pilot sleep: %w", ctx.Err())
 	}
 }
 

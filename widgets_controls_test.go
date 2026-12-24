@@ -698,7 +698,6 @@ func TestControlsButtonProperties(t *testing.T) {
 	type testCase struct {
 		name          string
 		options       []any
-		label         string
 		wantLabel     string
 		wantVariant   string
 		wantFlat      bool

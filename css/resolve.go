@@ -110,50 +110,73 @@ func Resolve(
 		}
 	}
 
-	type resolvedScalar struct {
-		scalar   txcssscalar.Scalar
-		fraction *big.Rat // nil means the scalar is a fraction (fr) unit
+	resolved, fractionSum, err := resolveScalarDimensions(dimensions, size, viewport)
+	if err != nil {
+		return nil, err
 	}
+
+	totalFraction := ResolveRatFromFloat(fractionSum)
+	totalGutter := gutter * (len(dimensions) - 1)
+	resolvedFractions := resolveFractionSizes(resolved, total, totalGutter, totalFraction)
+
+	fractionGutter := ResolveRatFromInt(gutter)
+	if config.Expand || config.Shrink {
+		totalSpace := ResolveRatFromInt(total - totalGutter)
+		if config.Expand {
+			resolvedFractions, err = resolveExpand(resolvedFractions, totalSpace)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if config.Shrink {
+			resolvedFractions, err = resolveShrink(resolvedFractions, totalSpace, config.Minimums)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	offsets := resolveOffsets(resolvedFractions, fractionGutter)
+	results := make([]ResolvedDimension, 0, len(resolvedFractions))
+	for index := 0; index < len(resolvedFractions); index++ {
+		offset1 := offsets[2*index]
+		offset2 := offsets[2*index+1]
+		results = append(results, ResolvedDimension{Offset: offset1, Length: offset2 - offset1})
+	}
+	return results, nil
+}
+
+// resolvedScalar is a scalar together with its resolved fixed size. A nil
+// fraction means the scalar is a fraction (fr) unit.
+type resolvedScalar struct {
+	scalar   txcssscalar.Scalar
+	fraction *big.Rat
+}
+
+// resolveScalarDimensions resolves every scalar and sums the fraction units.
+func resolveScalarDimensions(dimensions []txcssscalar.Scalar, size, viewport txgeom.Size) ([]resolvedScalar, float64, error) {
 	resolved := make([]resolvedScalar, len(dimensions))
 	fractionSum := 0.0
 	for index, scalar := range dimensions {
 		if scalar.IsFraction() {
 			resolved[index] = resolvedScalar{scalar: scalar}
 			fractionSum += scalar.Value
-		} else {
-			value, err := scalar.Resolve(size, viewport)
-			if err != nil {
-				return nil, err
-			}
-			resolved[index] = resolvedScalar{scalar: scalar, fraction: value}
+			continue
 		}
+		value, err := scalar.Resolve(size, viewport)
+		if err != nil {
+			return nil, 0, err
+		}
+		resolved[index] = resolvedScalar{scalar: scalar, fraction: value}
 	}
+	return resolved, fractionSum, nil
+}
 
-	totalFraction := ResolveRatFromFloat(fractionSum)
-	totalGutter := gutter * (len(dimensions) - 1)
-
-	resolvedFractions := make([]*big.Rat, len(dimensions))
-	if totalFraction.Sign() != 0 {
-		consumed := new(big.Rat)
-		for _, item := range resolved {
-			if item.fraction != nil {
-				consumed.Add(consumed, item.fraction)
-			}
-		}
-		remaining := ResolveRatFromInt(total - totalGutter)
-		remaining.Sub(remaining, consumed)
-		if remaining.Sign() < 0 {
-			remaining.SetInt64(0)
-		}
-		fractionUnit := new(big.Rat).Quo(remaining, totalFraction)
-		for index, item := range resolved {
-			if item.fraction == nil {
-				resolvedFractions[index] = new(big.Rat).Mul(ResolveRatFromFloat(item.scalar.Value), fractionUnit)
-			} else {
-				resolvedFractions[index] = new(big.Rat).Set(item.fraction)
-			}
-		}
-	} else {
+// resolveFractionSizes computes the size of each resolved scalar, sharing the
+// remaining space between fraction units.
+func resolveFractionSizes(resolved []resolvedScalar, total, totalGutter int, totalFraction *big.Rat) []*big.Rat {
+	resolvedFractions := make([]*big.Rat, len(resolved))
+	if totalFraction.Sign() == 0 {
 		for index, item := range resolved {
 			if item.fraction != nil {
 				resolvedFractions[index] = new(big.Rat).Set(item.fraction)
@@ -163,82 +186,121 @@ func Resolve(
 				resolvedFractions[index] = new(big.Rat)
 			}
 		}
+		return resolvedFractions
 	}
 
-	fractionGutter := ResolveRatFromInt(gutter)
-
-	if config.Expand || config.Shrink {
-		totalSpace := ResolveRatFromInt(total - totalGutter)
-		usedSpace := new(big.Rat)
-		for _, fraction := range resolvedFractions {
-			usedSpace.Add(usedSpace, fraction)
-		}
-		if config.Expand {
-			remainingSpace := new(big.Rat).Sub(totalSpace, usedSpace)
-			if remainingSpace.Sign() > 0 {
-				if usedSpace.Sign() == 0 {
-					return nil, fmt.Errorf("division by zero in resolve expand")
-				}
-				expanded := make([]*big.Rat, len(resolvedFractions))
-				for index, width := range resolvedFractions {
-					share := new(big.Rat).Quo(width, usedSpace)
-					share.Mul(share, remainingSpace)
-					expanded[index] = new(big.Rat).Add(width, share)
-				}
-				resolvedFractions = expanded
-			}
-		}
-		if config.Shrink {
-			one := big.NewRat(1, 1)
-			excessSpace := new(big.Rat).Sub(usedSpace, totalSpace)
-			if config.Minimums != nil && excessSpace.Sign() > 0 {
-				for index, minimumWidth := range config.Minimums {
-					if index >= len(resolvedFractions) {
-						break
-					}
-					width := resolvedFractions[index]
-					if usedSpace.Sign() == 0 {
-						return nil, fmt.Errorf("division by zero in resolve shrink")
-					}
-					removeSpace := new(big.Rat).Quo(width, usedSpace)
-					if removeSpace.Cmp(one) < 0 {
-						removeSpace.Set(one)
-					}
-					removeSpace.Mul(removeSpace, excessSpace)
-					updatedWidth := new(big.Rat).Sub(width, removeSpace)
-					minimumRat := ResolveRatFromInt(minimumWidth)
-					if updatedWidth.Cmp(minimumRat) < 0 {
-						updatedWidth = new(big.Rat).Set(minimumRat)
-					}
-					resolvedFractions[index] = updatedWidth
-					usedSpace = new(big.Rat).Add(new(big.Rat).Sub(usedSpace, width), updatedWidth)
-					excessSpace = new(big.Rat).Sub(usedSpace, totalSpace)
-					if excessSpace.Sign() <= 0 {
-						break
-					}
-				}
-
-				usedSpace = new(big.Rat)
-				for _, fraction := range resolvedFractions {
-					usedSpace.Add(usedSpace, fraction)
-				}
-				excessSpace = new(big.Rat).Sub(usedSpace, totalSpace)
-			}
-			if excessSpace.Sign() > 0 {
-				if usedSpace.Sign() == 0 {
-					return nil, fmt.Errorf("division by zero in resolve shrink")
-				}
-				shrunk := make([]*big.Rat, len(resolvedFractions))
-				for index, width := range resolvedFractions {
-					share := new(big.Rat).Quo(width, usedSpace)
-					share.Mul(share, excessSpace)
-					shrunk[index] = new(big.Rat).Sub(width, share)
-				}
-				resolvedFractions = shrunk
-			}
+	consumed := new(big.Rat)
+	for _, item := range resolved {
+		if item.fraction != nil {
+			consumed.Add(consumed, item.fraction)
 		}
 	}
+	remaining := ResolveRatFromInt(total - totalGutter)
+	remaining.Sub(remaining, consumed)
+	if remaining.Sign() < 0 {
+		remaining.SetInt64(0)
+	}
+	fractionUnit := new(big.Rat).Quo(remaining, totalFraction)
+	for index, item := range resolved {
+		if item.fraction == nil {
+			resolvedFractions[index] = new(big.Rat).Mul(ResolveRatFromFloat(item.scalar.Value), fractionUnit)
+		} else {
+			resolvedFractions[index] = new(big.Rat).Set(item.fraction)
+		}
+	}
+	return resolvedFractions
+}
 
+// resolveRatSum returns the sum of the given rationals.
+func resolveRatSum(values []*big.Rat) *big.Rat {
+	total := new(big.Rat)
+	for _, value := range values {
+		total.Add(total, value)
+	}
+	return total
+}
+
+// resolveExpand expands the resolved fractions to fill the total space.
+func resolveExpand(resolvedFractions []*big.Rat, totalSpace *big.Rat) ([]*big.Rat, error) {
+	usedSpace := resolveRatSum(resolvedFractions)
+	remainingSpace := new(big.Rat).Sub(totalSpace, usedSpace)
+	if remainingSpace.Sign() <= 0 {
+		return resolvedFractions, nil
+	}
+	if usedSpace.Sign() == 0 {
+		return nil, fmt.Errorf("division by zero in resolve expand")
+	}
+	expanded := make([]*big.Rat, len(resolvedFractions))
+	for index, width := range resolvedFractions {
+		share := new(big.Rat).Quo(width, usedSpace)
+		share.Mul(share, remainingSpace)
+		expanded[index] = new(big.Rat).Add(width, share)
+	}
+	return expanded, nil
+}
+
+// resolveShrink shrinks the resolved fractions to fit the total space, honoring
+// the minimums.
+func resolveShrink(resolvedFractions []*big.Rat, totalSpace *big.Rat, minimums []int) ([]*big.Rat, error) {
+	usedSpace := resolveRatSum(resolvedFractions)
+	excessSpace := new(big.Rat).Sub(usedSpace, totalSpace)
+	if minimums != nil && excessSpace.Sign() > 0 {
+		var err error
+		resolvedFractions, err = resolveShrinkToMinimums(resolvedFractions, totalSpace, minimums)
+		if err != nil {
+			return nil, err
+		}
+		usedSpace = resolveRatSum(resolvedFractions)
+		excessSpace = new(big.Rat).Sub(usedSpace, totalSpace)
+	}
+	if excessSpace.Sign() <= 0 {
+		return resolvedFractions, nil
+	}
+	if usedSpace.Sign() == 0 {
+		return nil, fmt.Errorf("division by zero in resolve shrink")
+	}
+	shrunk := make([]*big.Rat, len(resolvedFractions))
+	for index, width := range resolvedFractions {
+		share := new(big.Rat).Quo(width, usedSpace)
+		share.Mul(share, excessSpace)
+		shrunk[index] = new(big.Rat).Sub(width, share)
+	}
+	return shrunk, nil
+}
+
+// resolveShrinkToMinimums raises shrunk widths up to the configured minimums
+// until the excess space is no longer positive.
+func resolveShrinkToMinimums(resolvedFractions []*big.Rat, totalSpace *big.Rat, minimums []int) ([]*big.Rat, error) {
+	usedSpace := resolveRatSum(resolvedFractions)
+	excessSpace := new(big.Rat).Sub(usedSpace, totalSpace)
+	one := big.NewRat(1, 1)
+	for index, minimumWidth := range minimums {
+		if index >= len(resolvedFractions) || excessSpace.Sign() <= 0 {
+			break
+		}
+		width := resolvedFractions[index]
+		if usedSpace.Sign() == 0 {
+			return nil, fmt.Errorf("division by zero in resolve shrink")
+		}
+		removeSpace := new(big.Rat).Quo(width, usedSpace)
+		if removeSpace.Cmp(one) < 0 {
+			removeSpace.Set(one)
+		}
+		removeSpace.Mul(removeSpace, excessSpace)
+		updatedWidth := new(big.Rat).Sub(width, removeSpace)
+		minimumRat := ResolveRatFromInt(minimumWidth)
+		if updatedWidth.Cmp(minimumRat) < 0 {
+			updatedWidth = new(big.Rat).Set(minimumRat)
+		}
+		resolvedFractions[index] = updatedWidth
+		usedSpace = new(big.Rat).Add(new(big.Rat).Sub(usedSpace, width), updatedWidth)
+		excessSpace = new(big.Rat).Sub(usedSpace, totalSpace)
+	}
+	return resolvedFractions, nil
+}
+
+// resolveOffsets computes the offset of each resolved fraction and gutter.
+func resolveOffsets(resolvedFractions []*big.Rat, fractionGutter *big.Rat) []int {
 	// offsets = [0] + [floor(accumulated) for fraction in resolved_fractions
 	//   for value in (fraction, fraction_gutter)]
 	offsets := make([]int, 0, 1+2*len(resolvedFractions))
@@ -250,14 +312,7 @@ func Resolve(
 		cumulative.Add(cumulative, fractionGutter)
 		offsets = append(offsets, RatFloorInt(cumulative))
 	}
-
-	results := make([]ResolvedDimension, 0, len(resolvedFractions))
-	for index := 0; index < len(resolvedFractions); index++ {
-		offset1 := offsets[2*index]
-		offset2 := offsets[2*index+1]
-		results = append(results, ResolvedDimension{Offset: offset1, Length: offset2 - offset1})
-	}
-	return results, nil
+	return offsets
 }
 
 // ResolveFractionUnit calculates the fraction unit (the value of 1fr)
@@ -274,7 +329,7 @@ func ResolveFractionUnit(
 	remainingSpace *big.Rat,
 	resolveDimension ...string,
 ) (*big.Rat, error) {
-	dimension := "width"
+	dimension := cssWidth
 	if len(resolveDimension) > 0 && resolveDimension[0] != "" {
 		dimension = resolveDimension[0]
 	}
@@ -286,7 +341,7 @@ func ResolveFractionUnit(
 
 	resolveScalar := func(scalar *txcssscalar.Scalar) (*big.Rat, error) {
 		if scalar == nil {
-			return nil, nil
+			return nil, nil //nolint:nilnil // an unset scalar has no resolved value
 		}
 		return scalar.Resolve(size, viewportSize, big.NewRat(1, 1))
 	}
@@ -303,7 +358,7 @@ func ResolveFractionUnit(
 		}
 		var scalarPtr *txcssscalar.Scalar
 		var minScalar, maxScalar *txcssscalar.Scalar
-		if dimension == "width" {
+		if dimension == cssWidth {
 			scalarPtr = styles.Width()
 			minScalar = styles.MinWidth()
 			maxScalar = styles.MaxWidth()
@@ -388,7 +443,7 @@ type ResolveBoxModelsConfig struct {
 // DefaultResolveBoxModelsConfig returns the defaults of Python's
 // resolve_box_models: resolve_dimension "width", greedy true.
 func DefaultResolveBoxModelsConfig() ResolveBoxModelsConfig {
-	return ResolveBoxModelsConfig{ResolveDimension: "width", Greedy: true}
+	return ResolveBoxModelsConfig{ResolveDimension: cssWidth, Greedy: true}
 }
 
 // ResolveBoxModelsOption configures ResolveBoxModels.
@@ -427,18 +482,35 @@ func ResolveBoxModels(
 	}
 
 	marginWidth, marginHeight := margin.Width, margin.Height
-	fractionWidth := ResolveRatFromInt(size.Width)
-	fractionHeight := ResolveRatFromInt(size.Height)
-	fractionZero := new(big.Rat)
 	marginSize := size.Sub(margin)
 
 	// Python zips dimensions, widgets and margins, so the number of resolved
 	// box models is the shortest of those sequences.
-	count := len(widgets)
-	if len(dimensions) < count {
-		count = len(dimensions)
+	count := min(len(widgets), len(dimensions))
+
+	margins := resolveBoxModelMargins(widgets, count)
+
+	// Fixed box models.
+	boxModels, hasFraction, err := resolveFixedBoxModels(dimensions, widgets, margins, count, size, viewport, config.Greedy)
+	if err != nil {
+		return nil, err
+	}
+	if !hasFraction {
+		// No fr units, so we're done.
+		return collectBoxModels(boxModels), nil
 	}
 
+	widthFraction, heightFraction, err := resolveFractionAxis(
+		config.ResolveDimension, widgets, boxModels, count, size, viewport, marginSize, marginWidth, marginHeight,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return completeBoxModels(widgets, boxModels, count, size, viewport, widthFraction, heightFraction, config.Greedy)
+}
+
+// resolveBoxModelMargins collects the total margin of each widget.
+func resolveBoxModelMargins(widgets []BoxModelProvider, count int) [][2]int {
 	margins := make([][2]int, count)
 	for index := 0; index < count; index++ {
 		if widgets[index] == nil {
@@ -451,8 +523,22 @@ func ResolveBoxModels(
 		mw, mh := styles.Margin().Totals()
 		margins[index] = [2]int{mw, mh}
 	}
+	return margins
+}
 
-	// Fixed box models.
+// resolveFixedBoxModels computes the box models for the non-fraction dimensions
+// and reports whether any dimension uses a fraction unit.
+func resolveFixedBoxModels(
+	dimensions []*txcssscalar.Scalar,
+	widgets []BoxModelProvider,
+	margins [][2]int,
+	count int,
+	size, viewport txgeom.Size,
+	greedy bool,
+) ([]*txrender.BoxModel, bool, error) {
+	fractionWidth := ResolveRatFromInt(size.Width)
+	fractionHeight := ResolveRatFromInt(size.Height)
+	fractionZero := new(big.Rat)
 	boxModels := make([]*txrender.BoxModel, count)
 	hasFraction := false
 	for index := 0; index < count; index++ {
@@ -472,95 +558,102 @@ func ResolveBoxModels(
 		if height.Sign() < 0 {
 			height = new(big.Rat).Set(fractionZero)
 		}
-		boxModel, err := widgets[index].GetBoxModel(size, viewport, width, height, config.Greedy)
+		boxModel, err := widgets[index].GetBoxModel(size, viewport, width, height, greedy)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		boxModels[index] = &boxModel
 	}
+	return boxModels, hasFraction, nil
+}
 
-	if !hasFraction {
-		// No fr units, so we're done.
-		result := make([]txrender.BoxModel, count)
-		for index, boxModel := range boxModels {
-			if boxModel != nil {
-				result[index] = *boxModel
-			}
+// collectBoxModels dereferences the non-nil fixed box models into a dense
+// result slice.
+func collectBoxModels(boxModels []*txrender.BoxModel) []txrender.BoxModel {
+	result := make([]txrender.BoxModel, len(boxModels))
+	for index, boxModel := range boxModels {
+		if boxModel != nil {
+			result[index] = *boxModel
 		}
-		return result, nil
 	}
+	return result
+}
 
-	var widthFraction, heightFraction *big.Rat
-	if config.ResolveDimension == "width" {
-		totalRemaining := new(big.Rat)
-		for index := 0; index < count; index++ {
-			if boxModels[index] != nil && widgets[index].Styles() != nil &&
-				widgets[index].Styles().Overlay() != txcsstypes.OverlayScreen {
-				totalRemaining.Add(totalRemaining, boxModels[index].Width)
-			}
+// resolveFractionAxis computes the fraction unit for the configured axis and
+// the fixed fraction for the other axis.
+func resolveFractionAxis(
+	dimension string,
+	widgets []BoxModelProvider,
+	boxModels []*txrender.BoxModel,
+	count int,
+	size, viewport, marginSize txgeom.Size,
+	marginWidth, marginHeight int,
+) (*big.Rat, *big.Rat, error) {
+	isWidth := dimension == cssWidth
+	totalRemaining := new(big.Rat)
+	for index := 0; index < count; index++ {
+		if boxModels[index] == nil {
+			continue
 		}
-		remaining := size.Width - txrender.RatTruncInt(totalRemaining) - marginWidth
-		if remaining < 0 {
-			remaining = 0
+		styles := widgets[index].Styles()
+		if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
+			continue
 		}
-		fractionStyles := make([]*RenderStyles, 0)
-		for _, widget := range widgets {
-			if widget == nil {
-				continue
-			}
-			styles := widget.Styles()
-			if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
-				continue
-			}
-			width := styles.Width()
-			if width != nil && width.IsFraction() {
-				fractionStyles = append(fractionStyles, styles)
-			}
+		if isWidth {
+			totalRemaining.Add(totalRemaining, boxModels[index].Width)
+		} else {
+			totalRemaining.Add(totalRemaining, boxModels[index].Height)
 		}
-		fractionUnit, err := ResolveFractionUnit(
-			fractionStyles, size, viewport, ResolveRatFromInt(remaining), config.ResolveDimension,
-		)
-		if err != nil {
-			return nil, err
-		}
-		widthFraction = fractionUnit
-		heightFraction = ResolveRatFromInt(marginSize.Height)
+	}
+	var remaining int
+	if isWidth {
+		remaining = size.Width - txrender.RatTruncInt(totalRemaining) - marginWidth
 	} else {
-		totalRemaining := new(big.Rat)
-		for index := 0; index < count; index++ {
-			if boxModels[index] != nil && widgets[index].Styles() != nil &&
-				widgets[index].Styles().Overlay() != txcsstypes.OverlayScreen {
-				totalRemaining.Add(totalRemaining, boxModels[index].Height)
-			}
-		}
-		remaining := size.Height - txrender.RatTruncInt(totalRemaining) - marginHeight
-		if remaining < 0 {
-			remaining = 0
-		}
-		fractionStyles := make([]*RenderStyles, 0)
-		for _, widget := range widgets {
-			if widget == nil {
-				continue
-			}
-			styles := widget.Styles()
-			if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
-				continue
-			}
-			height := styles.Height()
-			if height != nil && height.IsFraction() {
-				fractionStyles = append(fractionStyles, styles)
-			}
-		}
-		fractionUnit, err := ResolveFractionUnit(
-			fractionStyles, size, viewport, ResolveRatFromInt(remaining), config.ResolveDimension,
-		)
-		if err != nil {
-			return nil, err
-		}
-		widthFraction = ResolveRatFromInt(marginSize.Width)
-		heightFraction = fractionUnit
+		remaining = size.Height - txrender.RatTruncInt(totalRemaining) - marginHeight
 	}
+	if remaining < 0 {
+		remaining = 0
+	}
+	fractionStyles := make([]*RenderStyles, 0)
+	for _, widget := range widgets {
+		if widget == nil {
+			continue
+		}
+		styles := widget.Styles()
+		if styles == nil || styles.Overlay() == txcsstypes.OverlayScreen {
+			continue
+		}
+		var scalar *txcssscalar.Scalar
+		if isWidth {
+			scalar = styles.Width()
+		} else {
+			scalar = styles.Height()
+		}
+		if scalar != nil && scalar.IsFraction() {
+			fractionStyles = append(fractionStyles, styles)
+		}
+	}
+	fractionUnit, err := ResolveFractionUnit(
+		fractionStyles, size, viewport, ResolveRatFromInt(remaining), dimension,
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+	if isWidth {
+		return fractionUnit, ResolveRatFromInt(marginSize.Height), nil
+	}
+	return ResolveRatFromInt(marginSize.Width), fractionUnit, nil
+}
 
+// completeBoxModels resolves the remaining fraction-based box models.
+func completeBoxModels(
+	widgets []BoxModelProvider,
+	boxModels []*txrender.BoxModel,
+	count int,
+	size, viewport txgeom.Size,
+	widthFraction, heightFraction *big.Rat,
+	greedy bool,
+) ([]txrender.BoxModel, error) {
 	result := make([]txrender.BoxModel, count)
 	for index := 0; index < count; index++ {
 		if boxModels[index] != nil {
@@ -570,7 +663,7 @@ func ResolveBoxModels(
 		if widgets[index] == nil {
 			continue
 		}
-		boxModel, err := widgets[index].GetBoxModel(size, viewport, widthFraction, heightFraction, config.Greedy)
+		boxModel, err := widgets[index].GetBoxModel(size, viewport, widthFraction, heightFraction, greedy)
 		if err != nil {
 			return nil, err
 		}

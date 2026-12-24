@@ -368,7 +368,7 @@ func TestOracleSelectorMatching(t *testing.T) {
 		// Invalid selectors.
 		"", "   ", "App >", "> View", "..float", "#", "App > > View", ":hover",
 	}
-	var cases []oracleSelectorCase
+	cases := make([]oracleSelectorCase, 0, len(nodes)*len(selectors))
 	for _, selector := range selectors {
 		for _, node := range nodes {
 			cases = append(cases, oracleSelectorCase{Selector: selector, Node: node.name})
@@ -1684,7 +1684,7 @@ func TestOracleBindingsMap(t *testing.T) {
 	}
 
 	// Merge.
-	var goMaps []*BindingsMap
+	goMaps := make([]*BindingsMap, 0, len(maps))
 	for _, entries := range maps {
 		bm, err := NewBindingsMap(oracleBindingTypes(entries)...)
 		if err != nil {
@@ -1725,17 +1725,17 @@ func TestOracleBindingsMap(t *testing.T) {
 	if got := oracleBindingsMapState(bm); !equalStringSlices(got, want.AfterBind) {
 		t.Errorf("after Bind state mismatch:\n  Go: %v\n  Py: %v", got, want.AfterBind)
 	}
-	shown := make([]string, 0)
+	shown := make([]string, 0, len(bm.ShownKeys()))
 	for _, binding := range bm.ShownKeys() {
 		shown = append(shown, oracleBindingCanonical(binding))
 	}
 	if !equalStringSlices(shown, want.Shown) {
 		t.Errorf("ShownKeys mismatch:\n  Go: %v\n  Py: %v", shown, want.Shown)
 	}
-	if _, err := bm.GetBindingsForKey("zzz"); err == nil {
+	if _, keyErr := bm.GetBindingsForKey("zzz"); keyErr == nil {
 		t.Errorf("GetBindingsForKey(zzz) should fail")
-	} else if _, ok := errors.AsType[*NoBinding](err); !ok {
-		t.Errorf("GetBindingsForKey(zzz) error = %T, want *NoBinding", err)
+	} else if _, ok := errors.AsType[*NoBinding](keyErr); !ok {
+		t.Errorf("GetBindingsForKey(zzz) error = %T, want *NoBinding", keyErr)
 	}
 	present, err := bm.GetBindingsForKey("h")
 	if err != nil {

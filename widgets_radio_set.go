@@ -194,7 +194,7 @@ func (r *RadioSet) initRadioSet(owner any, config radioSetConfig, options []Widg
 	r.VerticalScroll.Init(owner, widgetOptions...)
 
 	r.selectedReactive = txreactive.NewVar[*int](nil)
-	r.selectedReactive.Watch(func(value *int) { r.WatchSelected(value) })
+	_ = r.selectedReactive.Watch(func(value *int) { r.WatchSelected(value) })
 	r.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = r.selectedReactive.Bind(r, "_selected")
 	_ = r.compactReactive.Bind(r, "compact")
@@ -253,7 +253,7 @@ func (r *RadioSet) CompactReactive() *txreactive.Reactive[bool] { return r.compa
 
 // OnMount performs some processing once mounted in the DOM (Python's
 // _on_mount).
-func (r *RadioSet) OnMount(event *Mount) {
+func (r *RadioSet) OnMount(_ *Mount) {
 	r.mounting = true
 	defer func() {
 		r.mounting = false
@@ -398,7 +398,7 @@ func (r *RadioSet) OnRadioSetChanged(event *RadioSetChanged) {
 
 // OnClick handles a click on or within the radio set, ensuring that focus
 // moves to the clicked radio set (Python's _on_click).
-func (r *RadioSet) OnClick(event *Click) {
+func (r *RadioSet) OnClick(_ *Click) {
 	r.Focus()
 }
 

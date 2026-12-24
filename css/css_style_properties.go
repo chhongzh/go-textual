@@ -2,6 +2,7 @@ package css
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"sort"
 	"strings"
@@ -26,7 +27,7 @@ import (
 func StylePyRepr(value any) string {
 	switch v := value.(type) {
 	case nil:
-		return "None"
+		return cssPyNone
 	case string:
 		return txcssscalar.ScalarPyReprString(v)
 	case bool:
@@ -40,7 +41,7 @@ func StylePyRepr(value any) string {
 		return txcolor.ColorPyFloatStr(float64(v))
 	case fmt.Stringer:
 		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && rv.IsNil() {
-			return "None"
+			return cssPyNone
 		}
 		return v.String()
 	}
@@ -67,7 +68,7 @@ func StylePyRepr(value any) string {
 func StylePyStr(value any) string {
 	switch v := value.(type) {
 	case nil:
-		return "None"
+		return cssPyNone
 	case string:
 		return v
 	case bool:
@@ -81,7 +82,7 @@ func StylePyStr(value any) string {
 		return txcolor.ColorPyFloatStr(float64(v))
 	case fmt.Stringer:
 		if rv := reflect.ValueOf(v); rv.Kind() == reflect.Pointer && rv.IsNil() {
-			return "None"
+			return cssPyNone
 		}
 		return v.String()
 	}
@@ -179,7 +180,11 @@ func StyleAsIntValue(value any) (int, bool) {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return int(rv.Int()), true
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return int(rv.Uint()), true
+		unsigned := rv.Uint()
+		if unsigned > math.MaxInt {
+			return math.MaxInt, true
+		}
+		return int(unsigned), true //nolint:gosec // guarded by the math.MaxInt check above
 	case reflect.Float32, reflect.Float64:
 		return txcssscalar.ScalarIntValue(rv.Float()), true
 	}
@@ -266,9 +271,10 @@ func StyleSortedKeys(values map[string]struct{}) []string {
 
 // PropertyOption configures a style property descriptor (the Go equivalent of
 // keyword arguments such as layout=True on Python's descriptors).
-type PropertyOption func(*propertyOptions)
+type PropertyOption func(*PropertyOptions)
 
-type propertyOptions struct {
+// PropertyOptions holds the refresh flags configured by PropertyOption values.
+type PropertyOptions struct {
 	Layout          bool
 	RefreshChildren bool
 	RefreshParent   bool
@@ -277,26 +283,28 @@ type propertyOptions struct {
 }
 
 // WithPropertyLayout marks the property as requiring a layout refresh.
-func WithPropertyLayout() PropertyOption { return func(o *propertyOptions) { o.Layout = true } }
+func WithPropertyLayout() PropertyOption { return func(o *PropertyOptions) { o.Layout = true } }
 
 // WithPropertyRefreshChildren marks the property as refreshing children.
 func WithPropertyRefreshChildren() PropertyOption {
-	return func(o *propertyOptions) { o.RefreshChildren = true }
+	return func(o *PropertyOptions) { o.RefreshChildren = true }
 }
 
 // WithPropertyRefreshParent marks the property as refreshing the parent.
 func WithPropertyRefreshParent() PropertyOption {
-	return func(o *propertyOptions) { o.RefreshParent = true }
+	return func(o *PropertyOptions) { o.RefreshParent = true }
 }
 
 // WithPropertyDisplay marks the property as changing display.
-func WithPropertyDisplay() PropertyOption { return func(o *propertyOptions) { o.Display = true } }
+func WithPropertyDisplay() PropertyOption { return func(o *PropertyOptions) { o.Display = true } }
 
 // WithPropertyPointer marks the property as changing the pointer shape.
-func WithPropertyPointer() PropertyOption { return func(o *propertyOptions) { o.Pointer = true } }
+func WithPropertyPointer() PropertyOption { return func(o *PropertyOptions) { o.Pointer = true } }
 
-func ApplyPropertyOptions(options []PropertyOption) propertyOptions {
-	var config propertyOptions
+// ApplyPropertyOptions applies the given options and returns the resulting
+// configuration.
+func ApplyPropertyOptions(options []PropertyOption) PropertyOptions {
+	var config PropertyOptions
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -1161,7 +1169,7 @@ func (p *BoxProperty) Set(base *StylesBase, border any) error {
 		}
 		return nil
 	}
-	if text, ok := StyleAsString(border); ok && text == "none" {
+	if text, ok := StyleAsString(border); ok && text == cssNone {
 		raw, ok := base.RawRule(p.Name)
 		if !ok || raw == nil {
 			return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
@@ -1232,9 +1240,9 @@ func (p *BorderProperty) boxGet(base *StylesBase, edge string) txcsstypes.EdgeSt
 func (p *BorderProperty) Get(base *StylesBase) Edges {
 	return Edges{
 		Top:    p.boxGet(base, "top"),
-		Right:  p.boxGet(base, "right"),
-		Bottom: p.boxGet(base, "bottom"),
-		Left:   p.boxGet(base, "left"),
+		Right:  p.boxGet(base, cssRight),
+		Bottom: p.boxGet(base, cssBottom),
+		Left:   p.boxGet(base, cssLeft),
 	}
 }
 
@@ -1259,25 +1267,14 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 	}
 
 	if border == nil {
-		for _, edge := range []string{"top", "right", "bottom", "left"} {
-			base.ClearRule(p.boxPropertyName(edge))
-		}
+		p.clearBorderEdges(base)
 		checkRefresh()
 		return nil
 	}
 
-	if text, ok := StyleAsString(border); ok && text == "none" {
-		for _, edge := range []string{"top", "right", "bottom", "left"} {
-			name := p.boxPropertyName(edge)
-			raw, ok := base.RawRule(name)
-			if !ok || raw == nil {
-				return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
-			}
-			current, ok := StyleAsEdgeStyle(raw)
-			if !ok {
-				return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
-			}
-			base.SetRule(name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
+	if text, ok := StyleAsString(border); ok && text == cssNone {
+		if err := p.clearBorderEdgeColors(base); err != nil {
+			return err
 		}
 		checkRefresh()
 		return nil
@@ -1285,90 +1282,88 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 
 	// A single border pair can be passed as EdgeStyle, BorderSpec, or a
 	// 2-element pair whose first element is an edge type string.
-	type singleCandidate struct {
-		isSingle bool
-		items    []any
+	isSingle, items, parseErr := parseBorderValue(border)
+	if parseErr != nil {
+		return parseErr
 	}
-	var candidate singleCandidate
-	switch typed := border.(type) {
-	case txcsstypes.EdgeStyle, *txcsstypes.EdgeStyle, BorderSpec, *BorderSpec:
-		candidate = singleCandidate{isSingle: true, items: []any{border}}
-	case [2]any:
-		if _, ok := StyleAsString(typed[0]); ok {
-			candidate = singleCandidate{isSingle: true, items: []any{border}}
-		} else {
-			candidate = singleCandidate{items: []any{typed[0], typed[1]}}
-		}
-	case [2]string:
-		candidate = singleCandidate{isSingle: true, items: []any{border}}
-	default:
-		if text, ok := StyleAsString(border); ok {
-			_ = text
-			return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
-		}
-		items, ok := styleSliceValues(border)
-		if !ok {
-			return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
-		}
-		// A two-element slice whose first element is an edge type string
-		// represents a single (edge, color) border pair (the Go equivalent of
-		// Python's tuple), rather than two per-edge border specifications.
-		if len(items) == 2 {
-			if _, firstString := StyleAsString(items[0]); firstString {
-				candidate = singleCandidate{isSingle: true, items: []any{border}}
-			} else {
-				candidate = singleCandidate{items: items}
-			}
-		} else {
-			candidate = singleCandidate{items: items}
-		}
-	}
-
-	if candidate.isSingle {
-		normalized, err := StyleNormalizeBorderValue(candidate.items[0])
+	if isSingle {
+		normalized, err := StyleNormalizeBorderValue(items[0])
 		if err != nil {
 			return err
 		}
-		for _, edge := range []string{"top", "right", "bottom", "left"} {
-			if err := p.setEdge(base, edge, normalized); err != nil {
-				return err
-			}
+		if err := p.applyBorderEdges(base, []txcsstypes.EdgeStyle{normalized}); err != nil {
+			return err
 		}
 		checkRefresh()
 		return nil
 	}
 
-	count := len(candidate.items)
-	normalized := make([]txcsstypes.EdgeStyle, count)
-	for index, item := range candidate.items {
+	normalized := make([]txcsstypes.EdgeStyle, len(items))
+	for index, item := range items {
 		value, err := StyleNormalizeBorderValue(item)
 		if err != nil {
 			return err
 		}
 		normalized[index] = value
 	}
-	switch count {
+	if err := p.applyBorderEdges(base, normalized); err != nil {
+		return err
+	}
+	checkRefresh()
+	return nil
+}
+
+// clearBorderEdges removes the border/outline rules for every edge.
+func (p *BorderProperty) clearBorderEdges(base *StylesBase) {
+	for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
+		base.ClearRule(p.boxPropertyName(edge))
+	}
+}
+
+// clearBorderEdgeColors sets the edge type of every border/outline edge to the
+// empty edge type while keeping its colour.
+func (p *BorderProperty) clearBorderEdgeColors(base *StylesBase) error {
+	for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
+		name := p.boxPropertyName(edge)
+		raw, ok := base.RawRule(name)
+		if !ok || raw == nil {
+			return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
+		}
+		current, ok := StyleAsEdgeStyle(raw)
+		if !ok {
+			return txcsserrors.NewStyleTypeError("'NoneType' object is not subscriptable")
+		}
+		base.SetRule(name, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: current.Color})
+	}
+	return nil
+}
+
+// applyBorderEdges sets the normalized edge styles on the border or outline
+// edges according to the number of values supplied.
+func (p *BorderProperty) applyBorderEdges(base *StylesBase, normalized []txcsstypes.EdgeStyle) error {
+	switch len(normalized) {
 	case 1:
-		for _, edge := range []string{"top", "right", "bottom", "left"} {
+		for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
 			if err := p.setEdge(base, edge, normalized[0]); err != nil {
 				return err
 			}
 		}
 	case 2:
-		if err := p.setEdge(base, "top", normalized[0]); err != nil {
+		top, right := normalized[0], normalized[len(normalized)-1]
+		if err := p.setEdge(base, "top", top); err != nil {
 			return err
 		}
-		if err := p.setEdge(base, "bottom", normalized[0]); err != nil {
+		if err := p.setEdge(base, cssBottom, top); err != nil {
 			return err
 		}
-		if err := p.setEdge(base, "right", normalized[1]); err != nil {
+		if err := p.setEdge(base, cssRight, right); err != nil {
 			return err
 		}
-		if err := p.setEdge(base, "left", normalized[1]); err != nil {
+		if err := p.setEdge(base, cssLeft, right); err != nil {
 			return err
 		}
 	case 4:
-		edges := []string{"top", "right", "bottom", "left"}
+		edges := []string{"top", cssRight, cssBottom, cssLeft}
 		for index, edge := range edges {
 			if err := p.setEdge(base, edge, normalized[index]); err != nil {
 				return err
@@ -1377,8 +1372,41 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 	default:
 		return txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
 	}
-	checkRefresh()
 	return nil
+}
+
+// parseBorderValue interprets the border argument as either a single border
+// specification (isSingle true) or a list of 1, 2, or 4 per-edge values.
+func parseBorderValue(border any) (bool, []any, error) {
+	switch typed := border.(type) {
+	case txcsstypes.EdgeStyle, *txcsstypes.EdgeStyle, BorderSpec, *BorderSpec:
+		return true, []any{border}, nil
+	case [2]any:
+		if _, ok := StyleAsString(typed[0]); ok {
+			return true, []any{border}, nil
+		}
+		return false, []any{typed[0], typed[1]}, nil
+	case [2]string:
+		return true, []any{border}, nil
+	default:
+		if _, ok := StyleAsString(border); ok {
+			return false, nil, txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
+		}
+		items, ok := styleSliceValues(border)
+		if !ok {
+			return false, nil, txcsserrors.NewStyleValueError("expected 1, 2, or 4 values")
+		}
+		// A two-element slice whose first element is an edge type string
+		// represents a single (edge, color) border pair (the Go equivalent of
+		// Python's tuple), rather than two per-edge border specifications.
+		if len(items) == 2 {
+			if _, firstString := StyleAsString(items[0]); firstString {
+				return true, []any{border}, nil
+			}
+			return false, items, nil
+		}
+		return false, items, nil
+	}
 }
 
 // SetProperty sets the border or outline.
@@ -1398,13 +1426,13 @@ type KeylineProperty struct {
 
 // NewKeylineProperty creates a KeylineProperty (bound to "keyline").
 func NewKeylineProperty() *KeylineProperty {
-	return &KeylineProperty{Name: "keyline"}
+	return &KeylineProperty{Name: cssKeyline}
 }
 
 // PropertyName returns the property name.
 func (p *KeylineProperty) PropertyName() string {
 	if p.Name == "" {
-		return "keyline"
+		return cssKeyline
 	}
 	return p.Name
 }
@@ -1578,7 +1606,7 @@ func (p *DockProperty) PropertyName() string { return "dock" }
 
 // Get returns the dock edge, or "none" when unset.
 func (p *DockProperty) Get(base *StylesBase) txcsstypes.DockEdge {
-	value := base.getRuleOrDefault("dock", "none")
+	value := base.getRuleOrDefault("dock", cssNone)
 	if text, ok := StyleAsString(value); ok {
 		return txcsstypes.DockEdge(text)
 	}
@@ -1608,7 +1636,7 @@ func (p *SplitProperty) PropertyName() string { return "split" }
 
 // Get returns the split edge, or "none" when unset.
 func (p *SplitProperty) Get(base *StylesBase) txcsstypes.DockEdge {
-	value := base.getRuleOrDefault("split", "none")
+	value := base.getRuleOrDefault("split", cssNone)
 	if text, ok := StyleAsString(value); ok {
 		return txcsstypes.DockEdge(text)
 	}
@@ -1737,12 +1765,12 @@ type LayoutProperty struct {
 }
 
 // NewLayoutProperty creates a LayoutProperty bound to "layout".
-func NewLayoutProperty() *LayoutProperty { return &LayoutProperty{Name: "layout"} }
+func NewLayoutProperty() *LayoutProperty { return &LayoutProperty{Name: cssLayout} }
 
 // PropertyName returns the property name.
 func (p *LayoutProperty) PropertyName() string {
 	if p.Name == "" {
-		return "layout"
+		return cssLayout
 	}
 	return p.Name
 }
@@ -1806,12 +1834,12 @@ type OffsetProperty struct {
 }
 
 // NewOffsetProperty creates an OffsetProperty bound to "offset".
-func NewOffsetProperty() *OffsetProperty { return &OffsetProperty{Name: "offset"} }
+func NewOffsetProperty() *OffsetProperty { return &OffsetProperty{Name: cssOffset} }
 
 // PropertyName returns the property name.
 func (p *OffsetProperty) PropertyName() string {
 	if p.Name == "" {
-		return "offset"
+		return cssOffset
 	}
 	return p.Name
 }
@@ -2047,7 +2075,7 @@ type OverflowProperty struct {
 // NewOverflowProperty creates an OverflowProperty.
 func NewOverflowProperty(name string, validValues map[string]struct{}, defaultValue string, options ...PropertyOption) *OverflowProperty {
 	property := NewStringEnumProperty(name, validValues, defaultValue, options...)
-	property.beforeRefresh = func(base *StylesBase, value any) {
+	property.beforeRefresh = func(base *StylesBase, _ any) {
 		StyleRefreshWidgetScrollbars(base.Node)
 	}
 	return &OverflowProperty{StringEnumProperty: property}
@@ -2411,7 +2439,7 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 	if err != nil {
 		hasNone := false
 		for _, word := range words {
-			if word == "none" {
+			if word == cssNone {
 				hasNone = true
 				break
 			}
@@ -2677,8 +2705,8 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		return nil
 	}
 
-	if text, ok := StyleAsString(value); ok && text == "none" {
-		base.SetRule("hatch", "none")
+	if text, ok := StyleAsString(value); ok && text == cssNone {
+		base.SetRule("hatch", cssNone)
 		return nil
 	}
 
@@ -2726,12 +2754,12 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 	if utf8.RuneCountInString(character) != 1 {
 		mapped, found := txcssconstants.Hatches[character]
 		if !found {
-			return fmt.Errorf("Expected a character or hatch value here; found %s", StylePyRepr(character))
+			return fmt.Errorf("Expected a character or hatch value here; found %s", StylePyRepr(character)) //nolint:staticcheck,revive // mirrors Python error message
 		}
 		character = mapped
 	}
 	if rich.CellLen(character) != 1 {
-		return fmt.Errorf("Hatch character must have a cell length of 1")
+		return fmt.Errorf("Hatch character must have a cell length of 1") //nolint:staticcheck,revive // mirrors Python error message
 	}
 
 	var color txcolor.Color
@@ -2785,7 +2813,7 @@ var (
 	)
 	propLayout         = NewLayoutProperty()
 	propAutoColor      = NewBooleanProperty("auto_color", false)
-	propColor          = MustColorProperty("color", txcolor.NewColor(255, 255, 255))
+	propColor          = MustColorProperty(cssColor, txcolor.NewColor(255, 255, 255))
 	propBackground     = MustColorProperty("background", txcolor.NewColorAlpha(0, 0, 0, 0))
 	propBackgroundTint = MustColorProperty("background_tint", txcolor.NewColorAlpha(0, 0, 0, 0))
 	propTextStyle      = NewStyleFlagsProperty("text_style")
@@ -2802,8 +2830,8 @@ var (
 	propBorderBottom = NewBoxProperty("border_bottom", DefaultBoxColor)
 	propBorderLeft   = NewBoxProperty("border_left", DefaultBoxColor)
 
-	propBorderTitleAlign    = NewStringEnumProperty("border_title_align", txcssconstants.ValidAlignHorizontal, "left")
-	propBorderSubtitleAlign = NewStringEnumProperty("border_subtitle_align", txcssconstants.ValidAlignHorizontal, "right")
+	propBorderTitleAlign    = NewStringEnumProperty("border_title_align", txcssconstants.ValidAlignHorizontal, cssLeft)
+	propBorderSubtitleAlign = NewStringEnumProperty("border_subtitle_align", txcssconstants.ValidAlignHorizontal, cssRight)
 
 	propOutline       = NewBorderProperty("outline", false)
 	propOutlineTop    = NewBoxProperty("outline_top", DefaultBoxColor)
@@ -2813,7 +2841,7 @@ var (
 
 	propKeyline   = NewKeylineProperty()
 	propBoxSizing = NewStringEnumProperty("box_sizing", txcssconstants.ValidBoxSizing, "border-box", WithPropertyLayout())
-	propWidth     = NewScalarProperty("width", txcssscalar.UnitWidth)
+	propWidth     = NewScalarProperty(cssWidth, txcssscalar.UnitWidth)
 	propHeight    = NewScalarProperty("height", txcssscalar.UnitHeight)
 	propMinWidth  = NewScalarProperty("min_width", txcssscalar.UnitWidth, WithScalarAllowAuto(false))
 	propMinHeight = NewScalarProperty("min_height", txcssscalar.UnitHeight, WithScalarAllowAuto(false))
@@ -2850,7 +2878,7 @@ var (
 	)
 
 	propAlignHorizontal = NewStringEnumProperty(
-		"align_horizontal", txcssconstants.ValidAlignHorizontal, "left",
+		"align_horizontal", txcssconstants.ValidAlignHorizontal, cssLeft,
 		WithPropertyLayout(), WithPropertyRefreshChildren(),
 	)
 	propAlignVertical = NewStringEnumProperty(
@@ -2860,7 +2888,7 @@ var (
 	propAlign = NewAlignProperty("align")
 
 	propContentAlignHorizontal = NewStringEnumProperty(
-		"content_align_horizontal", txcssconstants.ValidAlignHorizontal, "left",
+		"content_align_horizontal", txcssconstants.ValidAlignHorizontal, cssLeft,
 	)
 	propContentAlignVertical = NewStringEnumProperty(
 		"content_align_vertical", txcssconstants.ValidAlignVertical, "top",
@@ -2915,11 +2943,11 @@ var (
 	propHatch = NewHatchProperty()
 
 	propOverlay = NewStringEnumProperty(
-		"overlay", txcssconstants.ValidOverlay, "none",
+		"overlay", txcssconstants.ValidOverlay, cssNone,
 		WithPropertyLayout(), WithPropertyRefreshParent(),
 	)
-	propConstrainX   = NewStringEnumProperty("constrain_x", txcssconstants.ValidConstrain, "none")
-	propConstrainY   = NewStringEnumProperty("constrain_y", txcssconstants.ValidConstrain, "none")
+	propConstrainX   = NewStringEnumProperty("constrain_x", txcssconstants.ValidConstrain, cssNone)
+	propConstrainY   = NewStringEnumProperty("constrain_y", txcssconstants.ValidConstrain, cssNone)
 	propTextWrap     = NewStringEnumProperty("text_wrap", txcssconstants.ValidTextWrap, "wrap")
 	propTextOverflow = NewStringEnumProperty("text_overflow", txcssconstants.ValidTextOverflow, "fold")
 	propExpand       = NewStringEnumProperty("expand", txcssconstants.ValidExpand, "greedy")
@@ -2931,9 +2959,9 @@ func init() {
 	StyleRuleProperties = map[string]StyleProperty{
 		"display":                     propDisplay,
 		"visibility":                  propVisibility,
-		"layout":                      propLayout,
+		cssLayout:                     propLayout,
 		"auto_color":                  propAutoColor,
-		"color":                       propColor,
+		cssColor:                      propColor,
 		"background":                  propBackground,
 		"text_style":                  propTextStyle,
 		"background_tint":             propBackgroundTint,
@@ -2941,7 +2969,7 @@ func init() {
 		"text_opacity":                propTextOpacity,
 		"padding":                     propPadding,
 		"margin":                      propMargin,
-		"offset":                      propOffset,
+		cssOffset:                     propOffset,
 		"position":                    propPosition,
 		"border_top":                  propBorderTop,
 		"border_right":                propBorderRight,
@@ -2953,9 +2981,9 @@ func init() {
 		"outline_right":               propOutlineRight,
 		"outline_bottom":              propOutlineBottom,
 		"outline_left":                propOutlineLeft,
-		"keyline":                     propKeyline,
+		cssKeyline:                    propKeyline,
 		"box_sizing":                  propBoxSizing,
-		"width":                       propWidth,
+		cssWidth:                      propWidth,
 		"height":                      propHeight,
 		"min_width":                   propMinWidth,
 		"min_height":                  propMinHeight,

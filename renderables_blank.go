@@ -56,23 +56,23 @@ func (b *Blank) Visualize() *Blank {
 }
 
 // GetOptimalWidth returns the container width (Python: Blank.get_optimal_width).
-func (b *Blank) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
+func (b *Blank) GetOptimalWidth(_ txcss.RulesMap, containerWidth int) int {
 	return containerWidth
 }
 
 // GetMinimalWidth returns 1 (inherited from Visual in Python).
-func (b *Blank) GetMinimalWidth(rules txcss.RulesMap) int {
+func (b *Blank) GetMinimalWidth(_ txcss.RulesMap) int {
 	return 1
 }
 
 // GetHeight returns 1 (Python: Blank.get_height).
-func (b *Blank) GetHeight(rules txcss.RulesMap, width int) int {
+func (b *Blank) GetHeight(_ txcss.RulesMap, _ int) int {
 	return 1
 }
 
 // RenderStrips renders the Visual into an iterable of strips. It mirrors
 // Blank.render_strips.
-func (b *Blank) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
+func (b *Blank) RenderStrips(width int, height *int, _ Style, _ RenderOptions) []*txrender.Strip {
 	lineCount := 1
 	if height != nil {
 		lineCount = *height

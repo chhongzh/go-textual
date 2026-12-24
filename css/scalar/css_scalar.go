@@ -210,12 +210,12 @@ func scalarFractionUnitOrOne(fractionUnit *big.Rat) *big.Rat {
 }
 
 // ResolveCells resolves an explicit cell size, e.g. width: 10.
-func ResolveCells(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveCells(value float64, _ txgeom.Size, _ txgeom.Size, _ *big.Rat) (*big.Rat, error) {
 	return scalarFraction(value)
 }
 
 // ResolveFraction resolves a fraction unit, e.g. width: 2fr.
-func ResolveFraction(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveFraction(value float64, _ txgeom.Size, _ txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -228,7 +228,7 @@ func ResolveFraction(value float64, size txgeom.Size, viewport txgeom.Size, frac
 }
 
 // ResolveWidth resolves a width unit, e.g. width: 50w.
-func ResolveWidth(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveWidth(value float64, size txgeom.Size, _ txgeom.Size, _ *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -237,7 +237,7 @@ func ResolveWidth(value float64, size txgeom.Size, viewport txgeom.Size, fractio
 }
 
 // ResolveHeight resolves a height unit, e.g. height: 12h.
-func ResolveHeight(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveHeight(value float64, size txgeom.Size, _ txgeom.Size, _ *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -246,7 +246,7 @@ func ResolveHeight(value float64, size txgeom.Size, viewport txgeom.Size, fracti
 }
 
 // ResolveViewWidth resolves a view width unit, e.g. width: 25vw.
-func ResolveViewWidth(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveViewWidth(value float64, _ txgeom.Size, viewport txgeom.Size, _ *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -255,7 +255,7 @@ func ResolveViewWidth(value float64, size txgeom.Size, viewport txgeom.Size, fra
 }
 
 // ResolveViewHeight resolves a view height unit, e.g. height: 25vh.
-func ResolveViewHeight(value float64, size txgeom.Size, viewport txgeom.Size, fractionUnit *big.Rat) (*big.Rat, error) {
+func ResolveViewHeight(value float64, _ txgeom.Size, viewport txgeom.Size, _ *big.Rat) (*big.Rat, error) {
 	fraction, err := scalarFraction(value)
 	if err != nil {
 		return nil, err
@@ -468,11 +468,18 @@ func ScalarDigitValue(r rune) int {
 		return -1
 	}
 	for _, digitRange := range unicode.Nd.R32 {
-		if rune(digitRange.Lo) <= r && r <= rune(digitRange.Hi) {
-			return int((r - rune(digitRange.Lo)) % 10)
+		low, high := scalarCodePoint(digitRange.Lo), scalarCodePoint(digitRange.Hi)
+		if low <= r && r <= high {
+			return int((r - low) % 10)
 		}
 	}
 	return -1
+}
+
+// scalarCodePoint converts a code point from a unicode.Range32 table to a rune.
+// Range32 entries only hold valid Unicode code points.
+func scalarCodePoint(code uint32) rune {
+	return rune(code) //nolint:gosec // unicode code points always fit in a rune
 }
 
 // scalarMatch matches Python's regular expression
@@ -483,9 +490,7 @@ func ScalarDigitValue(r rune) int {
 // text converted to ASCII digits and the unit symbol ("" for cells).
 func scalarMatch(token string) (value string, unit string, ok bool) {
 	// Python's "$" also matches just before a trailing newline.
-	if strings.HasSuffix(token, "\n") {
-		token = token[:len(token)-1]
-	}
+	token = strings.TrimSuffix(token, "\n")
 
 	var builder strings.Builder
 	index := 0
@@ -501,7 +506,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 		if digit < 0 {
 			break
 		}
-		builder.WriteByte(byte('0' + digit))
+		scalarWriteDigit(&builder, digit)
 		index += size
 	}
 	if index == digitsStart {
@@ -517,7 +522,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 			if digit < 0 {
 				break
 			}
-			builder.WriteByte(byte('0' + digit))
+			scalarWriteDigit(&builder, digit)
 			index += size
 		}
 	}
@@ -539,7 +544,7 @@ func scalarParseFloat(text string) (float64, error) {
 		if errors.As(err, &numError) && errors.Is(numError.Err, strconv.ErrRange) {
 			return value, nil
 		}
-		return 0, err
+		return 0, fmt.Errorf("parse float: %w", err)
 	}
 	return value, nil
 }
@@ -874,9 +879,14 @@ func ScalarNormalizeDigits(text string) (string, bool) {
 		if digit < 0 {
 			return "", false
 		}
-		builder.WriteByte(byte('0' + digit))
+		scalarWriteDigit(&builder, digit)
 	}
 	return builder.String(), true
+}
+
+// scalarWriteDigit writes the ASCII representation of a decimal digit.
+func scalarWriteDigit(builder *strings.Builder, digit int) {
+	builder.WriteByte(byte('0' + digit)) //nolint:gosec // digit is in 0..9
 }
 
 // ---------------------------------------------------------------------------

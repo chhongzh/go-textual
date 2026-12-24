@@ -55,6 +55,8 @@ import (
 
 // ReactiveError is the base error for reactive errors
 // (Python: textual.reactive.ReactiveError).
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveError struct {
 	Message string
 }
@@ -95,6 +97,8 @@ func (e *TooManyComputesError) Unwrap() error { return NewReactiveError(e.Error(
 
 // ReactiveReadOnlyError is returned when setting a reactive attribute that has
 // a compute method (Python raises AttributeError).
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveReadOnlyError struct {
 	Message string
 }
@@ -161,6 +165,8 @@ type reactiveConfig struct {
 
 // ReactiveOption configures a Reactive created by NewReactive, NewVar, etc.
 // (the Go equivalent of the keyword-only arguments of textual.reactive.Reactive).
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveOption func(*reactiveConfig)
 
 // WithReactiveLayout sets whether a change performs a layout.
@@ -262,24 +268,25 @@ type watchFunc[T any] func(oldValue, value T) Awaitable
 // or an Awaitable (scheduled like an async watcher).
 func adaptWatchFunc[T any](fn any) (watchFunc[T], error) {
 	if fn == nil {
+		//nolint:nilnil // A nil callback means "no watcher", not an error.
 		return nil, nil
 	}
 	switch callback := fn.(type) {
 	case func():
-		return func(oldValue, value T) Awaitable { callback(); return nil }, nil
+		return func(_, _ T) Awaitable { callback(); return nil }, nil
 	case func(T):
-		return func(oldValue, value T) Awaitable { callback(value); return nil }, nil
+		return func(_, value T) Awaitable { callback(value); return nil }, nil
 	case func(oldValue, value T):
 		return func(oldValue, value T) Awaitable { callback(oldValue, value); return nil }, nil
 	case func() error:
-		return func(oldValue, value T) Awaitable {
+		return func(_, _ T) Awaitable {
 			if err := callback(); err != nil {
 				panic(err)
 			}
 			return nil
 		}, nil
 	case func(T) error:
-		return func(oldValue, value T) Awaitable {
+		return func(_, value T) Awaitable {
 			if err := callback(value); err != nil {
 				panic(err)
 			}
@@ -293,9 +300,9 @@ func adaptWatchFunc[T any](fn any) (watchFunc[T], error) {
 			return nil
 		}, nil
 	case func() Awaitable:
-		return func(oldValue, value T) Awaitable { return callback() }, nil
+		return func(_, _ T) Awaitable { return callback() }, nil
 	case func(T) Awaitable:
-		return func(oldValue, value T) Awaitable { return callback(value) }, nil
+		return func(_, value T) Awaitable { return callback(value) }, nil
 	case func(oldValue, value T) Awaitable:
 		return callback, nil
 	default:
@@ -312,6 +319,8 @@ func adaptWatchFunc[T any](fn any) (watchFunc[T], error) {
 
 // reactiveAttribute is the type-erased view of a *Reactive[T] used by
 // ReactiveState.
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveAttribute interface {
 	attrName() string
 	attrInitialize()
@@ -332,6 +341,7 @@ type ReactiveAttribute interface {
 	AttrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any)
 }
 
+//nolint:revive // exported name is part of the public API.
 type ReactiveWatcher struct {
 	Node ReactiveHost
 	// callback is the original Go callback, retained for duplicate detection.
@@ -360,6 +370,8 @@ type ReactiveWatcher struct {
 // example during concurrent widget mounts). Callbacks are always snapshotted
 // and invoked outside the lock, so a watcher may safely read or write
 // reactives (including registering further watchers).
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveState struct {
 	Mu             sync.RWMutex
 	attributes     map[string]ReactiveAttribute
@@ -588,6 +600,8 @@ func (s *ReactiveState) WatcherCount(name string) int {
 //	ReactiveRefreshBindings -> DOMNode.refresh_bindings()
 //	ReactiveCallNext      -> DOMNode.call_next(callback)
 //	ReactiveClosing       -> DOMNode._closing
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveHost interface {
 	// ReactiveNodeName returns the name of the host's type, used in error
 	// messages (Python: obj.__class__.__name__).
@@ -617,13 +631,15 @@ type ReactiveHost interface {
 // methods of ReactiveHost. Embed it in a host and override what you need; the
 // host still has to implement ReactiveNodeName, ReactiveInitialized and
 // ReactiveState.
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveHostBase struct{}
 
 // ReactiveSetClass does nothing by default.
-func (ReactiveHostBase) ReactiveSetClass(add bool, classNames ...string) {}
+func (ReactiveHostBase) ReactiveSetClass(_ bool, _ ...string) {}
 
 // ReactiveRefresh does nothing by default.
-func (ReactiveHostBase) ReactiveRefresh(repaint, layout, recompose bool) {}
+func (ReactiveHostBase) ReactiveRefresh(_, _, _ bool) {}
 
 // ReactiveRefreshBindings does nothing by default.
 func (ReactiveHostBase) ReactiveRefreshBindings() {}
@@ -640,6 +656,8 @@ func (ReactiveHostBase) ReactiveClosing() bool { return false }
 
 // ReactiveContextHost is optionally implemented by hosts that supply a
 // context for watcher invocation (Python: DOMNode._context / App._context).
+//
+//nolint:revive // exported name is part of the public API.
 type ReactiveContextHost interface {
 	ReactiveContext() context.Context
 }
@@ -710,7 +728,7 @@ func newFuncReactive[T any](config reactiveConfig, defaultFunc func() T) *Reacti
 
 func newInitializeReactive[T any](config reactiveConfig, initialize Initialize[T]) *Reactive[T] {
 	reactive := newReactive[T](config)
-	reactive.makeDefault = func(host ReactiveHost) T { return initialize.Resolve(host) }
+	reactive.makeDefault = initialize.Resolve
 	return reactive
 }
 
@@ -1238,6 +1256,8 @@ func (r *Reactive[T]) AttrWatchAny(callback func(value any)) func(node ReactiveH
 }
 
 // reactiveCastValue converts value to T, allowing nil for nilable T.
+//
+//nolint:revive // exported name is part of the public API.
 func ReactiveCastValue[T any](value any) (T, bool) {
 	var zero T
 	if value == nil {
@@ -1357,16 +1377,6 @@ func InvokeWatcher[T any](watcherObject ReactiveHost, watchFunction any, oldValu
 		err = NewReactiveError(fmt.Sprintf("unsupported watch callback type %T", watchFunction))
 	}
 	panic(err)
-}
-
-// watcherContext returns the context supplied by watcherObject, if any.
-func watcherContext(watcherObject ReactiveHost) context.Context {
-	if contextHost, ok := watcherObject.(ReactiveContextHost); ok {
-		if ctx := contextHost.ReactiveContext(); ctx != nil {
-			return ctx
-		}
-	}
-	return context.Background()
 }
 
 // AwaitWatcher awaits an awaitable returned from a watcher and then recomputes
@@ -1602,6 +1612,8 @@ func (s *ReactiveState) watcherExistsLocked(name string, callback any) bool {
 
 // reactiveTruthy mirrors Python's bool(value) for the value types reactive
 // attributes can hold.
+//
+//nolint:revive // exported name is part of the public API.
 func ReactiveTruthy(value any) bool {
 	if value == nil {
 		return false

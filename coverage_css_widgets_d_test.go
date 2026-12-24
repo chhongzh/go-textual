@@ -388,11 +388,11 @@ func TestCoverageStylesheetReflectHelpers(t *testing.T) {
 	if !ok || names[0] != "*" {
 		t.Errorf("nodeSelectorNames full = %v, %v", names, ok)
 	}
-	if names, ok := sheet.nodeSelectorNames(ccwTypeNameOnlyNode{}); !ok || len(names) != 3 || names[2] != "Widget" {
-		t.Errorf("nodeSelectorNames type only = %v, %v", names, ok)
+	if typeNames, typeOK := sheet.nodeSelectorNames(ccwTypeNameOnlyNode{}); !typeOK || len(typeNames) != 3 || typeNames[2] != "Widget" {
+		t.Errorf("nodeSelectorNames type only = %v, %v", typeNames, typeOK)
 	}
 
-	if _, ok := sheet.nodeSelectorNames(ccwNoNamesNode{}); ok {
+	if _, noNamesOK := sheet.nodeSelectorNames(ccwNoNamesNode{}); noNamesOK {
 		t.Error("nodeSelectorNames none = ok")
 	}
 	classes, ok := sheet.nodeClassesKey(ccwStringSetMethodNode{})
@@ -441,7 +441,6 @@ func TestCoverageStylesheetReflectHelpers(t *testing.T) {
 	}
 
 	// stylesheetNodePseudoKey variants.
-	type pseudoKeyNode struct{ key string }
 	node := &ccwPseudoCacheKeyNode{key: "hover"}
 	if got := stylesheetNodePseudoKey(node); got != "hover" {
 		t.Errorf("stylesheetNodePseudoKey string = %q", got)
@@ -714,14 +713,6 @@ func (v *ccwAttachNodeVirtual) AttachNode(parent any) { v.attached = parent }
 type ccwAttachVirtual struct{ attached any }
 
 func (v *ccwAttachVirtual) Attach(parent any) { v.attached = parent }
-
-type ccwPlainVirtual struct {
-	styles *RenderStyles
-}
-
-func (v ccwPlainVirtual) Styles() *RenderStyles { return v.styles }
-func (v ccwPlainVirtual) Classes() []string     { return nil }
-func (v ccwPlainVirtual) CSSTypeName() string   { return "" }
 
 func TestCoverageStylesheetApplyPseudoAndInitial(t *testing.T) {
 	withRealStylesBuilder(t)

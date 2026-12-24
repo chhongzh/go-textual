@@ -1670,9 +1670,7 @@ func TestMarkdownTimeoutsDoNotHang(t *testing.T) {
 		defer close(done)
 		markdown := NewMarkdown("# Fast\n")
 		app := mdNewApp(markdown)
-		_ = app.RunTest(func(pilot *Pilot) error {
-			return mdPause(pilot)
-		})
+		_ = app.RunTest(mdPause)
 	}()
 	select {
 	case <-done:

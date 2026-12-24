@@ -192,16 +192,16 @@ func dtSettle(pilot *Pilot) {
 }
 
 // dtWaitFor polls cond until it returns true or a timeout expires.
-func dtWaitFor(t *testing.T, pilot *Pilot, what string, cond func() bool) bool {
+func dtWaitFor(t *testing.T, pilot *Pilot, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		if cond() {
-			return true
+			return
 		}
 		if time.Now().After(deadline) {
 			t.Errorf("timed out waiting for %s", what)
-			return false
+			return
 		}
 		_ = pilot.Pause()
 		time.Sleep(time.Millisecond)
@@ -271,7 +271,8 @@ func TestDataTableStringKeyBasics(t *testing.T) {
 	if got, want := anonymous.String(), "StringKey()"; got != want {
 		t.Errorf("anonymous String() = %q, want %q", got, want)
 	}
-	if !anonymous.Equal(anonymous) {
+	sameKey := anonymous
+	if !anonymous.Equal(sameKey) {
 		t.Error("anonymous key should equal itself")
 	}
 	if anonymous.Equal(NewStringKey()) {
@@ -353,13 +354,15 @@ func TestDataTableKeyEqualityAndHashing(t *testing.T) {
 	if rowKey.Hash() == NewRowKey("world").Hash() {
 		t.Error("different string values should not normally hash equally")
 	}
-	if anonymousRow.Hash() != anonymousRow.Hash() {
+	anonymousRowHash := anonymousRow.Hash()
+	if anonymousRowHash != anonymousRow.Hash() {
 		t.Error("anonymous key hash should be stable")
 	}
 	if anonymousRow.Hash() == anonymousColumn.Hash() {
 		t.Error("different anonymous keys should have different hashes")
 	}
-	if NewStringKey("").Hash() != NewStringKey("").Hash() {
+	emptySignature := NewStringKey("")
+	if emptySignature.Hash() != NewStringKey("").Hash() {
 		t.Error("equal empty string keys should hash equally")
 	}
 }
@@ -944,24 +947,6 @@ func TestDataTableExceptionTypes(t *testing.T) {
 // Data model, metadata and mutation (pure, unmounted)
 // ---------------------------------------------------------------------------
 
-func dtMustAddColumns(t *testing.T, table *DataTable, labels ...any) []ColumnKey {
-	t.Helper()
-	keys, err := table.AddColumns(labels...)
-	if err != nil {
-		t.Fatalf("AddColumns(%v): %v", labels, err)
-	}
-	return keys
-}
-
-func dtMustAddRow(t *testing.T, table *DataTable, cells []any, options ...DataTableRowOption) RowKey {
-	t.Helper()
-	key, err := table.AddRow(cells, options...)
-	if err != nil {
-		t.Fatalf("AddRow(%v): %v", cells, err)
-	}
-	return key
-}
-
 func TestDataTableDefaultsAndOptions(t *testing.T) {
 	table := NewDataTable()
 	if !table.ShowHeader() || !table.ShowRowLabels() || !table.ShowCursor() {
@@ -1086,7 +1071,8 @@ func TestDataTableColumnAndRowMetadata(t *testing.T) {
 	}
 
 	row := Row{Key: NewRowKey("r"), Height: 2, Label: rich.NewText("L"), AutoHeight: true}
-	if !row.Equal(row) {
+	sameRow := row
+	if !row.Equal(sameRow) {
 		t.Error("row should equal itself")
 	}
 	if row.Equal(Row{Key: NewRowKey("r"), Height: 3, Label: rich.NewText("L"), AutoHeight: true}) {
@@ -1235,7 +1221,7 @@ func TestDataTableAddColumnsVariants(t *testing.T) {
 	if keys[0].HasValue() || keys[1].HasValue() || keys[4].HasValue() || keys[8].HasValue() {
 		t.Errorf("auto-generated keys should be anonymous: %v", keys)
 	}
-	labels := []string{}
+	labels := make([]string, 0, len(table.OrderedColumns()))
 	for _, column := range table.OrderedColumns() {
 		labels = append(labels, column.Label.Plain())
 	}
@@ -1303,22 +1289,22 @@ func TestDataTableAddRowAndRows(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddRow short: %v", err)
 	}
-	if value, err := table.GetCell(shortKey, colB); err != nil || value != nil {
-		t.Errorf("missing cell = (%#v, %v), want (nil, nil)", value, err)
+	if value, callErr := table.GetCell(shortKey, colB); callErr != nil || value != nil {
+		t.Errorf("missing cell = (%#v, %v), want (nil, nil)", value, callErr)
 	}
-	if _, err := table.AddRow([]any{"a", "b", "c"}); err == nil {
+	if _, callErr := table.AddRow([]any{"a", "b", "c"}); callErr == nil {
 		t.Error("expected error for too many values")
-	} else if !strings.Contains(err.Error(), "More values provided than there are columns.") {
-		t.Errorf("unexpected error: %v", err)
+	} else if !strings.Contains(callErr.Error(), "More values provided than there are columns.") {
+		t.Errorf("unexpected error: %v", callErr)
 	}
 
 	// Duplicate keys.
-	if _, err := table.AddRow([]any{"z"}, WithDataTableRowKey("r1")); err == nil {
+	if _, callErr := table.AddRow([]any{"z"}, WithDataTableRowKey("r1")); callErr == nil {
 		t.Error("expected duplicate row key error")
 	} else {
 		var duplicate *DuplicateKey
-		if !errors.As(err, &duplicate) {
-			t.Errorf("error type = %T, want *DuplicateKey", err)
+		if !errors.As(callErr, &duplicate) {
+			t.Errorf("error type = %T, want *DuplicateKey", callErr)
 		}
 	}
 
@@ -1366,10 +1352,10 @@ func TestDataTableAddRowAndRows(t *testing.T) {
 		t.Errorf("explicit zero height metadata = %+v", meta)
 	}
 
-	if _, err := table.AddRow([]any{"x"}, WithDataTableRowLabel(123)); err == nil {
+	if _, callErr := table.AddRow([]any{"x"}, WithDataTableRowLabel(123)); callErr == nil {
 		t.Error("expected error for invalid row label type")
 	}
-	if _, err := table.AddRow([]any{"x"}, WithDataTableRowLabel("[/]")); err == nil {
+	if _, callErr := table.AddRow([]any{"x"}, WithDataTableRowLabel("[/]")); callErr == nil {
 		t.Error("expected error for invalid row label markup")
 	}
 
@@ -1420,18 +1406,18 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	if err != nil || value != "a2" {
 		t.Errorf("GetCellAt = (%#v, %v)", value, err)
 	}
-	if _, err := table.GetCellAt(Coordinate{Row: 10, Column: 0}); err == nil {
+	if _, callErr := table.GetCellAt(Coordinate{Row: 10, Column: 0}); callErr == nil {
 		t.Error("expected CellDoesNotExist for invalid coordinate")
 	} else {
 		var cellErr *CellDoesNotExist
-		if !errors.As(err, &cellErr) {
-			t.Errorf("error type = %T, want *CellDoesNotExist", err)
+		if !errors.As(callErr, &cellErr) {
+			t.Errorf("error type = %T, want *CellDoesNotExist", callErr)
 		}
 	}
-	if _, err := table.GetCell("missing", "A"); err == nil {
+	if _, callErr := table.GetCell("missing", "A"); callErr == nil {
 		t.Error("expected CellDoesNotExist for missing row")
 	}
-	if _, err := table.GetCell("r1", "missing"); err == nil {
+	if _, callErr := table.GetCell("r1", "missing"); callErr == nil {
 		t.Error("expected CellDoesNotExist for missing column")
 	}
 
@@ -1439,10 +1425,10 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	if err != nil || coord != (Coordinate{Row: 1, Column: 1}) {
 		t.Errorf("GetCellCoordinate = (%+v, %v)", coord, err)
 	}
-	if _, err := table.GetCellCoordinate("missing", "A"); err == nil {
+	if _, callErr := table.GetCellCoordinate("missing", "A"); callErr == nil {
 		t.Error("expected error for missing row coordinate")
 	}
-	if _, err := table.GetCellCoordinate("r1", "missing"); err == nil {
+	if _, callErr := table.GetCellCoordinate("r1", "missing"); callErr == nil {
 		t.Error("expected error for missing column coordinate")
 	}
 
@@ -1454,18 +1440,18 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	if err != nil || !dtEqualAny(rowAt, []any{"a2", "b2"}) {
 		t.Errorf("GetRowAt = (%v, %v)", rowAt, err)
 	}
-	if _, err := table.GetRowAt(-1); err == nil {
+	if _, callErr := table.GetRowAt(-1); callErr == nil {
 		t.Error("expected error for negative row index")
 	} else {
 		var rowErr *RowDoesNotExist
-		if !errors.As(err, &rowErr) {
-			t.Errorf("error type = %T, want *RowDoesNotExist", err)
+		if !errors.As(callErr, &rowErr) {
+			t.Errorf("error type = %T, want *RowDoesNotExist", callErr)
 		}
 	}
-	if _, err := table.GetRowAt(2); err == nil {
+	if _, callErr := table.GetRowAt(2); callErr == nil {
 		t.Error("expected error for out-of-range row index")
 	}
-	if _, err := table.GetRow("missing"); err == nil {
+	if _, callErr := table.GetRow("missing"); callErr == nil {
 		t.Error("expected error for missing row")
 	}
 
@@ -1477,18 +1463,18 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	if err != nil || !dtEqualAny(columnAt, []any{"a1", "a2"}) {
 		t.Errorf("GetColumnAt = (%v, %v)", columnAt, err)
 	}
-	if _, err := table.GetColumnAt(-1); err == nil {
+	if _, callErr := table.GetColumnAt(-1); callErr == nil {
 		t.Error("expected error for negative column index")
 	} else {
 		var columnErr *ColumnDoesNotExist
-		if !errors.As(err, &columnErr) {
-			t.Errorf("error type = %T, want *ColumnDoesNotExist", err)
+		if !errors.As(callErr, &columnErr) {
+			t.Errorf("error type = %T, want *ColumnDoesNotExist", callErr)
 		}
 	}
-	if _, err := table.GetColumnAt(2); err == nil {
+	if _, callErr := table.GetColumnAt(2); callErr == nil {
 		t.Error("expected error for out-of-range column index")
 	}
-	if _, err := table.GetColumn("missing"); err == nil {
+	if _, callErr := table.GetColumn("missing"); callErr == nil {
 		t.Error("expected error for missing column")
 	}
 
@@ -1496,24 +1482,24 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	if err != nil || rowIndex != 1 {
 		t.Errorf("GetRowIndex = (%d, %v)", rowIndex, err)
 	}
-	if _, err := table.GetRowIndex("missing"); err == nil {
+	if _, callErr := table.GetRowIndex("missing"); callErr == nil {
 		t.Error("expected RowDoesNotExist for missing row index")
 	} else {
 		var rowErr *RowDoesNotExist
-		if !errors.As(err, &rowErr) {
-			t.Errorf("error type = %T, want *RowDoesNotExist", err)
+		if !errors.As(callErr, &rowErr) {
+			t.Errorf("error type = %T, want *RowDoesNotExist", callErr)
 		}
 	}
 	columnIndex, err := table.GetColumnIndex("B")
 	if err != nil || columnIndex != 1 {
 		t.Errorf("GetColumnIndex = (%d, %v)", columnIndex, err)
 	}
-	if _, err := table.GetColumnIndex("missing"); err == nil {
+	if _, callErr := table.GetColumnIndex("missing"); callErr == nil {
 		t.Error("expected ColumnDoesNotExist for missing column index")
 	} else {
 		var columnErr *ColumnDoesNotExist
-		if !errors.As(err, &columnErr) {
-			t.Errorf("error type = %T, want *ColumnDoesNotExist", err)
+		if !errors.As(callErr, &columnErr) {
+			t.Errorf("error type = %T, want *ColumnDoesNotExist", callErr)
 		}
 	}
 
@@ -1945,7 +1931,7 @@ func TestDataTableSort(t *testing.T) {
 		if table.updateCount != beforeUpdate+1 {
 			t.Errorf("updateCount = %d, want %d", table.updateCount, beforeUpdate+1)
 		}
-		rows := []RowKey{}
+		rows := make([]RowKey, 0, len(table.OrderedRows()))
 		for _, row := range table.OrderedRows() {
 			rows = append(rows, row.Key)
 		}
@@ -2081,9 +2067,9 @@ func TestDataTableSort(t *testing.T) {
 		// Key function with no columns receives all column values.
 		table.Sort(nil, WithDataTableSortKey(sum))
 		for index, wantRow := range want {
-			got, _ := table.GetRowAt(index)
-			if !dtEqualAny(got, wantRow) {
-				t.Errorf("all columns key row %d = %v, want %v", index, got, wantRow)
+			gotRow, _ := table.GetRowAt(index)
+			if !dtEqualAny(gotRow, wantRow) {
+				t.Errorf("all columns key row %d = %v, want %v", index, gotRow, wantRow)
 			}
 		}
 		table.Sort(nil, WithDataTableSortKey(sum), WithDataTableSortReverse(true))
@@ -2101,7 +2087,7 @@ func TestDataTableSort(t *testing.T) {
 		r3, _ := table.AddRow([]any{0}, WithDataTableRowKey("r3"))
 		r4, _ := table.AddRow([]any{1}, WithDataTableRowKey("r4"))
 		table.Sort([]any{col})
-		rows := []RowKey{}
+		rows := make([]RowKey, 0, len(table.OrderedRows()))
 		for _, row := range table.OrderedRows() {
 			rows = append(rows, row.Key)
 		}
@@ -2124,7 +2110,7 @@ func TestDataTableSort(t *testing.T) {
 		table.AddRow([]any{1}, WithDataTableRowKey("int"))
 		table.AddRow([]any{true}, WithDataTableRowKey("bool"))
 		table.Sort([]any{col})
-		gotKeys := []RowKey{}
+		gotKeys := make([]RowKey, 0, len(table.OrderedRows()))
 		for _, row := range table.OrderedRows() {
 			gotKeys = append(gotKeys, row.Key)
 		}
@@ -3648,15 +3634,16 @@ func TestDataTableMessageEmission(t *testing.T) {
 		if err != nil {
 			t.Fatalf("AddRows: %v", err)
 		}
-		expected := []string{"CellHighlighted"}
-		events := dtWaitEvents(t, app, pilot, expected)
+		expected := make([]string, 1, 9)
+		expected[0] = "CellHighlighted"
+		dtWaitEvents(t, app, pilot, expected)
 
 		// Pressing Enter when the cursor is on a cell emits CellSelected.
 		if err := pilot.Press("enter"); err != nil {
 			t.Fatalf("Press enter: %v", err)
 		}
 		expected = append(expected, "CellSelected")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		// Moving the cursor left and up at the origin emits nothing.
 		if err := pilot.Press("left", "up"); err != nil {
@@ -3672,26 +3659,26 @@ func TestDataTableMessageEmission(t *testing.T) {
 			t.Fatalf("SetCursorType row: %v", err)
 		}
 		expected = append(expected, "RowHighlighted")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		if err := pilot.Press("enter"); err != nil {
 			t.Fatalf("Press enter row: %v", err)
 		}
 		expected = append(expected, "RowSelected")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		// Column cursor.
 		if err := table.SetCursorType(CursorTypeColumn); err != nil {
 			t.Fatalf("SetCursorType column: %v", err)
 		}
 		expected = append(expected, "ColumnHighlighted")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		if err := pilot.Press("enter"); err != nil {
 			t.Fatalf("Press enter column: %v", err)
 		}
 		expected = append(expected, "ColumnSelected")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		// No cursor: no messages at all.
 		if err := table.SetCursorType(CursorTypeNone); err != nil {
@@ -3726,7 +3713,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 			t.Fatalf("SetShowCursor true: %v", err)
 		}
 		expected = append(expected, "CellHighlighted")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		if err := table.SetShowCursor(false); err != nil {
 			t.Fatalf("SetShowCursor false 2: %v", err)
@@ -3738,7 +3725,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 			t.Fatalf("SetShowCursor true 2: %v", err)
 		}
 		expected = append(expected, "RowHighlighted")
-		events = dtWaitEvents(t, app, pilot, expected)
+		dtWaitEvents(t, app, pilot, expected)
 
 		if err := table.SetShowCursor(false); err != nil {
 			t.Fatalf("SetShowCursor false 3: %v", err)
@@ -3750,7 +3737,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 			t.Fatalf("SetShowCursor true 3: %v", err)
 		}
 		expected = append(expected, "ColumnHighlighted")
-		events = dtWaitEvents(t, app, pilot, expected)
+		events := dtWaitEvents(t, app, pilot, expected)
 
 		if err := table.SetCursorType(CursorTypeNone); err != nil {
 			t.Fatalf("SetCursorType none 2: %v", err)

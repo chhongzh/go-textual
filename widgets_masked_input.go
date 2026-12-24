@@ -281,25 +281,7 @@ func (t *maskedTemplate) InsertTextAtCursor(text string) (string, int, bool) {
 	for _, charRune := range text {
 		char := string(charRune)
 		if separators[char] {
-			next := t.NextSeparator(&cursorPosition)
-			if next != nil && *next == char {
-				prevPosition := t.PrevSeparatorPosition(&cursorPosition)
-				if cursorPosition > 0 && (prevPosition == nil || *prevPosition != cursorPosition-1) {
-					nextPosition := t.NextSeparatorPosition(&cursorPosition)
-					if nextPosition != nil {
-						limit := *nextPosition + 1
-						for cursorPosition < limit {
-							insert := " "
-							if cursorPosition < len(t.definitions) &&
-								t.definitions[cursorPosition].flags&maskedFlagSeparator != 0 {
-								insert = t.definitions[cursorPosition].char
-							}
-							value = maskedReplaceAt(value, cursorPosition, insert)
-							cursorPosition++
-						}
-					}
-				}
-			}
+			value = t.insertSeparatorAtCursor(char, &cursorPosition, value)
 			continue
 		}
 		if cursorPosition >= len(t.definitions) {
@@ -324,6 +306,34 @@ func (t *maskedTemplate) InsertTextAtCursor(text string) (string, int, bool) {
 		value, cursorPosition = t.InsertSeparators(value, cursorPosition)
 	}
 	return value, cursorPosition, true
+}
+
+// insertSeparatorAtCursor handles a separator character typed at the cursor,
+// filling any skipped positions with spaces (part of InsertTextAtCursor).
+func (t *maskedTemplate) insertSeparatorAtCursor(char string, cursorPosition *int, value string) string {
+	next := t.NextSeparator(cursorPosition)
+	if next == nil || *next != char {
+		return value
+	}
+	prevPosition := t.PrevSeparatorPosition(cursorPosition)
+	if *cursorPosition <= 0 || (prevPosition != nil && *prevPosition == *cursorPosition-1) {
+		return value
+	}
+	nextPosition := t.NextSeparatorPosition(cursorPosition)
+	if nextPosition == nil {
+		return value
+	}
+	limit := *nextPosition + 1
+	for *cursorPosition < limit {
+		insert := " "
+		if *cursorPosition < len(t.definitions) &&
+			t.definitions[*cursorPosition].flags&maskedFlagSeparator != 0 {
+			insert = t.definitions[*cursorPosition].char
+		}
+		value = maskedReplaceAt(value, *cursorPosition, insert)
+		(*cursorPosition)++
+	}
+	return value
 }
 
 // allSeparatorsBefore reports whether every template entry before cursor is a
@@ -711,7 +721,7 @@ func (m *MaskedInput) initMaskedInputBase(owner any, template string, config mas
 	// Bind the template reactive (Python's `template: Reactive[str] = var("")`).
 	host := inputReactiveHost(owner, m)
 	m.templateReactive = txreactive.NewVar("")
-	m.templateReactive.Watch(func(oldValue, value string) {
+	_ = m.templateReactive.Watch(func(oldValue, value string) {
 		maskedInputDispatchWatchTemplate(m, oldValue, value)
 	})
 	m.mustBindReactive(host, m.templateReactive, "template")
@@ -924,7 +934,7 @@ func (m *MaskedInput) RenderLine(y int) *txrender.Strip {
 
 // OnClick ensures clicking on the value does not leave the cursor on a
 // separator (Python's MaskedInput._on_click).
-func (m *MaskedInput) OnClick(event *Click) {
+func (m *MaskedInput) OnClick(_ *Click) {
 	if m.templateParser == nil {
 		return
 	}
@@ -967,7 +977,7 @@ func (m *MaskedInput) Clear() {
 // ActionCursorLeft moves the cursor one position to the left, skipping
 // separators (Python's MaskedInput.action_cursor_left). Any select argument
 // from shift+left bindings is ignored.
-func (m *MaskedInput) ActionCursorLeft(selectArg ...bool) {
+func (m *MaskedInput) ActionCursorLeft(_ ...bool) {
 	if m.templateParser != nil {
 		m.templateParser.MoveCursor(-1)
 	}
@@ -975,7 +985,7 @@ func (m *MaskedInput) ActionCursorLeft(selectArg ...bool) {
 
 // ActionCursorRight moves the cursor one position to the right, skipping
 // separators (Python's MaskedInput.action_cursor_right).
-func (m *MaskedInput) ActionCursorRight(selectArg ...bool) {
+func (m *MaskedInput) ActionCursorRight(_ ...bool) {
 	if m.templateParser != nil {
 		m.templateParser.MoveCursor(1)
 	}
@@ -983,7 +993,7 @@ func (m *MaskedInput) ActionCursorRight(selectArg ...bool) {
 
 // ActionHome moves the cursor to the start of the input (Python's
 // MaskedInput.action_home).
-func (m *MaskedInput) ActionHome(selectArg ...bool) {
+func (m *MaskedInput) ActionHome(_ ...bool) {
 	if m.templateParser != nil {
 		m.templateParser.MoveCursor(-utf8.RuneCountInString(m.Template()))
 	}
@@ -992,7 +1002,7 @@ func (m *MaskedInput) ActionHome(selectArg ...bool) {
 // ActionCursorLeftWord moves the cursor left next to the previous separator,
 // or to the start when there is no previous separator (Python's
 // MaskedInput.action_cursor_left_word).
-func (m *MaskedInput) ActionCursorLeftWord(selectArg ...bool) {
+func (m *MaskedInput) ActionCursorLeftWord(_ ...bool) {
 	if m.templateParser == nil {
 		return
 	}
@@ -1014,7 +1024,7 @@ func (m *MaskedInput) ActionCursorLeftWord(selectArg ...bool) {
 // ActionCursorRightWord moves the cursor right next to the next separator, or
 // to the end of the mask when there is no next separator (Python's
 // MaskedInput.action_cursor_right_word).
-func (m *MaskedInput) ActionCursorRightWord(selectArg ...bool) {
+func (m *MaskedInput) ActionCursorRightWord(_ ...bool) {
 	if m.templateParser == nil {
 		return
 	}

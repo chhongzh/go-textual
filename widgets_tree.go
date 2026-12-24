@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"sort"
 	"strconv"
@@ -149,12 +150,33 @@ const (
 	TreeLabelComponent          = "tree--label"
 )
 
+// Tree guide line style names (Python's Tree.LINES keys).
+const (
+	treeLineStyleDefault = "default"
+	treeLineStyleBold    = "bold"
+	treeLineStyleDouble  = "double"
+)
+
+// Tree binding actions and descriptions (Python's Tree.BINDINGS).
+const (
+	treeSelectDescription = "Select"
+	treeCursorUpAction    = "cursor_up"
+	treeCursorDownAction  = "cursor_down"
+)
+
+// Python literal representations used by treeJSONRepr.
+const (
+	treeNoneRepr  = "None"
+	treeTrueRepr  = "True"
+	treeFalseRepr = "False"
+)
+
 // TreeLines holds the guide characters for each guide style (Python's
 // Tree.LINES). Each entry is (space, vertical, terminator, cross).
 var TreeLines = map[string][4]string{
-	"default": {"  ", "│ ", "└─", "├─"},
-	"bold":    {"  ", "┃ ", "┗━", "┣━"},
-	"double":  {"  ", "║ ", "╚═", "╠═"},
+	treeLineStyleDefault: {"  ", "│ ", "└─", "├─"},
+	treeLineStyleBold:    {"  ", "┃ ", "┗━", "┣━"},
+	treeLineStyleDouble:  {"  ", "║ ", "╚═", "╠═"},
 }
 
 // TreeToggleStyle is the style applied to the expand/collapse icon (Python's
@@ -167,7 +189,7 @@ func treeGuideLines(name string) [4]string {
 	if lines, ok := TreeLines[name]; ok {
 		return lines
 	}
-	return TreeLines["default"]
+	return TreeLines[treeLineStyleDefault]
 }
 
 // treeComponentClasses returns the COMPONENT_CLASSES of Tree.
@@ -190,11 +212,11 @@ func treeBindings() []txbinding.BindingType {
 		txbinding.Binding{Key: "shift+right", Action: "cursor_parent_next_sibling", Description: "Cursor to next ancestor", Show: false},
 		txbinding.Binding{Key: "shift+up", Action: "cursor_previous_sibling", Description: "Cursor to previous sibling", Show: false},
 		txbinding.Binding{Key: "shift+down", Action: "cursor_next_sibling", Description: "Cursor to next sibling", Show: false},
-		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
+		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: treeSelectDescription, Show: false},
 		txbinding.Binding{Key: "space", Action: "toggle_node", Description: "Toggle", Show: false},
 		txbinding.Binding{Key: "shift+space", Action: "toggle_expand_all", Description: "Expand or collapse all", Show: false},
-		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor Up", Show: false},
-		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor Down", Show: false},
+		txbinding.Binding{Key: "up", Action: treeCursorUpAction, Description: "Cursor Up", Show: false},
+		txbinding.Binding{Key: "down", Action: treeCursorDownAction, Description: "Cursor Down", Show: false},
 	}
 }
 
@@ -1238,16 +1260,16 @@ func (t *Tree) bindTreeReactives() {
 	}
 
 	t.showRootReactive = txreactive.NewReactive(true)
-	t.showRootReactive.Watch(func(_, value bool) { t.dispatchWatchShowRoot(value) })
+	_ = t.showRootReactive.Watch(func(_, value bool) { t.dispatchWatchShowRoot(value) })
 	bind(t.showRootReactive, "show_root")
 
 	t.hoverLineReactive = txreactive.NewVar(-1)
-	t.hoverLineReactive.Watch(func(previous, value int) { t.dispatchWatchHoverLine(previous, value) })
+	_ = t.hoverLineReactive.Watch(func(previous, value int) { t.dispatchWatchHoverLine(previous, value) })
 	bind(t.hoverLineReactive, "hover_line")
 
 	t.cursorLineReactive = txreactive.NewVar(-1, txreactive.WithReactiveAlwaysUpdate(true))
 	t.cursorLineReactive.Validate(func(value int) int { return t.dispatchValidateCursorLine(value) })
-	t.cursorLineReactive.Watch(func(previous, value int) { t.dispatchWatchCursorLine(previous, value) })
+	_ = t.cursorLineReactive.Watch(func(previous, value int) { t.dispatchWatchCursorLine(previous, value) })
 	bind(t.cursorLineReactive, "cursor_line")
 
 	t.showGuidesReactive = txreactive.NewReactive(true)
@@ -1255,7 +1277,7 @@ func (t *Tree) bindTreeReactives() {
 
 	t.guideDepthReactive = txreactive.NewReactiveDescriptor(4)
 	t.guideDepthReactive.Validate(func(value int) int { return t.dispatchValidateGuideDepth(value) })
-	t.guideDepthReactive.Watch(func(_, value int) { t.dispatchWatchGuideDepth(value) })
+	_ = t.guideDepthReactive.Watch(func(_, value int) { t.dispatchWatchGuideDepth(value) })
 	bind(t.guideDepthReactive, "guide_depth")
 
 	t.autoExpandReactive = txreactive.NewVar(true)
@@ -1408,14 +1430,14 @@ func (t *Tree) ValidateGuideDepth(value int) int {
 
 // WatchShowRoot resets the cursor and invalidates caches when show_root changes
 // (Python's watch_show_root).
-func (t *Tree) WatchShowRoot(showRoot bool) {
+func (t *Tree) WatchShowRoot(_ bool) {
 	_ = t.SetCursorLine(-1)
 	t.invalidate()
 }
 
 // WatchGuideDepth invalidates caches when guide_depth changes (Python's
 // watch_guide_depth).
-func (t *Tree) WatchGuideDepth(guideDepth int) {
+func (t *Tree) WatchGuideDepth(_ int) {
 	t.invalidate()
 }
 
@@ -1692,11 +1714,11 @@ func (t *Tree) MoveCursorToLine(line int, animate ...bool) error {
 	if t.CursorLine() == line {
 		return nil
 	}
-	treeLine, ok := t.treeLineAt(line)
+	target, ok := t.treeLineAt(line)
 	if !ok {
 		return NewTreeIndexError(line)
 	}
-	t.MoveCursor(treeLine.node(), animate...)
+	t.MoveCursor(target.node(), animate...)
 	return nil
 }
 
@@ -1759,8 +1781,8 @@ func (t *Tree) getNode(line int) *TreeNode {
 	if line == -1 {
 		return nil
 	}
-	if treeLine, ok := t.treeLineAt(line); ok {
-		return treeLine.node()
+	if target, ok := t.treeLineAt(line); ok {
+		return target.node()
 	}
 	return nil
 }
@@ -1778,12 +1800,12 @@ func (t *Tree) GetNodeByID(nodeID NodeID) (*TreeNode, error) {
 // getLabelRegion returns the region occupied by the label of the node at line,
 // or nil if the line is not in the tree (Python's Tree._get_label_region).
 func (t *Tree) getLabelRegion(line int) *txgeom.Region {
-	treeLine, ok := t.treeLineAt(line)
+	target, ok := t.treeLineAt(line)
 	if !ok {
 		return nil
 	}
-	regionX := treeLine.guideWidth(t.GuideDepth(), t.ShowRoot())
-	regionWidth := t.callGetLabelWidth(treeLine.node())
+	regionX := target.guideWidth(t.GuideDepth(), t.ShowRoot())
+	regionWidth := t.callGetLabelWidth(target.node())
 	region := txgeom.Region{X: regionX, Y: line, Width: regionWidth, Height: 1}
 	return &region
 }
@@ -1932,7 +1954,7 @@ func (t *Tree) build() {
 }
 
 // OnIdle checks that the tree lines are built on idle (Python's Tree._on_idle).
-func (t *Tree) OnIdle(event *Idle) {
+func (t *Tree) OnIdle(_ *Idle) {
 	if t.lock != nil {
 		t.lock.WithLock(func() { _ = t.treeLines() })
 	} else {
@@ -1964,11 +1986,11 @@ func (t *Tree) RenderLine(y int) *txrender.Strip {
 func (t *Tree) treeGuideChars(style rich.Style, hidden bool) [4]string {
 	lines := [4]string{"  ", "  ", "  ", "  "}
 	if t.ShowGuides() && !hidden {
-		lines = treeGuideLines("default")
+		lines = treeGuideLines(treeLineStyleDefault)
 		if style.Bold != nil && *style.Bold {
-			lines = treeGuideLines("bold")
+			lines = treeGuideLines(treeLineStyleBold)
 		} else if style.Underline2 != nil && *style.Underline2 {
-			lines = treeGuideLines("double")
+			lines = treeGuideLines(treeLineStyleDouble)
 		}
 	}
 	guideDepth := t.GuideDepth() - 2
@@ -2017,16 +2039,7 @@ func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
 	}
 
 	line := treeLines[y]
-
-	isHover := false
-	if t.HoverLine() >= 0 {
-		for _, node := range line.path {
-			if node.hover {
-				isHover = true
-				break
-			}
-		}
-	}
+	isHover := t.HoverLine() >= 0 && treeLineHovered(line)
 
 	cacheKey := treeLineCacheKey{
 		y:           y,
@@ -2038,101 +2051,120 @@ func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
 	}
 	strip, cached := t.lineCache.Get(cacheKey)
 	if !cached {
-		baseHidden := true
-		if styles, err := t.GetComponentStyles(TreeGuidesComponent); err == nil && styles != nil {
-			baseHidden = styles.Color().A == 0
-		}
-		hoverHidden := true
-		if styles, err := t.GetComponentStyles(TreeGuidesHoverComponent); err == nil && styles != nil {
-			hoverHidden = styles.Color().A == 0
-		}
-		selectedHidden := true
-		if styles, err := t.GetComponentStyles(TreeGuidesSelectedComponent); err == nil && styles != nil {
-			selectedHidden = styles.Color().A == 0
-		}
-
-		baseGuideStyle := t.GetComponentRichStylePartial(TreeGuidesComponent)
-		hoverPartial := t.GetComponentRichStylePartial(TreeGuidesHoverComponent)
-		guideHoverStyle := baseGuideStyle.Add(&hoverPartial)
-		selectedPartial := t.GetComponentRichStylePartial(TreeGuidesSelectedComponent)
-		guideSelectedStyle := baseGuideStyle.Add(&selectedPartial)
-
-		hover := line.path[0].hover
-		selected := line.path[0].selected && t.HasFocus()
-
-		var lineStyle rich.Style
-		if isHover {
-			lineStyle = t.GetComponentRichStyle(TreeHighlightLineComponent)
-		} else {
-			lineStyle = baseStyle
-		}
-		lineMetaStyle := rich.StyleFromMeta(map[string]any{"line": y})
-		lineStyle = lineStyle.Add(&lineMetaStyle)
-
-		guides := rich.NewText("", rich.WithTextStyle(lineStyle))
-
-		guideStyle := baseGuideStyle
-		hidden := true
-		for _, node := range line.path[1:] {
-			hidden = baseHidden
-			if hover {
-				guideStyle = guideHoverStyle
-				hidden = hoverHidden
-			}
-			if selected {
-				guideStyle = guideSelectedStyle
-				hidden = selectedHidden
-			}
-
-			guideCharacters := t.treeGuideChars(guideStyle, hidden)
-			space, vertical := guideCharacters[0], guideCharacters[1]
-			guide := space
-			if !node.IsLast() {
-				guide = vertical
-			}
-			if node != line.path[len(line.path)-1] {
-				guides.Append(guide, guideStyle)
-			}
-			hover = hover || node.hover
-			selected = (selected || node.selected) && t.HasFocus()
-		}
-
-		if len(line.path) > 1 {
-			guideCharacters := t.treeGuideChars(guideStyle, hidden)
-			terminator, cross := guideCharacters[2], guideCharacters[3]
-			if line.last {
-				guides.Append(terminator, guideStyle)
-			} else {
-				guides.Append(cross, guideStyle)
-			}
-		}
-
-		labelStyle := t.GetComponentRichStylePartial(TreeLabelComponent)
-		if t.HoverLine() == y {
-			highlightPartial := t.GetComponentRichStylePartial(TreeHighlightComponent)
-			labelStyle = labelStyle.Add(&highlightPartial)
-		}
-		if t.CursorLine() == y {
-			cursorStyle := t.GetComponentRichStyle(TreeCursorComponent)
-			labelStyle = labelStyle.Add(&cursorStyle)
-		}
-
-		nodeLabel := t.callRenderLabel(line.node(), lineStyle, labelStyle).Copy()
-		nodeMetaStyle := rich.StyleFromMeta(map[string]any{"node": int(line.node().id)})
-		nodeLabel.Stylize(nodeMetaStyle)
-		guides.Append(nodeLabel)
-
-		segments := guides.RenderSegments(t.Console())
-		padWidth := t.VirtualSize().Width
-		if width > padWidth {
-			padWidth = width
-		}
-		segments = txrender.LinePad(segments, 0, padWidth-guides.CellLen(), lineStyle)
-		strip = txrender.NewStrip(segments)
+		strip = t.buildTreeLine(y, line, baseStyle)
 		t.lineCache.Set(cacheKey, strip)
 	}
 
 	return strip.Crop(x1, x2)
+}
+
+// treeLineHovered reports whether any node on line is hovered.
+func treeLineHovered(line treeLine) bool {
+	for _, node := range line.path {
+		if node.hover {
+			return true
+		}
+	}
+	return false
+}
+
+// treeComponentHidden reports whether the text color of component is fully
+// transparent in the tree's current component styles.
+func (t *Tree) treeComponentHidden(component string) bool {
+	styles, err := t.GetComponentStyles(component)
+	if err != nil || styles == nil {
+		return true
+	}
+	return styles.Color().A == 0
+}
+
+// buildTreeLine renders the segments of a single tree line and returns the
+// uncropped strip stored in the line cache.
+func (t *Tree) buildTreeLine(y int, line treeLine, baseStyle rich.Style) *txrender.Strip {
+	width := t.Size().Width
+	isHover := t.HoverLine() >= 0 && treeLineHovered(line)
+	baseHidden := t.treeComponentHidden(TreeGuidesComponent)
+	hoverHidden := t.treeComponentHidden(TreeGuidesHoverComponent)
+	selectedHidden := t.treeComponentHidden(TreeGuidesSelectedComponent)
+
+	baseGuideStyle := t.GetComponentRichStylePartial(TreeGuidesComponent)
+	hoverPartial := t.GetComponentRichStylePartial(TreeGuidesHoverComponent)
+	guideHoverStyle := baseGuideStyle.Add(&hoverPartial)
+	selectedPartial := t.GetComponentRichStylePartial(TreeGuidesSelectedComponent)
+	guideSelectedStyle := baseGuideStyle.Add(&selectedPartial)
+
+	hover := line.path[0].hover
+	selected := line.path[0].selected && t.HasFocus()
+
+	var lineStyle rich.Style
+	if isHover {
+		lineStyle = t.GetComponentRichStyle(TreeHighlightLineComponent)
+	} else {
+		lineStyle = baseStyle
+	}
+	lineMetaStyle := rich.StyleFromMeta(map[string]any{"line": y})
+	lineStyle = lineStyle.Add(&lineMetaStyle)
+
+	guides := rich.NewText("", rich.WithTextStyle(lineStyle))
+
+	guideStyle := baseGuideStyle
+	hidden := true
+	for _, node := range line.path[1:] {
+		hidden = baseHidden
+		if hover {
+			guideStyle = guideHoverStyle
+			hidden = hoverHidden
+		}
+		if selected {
+			guideStyle = guideSelectedStyle
+			hidden = selectedHidden
+		}
+
+		guideCharacters := t.treeGuideChars(guideStyle, hidden)
+		space, vertical := guideCharacters[0], guideCharacters[1]
+		guide := space
+		if !node.IsLast() {
+			guide = vertical
+		}
+		if node != line.path[len(line.path)-1] {
+			guides.Append(guide, guideStyle)
+		}
+		hover = hover || node.hover
+		selected = (selected || node.selected) && t.HasFocus()
+	}
+
+	if len(line.path) > 1 {
+		guideCharacters := t.treeGuideChars(guideStyle, hidden)
+		terminator, cross := guideCharacters[2], guideCharacters[3]
+		if line.last {
+			guides.Append(terminator, guideStyle)
+		} else {
+			guides.Append(cross, guideStyle)
+		}
+	}
+
+	labelStyle := t.GetComponentRichStylePartial(TreeLabelComponent)
+	if t.HoverLine() == y {
+		highlightPartial := t.GetComponentRichStylePartial(TreeHighlightComponent)
+		labelStyle = labelStyle.Add(&highlightPartial)
+	}
+	if t.CursorLine() == y {
+		cursorStyle := t.GetComponentRichStyle(TreeCursorComponent)
+		labelStyle = labelStyle.Add(&cursorStyle)
+	}
+
+	nodeLabel := t.callRenderLabel(line.node(), lineStyle, labelStyle).Copy()
+	nodeMetaStyle := rich.StyleFromMeta(map[string]any{"node": int(line.node().id)})
+	nodeLabel.Stylize(nodeMetaStyle)
+	guides.Append(nodeLabel)
+
+	segments := guides.RenderSegments(t.Console())
+	padWidth := t.VirtualSize().Width
+	if width > padWidth {
+		padWidth = width
+	}
+	segments = txrender.LinePad(segments, 0, padWidth-guides.CellLen(), lineStyle)
+	return txrender.NewStrip(segments)
 }
 
 // ---------------------------------------------------------------------------
@@ -2170,6 +2202,9 @@ func treeMetaInt(meta map[string]any, key string) (int, bool) {
 	case uint32:
 		return int(typed), true
 	case uint64:
+		if typed > math.MaxInt {
+			return 0, false
+		}
 		return int(typed), true
 	case float32:
 		return int(typed), true
@@ -2215,7 +2250,7 @@ func (t *Tree) OnMouseMove(event *MouseMove) {
 
 // OnLeave clears the hover line when the mouse leaves the tree (Python's
 // Tree._on_leave).
-func (t *Tree) OnLeave(event *Leave) {
+func (t *Tree) OnLeave(_ *Leave) {
 	_ = t.SetHoverLine(-1)
 }
 
@@ -2467,7 +2502,7 @@ func treeJSONNumber(number json.Number) any {
 func decodeTreeJSONValue(decoder *json.Decoder) (any, error) {
 	token, err := decoder.Token()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("decoding tree JSON: %w", err)
 	}
 	delimiter, isDelimiter := token.(json.Delim)
 	if !isDelimiter {
@@ -2482,7 +2517,7 @@ func decodeTreeJSONValue(decoder *json.Decoder) (any, error) {
 		for decoder.More() {
 			keyToken, err := decoder.Token()
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("decoding tree JSON object key: %w", err)
 			}
 			key, _ := keyToken.(string)
 			value, err := decodeTreeJSONValue(decoder)
@@ -2493,7 +2528,7 @@ func decodeTreeJSONValue(decoder *json.Decoder) (any, error) {
 			object.values = append(object.values, value)
 		}
 		if _, err := decoder.Token(); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("decoding tree JSON object end: %w", err)
 		}
 		return object, nil
 	case '[':
@@ -2506,7 +2541,7 @@ func decodeTreeJSONValue(decoder *json.Decoder) (any, error) {
 			items = append(items, value)
 		}
 		if _, err := decoder.Token(); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("decoding tree JSON array end: %w", err)
 		}
 		return items, nil
 	}
@@ -2587,12 +2622,12 @@ func treeJSONSequence(value any) ([]any, bool) {
 func treeJSONRepr(value any) string {
 	switch typed := value.(type) {
 	case nil:
-		return "None"
+		return treeNoneRepr
 	case bool:
 		if typed {
-			return "True"
+			return treeTrueRepr
 		}
-		return "False"
+		return treeFalseRepr
 	case string:
 		return txpycompat.StrRepr(typed)
 	case int:
@@ -2707,6 +2742,8 @@ func (t *Tree) AddJSON(jsonData any, node ...*TreeNode) {
 
 // AddJson is an alias of AddJSON (the Python name add_json converted to
 // PascalCase).
+//
+//nolint:revive // AddJson is kept as a compatibility alias of AddJSON
 func (t *Tree) AddJson(jsonData any, node ...*TreeNode) {
 	t.AddJSON(jsonData, node...)
 }

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -37,13 +39,6 @@ var ANSIDefaultStyle = func() Style {
 
 // TransparentStyle is a null style (Python's TRANSPARENT_STYLE).
 var TransparentStyle = NullStyle
-
-// contentNormalizeTextAlign mirrors Content._NORMALIZE_TEXT_ALIGN.
-var contentNormalizeTextAlign = map[string]string{
-	"start":   "left",
-	"end":     "right",
-	"justify": "full",
-}
 
 // ---------------------------------------------------------------------------
 // String helpers (Python str semantics, rune based)
@@ -119,14 +114,10 @@ func contentByteIndexToRune(text string, byteIndex int) int {
 	return utf8.RuneCountInString(text[:byteIndex])
 }
 
-// contentFloorDiv computes Python's floor division a // b.
-func contentFloorDiv(a, b int) int {
-	if b == 0 {
-		panic("integer division or modulo by zero")
-	}
-	q := a / b
-	r := a % b
-	if r != 0 && ((r < 0) != (b < 0)) {
+// contentFloorDiv computes Python's floor division a // 2.
+func contentFloorDiv(a int) int {
+	q := a / 2
+	if a%2 != 0 && a < 0 {
 		q--
 	}
 	return q
@@ -360,16 +351,9 @@ func contentSpanStyleEqual(a, b StyleOrString) bool {
 
 // contentSpansEqual compares two span slices for equality.
 func contentSpansEqual(a, b []Span) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for index := range a {
-		if a[index].Start != b[index].Start || a[index].End != b[index].End ||
-			!contentSpanStyleEqual(a[index].Style, b[index].Style) {
-			return false
-		}
-	}
-	return true
+	return slices.EqualFunc(a, b, func(left, right Span) bool {
+		return left.Start == right.Start && left.End == right.End && contentSpanStyleEqual(left.Style, right.Style)
+	})
 }
 
 // contentRulesString reads a string rule from a RulesMap with a default.
@@ -420,6 +404,9 @@ func contentRulesInt(rules txcss.RulesMap, key string, defaultValue int) int {
 	case uint32:
 		return int(number)
 	case uint64:
+		if number > uint64(math.MaxInt) {
+			return math.MaxInt
+		}
 		return int(number)
 	case float64:
 		return int(number)
@@ -431,7 +418,11 @@ func contentRulesInt(rules txcss.RulesMap, key string, defaultValue int) int {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return int(rv.Int())
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return int(rv.Uint())
+		value := rv.Uint()
+		if value > uint64(math.MaxInt) {
+			return math.MaxInt
+		}
+		return int(value)
 	case reflect.Float32, reflect.Float64:
 		return int(rv.Float())
 	}
@@ -814,7 +805,7 @@ func ContentFromText(markupContentOrText any, markup ...bool) (*Content, error) 
 	case *rich.Text:
 		return ContentFromRichText(value)
 	}
-	return nil, errors.New("This method expects a str, a Text instance, or a Content instance")
+	return nil, errors.New("this method expects a str, a Text instance, or a Content instance")
 }
 
 // RichTextOption configures ContentFromRichText.
@@ -850,12 +841,12 @@ func ContentFromMarkup(markup any, variables ...map[string]any) (*Content, error
 	switch value := markup.(type) {
 	case *Content:
 		if len(templateVariables) > 0 {
-			return nil, errors.New("A literal string is require to substitute variables.")
+			return nil, errors.New("a literal string is require to substitute variables")
 		}
 		return value, nil
 	case Content:
 		if len(templateVariables) > 0 {
-			return nil, errors.New("A literal string is require to substitute variables.")
+			return nil, errors.New("a literal string is require to substitute variables")
 		}
 		copied := value
 		return &copied, nil
@@ -870,7 +861,7 @@ func ContentFromMarkup(markup any, variables ...map[string]any) (*Content, error
 		}
 		return ToContent(value, "", vars)
 	}
-	return nil, errors.New("A literal string is require to substitute variables.")
+	return nil, errors.New("a literal string is require to substitute variables")
 }
 
 // ContentFromRichText creates equivalent Visual Content for str or Rich Text
@@ -900,82 +891,112 @@ func ContentFromRichText(text any, opts ...RichTextOption) (*Content, error) {
 		return nil, errors.New("ContentFromRichText expects a str or *rich.Text")
 	}
 
-	var getStyle func(any) rich.Style
-	var console *rich.Console
-	if options.console != nil {
-		console = options.console
-	} else if app := richTextActiveApp(options.ctx); app != nil {
-		console = richTextAppConsole(app)
-	}
-	if console != nil {
-		getStyle = func(style any) rich.Style { return console.GetStyle(style) }
-	} else {
-		getStyle = func(style any) rich.Style {
-			switch value := style.(type) {
-			case rich.Style:
-				return value
-			case *rich.Style:
-				if value != nil {
-					return *value
-				}
-				return rich.NullStyle()
-			case string:
-				parsed, err := rich.ParseStyle(value)
-				if err != nil {
-					return rich.NullStyle()
-				}
-				return parsed
-			}
-			return rich.NullStyle()
-		}
-	}
-
-	activeTheme := func() *rich.TerminalTheme {
-		if app := richTextActiveApp(options.ctx); app != nil {
-			return richTextAppAnsiTheme(app)
-		}
-		return nil
-	}
-
+	getStyle := richTextGetStyle(options)
 	var spans []Span
 	if richSpans := richText.Spans(); len(richSpans) > 0 {
-		theme := activeTheme()
-		spans = make([]Span, 0, len(richSpans))
-		for _, richSpan := range richSpans {
-			var spanStyle Style
-			if styleName, ok := richSpan.Style.(string); ok {
-				spanStyle = StyleFromRichStyle(getStyle(styleName), theme)
-			} else {
-				switch value := richSpan.Style.(type) {
-				case rich.Style:
-					spanStyle = StyleFromRichStyle(value, theme)
-				case *rich.Style:
-					if value != nil {
-						spanStyle = StyleFromRichStyle(*value, theme)
-					}
-				}
-			}
-			spans = append(spans, Span{Start: richSpan.Start, End: richSpan.End, Style: spanStyle})
-		}
+		spans = richTextContentSpans(richSpans, getStyle, richTextTheme(options.ctx))
 	}
 
 	content := newContent(richText.Plain(), spans, nil, true)
 	if baseStyle := richText.Style(); richTextStyleTruthy(baseStyle) {
-		if styleName, ok := baseStyle.(string); ok {
-			content = content.StylizeBefore(styleName)
-		} else {
-			theme := activeTheme()
-			switch value := baseStyle.(type) {
-			case rich.Style:
-				content = content.StylizeBefore(StyleFromRichStyle(value, theme))
-			case *rich.Style:
-				if value != nil {
-					content = content.StylizeBefore(StyleFromRichStyle(*value, theme))
-				}
-			}
+		var theme *rich.TerminalTheme
+		if _, isString := baseStyle.(string); !isString {
+			theme = richTextTheme(options.ctx)
+		}
+		if converted := richTextBaseStyle(baseStyle, theme); converted != nil {
+			content = content.StylizeBefore(converted)
 		}
 	}
 	return content, nil
+}
+
+// richTextGetStyle returns the style lookup used by ContentFromRichText,
+// preferring the explicit console and otherwise the active app's console.
+func richTextGetStyle(options richTextOptions) func(any) rich.Style {
+	console := options.console
+	if console == nil {
+		if app := richTextActiveApp(options.ctx); app != nil {
+			console = richTextAppConsole(app)
+		}
+	}
+	if console != nil {
+		return func(style any) rich.Style { return console.GetStyle(style) }
+	}
+	return richTextDefaultGetStyle
+}
+
+// richTextDefaultGetStyle resolves a Rich style without a console.
+func richTextDefaultGetStyle(style any) rich.Style {
+	switch value := style.(type) {
+	case rich.Style:
+		return value
+	case *rich.Style:
+		if value != nil {
+			return *value
+		}
+		return rich.NullStyle()
+	case string:
+		parsed, err := rich.ParseStyle(value)
+		if err != nil {
+			return rich.NullStyle()
+		}
+		return parsed
+	}
+	return rich.NullStyle()
+}
+
+// richTextTheme returns the ANSI theme for the active app, if any.
+func richTextTheme(ctx context.Context) *rich.TerminalTheme {
+	if app := richTextActiveApp(ctx); app != nil {
+		return richTextAppAnsiTheme(app)
+	}
+	return nil
+}
+
+// richTextContentSpans converts Rich Text spans into Content spans.
+func richTextContentSpans(richSpans []rich.Span, getStyle func(any) rich.Style, theme *rich.TerminalTheme) []Span {
+	spans := make([]Span, 0, len(richSpans))
+	for _, richSpan := range richSpans {
+		spans = append(spans, Span{
+			Start: richSpan.Start,
+			End:   richSpan.End,
+			Style: richTextSpanStyle(richSpan.Style, getStyle, theme),
+		})
+	}
+	return spans
+}
+
+// richTextSpanStyle converts a Rich span style into a Content style.
+func richTextSpanStyle(richStyle any, getStyle func(any) rich.Style, theme *rich.TerminalTheme) Style {
+	if styleName, ok := richStyle.(string); ok {
+		return StyleFromRichStyle(getStyle(styleName), theme)
+	}
+	switch value := richStyle.(type) {
+	case rich.Style:
+		return StyleFromRichStyle(value, theme)
+	case *rich.Style:
+		if value != nil {
+			return StyleFromRichStyle(*value, theme)
+		}
+	}
+	return NullStyle
+}
+
+// richTextBaseStyle converts a Rich Text base style into a Content style
+// value (Style, *Style or string), returning nil when there is none.
+func richTextBaseStyle(baseStyle any, theme *rich.TerminalTheme) any {
+	if styleName, ok := baseStyle.(string); ok {
+		return styleName
+	}
+	switch value := baseStyle.(type) {
+	case rich.Style:
+		return StyleFromRichStyle(value, theme)
+	case *rich.Style:
+		if value != nil {
+			return StyleFromRichStyle(*value, theme)
+		}
+	}
+	return nil
 }
 
 // richTextStyleTruthy mirrors Python's `if text.style:` for a Rich Text base
@@ -1278,7 +1299,7 @@ func (c *Content) IsSame(content *Content) bool {
 
 // GetOptimalWidth gets the optimal width of the Visual to display its
 // content (Python's Content.get_optimal_width).
-func (c *Content) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
+func (c *Content) GetOptimalWidth(rules txcss.RulesMap, _ int) int {
 	var width int
 	if c.optimalWidthCache == nil {
 		for index, line := range strings.Split(c.Plain(), "\n") {
@@ -1352,17 +1373,19 @@ func (c *Content) GetHeight(rules txcss.RulesMap, width int) int {
 // formattedLine is a line of content with additional formatting information
 // (Python's _FormattedLine).
 type formattedLine struct {
-	getStyle  func(StyleOrString) Style
-	content   *Content
-	width     int
-	x         int
-	y         int
-	align     txcsstypes.TextAlign
-	lineEnd   bool
-	linkStyle *Style
+	getStyle func(StyleOrString) Style
+	content  *Content
+	width    int
+	x        int
+	y        int
+	align    txcsstypes.TextAlign
+	lineEnd  bool
 }
 
-func newFormattedLine(getStyle func(StyleOrString) Style, content *Content, width, x, y int, align txcsstypes.TextAlign, lineEnd bool) *formattedLine {
+// newFormattedLine creates a formatted line. The final argument mirrors
+// Python's line_end parameter; callers currently always pass false and
+// wrapAndFormat marks the last wrapped line explicitly.
+func newFormattedLine(getStyle func(StyleOrString) Style, content *Content, width, x, y int, align txcsstypes.TextAlign, _ bool) *formattedLine {
 	if getStyle == nil {
 		getStyle = contentDefaultGetStyle
 	}
@@ -1373,7 +1396,6 @@ func newFormattedLine(getStyle func(StyleOrString) Style, content *Content, widt
 		x:        x,
 		y:        y,
 		align:    align,
-		lineEnd:  lineEnd,
 	}
 }
 
@@ -1439,35 +1461,41 @@ func contentSelectionGetSpan(selection any, y int) (int, int, bool) {
 		return span.Start, span.End, true
 	}
 	// Reflection fallback for selection types with other return shapes.
+	return contentSelectionReflectSpan(selection, y)
+}
+
+// contentSelectionReflectSpan calls a reflected GetSpan method for selection
+// types with other return shapes.
+func contentSelectionReflectSpan(selection any, y int) (int, int, bool) {
 	method := reflect.ValueOf(selection).MethodByName("GetSpan")
-	if method.IsValid() && method.Type().NumIn() == 1 && method.Type().NumOut() >= 2 {
-		results := method.Call([]reflect.Value{reflect.ValueOf(y)})
-		first := results[0]
-		second := results[1]
-		if first.Kind() == reflect.Bool {
-			if !first.Bool() {
-				return 0, 0, false
-			}
-			return int(second.Int()), int(results[2].Int()), true
-		}
-		switch first.Kind() {
-		case reflect.Interface, reflect.Pointer, reflect.Map, reflect.Slice, reflect.Func:
-			if first.IsNil() {
-				return 0, 0, false
-			}
-		}
-		if first.Kind() == reflect.Pointer {
-			elem := first.Elem()
-			if elem.Kind() == reflect.Struct && elem.NumField() >= 2 {
-				return int(elem.Field(0).Int()), int(elem.Field(1).Int()), true
-			}
-		}
-		if second.Kind() == reflect.Bool && second.Bool() {
-			return int(first.Int()), int(results[2].Int()), true
-		}
-		return int(first.Int()), int(second.Int()), true
+	if !method.IsValid() || method.Type().NumIn() != 1 || method.Type().NumOut() < 2 {
+		return 0, 0, false
 	}
-	return 0, 0, false
+	results := method.Call([]reflect.Value{reflect.ValueOf(y)})
+	first := results[0]
+	second := results[1]
+	if first.Kind() == reflect.Bool {
+		if !first.Bool() {
+			return 0, 0, false
+		}
+		return int(second.Int()), int(results[2].Int()), true
+	}
+	switch first.Kind() {
+	case reflect.Interface, reflect.Pointer, reflect.Map, reflect.Slice, reflect.Func:
+		if first.IsNil() {
+			return 0, 0, false
+		}
+	}
+	if first.Kind() == reflect.Pointer {
+		elem := first.Elem()
+		if elem.Kind() == reflect.Struct && elem.NumField() >= 2 {
+			return int(elem.Field(0).Int()), int(elem.Field(1).Int()), true
+		}
+	}
+	if second.Kind() == reflect.Bool && second.Bool() {
+		return int(first.Int()), int(results[2].Int()), true
+	}
+	return int(first.Int()), int(second.Int()), true
 }
 
 // wrapAndFormat wraps the text and applies formatting (Python's
@@ -1497,51 +1525,65 @@ func (c *Content) wrapAndFormat(config contentWrapConfig) []*formattedLine {
 
 		var newLines []*formattedLine
 		if config.noWrap {
-			if config.overflow == txcsstypes.TextOverflowFold {
-				cuts := make([]int, 0)
-				if config.width > 0 {
-					for cut := config.width; cut < line.CellLength(); cut += config.width {
-						cuts = append(cuts, cut)
-					}
-				}
-				for _, part := range line.Divide(cuts) {
-					newLines = append(newLines, newFormattedLine(config.getStyle, part, config.width, 0, y, config.align, false))
-				}
-			} else {
-				line = line.Truncate(config.width, WithTruncateEllipsis(config.overflow == txcsstypes.TextOverflowEllipsis))
-				newLines = []*formattedLine{newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)}
-			}
+			newLines = contentFormatNoWrap(line, y, config)
 		} else {
-			contentLine := newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)
-			offsets := rich.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
-			dividedLines := contentLine.content.Divide(offsets)
-			ellipsis := config.overflow == txcsstypes.TextOverflowEllipsis
-			truncatedLines := make([]*Content, len(dividedLines))
-			for index, item := range rich.LoopLast(dividedLines) {
-				if item.Last {
-					truncatedLines[index] = item.Value.Truncate(config.width, WithTruncateEllipsis(ellipsis))
-				} else {
-					truncatedLines[index] = item.Value.RStrip().Truncate(config.width, WithTruncateEllipsis(ellipsis))
-				}
-			}
-			newLines = make([]*formattedLine, 0, len(truncatedLines))
-			for index, content := range truncatedLines {
-				offset := 0
-				if index == 0 {
-					offset = 0
-				} else if index-1 < len(offsets) {
-					offset = offsets[index-1]
-				}
-				formatted := content.RStripEnd(config.width).Pad(config.linePad, config.linePad)
-				newLines = append(newLines, newFormattedLine(config.getStyle, formatted, config.width, offset, y, config.align, false))
-			}
-			if len(newLines) > 0 {
-				newLines[len(newLines)-1].lineEnd = true
-			}
+			newLines = contentFormatWrapped(line, y, config)
 		}
 		outputLines = append(outputLines, newLines...)
 	}
 	return outputLines
+}
+
+// contentFormatNoWrap formats a line without wrapping (the nowrap branch of
+// Content.wrapAndFormat).
+func contentFormatNoWrap(line *Content, y int, config contentWrapConfig) []*formattedLine {
+	if config.overflow != txcsstypes.TextOverflowFold {
+		line = line.Truncate(config.width, WithTruncateEllipsis(config.overflow == txcsstypes.TextOverflowEllipsis))
+		return []*formattedLine{newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)}
+	}
+	cuts := make([]int, 0)
+	if config.width > 0 {
+		for cut := config.width; cut < line.CellLength(); cut += config.width {
+			cuts = append(cuts, cut)
+		}
+	}
+	newLines := make([]*formattedLine, 0, len(cuts)+1)
+	for _, part := range line.Divide(cuts) {
+		newLines = append(newLines, newFormattedLine(config.getStyle, part, config.width, 0, y, config.align, false))
+	}
+	return newLines
+}
+
+// contentFormatWrapped formats a wrapped line (the wrapping branch of
+// Content.wrapAndFormat).
+func contentFormatWrapped(line *Content, y int, config contentWrapConfig) []*formattedLine {
+	contentLine := newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)
+	offsets := rich.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
+	dividedLines := contentLine.content.Divide(offsets)
+	ellipsis := config.overflow == txcsstypes.TextOverflowEllipsis
+	truncatedLines := make([]*Content, len(dividedLines))
+	for index, item := range rich.LoopLast(dividedLines) {
+		if item.Last {
+			truncatedLines[index] = item.Value.Truncate(config.width, WithTruncateEllipsis(ellipsis))
+		} else {
+			truncatedLines[index] = item.Value.RStrip().Truncate(config.width, WithTruncateEllipsis(ellipsis))
+		}
+	}
+	newLines := make([]*formattedLine, 0, len(truncatedLines))
+	for index, content := range truncatedLines {
+		offset := 0
+		if index == 0 {
+			offset = 0
+		} else if index-1 < len(offsets) {
+			offset = offsets[index-1]
+		}
+		formatted := content.RStripEnd(config.width).Pad(config.linePad, config.linePad)
+		newLines = append(newLines, newFormattedLine(config.getStyle, formatted, config.width, offset, y, config.align, false))
+	}
+	if len(newLines) > 0 {
+		newLines[len(newLines)-1].lineEnd = true
+	}
+	return newLines
 }
 
 // RenderStrips renders the Visual into a list of strips (Python's
@@ -1555,7 +1597,7 @@ func (c *Content) RenderStrips(width int, height *int, style Style, options Rend
 	}
 	lines := c.wrapAndFormat(contentWrapConfig{
 		width:          width,
-		align:          txcsstypes.TextAlign(getRule("text_align", "left")),
+		align:          txcsstypes.TextAlign(getRule("text_align", string(txcsstypes.TextAlignLeft))),
 		overflow:       txcsstypes.TextOverflow(getRule("text_overflow", "fold")),
 		noWrap:         getRule("text_wrap", "wrap") == "nowrap",
 		linePad:        contentRulesInt(options.Rules, "line_pad", 0),
@@ -1598,15 +1640,16 @@ func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
 		getStyle = contentDefaultGetStyle
 	}
 
-	if align == txcsstypes.TextAlignStart || align == txcsstypes.TextAlignLeft || (align == txcsstypes.TextAlignJustify && line.lineEnd) {
+	switch {
+	case align == txcsstypes.TextAlignStart || align == txcsstypes.TextAlignLeft || (align == txcsstypes.TextAlignJustify && line.lineEnd):
 		// No padding.
-	} else if align == txcsstypes.TextAlignCenter {
+	case align == txcsstypes.TextAlignCenter:
 		excessSpace := width - content.CellLength()
-		padLeft = contentFloorDiv(excessSpace, 2)
+		padLeft = contentFloorDiv(excessSpace)
 		padRight = excessSpace - padLeft
-	} else if align == txcsstypes.TextAlignEnd || align == txcsstypes.TextAlignRight {
+	case align == txcsstypes.TextAlignEnd || align == txcsstypes.TextAlignRight:
 		padLeft = width - content.CellLength()
-	} else if align == txcsstypes.TextAlignJustify {
+	case align == txcsstypes.TextAlignJustify:
 		words := content.Split(" ", WithSplitIncludeSeparator(false))
 		wordsSize := 0
 		for _, word := range words {
@@ -1940,7 +1983,7 @@ func (c *Content) Append(content any) *Content {
 // AppendText appends text given as a string, with an optional style (Python's
 // Content.append_text).
 func (c *Content) AppendText(text string, style ...StyleOrString) *Content {
-	var textStyle StyleOrString = ""
+	var textStyle StyleOrString
 	if len(style) > 0 {
 		textStyle = style[0]
 	}
@@ -2078,7 +2121,7 @@ func (c *Content) Fold(width int) []*Content {
 			continue
 		}
 		extraCells := snipCellLength - width
-		if startSnip := contentFloorDiv(extraCells, 2); startSnip != 0 {
+		if startSnip := contentFloorDiv(extraCells); startSnip != 0 {
 			snipCellLength -= rich.CellLen(string(snipRunes[len(snipRunes)-startSnip:]))
 			snipRunes = snipRunes[:len(snipRunes)-startSnip]
 		}
@@ -2138,14 +2181,14 @@ func (c *Content) Truncate(maxWidth int, opts ...TruncateOption) *Content {
 	if length == maxWidth {
 		return c
 	}
-	text := c.Plain()
 	spans := c.spans
 	if options.pad && length < maxWidth {
-		spaces := maxWidth - length
-		text = c.Plain() + strings.Repeat(" ", spaces)
+		text := c.Plain() + strings.Repeat(" ", maxWidth-length)
 		cellLength := maxWidth
 		return newContent(text, spans, &cellLength, false)
-	} else if length > maxWidth {
+	}
+	if length > maxWidth {
+		var text string
 		if options.ellipsis && maxWidth != 0 {
 			text = rich.SetCellSize(c.Plain(), maxWidth-1) + "…"
 		} else {
@@ -2286,7 +2329,7 @@ func (c *Content) Center(width int, ellipsis ...bool) *Content {
 		useEllipsis = ellipsis[0]
 	}
 	content := c.RStrip().Truncate(width, WithTruncateEllipsis(useEllipsis))
-	left := contentFloorDiv(width-content.CellLength(), 2)
+	left := contentFloorDiv(width - content.CellLength())
 	right := width - left
 	return content.Pad(left, right)
 }
@@ -2430,6 +2473,119 @@ type RenderedSpan struct {
 	Style Style
 }
 
+// renderSpanEvent is a span start or end event used by Content.Render.
+type renderSpanEvent struct {
+	offset  int
+	leaving bool
+	styleID int
+}
+
+// contentRenderStyleResolver returns the style lookup used by Content.Render.
+func contentRenderStyleResolver(parseStyle func(StyleOrString) Style) func(StyleOrString) Style {
+	if parseStyle == nil {
+		return contentRenderDefaultStyle
+	}
+	cache := make(map[string]Style)
+	return func(style StyleOrString) Style {
+		if styleName, ok := style.(string); ok {
+			if cached, found := cache[styleName]; found {
+				return cached
+			}
+			parsed := parseStyle(style)
+			cache[styleName] = parsed
+			return parsed
+		}
+		return parseStyle(style)
+	}
+}
+
+// contentRenderDefaultStyle parses a style without CSS variables applied.
+func contentRenderDefaultStyle(style StyleOrString) Style {
+	if value, ok := style.(Style); ok {
+		return value
+	}
+	if value, ok := style.(*Style); ok {
+		if value != nil {
+			return *value
+		}
+		return NullStyle
+	}
+	parsed, err := ParseStyle(fmt.Sprint(style))
+	if err != nil {
+		return NullStyle
+	}
+	return parsed
+}
+
+// contentRenderStyleMap resolves each span's style into a map keyed by style
+// ID (span index + 1).
+func contentRenderStyleMap(c *Content, getStyle func(StyleOrString) Style) map[int]Style {
+	styleMap := make(map[int]Style, len(c.spans)+1)
+	for index, span := range c.spans {
+		styleID := index + 1
+		if styleName, ok := span.Style.(string); ok {
+			styleMap[styleID] = getStyle(styleName)
+			continue
+		}
+		switch value := span.Style.(type) {
+		case Style:
+			styleMap[styleID] = value
+		case *Style:
+			if value != nil {
+				styleMap[styleID] = *value
+			} else {
+				styleMap[styleID] = NullStyle
+			}
+		}
+	}
+	return styleMap
+}
+
+// contentRenderEvents builds the sorted span start and end events for Render.
+func contentRenderEvents(spans []Span, textLength int) []renderSpanEvent {
+	events := make([]renderSpanEvent, 0, len(spans)*2+2)
+	events = append(events, renderSpanEvent{0, false, 0})
+	for index, span := range spans {
+		events = append(events, renderSpanEvent{span.Start, false, index + 1})
+	}
+	for index, span := range spans {
+		events = append(events, renderSpanEvent{span.End, true, index + 1})
+	}
+	events = append(events, renderSpanEvent{textLength, true, 0})
+	sort.SliceStable(events, func(i, j int) bool {
+		if events[i].offset != events[j].offset {
+			return events[i].offset < events[j].offset
+		}
+		return !events[i].leaving && events[j].leaving
+	})
+	return events
+}
+
+// contentRenderCurrentStyle combines the styles currently active on stack.
+func contentRenderCurrentStyle(styleMap map[int]Style, stack []int, styleCache map[string]Style) Style {
+	keySlice := make([]int, len(stack))
+	copy(keySlice, stack)
+	sort.Ints(keySlice)
+	var builder strings.Builder
+	for index, styleID := range keySlice {
+		if index > 0 {
+			builder.WriteByte(',')
+		}
+		builder.WriteString(strconv.Itoa(styleID))
+	}
+	key := builder.String()
+	if cached, found := styleCache[key]; found {
+		return cached
+	}
+	styles := make([]Style, len(keySlice))
+	for index, styleID := range keySlice {
+		styles[index] = styleMap[styleID]
+	}
+	current := CombineStyles(styles)
+	styleCache[key] = current
+	return current
+}
+
 // Render renders Content into a sequence of strings and styles (Python's
 // Content.render).
 //
@@ -2447,106 +2603,13 @@ func (c *Content) Render(baseStyle Style, end string, parseStyle func(StyleOrStr
 		return result
 	}
 
-	var getStyle func(StyleOrString) Style
-	if parseStyle == nil {
-		getStyle = func(style StyleOrString) Style {
-			if value, ok := style.(Style); ok {
-				return value
-			}
-			if value, ok := style.(*Style); ok {
-				if value != nil {
-					return *value
-				}
-				return NullStyle
-			}
-			parsed, err := ParseStyle(fmt.Sprint(style))
-			if err != nil {
-				return NullStyle
-			}
-			return parsed
-		}
-	} else {
-		cache := make(map[string]Style)
-		getStyle = func(style StyleOrString) Style {
-			if styleName, ok := style.(string); ok {
-				if cached, found := cache[styleName]; found {
-					return cached
-				}
-				parsed := parseStyle(style)
-				cache[styleName] = parsed
-				return parsed
-			}
-			return parseStyle(style)
-		}
-	}
-
-	type renderSpanEvent struct {
-		offset  int
-		leaving bool
-		styleID int
-	}
-	styleMap := make(map[int]Style, len(c.spans)+1)
-	for index, span := range c.spans {
-		styleID := index + 1
-		if styleName, ok := span.Style.(string); ok {
-			styleMap[styleID] = getStyle(styleName)
-		} else {
-			switch value := span.Style.(type) {
-			case Style:
-				styleMap[styleID] = value
-			case *Style:
-				if value != nil {
-					styleMap[styleID] = *value
-				} else {
-					styleMap[styleID] = NullStyle
-				}
-			}
-		}
-	}
+	getStyle := contentRenderStyleResolver(parseStyle)
+	styleMap := contentRenderStyleMap(c, getStyle)
 	styleMap[0] = baseStyle
 	text := c.Plain()
-
-	events := make([]renderSpanEvent, 0, len(c.spans)*2+2)
-	events = append(events, renderSpanEvent{0, false, 0})
-	for index, span := range c.spans {
-		events = append(events, renderSpanEvent{span.Start, false, index + 1})
-	}
-	for index, span := range c.spans {
-		events = append(events, renderSpanEvent{span.End, true, index + 1})
-	}
-	events = append(events, renderSpanEvent{contentRuneCount(text), true, 0})
-	sort.SliceStable(events, func(i, j int) bool {
-		if events[i].offset != events[j].offset {
-			return events[i].offset < events[j].offset
-		}
-		return !events[i].leaving && events[j].leaving
-	})
-
+	events := contentRenderEvents(c.spans, contentRuneCount(text))
 	stack := make([]int, 0, len(c.spans)+1)
 	styleCache := make(map[string]Style)
-	getCurrentStyle := func() Style {
-		keySlice := make([]int, len(stack))
-		copy(keySlice, stack)
-		sort.Ints(keySlice)
-		var builder strings.Builder
-		for index, styleID := range keySlice {
-			if index > 0 {
-				builder.WriteByte(',')
-			}
-			builder.WriteString(strconv.Itoa(styleID))
-		}
-		key := builder.String()
-		if cached, found := styleCache[key]; found {
-			return cached
-		}
-		styles := make([]Style, len(keySlice))
-		for index, styleID := range keySlice {
-			styles[index] = styleMap[styleID]
-		}
-		current := CombineStyles(styles)
-		styleCache[key] = current
-		return current
-	}
 
 	for index := 0; index+1 < len(events); index++ {
 		event := events[index]
@@ -2564,7 +2627,7 @@ func (c *Content) Render(baseStyle Style, end string, parseStyle func(StyleOrStr
 		if nextOffset > event.offset {
 			result = append(result, RenderedSpan{
 				Text:  contentRuneSlice(text, event.offset, nextOffset),
-				Style: getCurrentStyle(),
+				Style: contentRenderCurrentStyle(styleMap, stack, styleCache),
 			})
 		}
 	}
@@ -2632,42 +2695,33 @@ func (c *Content) divideSpans(offsets []int) []contentDividedSpan {
 		if spanEnd > textLength {
 			spanEnd = textLength
 		}
-		lowerBound := 0
-		upperBound := lineCount
-		startLineNo := contentFloorDiv(lowerBound+upperBound, 2)
-		var lineStart, lineEnd int
-		for {
-			lineStart, lineEnd = offsets[startLineNo], offsets[startLineNo+1]
-			if spanStart < lineStart {
-				upperBound = startLineNo - 1
-			} else if spanStart > lineEnd {
-				lowerBound = startLineNo + 1
-			} else {
-				break
-			}
-			startLineNo = contentFloorDiv(lowerBound+upperBound, 2)
-		}
+		startLineNo, lineEnd := contentFindSpanLine(offsets, spanStart, 0, lineCount)
 		endLineNo := startLineNo
 		if spanEnd >= lineEnd {
-			endLineNo = startLineNo
-			lowerBound = startLineNo
-			upperBound = lineCount
-			for {
-				lineStart, lineEnd = offsets[endLineNo], offsets[endLineNo+1]
-				if spanEnd < lineStart {
-					upperBound = endLineNo - 1
-				} else if spanEnd > lineEnd {
-					lowerBound = endLineNo + 1
-				} else {
-					break
-				}
-				endLineNo = contentFloorDiv(lowerBound+upperBound, 2)
-			}
+			endLineNo, _ = contentFindSpanLine(offsets, spanEnd, startLineNo, lineCount)
 		}
 		spanRanges = append(spanRanges, contentDividedSpan{span: span, startLine: startLineNo, endLine: endLineNo + 1})
 	}
 	c.divideCache.Set(key, spanRanges)
 	return spanRanges
+}
+
+// contentFindSpanLine binary searches offsets for the line containing
+// position, returning the line index and its end offset.
+func contentFindSpanLine(offsets []int, position, lowerBound, upperBound int) (int, int) {
+	lineNo := contentFloorDiv(lowerBound + upperBound)
+	for {
+		lineStart, lineEnd := offsets[lineNo], offsets[lineNo+1]
+		switch {
+		case position < lineStart:
+			upperBound = lineNo - 1
+		case position > lineEnd:
+			lowerBound = lineNo + 1
+		default:
+			return lineNo, lineEnd
+		}
+		lineNo = contentFloorDiv(lowerBound + upperBound)
+	}
 }
 
 // Divide divides the content at the given offsets (Python's Content.divide).
@@ -2835,7 +2889,7 @@ func (c *Content) HighlightRegex(pattern any, style StyleOrString, maximumHighli
 	case string:
 		compiled, err := regexp.Compile(value)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("highlight_regex: %w", err)
 		}
 		reHighlight = compiled
 	case *regexp.Regexp:

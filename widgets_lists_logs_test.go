@@ -48,13 +48,11 @@ func wllDerefInt(value *int) string {
 type wllApp struct {
 	App
 
-	widgets      []any
-	bindings     []BindingType
-	onMount      func()
-	onReady      func()
-	checkAction  func(action string) *bool
-	formatTitle  func(title, subTitle string) *Content
-	mouseHandler func(*MouseScrollDown)
+	widgets     []any
+	bindings    []BindingType
+	onMount     func()
+	onReady     func()
+	checkAction func(action string) *bool
 
 	mu           sync.Mutex
 	highlighted  []string
@@ -149,8 +147,6 @@ func (a *wllApp) selectedIDs() ([]string, []int) {
 	return append([]string(nil), a.selected...), append([]int(nil), a.selectedIdx...)
 }
 
-func wllScrollApp(widgets ...any) *wllApp { return wllNewApp(widgets...) }
-
 // wllRunApp creates a test application with the supplied size and runs body.
 func wllRunApp(t *testing.T, app *wllApp, width, height int, body func(*Pilot) error) {
 	t.Helper()
@@ -228,19 +224,6 @@ func wllContentPlain(content any) string {
 	default:
 		return fmt.Sprint(value)
 	}
-}
-
-// wllStateContent returns the latest exported screen state without colour.
-func wllTextAt(app *wllApp, x, y int) string {
-	lines := wllExportLines(app)
-	if y < 0 || y >= len(lines) {
-		return ""
-	}
-	line := []rune(lines[y])
-	if x >= len(line) {
-		return ""
-	}
-	return string(line[x])
 }
 
 // wllDisabledListItems builds the disabled-item ListView used by the upstream
@@ -544,11 +527,11 @@ func TestWLLListViewMutationMethods(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if _, err := pilot.WaitForScreen(2); err != nil {
-			return err
+		if _, waitErr := pilot.WaitForScreen(2); waitErr != nil {
+			return waitErr
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		wllPump(t, pilot, app.Screen(), func() {
 			if list.Len() != 1 {
@@ -562,11 +545,11 @@ func TestWLLListViewMutationMethods(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if _, err := pilot.WaitForScreen(2); err != nil {
-			return err
+		if _, waitErr := pilot.WaitForScreen(2); waitErr != nil {
+			return waitErr
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		wllPump(t, pilot, app.Screen(), func() {
 			if list.Len() != 3 {
@@ -577,11 +560,11 @@ func TestWLLListViewMutationMethods(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if _, err := pilot.WaitForScreen(2); err != nil {
-			return err
+		if _, waitErr := pilot.WaitForScreen(2); waitErr != nil {
+			return waitErr
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		wllPump(t, pilot, app.Screen(), func() {
 			if list.Len() != 4 {
@@ -597,11 +580,11 @@ func TestWLLListViewMutationMethods(t *testing.T) {
 			}
 			_ = list.Clear()
 		})
-		if _, err := pilot.WaitForScreen(2); err != nil {
-			return err
+		if _, waitErr := pilot.WaitForScreen(2); waitErr != nil {
+			return waitErr
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		wllPump(t, pilot, app.Screen(), func() {
 			if list.Len() != 0 {
@@ -1218,12 +1201,11 @@ func TestWLLRichLogWriteWidthExpandShrinkAndWrap(t *testing.T) {
 			// Default: shrink enabled, expand disabled, min_width respected.
 			rlog.Write("hello")
 			// Expand to the content width.
-			cw := rlog.ScrollableContentRegion().Width
 			rlog.Write("hi", WithRichLogWriteExpand(true))
 			// Explicit width ignores min_width, expand and shrink.
 			rlog.Write("w", WithRichLogWriteWidth(7))
 			// Long content shrinks to content width.
-			cw = rlog.ScrollableContentRegion().Width
+			cw := rlog.ScrollableContentRegion().Width
 			rlog.Write(strings.Repeat("x", 50))
 			// Shrink disabled keeps the full width.
 			rlog.Write(strings.Repeat("y", 50), WithRichLogWriteShrink(false))
@@ -2448,8 +2430,8 @@ func TestWLLFooterKeyClickAndDisabledBell(t *testing.T) {
 		if !ok {
 			return fmt.Errorf("clicking alpha FooterKey did not hit")
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		if got := app.alphaCount.Load(); got != 1 {
 			t.Errorf("alpha action count = %d, want 1", got)
@@ -2461,8 +2443,8 @@ func TestWLLFooterKeyClickAndDisabledBell(t *testing.T) {
 		if !ok {
 			return fmt.Errorf("clicking beta FooterKey did not hit")
 		}
-		if err := wllPause(pilot); err != nil {
-			return err
+		if pauseErr := wllPause(pilot); pauseErr != nil {
+			return pauseErr
 		}
 		if got := app.betaCount.Load(); got != 0 {
 			t.Errorf("disabled beta action count = %d, want 0", got)

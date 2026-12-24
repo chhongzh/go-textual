@@ -50,16 +50,16 @@ func TestCSSFSSource(t *testing.T) {
 		if !ok || fsys == nil || len(paths) != 2 {
 			t.Errorf("CSSPathFS(*CSSFS) = (%v, %v, %v)", fsys, paths, ok)
 		}
-		if _, _, ok := CSSPathFS((*CSSFS)(nil)); ok {
+		if _, _, valid := CSSPathFS((*CSSFS)(nil)); valid {
 			t.Error("CSSPathFS(nil *CSSFS) ok = true")
 		}
-		if _, _, ok := CSSPathFS(CSSFS{Paths: []string{"a.tcss"}}); ok {
+		if _, _, valid := CSSPathFS(CSSFS{Paths: []string{"a.tcss"}}); valid {
 			t.Error("CSSPathFS(CSSFS with nil FS) ok = true")
 		}
-		if _, _, ok := CSSPathFS("app.tcss"); ok {
+		if _, _, valid := CSSPathFS("app.tcss"); valid {
 			t.Error("CSSPathFS(string) ok = true")
 		}
-		if _, _, ok := CSSPathFS(nil); ok {
+		if _, _, valid := CSSPathFS(nil); valid {
 			t.Error("CSSPathFS(nil) ok = true")
 		}
 		provider := cssTestFSSource{fsys: assets, paths: []string{"app.tcss"}}

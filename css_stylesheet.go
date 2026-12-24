@@ -223,7 +223,7 @@ func stylesheetSnippetLines(code string, lineNo int) []string {
 	rawLines := txcsstokenizer.CssSplitLines(code)
 	lines := make([]string, len(rawLines))
 	for index, line := range rawLines {
-		lines[index] = strings.TrimRight(line, "\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029")
+		lines[index] = strings.TrimRight(line, "\r\n\v\f\x1c\x1d\x1e\u0085\u2028\u2029")
 	}
 	start := lineNo - 2
 	if start < 1 {
@@ -244,11 +244,14 @@ func stylesheetSnippetLines(code string, lineNo int) []string {
 	return snippet
 }
 
+// cssPyNone is Python's None repr, used in CSS error and query formatting.
+const cssPyNone = "None"
+
 // stylesheetErrorMessageText renders an error message to plain text.
 func stylesheetErrorMessageText(message any) string {
 	switch value := message.(type) {
 	case nil:
-		return "None"
+		return cssPyNone
 	case string:
 		return value
 	case *txcss.HelpText:
@@ -389,7 +392,7 @@ func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOpt
 
 // CssSource contains the CSS content and whether or not the CSS comes from
 // user defined stylesheets vs widget-level stylesheets (Python's CssSource).
-type CssSource struct {
+type CssSource struct { //nolint:revive // established exported name kept for API compatibility
 	// Content is the CSS as a string.
 	Content string
 	// IsDefaults is true if the CSS is default (i.e. that defined at the
@@ -402,21 +405,21 @@ type CssSource struct {
 }
 
 // CssSourceOption configures NewCssSource.
-type CssSourceOption func(*CssSource)
+type CssSourceOption func(*CssSource) //nolint:revive // established exported name kept for API compatibility
 
 // WithCssSourceTieBreaker sets the tie breaker.
-func WithCssSourceTieBreaker(tieBreaker int) CssSourceOption {
+func WithCssSourceTieBreaker(tieBreaker int) CssSourceOption { //nolint:revive // established exported name kept for API compatibility
 	return func(source *CssSource) { source.TieBreaker = tieBreaker }
 }
 
 // WithCssSourceScope sets the scope.
-func WithCssSourceScope(scope string) CssSourceOption {
+func WithCssSourceScope(scope string) CssSourceOption { //nolint:revive // established exported name kept for API compatibility
 	return func(source *CssSource) { source.Scope = scope }
 }
 
 // NewCssSource creates a CssSource with Python's default tie_breaker 0 and
 // scope "".
-func NewCssSource(content string, isDefaults bool, options ...CssSourceOption) CssSource {
+func NewCssSource(content string, isDefaults bool, options ...CssSourceOption) CssSource { //nolint:revive // established exported name kept for API compatibility
 	source := CssSource{Content: content, IsDefaults: isDefaults}
 	for _, option := range options {
 		if option != nil {
@@ -906,7 +909,7 @@ func WithSourceScope(scope string) AddSourceOption {
 func stylesheetSourceHash(css string) string {
 	hasher := fnv.New64a()
 	_, _ = hasher.Write([]byte(css))
-	return strconv.FormatInt(int64(hasher.Sum64()), 10)
+	return strconv.FormatInt(int64(hasher.Sum64()), 10) //nolint:gosec // G115 intentional two's-complement reinterpretation for a signed hash
 }
 
 // AddSource adds CSS from a string (Python's Stylesheet.add_source).
@@ -1424,7 +1427,7 @@ func stylesheetMaxValue(values []stylesheetSpecificityValue) any {
 func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 	if s.applyLock != nil {
 		s.applyLock.Acquire()
-		defer s.applyLock.Release()
+		defer func() { _ = s.applyLock.Release() }()
 	}
 	config := applyConfig{}
 	for _, option := range options {
@@ -1433,27 +1436,46 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 		}
 	}
 
-	// Dictionary of rule attribute names to a list of (specificity, value).
-	ruleAttributes := make(map[string][]stylesheetSpecificityValue)
-
-	rulesMap, err := s.rulesMapAndRules()
+	snapshot, err := s.rulesMapAndRules()
 	if err != nil {
 		return err
 	}
+	rules := s.applyRules(snapshot, node)
+	allPseudoClasses := applyPseudoStyleFlags(node, rules)
 
+	cacheKey, applied, err := s.applyCachedRules(node, &config, snapshot.rulesMap, allPseudoClasses)
+	if err != nil || applied {
+		return err
+	}
+
+	collections := s.collectRuleAttributes(rules, txcss.CssPathNodes(node))
+	if len(collections.ruleAttributes) > 0 {
+		nodeRules := collections.resolveNodeRules()
+		if cacheKey != nil {
+			config.cache[*cacheKey] = nodeRules
+		}
+		if err := s.ReplaceRules(node, nodeRules, config.animate); err != nil {
+			return err
+		}
+	}
+	return s.processComponentClasses(node)
+}
+
+// applyRules returns the rules that apply to node, in reverse declaration
+// order.
+func (s *Stylesheet) applyRules(snapshot stylesheetRulesSnapshot, node any) []*txcss.RuleSet {
 	selectorNames, hasSelectorNames := s.nodeSelectorNames(node)
 	limitRules := make(map[*txcss.RuleSet]struct{})
 	if hasSelectorNames {
 		for _, name := range selectorNames {
-			for _, rule := range rulesMap.rulesMap[name] {
+			for _, rule := range snapshot.rulesMap[name] {
 				limitRules[rule] = struct{}{}
 			}
 		}
 	}
-
-	rules := make([]*txcss.RuleSet, 0, len(rulesMap.rules))
-	for index := len(rulesMap.rules) - 1; index >= 0; index-- {
-		rule := &rulesMap.rules[index]
+	rules := make([]*txcss.RuleSet, 0, len(snapshot.rules))
+	for index := len(snapshot.rules) - 1; index >= 0; index-- {
+		rule := &snapshot.rules[index]
 		if hasSelectorNames {
 			if _, ok := limitRules[rule]; !ok {
 				continue
@@ -1461,7 +1483,12 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 		}
 		rules = append(rules, rule)
 	}
+	return rules
+}
 
+// applyPseudoStyleFlags computes the pseudo-class flags for node and records
+// them on it when it supports StylesheetPseudoFlagNode.
+func applyPseudoStyleFlags(node any, rules []*txcss.RuleSet) map[string]struct{} {
 	allPseudoClasses := make(map[string]struct{})
 	for _, rule := range rules {
 		for pseudoClass := range rule.PseudoClasses {
@@ -1491,36 +1518,60 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 	if flagNode, ok := node.(StylesheetPseudoFlagNode); ok {
 		flagNode.SetPseudoStyleFlags(flags)
 	}
+	return allPseudoClasses
+}
 
-	var cacheKey *StylesheetCacheKey
-	if config.cache != nil {
-		disjoint := true
-		for pseudoClass := range allPseudoClasses {
-			if _, excluded := stylesheetPseudoClassesExcludedFromCache[pseudoClass]; excluded {
-				disjoint = false
-				break
-			}
-		}
-		if disjoint {
-			if key, ok := s.cacheKeyForNode(node, rulesMap.rulesMap); ok {
-				cacheKey = &key
-				if cached, exists := config.cache[key]; exists && cached != nil {
-					if err := s.ReplaceRules(node, cached, config.animate); err != nil {
-						return err
-					}
-					return s.processComponentClasses(node)
-				}
-			}
+// applyCachedRules looks up a cached rule map for node and applies it when
+// present. It returns the cache key to store newly computed rules under, and
+// whether a cached rule map was applied.
+func (s *Stylesheet) applyCachedRules(node any, config *applyConfig, rulesMap map[string][]*txcss.RuleSet, allPseudoClasses map[string]struct{}) (*StylesheetCacheKey, bool, error) {
+	if config.cache == nil {
+		return nil, false, nil
+	}
+	if !stylesheetCacheablePseudoClasses(allPseudoClasses) {
+		return nil, false, nil
+	}
+	key, ok := s.cacheKeyForNode(node, rulesMap)
+	if !ok {
+		return nil, false, nil
+	}
+	cached, exists := config.cache[key]
+	if !exists || cached == nil {
+		return &key, false, nil
+	}
+	if err := s.ReplaceRules(node, cached, config.animate); err != nil {
+		return nil, false, err
+	}
+	return nil, true, s.processComponentClasses(node)
+}
+
+// stylesheetCacheablePseudoClasses reports whether all pseudo-classes may be
+// cached.
+func stylesheetCacheablePseudoClasses(allPseudoClasses map[string]struct{}) bool {
+	for pseudoClass := range allPseudoClasses {
+		if _, excluded := stylesheetPseudoClassesExcludedFromCache[pseudoClass]; excluded {
+			return false
 		}
 	}
+	return true
+}
 
-	cssPath := txcss.CssPathNodes(node)
+// stylesheetRuleCollections holds the per-node rule attributes gathered while
+// applying a stylesheet.
+type stylesheetRuleCollections struct {
+	ruleAttributes  map[string][]stylesheetSpecificityValue
+	initial         map[string]struct{}
+	initialDefaults map[string]struct{}
+}
 
-	// Rules that may be set to the special value `initial`.
-	initial := make(map[string]struct{})
-	// Rules in DEFAULT_CSS set to the special value `initial`.
-	initialDefaults := make(map[string]struct{})
-
+// collectRuleAttributes gathers the extracted rules from rules, keyed by style
+// attribute name, along with the rules set to the special value `initial`.
+func (s *Stylesheet) collectRuleAttributes(rules []*txcss.RuleSet, cssPath []txcss.SelectorNode) *stylesheetRuleCollections {
+	collections := &stylesheetRuleCollections{
+		ruleAttributes:  make(map[string][]stylesheetSpecificityValue),
+		initial:         make(map[string]struct{}),
+		initialDefaults: make(map[string]struct{}),
+	}
 	for _, rule := range rules {
 		if rule.Styles == nil {
 			continue
@@ -1531,69 +1582,77 @@ func (s *Stylesheet) Apply(node any, options ...ApplyOption) error {
 			for _, extracted := range rule.Styles.ExtractRules(baseSpecificity, isDefaultRules, tieBreaker) {
 				if extracted.Value == nil {
 					if isDefaultRules {
-						initialDefaults[extracted.Name] = struct{}{}
+						collections.initialDefaults[extracted.Name] = struct{}{}
 					} else {
-						initial[extracted.Name] = struct{}{}
+						collections.initial[extracted.Name] = struct{}{}
 					}
 				}
-				ruleAttributes[extracted.Name] = append(ruleAttributes[extracted.Name], stylesheetSpecificityValue{
-					specificity: extracted.Specificity,
-					value:       extracted.Value,
-				})
+				collections.ruleAttributes[extracted.Name] = append(
+					collections.ruleAttributes[extracted.Name],
+					stylesheetSpecificityValue{
+						specificity: extracted.Specificity,
+						value:       extracted.Value,
+					},
+				)
 			}
 		}
 	}
+	return collections
+}
 
-	if len(ruleAttributes) > 0 {
-		nodeRules := make(txcss.RulesMap, len(ruleAttributes))
-		for name, specificityRules := range ruleAttributes {
-			nodeRules[name] = stylesheetMaxValue(specificityRules)
-		}
+// resolveNodeRules resolves the winning value for each rule attribute,
+// including the special `initial` handling.
+func (collections *stylesheetRuleCollections) resolveNodeRules() txcss.RulesMap {
+	nodeRules := make(txcss.RulesMap, len(collections.ruleAttributes))
+	for name, specificityRules := range collections.ruleAttributes {
+		nodeRules[name] = stylesheetMaxValue(specificityRules)
+	}
 
-		// Set initial values.
-		for initialRuleName := range initial {
-			if nodeRules[initialRuleName] == nil {
-				var defaultRules []stylesheetSpecificityValue
-				for _, rule := range ruleAttributes[initialRuleName] {
-					if rule.specificity[0] == 0 {
-						defaultRules = append(defaultRules, rule)
-					}
-				}
-				if len(defaultRules) > 0 {
-					nodeRules[initialRuleName] = stylesheetMaxValue(defaultRules)
-				} else {
-					initialDefaults[initialRuleName] = struct{}{}
-				}
-			}
+	// Set initial values.
+	for initialRuleName := range collections.initial {
+		if nodeRules[initialRuleName] != nil {
+			continue
 		}
-
-		// Rules in DEFAULT_CSS set to initial.
-		for initialRuleName := range initialDefaults {
-			if nodeRules[initialRuleName] == nil {
-				var defaultRules []stylesheetSpecificityValue
-				for _, rule := range ruleAttributes[initialRuleName] {
-					if rule.specificity[0] != 0 {
-						defaultRules = append(defaultRules, rule)
-					}
-				}
-				var ruleValue any
-				if len(defaultRules) > 0 {
-					ruleValue = stylesheetMaxValue(defaultRules)
-				} else if property, ok := txcss.LookupStyleProperty(initialRuleName); ok {
-					ruleValue = property.GetProperty(stylesheetDefaultStyles)
-				}
-				nodeRules[initialRuleName] = ruleValue
-			}
-		}
-
-		if cacheKey != nil {
-			config.cache[*cacheKey] = nodeRules
-		}
-		if err := s.ReplaceRules(node, nodeRules, config.animate); err != nil {
-			return err
+		if value, ok := collections.highestSpecificity(initialRuleName, func(specificity txcsstypes.Specificity6) bool {
+			return specificity[0] == 0
+		}); ok {
+			nodeRules[initialRuleName] = value
+		} else {
+			collections.initialDefaults[initialRuleName] = struct{}{}
 		}
 	}
-	return s.processComponentClasses(node)
+
+	// Rules in DEFAULT_CSS set to initial.
+	for initialRuleName := range collections.initialDefaults {
+		if nodeRules[initialRuleName] != nil {
+			continue
+		}
+		var ruleValue any
+		if value, ok := collections.highestSpecificity(initialRuleName, func(specificity txcsstypes.Specificity6) bool {
+			return specificity[0] != 0
+		}); ok {
+			ruleValue = value
+		} else if property, exists := txcss.LookupStyleProperty(initialRuleName); exists {
+			ruleValue = property.GetProperty(stylesheetDefaultStyles)
+		}
+		nodeRules[initialRuleName] = ruleValue
+	}
+	return nodeRules
+}
+
+// highestSpecificity returns the highest-specificity value for name among
+// those whose specificity satisfies match.
+func (collections *stylesheetRuleCollections) highestSpecificity(name string, match func(txcsstypes.Specificity6) bool) (any, bool) {
+	var matching []stylesheetSpecificityValue
+	for _, rule := range collections.ruleAttributes[name] {
+		if match(rule.specificity) {
+			matching = append(matching, rule)
+		}
+	}
+	if len(matching) == 0 {
+		return nil, false
+	}
+	return stylesheetMaxValue(matching), true
 }
 
 // stylesheetDefaultStyles is the equivalent of upstream's module-level
@@ -1610,6 +1669,15 @@ func stylesheetNodeRenderStyles(node any) (*txcss.RenderStyles, *txcss.Styles, b
 	if value.Kind() == reflect.Pointer && value.IsNil() {
 		return nil, nil, false
 	}
+	if styles, base, ok := stylesheetNodeRenderStylesInterfaces(node); ok {
+		return styles, base, true
+	}
+	return stylesheetNodeRenderStylesReflect(node, value)
+}
+
+// stylesheetNodeRenderStylesInterfaces resolves RenderStyles through the
+// optional accessor interfaces a node may implement.
+func stylesheetNodeRenderStylesInterfaces(node any) (*txcss.RenderStyles, *txcss.Styles, bool) {
 	if provider, ok := node.(interface{ Styles() *txcss.RenderStyles }); ok {
 		if styles := provider.Styles(); styles != nil {
 			base := styles.Base()
@@ -1639,7 +1707,12 @@ func stylesheetNodeRenderStyles(node any) (*txcss.RenderStyles, *txcss.Styles, b
 			return txcss.NewRenderStyles(node, base, nil), base, true
 		}
 	}
+	return nil, nil, false
+}
 
+// stylesheetNodeRenderStylesReflect resolves RenderStyles through reflected
+// method calls and struct fields.
+func stylesheetNodeRenderStylesReflect(node any, value reflect.Value) (*txcss.RenderStyles, *txcss.Styles, bool) {
 	if method := value.MethodByName("Styles"); method.IsValid() &&
 		method.Type().NumIn() == 0 && method.Type().NumOut() == 1 {
 		if styles, ok := txcss.CssReflectNodeValue(method.Call(nil)[0]).(*txcss.RenderStyles); ok && styles != nil {
@@ -1660,35 +1733,53 @@ func stylesheetNodeRenderStyles(node any) (*txcss.RenderStyles, *txcss.Styles, b
 		}
 		structValue = structValue.Elem()
 	}
-	if structValue.Kind() == reflect.Struct {
-		if field := structValue.FieldByName("Styles"); field.IsValid() && field.CanInterface() {
-			switch typed := field.Interface().(type) {
-			case *txcss.RenderStyles:
-				if typed != nil {
-					return typed, typed.Base(), true
-				}
-			case txcss.RenderStyles:
-				// Avoid copying the embedded mutex: prefer the address of
-				// the field; otherwise allocate and copy through reflection.
-				if field.CanAddr() {
-					if pointer, ok := field.Addr().Interface().(*txcss.RenderStyles); ok && pointer != nil {
-						return pointer, pointer.Base(), true
-					}
-				}
-				pointer := reflect.New(field.Type())
-				pointer.Elem().Set(field)
-				styles := pointer.Interface().(*txcss.RenderStyles)
-				if styles != nil {
-					return styles, styles.Base(), true
-				}
+	if structValue.Kind() != reflect.Struct {
+		return nil, nil, false
+	}
+	if styles, base, ok := stylesheetRenderStylesFromStructFields(node, structValue); ok {
+		return styles, base, true
+	}
+	return nil, nil, false
+}
+
+// stylesheetRenderStylesFromStructFields inspects a struct node's Styles and
+// base style fields.
+func stylesheetRenderStylesFromStructFields(node any, structValue reflect.Value) (*txcss.RenderStyles, *txcss.Styles, bool) {
+	if field := structValue.FieldByName("Styles"); field.IsValid() && field.CanInterface() {
+		if styles, base, ok := stylesheetRenderStylesFromFieldValue(field); ok {
+			return styles, base, true
+		}
+	}
+	for _, name := range []string{"BaseStyles", "CSSStyles", "CssStyles"} {
+		if field := structValue.FieldByName(name); field.IsValid() && field.CanInterface() {
+			if base, ok := field.Interface().(*txcss.Styles); ok && base != nil {
+				return txcss.NewRenderStyles(node, base, nil), base, true
 			}
 		}
-		for _, name := range []string{"BaseStyles", "CSSStyles", "CssStyles"} {
-			if field := structValue.FieldByName(name); field.IsValid() && field.CanInterface() {
-				if base, ok := field.Interface().(*txcss.Styles); ok && base != nil {
-					return txcss.NewRenderStyles(node, base, nil), base, true
-				}
+	}
+	return nil, nil, false
+}
+
+// stylesheetRenderStylesFromFieldValue extracts RenderStyles from a Styles
+// field value.
+func stylesheetRenderStylesFromFieldValue(field reflect.Value) (*txcss.RenderStyles, *txcss.Styles, bool) {
+	switch typed := field.Interface().(type) {
+	case *txcss.RenderStyles:
+		if typed != nil {
+			return typed, typed.Base(), true
+		}
+	case txcss.RenderStyles:
+		// Avoid copying the embedded mutex: prefer the address of
+		// the field; otherwise allocate and copy through reflection.
+		if field.CanAddr() {
+			if pointer, ok := field.Addr().Interface().(*txcss.RenderStyles); ok && pointer != nil {
+				return pointer, pointer.Base(), true
 			}
+		}
+		pointer := reflect.New(field.Type())
+		pointer.Elem().Set(field)
+		if styles, ok := pointer.Interface().(*txcss.RenderStyles); ok && styles != nil {
+			return styles, styles.Base(), true
 		}
 	}
 	return nil, nil, false
@@ -1757,63 +1848,7 @@ func (s *Stylesheet) ReplaceRules(node any, rules txcss.RulesMap, animate ...boo
 	}
 
 	if animated {
-		newStyles := txcss.NewStyles(txcss.WithStylesRules(rules))
-		if newStyles.Equal(base) {
-			// Nothing to animate, return early.
-			return nil
-		}
-		currentRenderRules := styles.GetRenderRules()
-		newRenderRules := newStyles.GetRenderRules()
-		animator := stylesheetNodeAnimator(node)
-		for key := range modifiedRuleKeys {
-			oldRenderValue := currentRenderRules[key]
-			newRenderValue := newRenderRules[key]
-			newValue := rules[key]
-
-			if txcss.IsAnimatable(key) {
-				beingAnimated := false
-				if animator != nil {
-					beingAnimated = animator.IsBeingAnimated(base, key)
-				} else if provider, ok := node.(interface {
-					IsBeingAnimated(target *txcss.Styles, key string) bool
-				}); ok {
-					beingAnimated = provider.IsBeingAnimated(base, key)
-				}
-				if !txcss.StyleRuleValuesEqual(newRenderValue, oldRenderValue) || beingAnimated {
-					if transition, hasTransition := newStyles.GetTransition(key); hasTransition {
-						if animator != nil {
-							animator.Animate(
-								base,
-								key,
-								newRenderValue,
-								txcss.WithAnimateFinalValue(newValue),
-								txcss.WithAnimateDuration(transition.Duration),
-								txcss.WithAnimateDelay(transition.Delay),
-								txcss.WithAnimateEasing(transition.Easing),
-							)
-							continue
-						}
-						// Fall back to RenderStyles.Animate, which binds the
-						// node's animator through StyleAnimatorProvider.
-						if animateErr := styles.Animate(
-							key,
-							newRenderValue,
-							txcss.WithAnimateFinalValue(newValue),
-							txcss.WithAnimateDuration(transition.Duration),
-							txcss.WithAnimateDelay(transition.Delay),
-							txcss.WithAnimateEasing(transition.Easing),
-						); animateErr == nil {
-							continue
-						}
-					}
-				}
-			}
-			if err := stylesheetSetStyleAttribute(base, key, newValue); err != nil {
-				return err
-			}
-		}
-		stylesheetNotifyStyleUpdate(node)
-		return nil
+		return stylesheetReplaceAnimatedRules(node, styles, base, rules, modifiedRuleKeys)
 	}
 
 	for key := range modifiedRuleKeys {
@@ -1823,6 +1858,86 @@ func (s *Stylesheet) ReplaceRules(node any, rules txcss.RulesMap, animate ...boo
 	}
 	stylesheetNotifyStyleUpdate(node)
 	return nil
+}
+
+// stylesheetReplaceAnimatedRules replaces rules on node, animating changed
+// values that have transitions.
+func stylesheetReplaceAnimatedRules(node any, styles *txcss.RenderStyles, base *txcss.Styles, rules txcss.RulesMap, modifiedRuleKeys map[string]struct{}) error {
+	newStyles := txcss.NewStyles(txcss.WithStylesRules(rules))
+	if newStyles.Equal(base) {
+		// Nothing to animate, return early.
+		return nil
+	}
+	currentRenderRules := styles.GetRenderRules()
+	newRenderRules := newStyles.GetRenderRules()
+	animator := stylesheetNodeAnimator(node)
+	for key := range modifiedRuleKeys {
+		if stylesheetTryAnimateRule(node, styles, base, newStyles, animator, key, currentRenderRules[key], newRenderRules[key], rules[key]) {
+			continue
+		}
+		if err := stylesheetSetStyleAttribute(base, key, rules[key]); err != nil {
+			return err
+		}
+	}
+	stylesheetNotifyStyleUpdate(node)
+	return nil
+}
+
+// stylesheetTryAnimateRule starts an animation for key when the value changed
+// (or is already animating) and a transition applies. It reports whether the
+// value is handled by an animation instead of being set directly.
+func stylesheetTryAnimateRule(
+	node any,
+	styles *txcss.RenderStyles,
+	base *txcss.Styles,
+	newStyles *txcss.Styles,
+	animator StylesheetAnimator,
+	key string,
+	oldRenderValue, newRenderValue, newValue any,
+) bool {
+	if !txcss.IsAnimatable(key) {
+		return false
+	}
+	beingAnimated := false
+	if animator != nil {
+		beingAnimated = animator.IsBeingAnimated(base, key)
+	} else if provider, ok := node.(interface {
+		IsBeingAnimated(target *txcss.Styles, key string) bool
+	}); ok {
+		beingAnimated = provider.IsBeingAnimated(base, key)
+	}
+	if txcss.StyleRuleValuesEqual(newRenderValue, oldRenderValue) && !beingAnimated {
+		return false
+	}
+	transition, hasTransition := newStyles.GetTransition(key)
+	if !hasTransition {
+		return false
+	}
+	if animator != nil {
+		animator.Animate(
+			base,
+			key,
+			newRenderValue,
+			txcss.WithAnimateFinalValue(newValue),
+			txcss.WithAnimateDuration(transition.Duration),
+			txcss.WithAnimateDelay(transition.Delay),
+			txcss.WithAnimateEasing(transition.Easing),
+		)
+		return true
+	}
+	// Fall back to RenderStyles.Animate, which binds the node's animator
+	// through StyleAnimatorProvider.
+	if animateErr := styles.Animate(
+		key,
+		newRenderValue,
+		txcss.WithAnimateFinalValue(newValue),
+		txcss.WithAnimateDuration(transition.Duration),
+		txcss.WithAnimateDelay(transition.Delay),
+		txcss.WithAnimateEasing(transition.Easing),
+	); animateErr == nil {
+		return true
+	}
+	return false
 }
 
 // stylesheetNodeRefresh refreshes a node (Python's node.refresh()).
@@ -2103,7 +2218,7 @@ func (s *Stylesheet) Update(root any, animate ...bool) error {
 func (s *Stylesheet) UpdateNodes(nodes []any, animate ...bool) error {
 	if s.applyLock != nil {
 		s.applyLock.Acquire()
-		defer s.applyLock.Release()
+		defer func() { _ = s.applyLock.Release() }()
 	}
 	animated := len(animate) > 0 && animate[0]
 	cache := StylesheetCache{}

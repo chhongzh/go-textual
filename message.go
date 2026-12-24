@@ -351,13 +351,13 @@ func EnsureMessageInitialized(item MessageItem) {
 // ensureMessageMeta resolves metadata for item, taking care not to overwrite
 // metadata copied from an embedded type (for example MouseEvent copied into a
 // MouseDown literal) unless custom options were applied.
-func ensureMessageMeta(item MessageItem) *MessageMeta {
+func ensureMessageMeta(item MessageItem) {
 	if item == nil {
-		return nil
+		return
 	}
 	base := item.MessageBase()
 	if base == nil {
-		return nil
+		return
 	}
 	messageType := MessageTypeOf(item)
 	if base.meta != nil && base.customMeta && base.metaForType == messageType {
@@ -368,14 +368,14 @@ func ensureMessageMeta(item MessageItem) *MessageMeta {
 			base.Time = messageNow()
 			base.timeSet = true
 		}
-		return base.meta
+		return
 	}
 	if base.meta != nil && base.metaForType == messageType && base.self == item {
 		if !base.timeSet {
 			base.Time = messageNow()
 			base.timeSet = true
 		}
-		return base.meta
+		return
 	}
 	meta := resolveMessageMeta(messageType)
 	if base.customMeta && base.meta != nil && base.metaForType == messageType {
@@ -391,7 +391,6 @@ func ensureMessageMeta(item MessageItem) *MessageMeta {
 		base.Time = messageNow()
 		base.timeSet = true
 	}
-	return base.meta
 }
 
 // MessageBase returns the embedded message state.
@@ -477,7 +476,7 @@ func (m *Message) IsForwarded() bool { return m.forwarded }
 func (m *Message) SetForwarded() { m.forwarded = true }
 
 // CanReplace reports whether another message may supersede this one.
-func (m *Message) CanReplace(other MessageItem) bool { return false }
+func (m *Message) CanReplace(_ MessageItem) bool { return false }
 
 // PreventDefault suppresses the default action(s). This will prevent handlers
 // in any base classes from being called.

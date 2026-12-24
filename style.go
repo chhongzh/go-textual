@@ -379,7 +379,7 @@ func styleWriteStringKey(b *strings.Builder, name string, value *string) {
 // styleWriteMetaCanonical writes a deterministic representation of meta to b.
 func styleWriteMetaCanonical(b *strings.Builder, meta map[string]any) {
 	if meta == nil {
-		b.WriteString("None")
+		b.WriteString(stylePyNone)
 		return
 	}
 	keys := make([]string, 0, len(meta))
@@ -581,11 +581,12 @@ func (s Style) StyleDefinition() string {
 		for _, key := range styleSortedMetaKeys(s.Meta) {
 			value := s.Meta[key]
 			if text, ok := value.(string); ok {
-				if !strings.Contains(key, "'") {
+				switch {
+				case !strings.Contains(key, "'"):
 					output = append(output, fmt.Sprintf("%s='%s'", key, text))
-				} else if !strings.Contains(key, "\"") {
+				case !strings.Contains(key, "\""):
 					output = append(output, fmt.Sprintf("%s=\"%s\"", key, text))
-				} else {
+				default:
 					output = append(output, fmt.Sprintf("%s=%s", key, txcolor.ColorPyRepr(text)))
 				}
 			} else {
@@ -656,18 +657,25 @@ func styleSortedMetaKeys(meta map[string]any) []string {
 	return keys
 }
 
+// Python literal spellings used by styleMetaPyRepr.
+const (
+	stylePyNone  = "None"
+	stylePyTrue  = "True"
+	stylePyFalse = "False"
+)
+
 // styleMetaPyRepr approximates Python's repr() for simple meta values.
 func styleMetaPyRepr(value any) string {
 	switch v := value.(type) {
 	case nil:
-		return "None"
+		return stylePyNone
 	case string:
 		return txcolor.ColorPyRepr(v)
 	case bool:
 		if v {
-			return "True"
+			return stylePyTrue
 		}
-		return "False"
+		return stylePyFalse
 	case int:
 		return strconv.Itoa(v)
 	case int64:
@@ -712,11 +720,12 @@ func (s Style) Add(other Style) Style {
 	}
 
 	var background *txcolor.Color
-	if s.Background == nil || s.Background.A == 0 {
+	switch {
+	case s.Background == nil || s.Background.A == 0:
 		background = styleCloneColor(other.Background)
-	} else if other.Background == nil {
+	case other.Background == nil:
 		background = styleCloneColor(s.Background)
-	} else {
+	default:
 		blended := s.Background.Add(*other.Background)
 		background = &blended
 	}
@@ -930,6 +939,11 @@ func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foregr
 		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	case rich.ColorTypeStandard:
 		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
+	case rich.ColorTypeEightBit, rich.ColorTypeTruecolor, rich.ColorTypeWindows:
+		// Eight-bit, truecolor and Windows colors are resolved from the
+		// truecolor triplet below.
+	default:
+		// Unknown color types are also resolved from the triplet below.
 	}
 	triplet := richColor.GetTruecolor(theme, foreground)
 	color := txcolor.Color{R: int(triplet.Red), G: int(triplet.Green), B: int(triplet.Blue), A: 1.0}

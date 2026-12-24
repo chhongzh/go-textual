@@ -386,8 +386,8 @@ func TestCoverageDriversWebDriverDecoderAndMeta(t *testing.T) {
 	if err := driver.onMetaBytes("M", []byte(`{"type":5}`)); err != nil {
 		t.Errorf("non-string type = %v", err)
 	}
-	if err := driver.onMetaBytes("M", []byte(`{"type":"exit"}`)); !errors.Is(err, webExitInput) {
-		t.Errorf("exit meta = %v, want webExitInput", err)
+	if err := driver.onMetaBytes("M", []byte(`{"type":"exit"}`)); !errors.Is(err, errWebExitInput) {
+		t.Errorf("exit meta = %v, want errWebExitInput", err)
 	}
 
 	// OnMeta with a nil app (no PostMessage calls).
@@ -410,7 +410,7 @@ func TestCoverageDriversWebDriverDecoderAndMeta(t *testing.T) {
 			t.Errorf("OnMeta(%s) = %v", name, err)
 		}
 	}
-	if err := driver.OnMeta("exit", nil); !errors.Is(err, webExitInput) {
+	if err := driver.OnMeta("exit", nil); !errors.Is(err, errWebExitInput) {
 		t.Errorf("OnMeta(exit) = %v", err)
 	}
 
@@ -499,7 +499,7 @@ func TestCoverageDriversWebDriverDeliveries(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("negative size messages = %+v", items)
 	}
-	if _, ok := items[0].(*DeliveryComplete); !ok {
+	if _, ok = items[0].(*DeliveryComplete); !ok {
 		t.Errorf("negative size message = %T", items[0])
 	}
 
@@ -585,7 +585,7 @@ func TestCoverageDriversWebDriverDeliverFile(t *testing.T) {
 	// Seeker + ReadCloser path with Name set.
 	output.Reset()
 	seekReader := &cdSeekReadCloser{Reader: bytes.NewReader([]byte("0123456789"))}
-	if _, err := seekReader.Seek(3, io.SeekStart); err != nil {
+	if _, err = seekReader.Seek(3, io.SeekStart); err != nil {
 		t.Fatal(err)
 	}
 	name := "named.bin"
@@ -600,7 +600,7 @@ func TestCoverageDriversWebDriverDeliverFile(t *testing.T) {
 		t.Fatalf("named deliver packets = %+v", packets)
 	}
 	meta = nil
-	if err := json.Unmarshal(packets[0].Payload, &meta); err != nil {
+	if err = json.Unmarshal(packets[0].Payload, &meta); err != nil {
 		t.Fatalf("named deliver JSON: %v", err)
 	}
 	if meta["name"] != "named.bin" || meta["open_method"] != "browser" {
@@ -772,7 +772,7 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 	if !nilParser.IsEOF() {
 		t.Error("nil parser IsEOF = false")
 	}
-	if _, err := nilParser.Feed([]byte("x")); err == nil {
+	if _, err = nilParser.Feed([]byte("x")); err == nil {
 		t.Error("Feed after EOF expected error")
 	}
 
@@ -792,9 +792,9 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 
 	// Read1 then emit then return nil; EOF while awaiting returns ParseError.
 	readOne := NewByteStreamParser(func(p *ByteStreamParser[byte], emit func(byte)) error {
-		value, err := p.Read1()
-		if err != nil {
-			return err
+		value, parseErr := p.Read1()
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(value)
 		return nil
@@ -805,14 +805,14 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 	}
 
 	readOneEOF := NewByteStreamParser(func(p *ByteStreamParser[byte], emit func(byte)) error {
-		value, err := p.Read1()
-		if err != nil {
-			return err
+		value, parseErr := p.Read1()
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(value)
 		return nil
 	})
-	if _, err := readOneEOF.Feed(nil); err == nil {
+	if _, err = readOneEOF.Feed(nil); err == nil {
 		t.Error("readOneEOF Feed(nil) expected ParseError")
 	}
 	if !readOneEOF.IsEOF() {
@@ -822,9 +822,9 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 	// Parse function returning an error after a read propagates tokens and error.
 	boom := errors.New("byte boom")
 	readErr := NewByteStreamParser(func(p *ByteStreamParser[byte], emit func(byte)) error {
-		value, err := p.Read1()
-		if err != nil {
-			return err
+		value, parseErr := p.Read1()
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(value)
 		return boom
@@ -836,14 +836,14 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 
 	// Read with a negative and zero count returns an empty slice immediately.
 	negative := NewByteStreamParser(func(p *ByteStreamParser[int], emit func(int)) error {
-		data, err := p.Read(-1)
-		if err != nil {
-			return err
+		data, parseErr := p.Read(-1)
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(len(data))
-		data, err = p.Read(0)
-		if err != nil {
-			return err
+		data, parseErr = p.Read(0)
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(len(data))
 		return nil
@@ -855,14 +855,14 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 
 	// Read across multiple feeds with remaining longer than the feed.
 	chunks := NewByteStreamParser(func(p *ByteStreamParser[int], emit func(int)) error {
-		data, err := p.Read(3)
-		if err != nil {
-			return err
+		data, parseErr := p.Read(3)
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(len(data))
-		data, err = p.Read(2)
-		if err != nil {
-			return err
+		data, parseErr = p.Read(2)
+		if parseErr != nil {
+			return parseErr
 		}
 		emit(len(data))
 		return nil
@@ -879,9 +879,9 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 	// Read1 loop over multiple bytes in one feed.
 	three := NewByteStreamParser(func(p *ByteStreamParser[byte], emit func(byte)) error {
 		for index := 0; index < 3; index++ {
-			value, err := p.Read1()
-			if err != nil {
-				return err
+			value, parseErr := p.Read1()
+			if parseErr != nil {
+				return parseErr
 			}
 			emit(value)
 		}
@@ -897,7 +897,7 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 		_, _ = p.Read1()
 		return boom
 	})
-	if _, err := boom2.Feed([]byte("q")); !errors.Is(err, boom) {
+	if _, err = boom2.Feed([]byte("q")); !errors.Is(err, boom) {
 		t.Errorf("boom2 Feed = %v, want boom", err)
 	}
 
@@ -905,9 +905,9 @@ func TestCoverageDriversByteStreamParser(t *testing.T) {
 	// with a nil error.
 	loopParser := NewByteStreamParser(func(p *ByteStreamParser[byte], emit func(byte)) error {
 		for {
-			value, err := p.Read1()
-			if err != nil {
-				return err
+			value, parseErr := p.Read1()
+			if parseErr != nil {
+				return parseErr
 			}
 			emit(value)
 		}
@@ -995,7 +995,7 @@ func TestCoverageDriversByteStreamPackets(t *testing.T) {
 	if !partial.IsEOF() {
 		t.Error("partial IsEOF = false")
 	}
-	if _, err := partial.Feed(nil); err == nil {
+	if _, err = partial.Feed(nil); err == nil {
 		t.Error("ByteStream Feed after EOF expected error")
 	}
 
@@ -1054,7 +1054,7 @@ func TestCoverageDriversInputReaderTimeouts(t *testing.T) {
 	}
 
 	// Data path resets the timer.
-	if _, err := writeEnd.WriteString("ab"); err != nil {
+	if _, err = writeEnd.WriteString("ab"); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -1109,13 +1109,13 @@ func TestCoverageDriversInputReaderDefaultsAndErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := writeEnd.Close(); err != nil {
+	if err = writeEnd.Close(); err != nil {
 		t.Fatal(err)
 	}
 	reader := newFileInputReader(readEnd, 0, false)
 	cdDrainClosed(t, reader)
 	reader.Close()
-	if err := readEnd.Close(); err != nil {
+	if err = readEnd.Close(); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1128,7 +1128,7 @@ func TestCoverageDriversInputReaderDefaultsAndErrors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := closedFile.Close(); err != nil {
+	if err = closedFile.Close(); err != nil {
 		t.Fatal(err)
 	}
 	closedReader := NewInputReaderFromFile(closedFile, 0.01, false)
@@ -1141,16 +1141,16 @@ func TestCoverageDriversInputReaderDefaultsAndErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	reader2 := NewInputReaderFromFile(readEnd2, 1, false)
-	if _, err := writeEnd2.WriteString("data"); err != nil {
+	if _, err = writeEnd2.WriteString("data"); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(20 * time.Millisecond)
 	reader2.Close()
 	cdDrainClosed(t, reader2)
-	if err := readEnd2.Close(); err != nil {
+	if err = readEnd2.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeEnd2.Close(); err != nil {
+	if err = writeEnd2.Close(); err != nil {
 		t.Fatal(err)
 	}
 
@@ -1163,16 +1163,16 @@ func TestCoverageDriversInputReaderDefaultsAndErrors(t *testing.T) {
 	time.Sleep(30 * time.Millisecond)
 	timeoutReader.Close()
 	cdDrainClosed(t, timeoutReader)
-	if err := readEnd3.Close(); err != nil {
+	if err = readEnd3.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeEnd3.Close(); err != nil {
+	if err = writeEnd3.Close(); err != nil {
 		t.Fatal(err)
 	}
 
 	// Close while the read goroutine still has more data to deliver.
 	bigPath := filepath.Join(t.TempDir(), "big-input.txt")
-	if err := os.WriteFile(bigPath, bytes.Repeat([]byte("a"), 8192), 0o644); err != nil {
+	if err = os.WriteFile(bigPath, bytes.Repeat([]byte("a"), 8192), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	bigFile, err := os.Open(bigPath)
@@ -1450,7 +1450,7 @@ func TestCoverageDriversLinuxInlineWriteAndMouse(t *testing.T) {
 	driver.disableMouseSupport()
 	driver.Write("plain")
 	driver.Flush()
-	if err := outFile.Sync(); err != nil {
+	if err = outFile.Sync(); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(path)
@@ -1721,7 +1721,7 @@ func TestCoverageDriversLinuxInlineApplicationMode(t *testing.T) {
 	if last := setCalls[len(setCalls)-1]; last != driver.attrsBefore {
 		t.Errorf("last setTermios = %v, want attrsBefore %v", last, driver.attrsBefore)
 	}
-	if err := outFile.Sync(); err != nil {
+	if err = outFile.Sync(); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(outPath)
@@ -1932,7 +1932,7 @@ type cdLazyHost struct {
 
 func newCDLazyHost() *cdLazyHost {
 	host := &cdLazyHost{}
-	host.DOMNode.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 
@@ -1984,9 +1984,9 @@ func cdDispatchAfterRefresh(t *testing.T, pump *MessagePump) {
 
 // cdDrainNextCallbacks flushes CallNext callbacks, waiting for timer-driven
 // callbacks (RevealChildren uses a 20ms timer between children).
-func cdDrainNextCallbacks(t *testing.T, pump *MessagePump, max int) {
+func cdDrainNextCallbacks(t *testing.T, pump *MessagePump, limit int) {
 	t.Helper()
-	for index := 0; index < max; index++ {
+	for index := 0; index < limit; index++ {
 		if !pump.hasPendingCallbacks() {
 			deadline := time.Now().Add(time.Second)
 			for time.Now().Before(deadline) && !pump.hasPendingCallbacks() {
@@ -2081,15 +2081,15 @@ func TestCoverageDriversReveal(t *testing.T) {
 	emptyHost := newCDLazyHost()
 	reveal.RevealChildren(emptyHost, nil)
 	cdDrainNextCallbacks(t, &emptyHost.MessagePump, 1)
-	if mounted, _ := emptyHost.snapshot(); len(mounted) != 0 {
-		t.Errorf("empty widgets mounted = %v", mounted)
+	if emptyMounted, _ := emptyHost.snapshot(); len(emptyMounted) != 0 {
+		t.Errorf("empty widgets mounted = %v", emptyMounted)
 	}
 
 	// Parent with no LazyMountHost through a DOMNode pump.
 	domParent := &DOMNode{}
 	domParent.Init(domParent, nil)
 	reveal.RevealChildren(domParent, []any{"a"})
-	domParent.MessagePump.flushNextCallbacks()
+	domParent.flushNextCallbacks()
 
 	// Parent with no message pump at all.
 	plain := &cdPlainLazyHost{}
@@ -2775,7 +2775,7 @@ func TestCoverageDriversSystemCommandsConverters(t *testing.T) {
 		B string
 		C any
 	}
-	if _, err := systemCommandEntryFromValue(positionalBad{A: 1, B: "H", C: "cb"}); err == nil {
+	if _, err = systemCommandEntryFromValue(positionalBad{A: 1, B: "H", C: "cb"}); err == nil {
 		t.Error("positional bad title expected error")
 	}
 
@@ -3036,7 +3036,7 @@ func TestCoverageDriversImportAppPathSelection(t *testing.T) {
 	RegisterAppImporter(absoluteScript, func(args []string) (any, error) {
 		return map[string]any{"nil": nil}, nil
 	})
-	if _, err := importAppPath(absoluteScript, "", false, nil); err == nil {
+	if _, err = importAppPath(absoluteScript, "", false, nil); err == nil {
 		t.Error("empty map expected error")
 	} else {
 		var fail *AppFail
@@ -3051,7 +3051,7 @@ func TestCoverageDriversImportAppPathSelection(t *testing.T) {
 	RegisterAppImporter(absoluteScript, func(args []string) (any, error) {
 		return map[string]any{"a": &cdImportApp{}, "b": &cdImportApp{}}, nil
 	})
-	if _, err := importAppPath(absoluteScript, "", false, nil); err == nil {
+	if _, err = importAppPath(absoluteScript, "", false, nil); err == nil {
 		t.Error("multiple apps expected error")
 	} else {
 		var fail *AppFail
@@ -3073,7 +3073,7 @@ func TestCoverageDriversImportAppPathSelection(t *testing.T) {
 	if _, ok := app.(*cdImportApp); !ok {
 		t.Errorf("named provider app type %T", app)
 	}
-	if _, err := importAppPath(absoluteScript, "Missing", true, nil); err == nil {
+	if _, err = importAppPath(absoluteScript, "Missing", true, nil); err == nil {
 		t.Error("missing named provider app expected error")
 	}
 
@@ -3091,19 +3091,19 @@ func TestCoverageDriversImportAppPathSelection(t *testing.T) {
 	RegisterAppImporter(absoluteScript, func(args []string) (any, error) {
 		return func() (any, error) { return &cdImportApp{}, nil }, nil
 	})
-	if _, err := importAppPath(absoluteScript, "", false, nil); err != nil {
+	if _, err = importAppPath(absoluteScript, "", false, nil); err != nil {
 		t.Errorf("func() (any, error): %v", err)
 	}
 	RegisterAppImporter(absoluteScript, func(args []string) (any, error) {
 		return func() (any, error) { return nil, errors.New("ctor failed") }, nil
 	})
-	if _, err := importAppPath(absoluteScript, "", false, nil); err == nil || err.Error() != "ctor failed" {
+	if _, err = importAppPath(absoluteScript, "", false, nil); err == nil || err.Error() != "ctor failed" {
 		t.Errorf("ctor error = %v", err)
 	}
 
 	// nil result -> instantiate error.
-	RegisterAppImporter(absoluteScript, func(args []string) (any, error) { return nil, nil })
-	if _, err := importAppPath(absoluteScript, "", false, nil); err == nil {
+	RegisterAppImporter(absoluteScript, func(args []string) (any, error) { return nil, nil }) //nolint:nilnil // importer mirrors Python None result
+	if _, err = importAppPath(absoluteScript, "", false, nil); err == nil {
 		t.Error("nil result expected error")
 	} else if !strings.Contains(err.Error(), "returned nil") {
 		t.Errorf("nil result error = %q", err.Error())
@@ -3158,7 +3158,7 @@ func TestCoverageDriversImportAppModuleAndHelpers(t *testing.T) {
 	}
 
 	// Module returning nil -> instantiate error.
-	RegisterAppImporter("cd-nil-module", func(args []string) (any, error) { return nil, nil })
+	RegisterAppImporter("cd-nil-module", func(args []string) (any, error) { return nil, nil }) //nolint:nilnil // importer mirrors Python None result
 	if _, err := ImportApp("cd-nil-module"); err == nil {
 		t.Error("nil module app expected error")
 	} else {
@@ -3295,7 +3295,7 @@ func TestCoverageDriversSleepExtras(t *testing.T) {
 
 func TestCoverageDriversWinSleepExtras(t *testing.T) {
 	// nil context is treated as Background.
-	if err := WinSleepContext(nil, 0.0001); err != nil {
+	if err := WinSleepContext(nil, 0.0001); err != nil { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Errorf("WinSleepContext(nil) = %v", err)
 	}
 	// Cancellation while sleeping in the select covers the ctx.Done branch.

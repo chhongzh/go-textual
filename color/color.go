@@ -62,6 +62,8 @@ type Lab struct {
 }
 
 // ColorParseError is returned when a color string fails to parse.
+//
+//nolint:revive // legacy exported name
 type ColorParseError struct {
 	// Message is the human readable error message.
 	Message string
@@ -832,17 +834,17 @@ func RGBToLab(rgb Color) Lab {
 	if r > 0.04045 {
 		r = math.Pow((r+0.055)/1.055, 2.4)
 	} else {
-		r = r / 12.92
+		r /= 12.92
 	}
 	if g > 0.04045 {
 		g = math.Pow((g+0.055)/1.055, 2.4)
 	} else {
-		g = g / 12.92
+		g /= 12.92
 	}
 	if b > 0.04045 {
 		b = math.Pow((b+0.055)/1.055, 2.4)
 	} else {
-		b = b / 12.92
+		b /= 12.92
 	}
 
 	x := (r*41.24 + g*35.76 + b*18.05) / 95.047
@@ -959,14 +961,14 @@ func WithGradientQuality(quality int) GradientOption {
 
 var (
 	// ErrGradientTooFewStops is returned when fewer than two stops are given.
-	ErrGradientTooFewStops = errors.New("At least 2 stops required.")
+	ErrGradientTooFewStops = errors.New("At least 2 stops required.") //nolint:revive,staticcheck // mirrors Python rich error text
 	// ErrGradientFirstStop is returned when the first stop is not at 0.0.
-	ErrGradientFirstStop = errors.New("First stop must be 0.")
+	ErrGradientFirstStop = errors.New("First stop must be 0.") //nolint:revive,staticcheck // mirrors Python rich error text
 	// ErrGradientLastStop is returned when the last stop is not at 1.0.
-	ErrGradientLastStop = errors.New("Last stop must be 1.")
+	ErrGradientLastStop = errors.New("Last stop must be 1.") //nolint:revive,staticcheck // mirrors Python rich error text
 	// ErrGradientTooFewColors is returned by GradientFromColors and
 	// GradientFromStrings when fewer than two colors are given.
-	ErrGradientTooFewColors = errors.New("Two or more colors required.")
+	ErrGradientTooFewColors = errors.New("Two or more colors required.") //nolint:revive,staticcheck // mirrors Python rich error text
 )
 
 // Gradient defines a color gradient: a sequence of color stops blended to
@@ -1361,6 +1363,8 @@ func FromRichColor(richColor *RichColor, opts ...FromRichColorOption) Color {
 			return Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: -1}}
 		case RichColorTypeStandard:
 			return Color{R: r, G: g, B: b, A: 1.0, ANSI: ANSIIndex{Set: true, Index: *richColor.Number}}
+		case RichColorTypeEightBit, RichColorTypeTrueColor, RichColorTypeWindows:
+			// Resolved to a truecolor triplet below.
 		}
 	}
 	triplet := richColor.GetTruecolor(config.theme, config.foreground)
@@ -1428,15 +1432,23 @@ func colorRGBToHLS(r, g, b float64) (h, l, s float64) {
 	rc := (maxc - r) / rangec
 	gc := (maxc - g) / rangec
 	bc := (maxc - b) / rangec
-	if r == maxc {
+	h = colorHue(maxc, r, g, rc, gc, bc)
+	return h, l, s
+}
+
+// colorHue computes the hue component shared by colorsys.rgb_to_hls and
+// colorsys.rgb_to_hsv.
+func colorHue(maxc, r, g, rc, gc, bc float64) float64 {
+	var h float64
+	switch maxc {
+	case r:
 		h = bc - gc
-	} else if g == maxc {
+	case g:
 		h = 2.0 + rc - bc
-	} else {
+	default:
 		h = 4.0 + gc - rc
 	}
-	h = ColorPyMod(h/6.0, 1.0)
-	return h, l, s
+	return ColorPyMod(h/6.0, 1.0)
 }
 
 // colorRGBToHSV is a port of colorsys.rgb_to_hsv.
@@ -1451,14 +1463,7 @@ func colorRGBToHSV(r, g, b float64) (h, s, v float64) {
 	rc := (maxc - r) / (maxc - minc)
 	gc := (maxc - g) / (maxc - minc)
 	bc := (maxc - b) / (maxc - minc)
-	if r == maxc {
-		h = bc - gc
-	} else if g == maxc {
-		h = 2.0 + rc - bc
-	} else {
-		h = 4.0 + gc - rc
-	}
-	h = ColorPyMod(h/6.0, 1.0)
+	h = colorHue(maxc, r, g, rc, gc, bc)
 	return h, s, v
 }
 
@@ -1521,6 +1526,8 @@ func colorClampFloat(value, minimum, maximum float64) float64 {
 
 // colorPyMod implements Python's float modulo operator (the result has the
 // sign of the divisor).
+//
+//nolint:revive // legacy exported name
 func ColorPyMod(x, y float64) float64 {
 	mod := math.Mod(x, y)
 	if mod != 0 {
@@ -1535,6 +1542,8 @@ func ColorPyMod(x, y float64) float64 {
 // colorPyFloatStr formats a float like Python's str(float) / repr(float):
 // the shortest representation that round-trips, switching to scientific
 // notation for exponents below -4 or at least 16.
+//
+//nolint:revive // legacy exported name
 func ColorPyFloatStr(f float64) string {
 	if math.IsNaN(f) {
 		return "nan"
@@ -1553,17 +1562,16 @@ func ColorPyFloatStr(f float64) string {
 	digits := strings.Replace(mantissa, ".", "", 1)
 
 	var out string
-	if exponent >= -4 && exponent < 16 {
-		if exponent >= 0 {
-			if len(digits) > exponent+1 {
-				out = digits[:exponent+1] + "." + digits[exponent+1:]
-			} else {
-				out = digits + strings.Repeat("0", exponent+1-len(digits)) + ".0"
-			}
+	switch {
+	case exponent >= 0 && exponent < 16:
+		if len(digits) > exponent+1 {
+			out = digits[:exponent+1] + "." + digits[exponent+1:]
 		} else {
-			out = "0." + strings.Repeat("0", -exponent-1) + digits
+			out = digits + strings.Repeat("0", exponent+1-len(digits)) + ".0"
 		}
-	} else {
+	case exponent >= -4 && exponent < 0:
+		out = "0." + strings.Repeat("0", -exponent-1) + digits
+	default:
 		if len(digits) > 1 {
 			out = digits[:1] + "." + digits[1:]
 		} else {
@@ -1583,6 +1591,8 @@ func ColorPyFloatStr(f float64) string {
 }
 
 // colorPyRepr formats a string like Python's repr().
+//
+//nolint:revive // legacy exported name
 func ColorPyRepr(s string) string {
 	quote := byte('\'')
 	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
@@ -1834,6 +1844,8 @@ func colorGetCloseMatches(word string, possibilities []string, n int, cutoff flo
 
 // colorGetSuggestion returns the closest match of word amongst possibilities,
 // or "" if no close matches could be found (port of suggestions.get_suggestion).
+//
+//nolint:revive // legacy exported name
 func ColorGetSuggestion(word string, possibilities []string) string {
 	matches := colorGetCloseMatches(word, possibilities, 1, 0.6)
 	if len(matches) == 0 {

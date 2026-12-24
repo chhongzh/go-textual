@@ -378,21 +378,21 @@ func TestOnSelectorTarget(t *testing.T) {
 	right := NewButton("Right", WithID("right"))
 	host := newSelectorHost()
 
-	_, err := host.OnSelectorTarget("#left", func(message *typedPaneMessage) any {
+	_, selectorErr := host.OnSelectorTarget("#left", func(message *typedPaneMessage) any {
 		return message.Pane
 	}, func(message *typedPaneMessage) {
 		host.add("left")
 	})
-	if err != nil {
-		t.Fatal(err)
+	if selectorErr != nil {
+		t.Fatal(selectorErr)
 	}
-	_, err = host.OnSelectorTarget(".missing", func(message *typedPaneMessage) any {
+	_, selectorErr = host.OnSelectorTarget(".missing", func(message *typedPaneMessage) any {
 		return message.Pane
 	}, func(message *typedPaneMessage) {
 		host.add("missing")
 	})
-	if err != nil {
-		t.Fatal(err)
+	if selectorErr != nil {
+		t.Fatal(selectorErr)
 	}
 
 	if err := host.DispatchMessage(&typedPaneMessage{Pane: left}); err != nil {
@@ -407,12 +407,12 @@ func TestOnSelectorTarget(t *testing.T) {
 
 	// A target returning a non-widget raises OnNoWidget.
 	badHost := newSelectorHost()
-	if _, err := badHost.OnSelectorTarget("*", func(message *typedPaneMessage) any {
+	if _, selectorErr := badHost.OnSelectorTarget("*", func(message *typedPaneMessage) any {
 		return 42
-	}, func(message *typedPaneMessage) {}); err != nil {
-		t.Fatal(err)
+	}, func(message *typedPaneMessage) {}); selectorErr != nil {
+		t.Fatal(selectorErr)
 	}
-	err = badHost.DispatchMessage(&typedPaneMessage{Pane: left})
+	err := badHost.DispatchMessage(&typedPaneMessage{Pane: left})
 	var noWidget *OnNoWidget
 	if !errors.As(err, &noWidget) {
 		t.Fatalf("non-widget target error = %v, want *OnNoWidget", err)

@@ -39,9 +39,9 @@ type testInputApp struct {
 	blurred   []*InputBlurred
 }
 
-func newTestInputApp(input *Input, options ...AppOption) *testInputApp {
+func newTestInputApp(input *Input) *testInputApp {
 	app := &testInputApp{input: input}
-	app.Init(app, options...)
+	app.Init(app)
 	return app
 }
 
@@ -272,16 +272,16 @@ func TestInputOptionConstructorsAndReactiveAccessors(t *testing.T) {
 	if !input.Compact() || !input.HasClass("-textual-compact") {
 		t.Errorf("Compact = %v classes=%v, want compact", input.Compact(), input.Classes())
 	}
-	if err := input.SetValue("12"); err != nil {
-		t.Fatalf("SetValue(12): %v", err)
+	if setErr := input.SetValue("12"); setErr != nil {
+		t.Fatalf("SetValue(12): %v", setErr)
 	}
 	// Python's restrict only applies to edits; programmatic SetValue accepts
 	// arbitrary values.
-	if err := input.SetValue("ab"); err != nil {
-		t.Errorf("SetValue(ab) should not be rejected by restrict: %v", err)
+	if setErr := input.SetValue("ab"); setErr != nil {
+		t.Errorf("SetValue(ab) should not be rejected by restrict: %v", setErr)
 	}
-	if err := input.SetValue("12"); err != nil {
-		t.Fatalf("SetValue(12): %v", err)
+	if setErr := input.SetValue("12"); setErr != nil {
+		t.Fatalf("SetValue(12): %v", setErr)
 	}
 	input.Replace("a", 2, 2)
 	if input.Value() != "12" {
@@ -1427,9 +1427,10 @@ func TestInputTextTypesAndSuggestions(t *testing.T) {
 	}
 
 	// Suggester integration via app message loop.
+	world := "hello world"
 	suggester := NewSuggester(func(value string) (string, bool) {
-		if strings.HasPrefix("hello world", value) {
-			return "hello world", true
+		if strings.HasPrefix(world, value) {
+			return world, true
 		}
 		return "", false
 	})
@@ -1686,12 +1687,12 @@ func TestInputRenderPasswordAndUnfocused(t *testing.T) {
 	plainInput := NewInput(WithInputValue("ab"), WithInputSelectOnFocus(false))
 	plainApp := newTestInputApp(plainInput)
 	err = plainApp.RunTest(func(pilot *Pilot) error {
-		if err := pilot.Pause(); err != nil {
-			return err
+		if pauseErr := pilot.Pause(); pauseErr != nil {
+			return pauseErr
 		}
 		plainInput.Blur()
-		if err := pilot.Pause(); err != nil {
-			return err
+		if pauseErr := pilot.Pause(); pauseErr != nil {
+			return pauseErr
 		}
 		if got := testStripTrimmedText(plainInput.RenderLine(0)); got != "ab" {
 			return fmt.Errorf("unfocused render = %q, want ab", got)
@@ -2696,9 +2697,9 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 		t.Fatalf("OptionCount = %d, want 5", count)
 	}
 	for index := 0; index < 5; index++ {
-		selection, err := list.GetOptionAtIndex(index)
-		if err != nil {
-			t.Fatalf("GetOptionAtIndex(%d): %v", index, err)
+		selection, getErr := list.GetOptionAtIndex(index)
+		if getErr != nil {
+			t.Fatalf("GetOptionAtIndex(%d): %v", index, getErr)
 		}
 		if selection == nil || !reflect.DeepEqual(selection.Value, index) {
 			t.Errorf("option %d value = %#v, want %d", index, selection, index)
@@ -2715,25 +2716,25 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 	if err != nil || byID != sel3 {
 		t.Errorf("GetOption(3) = %v, %v; want sel3 pointer", byID, err)
 	}
-	if byID, err := list.GetOption("4"); err != nil || byID != sel4 {
-		t.Errorf("GetOption(4) = %v, %v", byID, err)
+	if byID, getErr := list.GetOption("4"); getErr != nil || byID != sel4 {
+		t.Errorf("GetOption(4) = %v, %v", byID, getErr)
 	}
-	if _, err := list.GetOption("missing"); err == nil {
+	if _, getErr := list.GetOption("missing"); getErr == nil {
 		t.Error("GetOption(missing) should fail")
-	} else if _, ok := errors.AsType[*OptionDoesNotExist](err); !ok {
-		t.Errorf("GetOption(missing) error = %T, want *OptionDoesNotExist", err)
+	} else if _, ok := errors.AsType[*OptionDoesNotExist](getErr); !ok {
+		t.Errorf("GetOption(missing) error = %T, want *OptionDoesNotExist", getErr)
 	}
-	if _, err := list.GetOptionAtIndex(99); err == nil {
+	if _, getErr := list.GetOptionAtIndex(99); getErr == nil {
 		t.Error("GetOptionAtIndex(99) should fail")
-	} else if _, ok := errors.AsType[*OptionDoesNotExist](err); !ok {
-		t.Errorf("GetOptionAtIndex(99) error = %T, want *OptionDoesNotExist", err)
+	} else if _, ok := errors.AsType[*OptionDoesNotExist](getErr); !ok {
+		t.Errorf("GetOptionAtIndex(99) error = %T, want *OptionDoesNotExist", getErr)
 	}
 	if selected := list.Selected(); !reflect.DeepEqual(selected, []any{2, 4}) {
 		t.Errorf("Selected = %#v, want [2 4]", selected)
 	}
 	// Every option is a SelectionListSelection internally.
-	if _, err := list.GetOptionAtIndex(0); err != nil {
-		t.Fatalf("GetOptionAtIndex(0): %v", err)
+	if _, getErr := list.GetOptionAtIndex(0); getErr != nil {
+		t.Fatalf("GetOptionAtIndex(0): %v", getErr)
 	}
 
 	// NewSelectionList panics on invalid selections.
@@ -2745,16 +2746,16 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 		}()
 		_ = NewSelectionList([]any{"only-one"})
 	}()
-	if _, err := NewSelectionListChecked([]any{"a", 1, "not-bool"}); err == nil {
+	if _, checkErr := NewSelectionListChecked([]any{"a", 1, "not-bool"}); checkErr == nil {
 		t.Error("tuple with non-bool initial state should error")
 	}
 
 	// Add later.
-	if _, err := list.AddOption([]any{"5", 5}); err != nil {
-		t.Fatalf("AddOption tuple: %v", err)
+	if _, addErr := list.AddOption([]any{"5", 5}); addErr != nil {
+		t.Fatalf("AddOption tuple: %v", addErr)
 	}
-	if _, err := list.AddOption(NewSelectionListSelection("6", 6)); err != nil {
-		t.Fatalf("AddOption selection: %v", err)
+	if _, addErr := list.AddOption(NewSelectionListSelection("6", 6)); addErr != nil {
+		t.Fatalf("AddOption selection: %v", addErr)
 	}
 	added, err := list.AddOptions([]any{
 		NewSelectionListSelection("7", 7),
@@ -2765,8 +2766,8 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 	if err != nil || added != list {
 		t.Fatalf("AddOptions = %v, %v", added, err)
 	}
-	if _, err := list.AddOptions(nil); err != nil {
-		t.Fatalf("AddOptions(empty): %v", err)
+	if _, addErr := list.AddOptions(nil); addErr != nil {
+		t.Fatalf("AddOptions(empty): %v", addErr)
 	}
 	if count := list.OptionCount(); count != 11 {
 		t.Fatalf("OptionCount after add = %d, want 11", count)
@@ -2784,10 +2785,10 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 		[]any{"Nope", 0, false, 23},
 	}
 	for _, item := range invalidItems {
-		if _, err := list.AddOption(item); err == nil {
+		if _, addErr := list.AddOption(item); addErr == nil {
 			t.Errorf("AddOption(%#v) should fail", item)
-		} else if _, ok := errors.AsType[*SelectionError](err); !ok {
-			t.Errorf("AddOption(%#v) error = %T, want *SelectionError", item, err)
+		} else if _, ok := errors.AsType[*SelectionError](addErr); !ok {
+			t.Errorf("AddOption(%#v) error = %T, want *SelectionError", item, addErr)
 		}
 	}
 	var tupleErr *SelectionError
@@ -2911,7 +2912,7 @@ func TestSelectionListSelectionPromptConversion(t *testing.T) {
 
 	original := NewContent("single")
 	fromContent := NewSelectionListSelection(original, 4)
-	if same, ok := fromContent.Prompt.(*Content); !ok || same != original {
+	if same, isContent := fromContent.Prompt.(*Content); !isContent || same != original {
 		t.Errorf("Content prompt was not preserved: %#v", fromContent.Prompt)
 	}
 
@@ -3158,9 +3159,10 @@ type embeddedSelectionList struct {
 // SelectionList: messages
 // ---------------------------------------------------------------------------
 
-func testNewSelectionList(n int) *SelectionList {
-	options := make([]any, n)
-	for index := 0; index < n; index++ {
+func testNewSelectionList() *SelectionList {
+	const count = 10
+	options := make([]any, count)
+	for index := 0; index < count; index++ {
 		options[index] = []any{fmt.Sprintf("%d", index), index}
 	}
 	return NewSelectionList(options...)
@@ -3168,7 +3170,7 @@ func testNewSelectionList(n int) *SelectionList {
 
 func runSelectionListScenario(t *testing.T, action func(*Pilot, *testSelectionListApp) error) *testSelectionListApp {
 	t.Helper()
-	list := testNewSelectionList(10)
+	list := testNewSelectionList()
 	app := newTestSelectionListApp(list)
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {
@@ -3651,7 +3653,7 @@ func TestSelectionListContentMeasureAndOverWide(t *testing.T) {
 
 func TestSelectionListMouseClickToggles(t *testing.T) {
 	t.Run("checkbox", func(t *testing.T) {
-		list := testNewSelectionList(10)
+		list := testNewSelectionList()
 		app := newTestSelectionListApp(list)
 		err := app.RunTest(func(pilot *Pilot) error {
 			if err := pilot.Pause(); err != nil {
@@ -3682,7 +3684,7 @@ func TestSelectionListMouseClickToggles(t *testing.T) {
 	})
 
 	t.Run("prompt", func(t *testing.T) {
-		list := testNewSelectionList(10)
+		list := testNewSelectionList()
 		app := newTestSelectionListApp(list)
 		err := app.RunTest(func(pilot *Pilot) error {
 			if err := pilot.Pause(); err != nil {
@@ -3705,7 +3707,7 @@ func TestSelectionListMouseClickToggles(t *testing.T) {
 	})
 
 	t.Run("second option", func(t *testing.T) {
-		list := testNewSelectionList(10)
+		list := testNewSelectionList()
 		app := newTestSelectionListApp(list)
 		err := app.RunTest(func(pilot *Pilot) error {
 			if err := pilot.Pause(); err != nil {

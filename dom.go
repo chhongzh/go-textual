@@ -26,6 +26,21 @@ import (
 // Errors
 // ---------------------------------------------------------------------------
 
+// domNoneLiteral is Python's repr of None.
+const domNoneLiteral = "None"
+
+// richColorChannel clamps a color channel to the 0-255 range and converts it to
+// a byte for rich.ColorTriplet.
+func richColorChannel(channel int) uint8 {
+	if channel < 0 {
+		return 0
+	}
+	if channel > 255 {
+		return 255
+	}
+	return uint8(channel)
+}
+
 // BadIdentifier is raised if an id attribute or class name is in the wrong
 // format (Python's BadIdentifier).
 type BadIdentifier struct {
@@ -327,14 +342,15 @@ func domMethodIsDeclared(t reflect.Type, name string) bool {
 		return false
 	}
 	candidates := make([]reflect.Type, 0, 2)
-	if t.Kind() == reflect.Pointer {
+	switch t.Kind() {
+	case reflect.Pointer:
 		candidates = append(candidates, t)
 		if t.Elem().Kind() != reflect.Interface {
 			candidates = append(candidates, t.Elem())
 		}
-	} else if t.Kind() == reflect.Interface {
+	case reflect.Interface:
 		candidates = append(candidates, t)
-	} else {
+	default:
 		candidates = append(candidates, t, reflect.PointerTo(t))
 	}
 	for _, candidate := range candidates {
@@ -1053,7 +1069,7 @@ func domNodeFromReflect(value reflect.Value) *DOMNode {
 // classes='foo bar').
 func domRepr(node any) string {
 	if node == nil {
-		return "None"
+		return domNoneLiteral
 	}
 	d := domNodeOf(node)
 	if d == nil {
@@ -2228,7 +2244,7 @@ func domSelectorRepr(selector any, querySelector string) string {
 		return "<class " + txpycompat.StrRepr(querySelector) + ">"
 	}
 	if selector == nil {
-		return "None"
+		return domNoneLiteral
 	}
 	return "<class " + txpycompat.StrRepr(querySelector) + ">"
 }
@@ -2404,6 +2420,7 @@ func (d *DOMNode) QueryOneOptional(selector any, expectType ...reflect.Type) (an
 	if err != nil {
 		var noMatches *NoMatches
 		if errorsAsNoMatches(err, &noMatches) {
+			//nolint:nilnil // mirrors Python's query_one_optional returning None.
 			return nil, nil
 		}
 		return nil, err
@@ -2842,7 +2859,7 @@ func DefaultDOMRefreshOptions() DOMRefreshOptions {
 
 // Refresh requests a refresh of this node (Python's DOMNode.refresh). The base
 // implementation is a no-op; Widget overrides it.
-func (d *DOMNode) Refresh(options ...DOMRefreshOption) *DOMNode {
+func (d *DOMNode) Refresh(_ ...DOMRefreshOption) *DOMNode {
 	return d
 }
 
@@ -2949,7 +2966,7 @@ func (d *DOMNode) SetDisplayValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for display (received %s, expected %s)",
-		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{"block", "none"}),
+		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{"block", string(txcsstypes.DisplayNone)}),
 	))
 }
 
@@ -3012,7 +3029,7 @@ func (d *DOMNode) SetVisibleValue(value any) error {
 	}
 	return txcsserrors.NewStyleValueError(fmt.Sprintf(
 		"invalid value for visibility (received %s, expected %s)",
-		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{"hidden", "visible"}),
+		txcss.StylePyRepr(value), txcsstokenizer.FriendlyList([]string{string(txcsstypes.VisibilityHidden), "visible"}),
 	))
 }
 
@@ -3069,7 +3086,7 @@ func (d *DOMNode) AutomaticRefresh() {
 
 // CheckConsumeKey reports whether the widget may consume the given key (Python's
 // check_consume_key). The base implementation returns false.
-func (d *DOMNode) CheckConsumeKey(key string, character *string) bool { return false }
+func (d *DOMNode) CheckConsumeKey(_ string, _ *string) bool { return false }
 
 // CheckAction reports whether an action is enabled (Python's check_action).
 // It returns a pointer to true (enabled and visible), false (disabled and
@@ -3175,9 +3192,9 @@ func richColorFromTextual(color txcolor.Color) *rich.Color {
 		return &value
 	}
 	value := rich.ColorFromTriplet(rich.ColorTriplet{
-		Red:   uint8(color.R),
-		Green: uint8(color.G),
-		Blue:  uint8(color.B),
+		Red:   richColorChannel(color.R),
+		Green: richColorChannel(color.G),
+		Blue:  richColorChannel(color.B),
 	})
 	return &value
 }
@@ -3585,7 +3602,7 @@ func (d *DOMNode) PostMount() {
 
 // PostRegister is called when the widget is registered (Python's
 // _post_register). The base implementation does nothing.
-func (d *DOMNode) PostRegister(app any) {}
+func (d *DOMNode) PostRegister(_ any) {}
 
 // ResetReactive clears the node's reactive watchers and computes (Python's
 // Reactive._reset_object).

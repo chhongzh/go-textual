@@ -3,6 +3,7 @@ package textual
 import (
 	"bytes"
 	"errors"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -237,7 +238,11 @@ func TestAppFrameSuppressedTable(t *testing.T) {
 		t.Fatal("runtime.Caller failed")
 	}
 	packageDir := filepath.Dir(testFile)
-	goroot := runtime.GOROOT()
+	gorootBytes, err := exec.Command("go", "env", "GOROOT").Output()
+	if err != nil {
+		t.Fatalf("go env GOROOT: %v", err)
+	}
+	goroot := strings.TrimSpace(string(gorootBytes))
 	type suppressionCase struct {
 		name     string
 		filename string

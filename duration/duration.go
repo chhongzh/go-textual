@@ -12,6 +12,8 @@ import (
 
 // DurationError indicates a general issue with a CSS duration (Python's
 // DurationError exception).
+//
+//nolint:revive // exported name is part of the public API.
 type DurationError struct {
 	Message string
 }
@@ -31,6 +33,8 @@ func (e *DurationError) Error() string {
 
 // DurationParseError indicates a malformed duration string that could not be
 // parsed (Python's DurationParseError exception).
+//
+//nolint:revive // exported name is part of the public API.
 type DurationParseError struct {
 	DurationError
 }
@@ -57,6 +61,8 @@ var durationMatchPattern = regexp.MustCompile(`^(-?[0-9]+\.?[0-9]*)(s|ms)$`)
 // If no unit is supplied, e.g. "2", then the duration is assumed to be in
 // seconds. It returns a *DurationParseError if the argument is not a valid
 // duration string.
+//
+//nolint:revive // exported name is part of the public API.
 func DurationAsSeconds(duration string) (float64, error) {
 	if match := durationMatchPattern.FindStringSubmatch(duration); match != nil {
 		value, err := txcssscalar.ScalarParsePyFloat(match[1])

@@ -71,7 +71,7 @@ func (l *LoadingIndicator) SetStartTime(startTime float64) { l.startTime = start
 
 // OnMount records the start time and schedules an automatic refresh at 16fps
 // (Python's _on_mount).
-func (l *LoadingIndicator) OnMount(event *Mount) {
+func (l *LoadingIndicator) OnMount(_ *Mount) {
 	l.startTime = GetTime()
 	interval := 1.0 / 16.0
 	l.SetAutoRefresh(&interval)

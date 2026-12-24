@@ -92,7 +92,7 @@ type EdgeStyle = txcsstypes.EdgeStyle
 type EdgeType = txcsstypes.EdgeType
 
 // EdgeType values.
-const EdgeTypeAscii = txcsstypes.EdgeTypeAscii
+const EdgeTypeAscii = txcsstypes.EdgeTypeAscii //nolint:revive // legacy exported name matching txcsstypes.EdgeTypeAscii
 
 // EdgeType values.
 const EdgeTypeBlank = txcsstypes.EdgeTypeBlank

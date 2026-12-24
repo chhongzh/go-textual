@@ -53,11 +53,32 @@ func init() {
 	})
 }
 
+// Token names, style names and literal values used by the markup tokenizer
+// and style parser.
+const (
+	markupTokenEndTag      = "end_tag"
+	markupTokenText        = "text"
+	markupTokenAuto        = "auto"
+	markupTokenRoundStart  = "round_start"
+	markupTokenSquareStart = "square_start"
+	markupTokenCurlyStart  = "curly_start"
+
+	markupStyleBold    = "bold"
+	markupStyleItalic  = "italic"
+	markupStyleReverse = "reverse"
+	markupStyleStrike  = "strike"
+
+	markupPyNone       = "None"
+	markupPyTrue       = "True"
+	markupPyFalse      = "False"
+	markupInlineSource = "inline"
+)
+
 // expectMarkupTag is the expectation inside a markup tag (Python's
 // expect_markup_tag).
 var expectMarkupTag = txcsstokenizer.NewExpect(
 	"markup style value",
-	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: markupTokenEndTag, Regex: `\]`},
 	txcsstokenizer.ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
 	txcsstokenizer.ExpectToken{Name: "percent", Regex: txcsstokenizer.CSSPercent},
 	txcsstokenizer.ExpectToken{Name: "color", Regex: txcsstokenizer.CSSColor},
@@ -77,13 +98,13 @@ var expectMarkup = txcsstokenizer.NewExpect(
 // (Python's expect_markup_expression).
 var expectMarkupExpression = txcsstokenizer.NewExpect(
 	"markup value",
-	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: markupTokenEndTag, Regex: `\]`},
 	txcsstokenizer.ExpectToken{Name: "word", Regex: `[\w\.]+`},
-	txcsstokenizer.ExpectToken{Name: "round_start", Regex: `\(`},
+	txcsstokenizer.ExpectToken{Name: markupTokenRoundStart, Regex: `\(`},
 	txcsstokenizer.ExpectToken{Name: "round_end", Regex: `\)`},
-	txcsstokenizer.ExpectToken{Name: "square_start", Regex: `\[`},
+	txcsstokenizer.ExpectToken{Name: markupTokenSquareStart, Regex: `\[`},
 	txcsstokenizer.ExpectToken{Name: "square_end", Regex: `\]`},
-	txcsstokenizer.ExpectToken{Name: "curly_start", Regex: `\{`},
+	txcsstokenizer.ExpectToken{Name: markupTokenCurlyStart, Regex: `\{`},
 	txcsstokenizer.ExpectToken{Name: "curly_end", Regex: `\}`},
 	txcsstokenizer.ExpectToken{Name: "comma", Regex: `,`},
 	txcsstokenizer.ExpectToken{Name: "whitespace", Regex: `\s+`},
@@ -95,7 +116,7 @@ var expectMarkupExpression = txcsstokenizer.NewExpect(
 // (Python's expect_style).
 var expectStyle = txcsstokenizer.NewExpect(
 	"style token",
-	txcsstokenizer.ExpectToken{Name: "end_tag", Regex: `\]`},
+	txcsstokenizer.ExpectToken{Name: markupTokenEndTag, Regex: `\]`},
 	txcsstokenizer.ExpectToken{Name: "key", Regex: `[@a-zA-Z_-][a-zA-Z0-9_-]*=`},
 	txcsstokenizer.ExpectToken{Name: "percent", Regex: txcsstokenizer.CSSPercent},
 	txcsstokenizer.ExpectToken{Name: "color", Regex: txcsstokenizer.CSSColor},
@@ -113,18 +134,18 @@ func newMarkupTokenizer() *txcsstokenizer.TokenizerState {
 	state.StateMap = map[string]*txcsstokenizer.Expect{
 		"open_tag":         expectMarkupTag,
 		"open_closing_tag": expectMarkupTag,
-		"end_tag":          expectMarkup,
+		markupTokenEndTag:  expectMarkup,
 		"key":              expectMarkupExpression,
 	}
 	state.StatePush = map[string]*txcsstokenizer.Expect{
-		"round_start":  expectMarkupExpression,
-		"square_start": expectMarkupExpression,
-		"curly_start":  expectMarkupExpression,
+		markupTokenRoundStart:  expectMarkupExpression,
+		markupTokenSquareStart: expectMarkupExpression,
+		markupTokenCurlyStart:  expectMarkupExpression,
 	}
 	state.StatePop = map[string]string{
-		"round_end":  "round_start",
-		"square_end": "square_start",
-		"curly_end":  "curly_start",
+		"round_end":  markupTokenRoundStart,
+		"square_end": markupTokenSquareStart,
+		"curly_end":  markupTokenCurlyStart,
 	}
 	return state
 }
@@ -137,9 +158,9 @@ func newStyleTokenizer() *txcsstokenizer.TokenizerState {
 		"key": expectMarkupExpression,
 	}
 	state.StatePush = map[string]*txcsstokenizer.Expect{
-		"round_start":  expectMarkupExpression,
-		"square_start": expectMarkupExpression,
-		"curly_start":  expectMarkupExpression,
+		markupTokenRoundStart:  expectMarkupExpression,
+		markupTokenSquareStart: expectMarkupExpression,
+		markupTokenCurlyStart:  expectMarkupExpression,
 	}
 	return state
 }
@@ -209,26 +230,26 @@ func markupTokenize(state *txcsstokenizer.TokenizerState, code string, readFrom 
 
 // MarkupStyleNames are the style names recognised in markup (Python's STYLES).
 var MarkupStyleNames = map[string]struct{}{
-	"bold":       {},
-	"dim":        {},
-	"italic":     {},
-	"underline":  {},
-	"underline2": {},
-	"reverse":    {},
-	"strike":     {},
-	"blink":      {},
+	markupStyleBold:    {},
+	"dim":              {},
+	markupStyleItalic:  {},
+	"underline":        {},
+	"underline2":       {},
+	markupStyleReverse: {},
+	markupStyleStrike:  {},
+	"blink":            {},
 }
 
 // StyleAbbreviations maps style abbreviations to their full names (Python's
 // STYLE_ABBREVIATIONS).
 var StyleAbbreviations = map[string]string{
-	"b":  "bold",
+	"b":  markupStyleBold,
 	"d":  "dim",
-	"i":  "italic",
+	"i":  markupStyleItalic,
 	"u":  "underline",
 	"uu": "underline2",
-	"r":  "reverse",
-	"s":  "strike",
+	"r":  markupStyleReverse,
+	"s":  markupStyleStrike,
 }
 
 // ---------------------------------------------------------------------------
@@ -303,7 +324,7 @@ func (s *styleTokenStream) Next() (txcsstokenizer.Token, bool, error) {
 	switch name {
 	case "key":
 		s.expect = expectMarkupExpression
-	case "round_start", "square_start", "curly_start":
+	case markupTokenRoundStart, markupTokenSquareStart, markupTokenCurlyStart:
 		s.stack = append(s.stack, expect)
 		s.expect = expectMarkupExpression
 	}
@@ -314,18 +335,29 @@ func (s *styleTokenStream) Next() (txcsstokenizer.Token, bool, error) {
 	return token, true, nil
 }
 
+// styleParser holds the state of parseStyle while consuming style tokens.
+type styleParser struct {
+	styles       map[string]bool
+	meta         map[string]any
+	color        *txcolor.Color
+	background   *txcolor.Color
+	isBackground bool
+	styleState   bool
+	styleStream  *styleTokenStream
+	nextToken    func() (txcsstokenizer.Token, bool, error)
+}
+
 // parseStyle parses a style with substituted variables (Python's
 // markup.parse_style).
 //
 // variables is an optional mapping of CSS variables. If nil, no variables are
 // available (Python would use the active app's stylesheet variables).
 func parseStyle(style string, variables map[string]string) (Style, error) {
-	styles := map[string]bool{}
-	var color, background *txcolor.Color
-	isBackground := false
-	styleState := true
-	meta := map[string]any{}
-
+	parser := &styleParser{
+		styles:     map[string]bool{},
+		meta:       map[string]any{},
+		styleState: true,
+	}
 	var referenceTokens map[string][]txcsstokenizer.Token
 	if variables != nil {
 		tokens, err := txcsstokenizer.TokenizeValues(variables)
@@ -337,175 +369,220 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 		referenceTokens = map[string][]txcsstokenizer.Token{}
 	}
 
-	styleStream := newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
-	stream := txcss.NewSubstituteTokenStream(styleStream, referenceTokens)
-	nextToken := func() (txcsstokenizer.Token, bool, error) {
-		return stream.Next()
-	}
+	parser.styleStream = newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
+	stream := txcss.NewSubstituteTokenStream(parser.styleStream, referenceTokens)
+	parser.nextToken = stream.Next
 
 	for {
-		token, ok, err := nextToken()
+		token, ok, err := parser.nextToken()
 		if err != nil {
 			return NullStyle, err
 		}
 		if !ok {
 			break
 		}
-		tokenName := token.Name
-		tokenValue := token.Value
-		switch tokenName {
-		case "key":
-			key := strings.TrimRight(tokenValue, "=")
-			var parenthesis []string
-			var valueText strings.Builder
-			firstToken, ok, err := nextToken()
-			if err != nil {
-				return NullStyle, err
-			}
-			if !ok {
-				break
-			}
-			if firstToken.Name == "double_string" || firstToken.Name == "single_string" {
-				value := firstToken.Value
-				if len(value) >= 2 {
-					meta[key] = value[1 : len(value)-1]
-				} else {
-					meta[key] = ""
-				}
-				// Python breaks out of the token loop here.
-				goto styleLoopDone
-			}
-			valueText.WriteString(firstToken.Value)
-			for {
-				next, ok, err := nextToken()
-				if err != nil {
-					return NullStyle, err
-				}
-				if !ok {
-					break
-				}
-				if next.Name == "whitespace" && len(parenthesis) == 0 {
-					break
-				}
-				valueText.WriteString(next.Value)
-				switch next.Name {
-				case "round_start", "square_start", "curly_start":
-					parenthesis = append(parenthesis, next.Value)
-				case "round_end", "square_end", "curly_end":
-					if len(parenthesis) > 0 {
-						parenthesis = parenthesis[:len(parenthesis)-1]
-					}
-					if len(parenthesis) == 0 {
-						goto valueDone
-					}
-				}
-			}
-		valueDone:
-			styleStream.setExpect(styleStream.initialExpect)
-			meta[key] = valueText.String()
+		done, err := parser.consume(token)
+		if err != nil {
+			return NullStyle, err
+		}
+		if done {
+			break
+		}
+	}
+	return parser.build(), nil
+}
 
-		case "color":
-			parsed, err := txcolor.ParseColor(tokenValue)
-			if err != nil {
-				return NullStyle, err
-			}
-			if isBackground {
-				background = &parsed
-			} else {
-				color = &parsed
-			}
+// consume handles a single style token, reporting whether the token loop
+// should stop.
+func (p *styleParser) consume(token txcsstokenizer.Token) (bool, error) {
+	switch token.Name {
+	case "key":
+		return p.consumeKey(token.Value)
+	case "color":
+		return false, p.consumeColor(token.Value)
+	case "token":
+		return false, p.consumeToken(token.Value)
+	case "percent":
+		return false, p.consumePercent(token.Value)
+	}
+	return false, nil
+}
 
-		case "token":
-			switch tokenValue {
-			case "link":
-				if _, ok := meta["link"]; !ok {
-					meta["link"] = ""
-				}
-			case "on":
-				isBackground = true
-			case "auto":
-				automatic := txcolor.Automatic()
-				if isBackground {
-					background = &automatic
-				} else {
-					color = &automatic
-				}
-			case "not":
-				styleState = false
-			default:
-				if _, ok := MarkupStyleNames[tokenValue]; ok {
-					styles[tokenValue] = styleState
-					styleState = true
-				} else if fullName, ok := StyleAbbreviations[tokenValue]; ok {
-					styles[fullName] = styleState
-					styleState = true
-				} else {
-					parsed, err := txcolor.ParseColor(tokenValue)
-					if err != nil {
-						return NullStyle, err
-					}
-					if isBackground {
-						background = &parsed
-					} else {
-						color = &parsed
-					}
-				}
-			}
+// consumeKey handles a meta-data key token. It reports whether parsing should
+// stop (Python breaks out of the token loop after a quoted meta value).
+func (p *styleParser) consumeKey(rawKey string) (bool, error) {
+	key := strings.TrimRight(rawKey, "=")
+	firstToken, ok, err := p.nextToken()
+	if err != nil {
+		return false, err
+	}
+	if !ok {
+		return false, nil
+	}
+	if firstToken.Name == "double_string" || firstToken.Name == "single_string" {
+		value := firstToken.Value
+		if len(value) >= 2 {
+			p.meta[key] = value[1 : len(value)-1]
+		} else {
+			p.meta[key] = ""
+		}
+		return true, nil
+	}
+	var valueText strings.Builder
+	valueText.WriteString(firstToken.Value)
+	if collectErr := p.collectMetaValue(&valueText); collectErr != nil {
+		return false, collectErr
+	}
+	p.styleStream.setExpect(p.styleStream.initialExpect)
+	p.meta[key] = valueText.String()
+	return false, nil
+}
 
-		case "percent":
-			percentText := strings.TrimSuffix(tokenValue, "%")
-			percentInt, err := parseIntStrict(percentText)
-			if err != nil {
-				return NullStyle, err
+// collectMetaValue appends meta value tokens until whitespace at the top
+// level, EOF, or the closing bracket of the outermost group.
+func (p *styleParser) collectMetaValue(valueText *strings.Builder) error {
+	depth := 0
+	for {
+		next, ok, err := p.nextToken()
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return nil
+		}
+		if next.Name == "whitespace" && depth == 0 {
+			return nil
+		}
+		valueText.WriteString(next.Value)
+		switch next.Name {
+		case markupTokenRoundStart, markupTokenSquareStart, markupTokenCurlyStart:
+			depth++
+		case "round_end", "square_end", "curly_end":
+			if depth > 0 {
+				depth--
 			}
-			percent := float64(percentInt) / 100.0
-			if isBackground {
-				if background != nil {
-					multiplied := background.MultiplyAlpha(percent)
-					background = &multiplied
-				}
-			} else {
-				if color != nil {
-					multiplied := color.MultiplyAlpha(percent)
-					color = &multiplied
-				}
+			if depth == 0 {
+				return nil
 			}
 		}
 	}
-styleLoopDone:
+}
 
-	parsedStyle := Style{Background: background, Foreground: color}
-	if link, ok := meta["link"]; ok {
-		delete(meta, "link")
+// consumeColor parses a color token and assigns it to the foreground or
+// background.
+func (p *styleParser) consumeColor(tokenValue string) error {
+	parsed, err := txcolor.ParseColor(tokenValue)
+	if err != nil {
+		return err
+	}
+	p.assignColor(parsed)
+	return nil
+}
+
+// assignColor assigns a parsed color according to the current background
+// state.
+func (p *styleParser) assignColor(value txcolor.Color) {
+	if p.isBackground {
+		p.background = &value
+	} else {
+		p.color = &value
+	}
+}
+
+// consumeToken handles a style token value (Python's token case).
+func (p *styleParser) consumeToken(tokenValue string) error {
+	switch tokenValue {
+	case "link":
+		if _, ok := p.meta["link"]; !ok {
+			p.meta["link"] = ""
+		}
+	case "on":
+		p.isBackground = true
+	case markupTokenAuto:
+		p.assignColor(txcolor.Automatic())
+	case "not":
+		p.styleState = false
+	default:
+		return p.consumeStyleToken(tokenValue)
+	}
+	return nil
+}
+
+// consumeStyleToken handles an unrecognized style token: a style name, a
+// style abbreviation, or a color.
+func (p *styleParser) consumeStyleToken(tokenValue string) error {
+	if _, ok := MarkupStyleNames[tokenValue]; ok {
+		p.styles[tokenValue] = p.styleState
+		p.styleState = true
+		return nil
+	}
+	if fullName, ok := StyleAbbreviations[tokenValue]; ok {
+		p.styles[fullName] = p.styleState
+		p.styleState = true
+		return nil
+	}
+	parsed, err := txcolor.ParseColor(tokenValue)
+	if err != nil {
+		return err
+	}
+	p.assignColor(parsed)
+	return nil
+}
+
+// consumePercent multiplies the current background or foreground alpha by a
+// percentage token.
+func (p *styleParser) consumePercent(tokenValue string) error {
+	percentText := strings.TrimSuffix(tokenValue, "%")
+	percentInt, err := parseIntStrict(percentText)
+	if err != nil {
+		return err
+	}
+	percent := float64(percentInt) / 100.0
+	switch {
+	case p.isBackground && p.background != nil:
+		multiplied := p.background.MultiplyAlpha(percent)
+		p.background = &multiplied
+	case !p.isBackground && p.color != nil:
+		multiplied := p.color.MultiplyAlpha(percent)
+		p.color = &multiplied
+	}
+	return nil
+}
+
+// build assembles the parsed Style from the accumulated parser state.
+func (p *styleParser) build() Style {
+	parsedStyle := Style{Background: p.background, Foreground: p.color}
+	if link, ok := p.meta["link"]; ok {
+		delete(p.meta, "link")
 		if text, ok := link.(string); ok {
 			parsedStyle.Link = &text
 		}
 	}
-	for name, value := range styles {
+	for name, value := range p.styles {
 		v := value
 		switch name {
-		case "bold":
+		case markupStyleBold:
 			parsedStyle.Bold = &v
 		case "dim":
 			parsedStyle.Dim = &v
-		case "italic":
+		case markupStyleItalic:
 			parsedStyle.Italic = &v
 		case "underline":
 			parsedStyle.Underline = &v
 		case "underline2":
 			parsedStyle.Underline2 = &v
-		case "reverse":
+		case markupStyleReverse:
 			parsedStyle.Reverse = &v
-		case "strike":
+		case markupStyleStrike:
 			parsedStyle.Strike = &v
 		case "blink":
 			parsedStyle.Blink = &v
 		}
 	}
-	if len(meta) > 0 {
-		parsedStyle = parsedStyle.Add(StyleFromMeta(meta))
+	if len(p.meta) > 0 {
+		parsedStyle = parsedStyle.Add(StyleFromMeta(p.meta))
 	}
-	return parsedStyle, nil
+	return parsedStyle
 }
 
 // parseIntStrict parses a base-10 integer like Python's int(str).
@@ -535,12 +612,12 @@ func markupTemplateValueString(value any) string {
 	case string:
 		return v
 	case nil:
-		return "None"
+		return markupPyNone
 	case bool:
 		if v {
-			return "True"
+			return markupPyTrue
 		}
-		return "False"
+		return markupPyFalse
 	default:
 		return fmt.Sprint(v)
 	}
@@ -676,143 +753,192 @@ func ToContent(markup string, style any, templateVariables map[string]any) (*Con
 	return content, nil
 }
 
+// contentStyleStackEntry is an open markup tag tracked by toContent.
+type contentStyleStackEntry struct {
+	position      int
+	tagBody       string
+	normalizedTag string
+}
+
+// toContentParser accumulates state while converting markup tokens to
+// content.
+type toContentParser struct {
+	text        strings.Builder
+	styleStack  []contentStyleStackEntry
+	spans       []Span
+	position    int
+	processText func(string) string
+}
+
 // toContent is the internal implementation of ToContent (Python's
 // _to_content).
 func toContent(markup string, style any, templateVariables map[string]any) (*Content, error) {
-	tokens, err := markupTokenize(newMarkupTokenizer(), markup, txcsstypes.CSSLocation{Path: "inline", Variable: ""})
+	tokens, err := markupTokenize(newMarkupTokenizer(), markup, txcsstypes.CSSLocation{Path: markupInlineSource, Variable: ""})
 	if err != nil {
 		return nil, err
 	}
-
-	var text strings.Builder
-	type styleStackEntry struct {
-		position      int
-		tagBody       string
-		normalizedTag string
-	}
-	var styleStack []styleStackEntry
-	var spans []Span
-
-	position := 0
-	processText := func(value string) string { return value }
-	if templateVariables != nil {
-		processText = func(value string) string {
-			if strings.Contains(value, "$") {
-				return markupSafeSubstitute(value, templateVariables)
-			}
-			return value
-		}
-	}
-
+	parser := &toContentParser{processText: markupTextProcessor(templateVariables)}
 	for index := 0; index < len(tokens); index++ {
 		token := tokens[index]
 		switch token.Name {
-		case "text":
-			value := processText(strings.ReplaceAll(token.Value, `\[`, `[`))
-			text.WriteString(value)
-			position += utf8.RuneCountInString(value)
-
+		case markupTokenText:
+			parser.addText(token.Value)
 		case "open_tag":
-			var tagText strings.Builder
-			eof := false
-			containsText := false
-			for index++; index < len(tokens); index++ {
-				inner := tokens[index]
-				if inner.Name == "end_tag" {
-					break
-				}
-				switch inner.Name {
-				case "text":
-					containsText = true
-				case "eof":
-					eof = true
-				}
-				tagText.WriteString(inner.Value)
-			}
-			if containsText || eof {
-				// "tag" was unparsable.
-				textContent := "[" + tagText.String()
-				if !eof {
-					textContent += "]"
-				}
-				text.WriteString(textContent)
-				position += utf8.RuneCountInString(textContent)
-			} else {
-				openingTag := tagText.String()
-				if strings.TrimSpace(openingTag) == "" {
-					blankTag := "[" + openingTag + "]"
-					text.WriteString(blankTag)
-					position += utf8.RuneCountInString(blankTag)
-				} else {
-					styleStack = append(styleStack, styleStackEntry{
-						position:      position,
-						tagBody:       openingTag,
-						normalizedTag: styleNormalizeMarkupTag(strings.TrimSpace(openingTag)),
-					})
-				}
-			}
-
+			index = parser.openTag(tokens, index)
 		case "open_closing_tag":
-			var tagText strings.Builder
-			for index++; index < len(tokens); index++ {
-				inner := tokens[index]
-				if inner.Name == "end_tag" {
-					break
-				}
-				tagText.WriteString(inner.Value)
+			next, closeErr := parser.closeTag(tokens, index)
+			if closeErr != nil {
+				return nil, closeErr
 			}
-			closingTag := strings.TrimSpace(tagText.String())
-			normalizedClosingTag := styleNormalizeMarkupTag(closingTag)
-			if normalizedClosingTag != "" {
-				found := false
-				for offset := 1; offset <= len(styleStack); offset++ {
-					entry := styleStack[len(styleStack)-offset]
-					if entry.normalizedTag == normalizedClosingTag {
-						styleStack = append(styleStack[:len(styleStack)-offset], styleStack[len(styleStack)-offset+1:]...)
-						if entry.position != position {
-							spans = append(spans, Span{Start: entry.position, End: position, Style: entry.tagBody})
-						}
-						found = true
-						break
-					}
-				}
-				if !found {
-					return nil, NewMarkupError(fmt.Sprintf("closing tag '[/%s]' does not match any open tag", closingTag))
-				}
-			} else {
-				if len(styleStack) == 0 {
-					return nil, NewMarkupError("auto closing tag ('[/]') has nothing to close")
-				}
-				entry := styleStack[len(styleStack)-1]
-				styleStack = styleStack[:len(styleStack)-1]
-				if entry.position != position {
-					spans = append(spans, Span{Start: entry.position, End: position, Style: entry.tagBody})
-				}
-			}
+			index = next
 		}
 	}
+	return parser.content(style), nil
+}
 
-	contentText := text.String()
+// markupTextProcessor returns the function applied to markup text tokens: it
+// substitutes template variables when they are supplied.
+func markupTextProcessor(templateVariables map[string]any) func(string) string {
+	if templateVariables == nil {
+		return func(value string) string { return value }
+	}
+	return func(value string) string {
+		if strings.Contains(value, "$") {
+			return markupSafeSubstitute(value, templateVariables)
+		}
+		return value
+	}
+}
+
+// addText appends a markup text token to the output.
+func (p *toContentParser) addText(tokenValue string) {
+	value := p.processText(strings.ReplaceAll(tokenValue, `\[`, `[`))
+	p.text.WriteString(value)
+	p.position += utf8.RuneCountInString(value)
+}
+
+// openTag processes an open_tag token at tokens[index] and returns the index
+// of the token ending the tag.
+func (p *toContentParser) openTag(tokens []txcsstokenizer.Token, index int) int {
+	tagIndex, openingTag, eof, containsText := markupTagBody(tokens, index)
+	if containsText || eof {
+		// "tag" was unparsable.
+		textContent := "[" + openingTag
+		if !eof {
+			textContent += "]"
+		}
+		p.text.WriteString(textContent)
+		p.position += utf8.RuneCountInString(textContent)
+		return tagIndex
+	}
+	if strings.TrimSpace(openingTag) == "" {
+		blankTag := "[" + openingTag + "]"
+		p.text.WriteString(blankTag)
+		p.position += utf8.RuneCountInString(blankTag)
+		return tagIndex
+	}
+	p.styleStack = append(p.styleStack, contentStyleStackEntry{
+		position:      p.position,
+		tagBody:       openingTag,
+		normalizedTag: styleNormalizeMarkupTag(strings.TrimSpace(openingTag)),
+	})
+	return tagIndex
+}
+
+// markupTagBody reads tokens from index until the closing end_tag token,
+// returning that token's index, the concatenated body, and whether the tag
+// hit EOF or contained text tokens.
+func markupTagBody(tokens []txcsstokenizer.Token, index int) (int, string, bool, bool) {
+	var tagText strings.Builder
+	eof := false
+	containsText := false
+	for index++; index < len(tokens); index++ {
+		inner := tokens[index]
+		if inner.Name == markupTokenEndTag {
+			break
+		}
+		switch inner.Name {
+		case markupTokenText:
+			containsText = true
+		case "eof":
+			eof = true
+		}
+		tagText.WriteString(inner.Value)
+	}
+	return index, tagText.String(), eof, containsText
+}
+
+// markupClosingTagBody reads tokens from index until the closing end_tag
+// token, returning that token's index and the concatenated body.
+func markupClosingTagBody(tokens []txcsstokenizer.Token, index int) (int, string) {
+	var tagText strings.Builder
+	for index++; index < len(tokens); index++ {
+		inner := tokens[index]
+		if inner.Name == markupTokenEndTag {
+			break
+		}
+		tagText.WriteString(inner.Value)
+	}
+	return index, tagText.String()
+}
+
+// closeTag processes an open_closing_tag token at tokens[index] and returns
+// the index of the token ending the tag.
+func (p *toContentParser) closeTag(tokens []txcsstokenizer.Token, index int) (int, error) {
+	tagIndex, tagBody := markupClosingTagBody(tokens, index)
+	closingTag := strings.TrimSpace(tagBody)
+	normalizedClosingTag := styleNormalizeMarkupTag(closingTag)
+	if normalizedClosingTag == "" {
+		if len(p.styleStack) == 0 {
+			return tagIndex, NewMarkupError("auto closing tag ('[/]') has nothing to close")
+		}
+		entry := p.styleStack[len(p.styleStack)-1]
+		p.styleStack = p.styleStack[:len(p.styleStack)-1]
+		p.addSpan(entry)
+		return tagIndex, nil
+	}
+	for offset := 1; offset <= len(p.styleStack); offset++ {
+		entry := p.styleStack[len(p.styleStack)-offset]
+		if entry.normalizedTag == normalizedClosingTag {
+			stackIndex := len(p.styleStack) - offset
+			p.styleStack = append(p.styleStack[:stackIndex], p.styleStack[stackIndex+1:]...)
+			p.addSpan(entry)
+			return tagIndex, nil
+		}
+	}
+	return tagIndex, NewMarkupError(fmt.Sprintf("closing tag '[/%s]' does not match any open tag", closingTag))
+}
+
+// addSpan records a span for a closed tag when it covers any text.
+func (p *toContentParser) addSpan(entry contentStyleStackEntry) {
+	if entry.position != p.position {
+		p.spans = append(p.spans, Span{Start: entry.position, End: p.position, Style: entry.tagBody})
+	}
+}
+
+// content builds the resulting Content from the accumulated parser state.
+func (p *toContentParser) content(style any) *Content {
+	contentText := p.text.String()
 	textLength := utf8.RuneCountInString(contentText)
-	if len(styleStack) > 0 && textLength > 0 {
-		for i := len(styleStack) - 1; i >= 0; i-- {
-			entry := styleStack[i]
+	if len(p.styleStack) > 0 && textLength > 0 {
+		for i := len(p.styleStack) - 1; i >= 0; i-- {
+			entry := p.styleStack[i]
 			if entry.position != textLength {
-				spans = append(spans, Span{Start: entry.position, End: textLength, Style: entry.tagBody})
+				p.spans = append(p.spans, Span{Start: entry.position, End: textLength, Style: entry.tagBody})
 			}
 		}
 	}
 	// Reverse spans, then stable sort by start offset (Python: spans.reverse();
 	// spans.sort(key=itemgetter(0))).
-	for i, j := 0, len(spans)-1; i < j; i, j = i+1, j-1 {
-		spans[i], spans[j] = spans[j], spans[i]
+	for i, j := 0, len(p.spans)-1; i < j; i, j = i+1, j-1 {
+		p.spans[i], p.spans[j] = p.spans[j], p.spans[i]
 	}
-	sortSpansByStart(spans)
+	sortSpansByStart(p.spans)
 
 	if styleValue, ok := markupStyleValue(style); ok && textLength > 0 {
-		spans = append([]Span{{Start: 0, End: textLength, Style: styleValue}}, spans...)
+		p.spans = append([]Span{{Start: 0, End: textLength, Style: styleValue}}, p.spans...)
 	}
-	return NewContent(contentText, WithContentSpans(spans...)), nil
+	return NewContent(contentText, WithContentSpans(p.spans...))
 }
 
 // sortSpansByStart stably sorts spans by their Start offset.

@@ -300,7 +300,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	if err != nil || widget != a || region != (Region{X: 0, Y: 0, Width: 10, Height: 5}) {
 		t.Errorf("GetWidgetAt(5,2) = %v, %s, %v", widget, region, err)
 	}
-	if _, _, err := compositor.GetWidgetAt(80, 24); err == nil {
+	if _, _, err = compositor.GetWidgetAt(80, 24); err == nil {
 		t.Errorf("GetWidgetAt(80,24) should error")
 	} else {
 		var noWidget *NoWidget
@@ -311,7 +311,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 			t.Errorf("GetWidgetAt error = %q, want %q", err.Error(), want)
 		}
 	}
-	widget, region, err = compositor.GetWidgetAt(50, 10)
+	widget, _, err = compositor.GetWidgetAt(50, 10)
 	if err != nil || widget != root {
 		t.Errorf("GetWidgetAt(50,10) = %v, %v; want root", widget, err)
 	}
@@ -333,14 +333,14 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	}
 
 	// get_offset.
-	if offset, err := compositor.GetOffset(a); err != nil || offset != (Offset{X: 0, Y: 0}) {
-		t.Errorf("GetOffset(a) = %s, %v", offset, err)
+	if offset, offErr := compositor.GetOffset(a); offErr != nil || offset != (Offset{X: 0, Y: 0}) {
+		t.Errorf("GetOffset(a) = %s, %v", offset, offErr)
 	}
-	if offset, err := compositor.GetOffset(b); err != nil || offset != (Offset{X: 0, Y: 5}) {
-		t.Errorf("GetOffset(b) = %s, %v", offset, err)
+	if offset, offErr := compositor.GetOffset(b); offErr != nil || offset != (Offset{X: 0, Y: 5}) {
+		t.Errorf("GetOffset(b) = %s, %v", offset, offErr)
 	}
-	if _, err := compositor.GetOffset("missing"); err == nil || err.Error() != "Widget is not in layout" {
-		t.Errorf("GetOffset(missing) = %v, want NoWidget", err)
+	if _, offErr := compositor.GetOffset("missing"); offErr == nil || offErr.Error() != "Widget is not in layout" {
+		t.Errorf("GetOffset(missing) = %v, want NoWidget", offErr)
 	}
 
 	// find_widget.
@@ -503,8 +503,8 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 		t.Errorf("RenderFullUpdate should clear dirty regions")
 	}
 	// No further updates required.
-	if update, err := compositor.RenderUpdate(false, nil, false); err != nil || update != nil {
-		t.Errorf("RenderUpdate with no dirty regions = %v, %v; want nil", update, err)
+	if nextUpdate, nextErr := compositor.RenderUpdate(false, nil, false); nextErr != nil || nextUpdate != nil {
+		t.Errorf("RenderUpdate with no dirty regions = %v, %v; want nil", nextUpdate, nextErr)
 	}
 
 	// LayoutUpdate render_segments and rich rendering.
@@ -586,7 +586,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	}
 	// Partial update rich rendering yields whole segments with move-to.
 	partSegments := partial.Render(nil, rich.ConsoleOptions{})
-	var partTexts []string
+	partTexts := make([]string, 0, len(partSegments))
 	for _, segment := range partSegments {
 		partTexts = append(partTexts, segment.Text)
 	}
@@ -599,8 +599,8 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 		t.Errorf("partial first segment should be a control segment")
 	}
 	// Dirty regions cleared and a second partial update returns nil.
-	if update, err := compositor3.RenderPartialUpdate(); err != nil || update != nil {
-		t.Errorf("second RenderPartialUpdate = %v, %v; want nil", update, err)
+	if nextUpdate, nextErr := compositor3.RenderPartialUpdate(); nextErr != nil || nextUpdate != nil {
+		t.Errorf("second RenderPartialUpdate = %v, %v; want nil", nextUpdate, nextErr)
 	}
 	// RenderUpdate routes to partial update when screen is not dirty.
 	compositor4, _, _, _ := ctDefaultScene(t)
@@ -641,7 +641,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	}
 	// InlineUpdate rich rendering.
 	inlineSegments := inline.Render(nil, rich.ConsoleOptions{})
-	var inlineTexts []string
+	inlineTexts := make([]string, 0, len(inlineSegments))
 	for _, segment := range inlineSegments {
 		inlineTexts = append(inlineTexts, segment.Text)
 	}
@@ -720,8 +720,8 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	}
 
 	// Grow a.
-	if err := a.StylesField.SetHeight(6); err != nil {
-		t.Fatal(err)
+	if heightErr := a.StylesField.SetHeight(6); heightErr != nil {
+		t.Fatal(heightErr)
 	}
 	result, err = compositor.Reflow(root, Size{Width: 80, Height: 24})
 	if err != nil {
@@ -2474,7 +2474,7 @@ func TestCtCompositorLoadingRoot(t *testing.T) {
 }
 
 func TestCtCompositorAnchoredScroll(t *testing.T) {
-	newKids := func(app *ltApp, screen *ltScreen) ([]*ltWidget, []any) {
+	newKids := func() ([]*ltWidget, []any) {
 		kids := make([]*ltWidget, 3)
 		children := make([]any, 3)
 		for index := range kids {
@@ -2491,7 +2491,7 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 
 	t.Run("anchored container", func(t *testing.T) {
 		app, screen := ctSetup()
-		kids, children := newKids(app, screen)
+		kids, children := newKids()
 		root := ctNewAnchoredRoot(app, screen, func(s *Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("scroll")
@@ -2683,7 +2683,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 		style := rich.NewStyle(rich.WithMeta(map[string]any{"offset": offset}))
 		return &style
 	}
-	makeScene := func(line *Strip, setup func(*Styles)) (*Compositor, *ltWidget, func()) {
+	makeScene := func(line *Strip, setup func(*Styles)) (*Compositor, *ltWidget) {
 		app, screen := ctSetup()
 		a := ltStyled("a", func(s *Styles) {
 			_ = s.SetWidth(10)
@@ -2703,7 +2703,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
 			t.Fatalf("Reflow: %v", err)
 		}
-		return compositor, a, func() { a.ContentRegionValue = &contentRegion }
+		return compositor, a
 	}
 
 	assertOffset := func(t *testing.T, compositor *Compositor, widget any, x, y int, want *Offset) {
@@ -2728,7 +2728,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 			{Text: "AAAA", Style: offsetStyle(Offset{X: 3, Y: 2})},
 			{Text: "BB", Style: offsetStyle(Offset{X: 10, Y: 4})},
 		})
-		compositor, a, _ := makeScene(line, nil)
+		compositor, a := makeScene(line, nil)
 		assertOffset(t, compositor, a, 2, 0, &Offset{X: 5, Y: 2})
 		assertOffset(t, compositor, a, 5, 0, &Offset{X: 11, Y: 4})
 		// Past the end of the line: fall back to the end of the last segment.
@@ -2739,7 +2739,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 		line := NewStrip([]rich.Segment{
 			{Text: "XYZ", Style: offsetStyle(&Offset{X: 1, Y: 7})},
 		})
-		compositor, a, _ := makeScene(line, nil)
+		compositor, a := makeScene(line, nil)
 		assertOffset(t, compositor, a, 0, 0, &Offset{X: 1, Y: 7})
 		assertOffset(t, compositor, a, 2, 0, &Offset{X: 3, Y: 7})
 		assertOffset(t, compositor, a, 6, 0, &Offset{X: 4, Y: 7})
@@ -2750,7 +2750,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 			{Text: "HELLO", Style: offsetStyle([2]any{5, nil})},
 			{Text: "WORLD", Style: offsetStyle([2]any{5, 1})},
 		})
-		compositor, a, _ := makeScene(line, nil)
+		compositor, a := makeScene(line, nil)
 		// The nil-y segment leaves `start` unchanged (Python's `continue`
 		// skips `start = end`), so the second segment accepts every x.
 		assertOffset(t, compositor, a, 7, 0, &Offset{X: 10, Y: 1})
@@ -2765,13 +2765,13 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 		line := NewStrip([]rich.Segment{
 			{Text: "HELLO", Style: offsetStyle([2]any{5, nil})},
 		})
-		compositor, a, _ := makeScene(line, nil)
+		compositor, a := makeScene(line, nil)
 		assertOffset(t, compositor, a, 1, 0, nil)
 	})
 
 	t.Run("negative content offsets are clamped", func(t *testing.T) {
 		line := NewStrip([]rich.Segment{{Text: "hello"}})
-		compositor, a, _ := makeScene(line, func(s *Styles) {
+		compositor, a := makeScene(line, func(s *Styles) {
 			_ = s.SetPadding(Spacing{Top: 1, Left: 2})
 		})
 		assertOffset(t, compositor, a, 0, 0, &Offset{X: 0, Y: 0})
@@ -2782,7 +2782,7 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 		line := NewStrip([]rich.Segment{
 			{Text: "hello", Style: offsetStyle(Offset{X: 0, Y: 0})},
 		})
-		compositor, a, _ := makeScene(line, func(s *Styles) {
+		compositor, a := makeScene(line, func(s *Styles) {
 			_ = s.SetPadding(Spacing{Top: 1, Left: 2})
 		})
 		// x=3,y=2: content coordinates (1,1) once padding is subtracted.
@@ -2996,10 +2996,10 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	if err != nil || len(strips) != 3 {
 		t.Errorf("RenderStrips(-2) = %d strips, %v; want 3", len(strips), err)
 	}
-	if strips, err := compositor.RenderStrips(&Size{Width: 10, Height: -100}); err != nil || len(strips) != 0 {
+	if strips, err = compositor.RenderStrips(&Size{Width: 10, Height: -100}); err != nil || len(strips) != 0 {
 		t.Errorf("RenderStrips(-100) = %d strips, %v; want 0", len(strips), err)
 	}
-	if strips, err := compositor.RenderStrips(&Size{Width: 10, Height: 100}); err != nil || len(strips) != 5 {
+	if strips, err = compositor.RenderStrips(&Size{Width: 10, Height: 100}); err != nil || len(strips) != 5 {
 		t.Errorf("RenderStrips(100) = %d strips, %v; want 5", len(strips), err)
 	}
 
@@ -3029,8 +3029,8 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	scrollRoot.VirtualSizeValue = Size{Width: 20, Height: 12}
 	scrollRoot.ScrollOffsetValue = Offset{X: 0, Y: 6}
 	scrollCompositor := NewCompositor()
-	if _, err := scrollCompositor.Reflow(scrollRoot, Size{Width: 20, Height: 5}); err != nil {
-		t.Fatal(err)
+	if _, reflowErr := scrollCompositor.Reflow(scrollRoot, Size{Width: 20, Height: 5}); reflowErr != nil {
+		t.Fatal(reflowErr)
 	}
 	exposed, err := scrollCompositor.ReflowVisible(scrollRoot, Size{Width: 20, Height: 5})
 	if err != nil {

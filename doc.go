@@ -8,7 +8,7 @@
 package textual
 
 import (
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // md5 mirrors Python's get_cache_key cache keys.
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -168,8 +168,8 @@ func TakeSVGScreenshot(app any, appPath string, options ...ScreenshotOption) (st
 		if err != nil {
 			return "", err
 		}
-		if err := os.MkdirAll(ScreenshotCache, 0o755); err != nil {
-			return "", err
+		if mkdirErr := os.MkdirAll(ScreenshotCache, 0o755); mkdirErr != nil {
+			return "", fmt.Errorf("create screenshot cache directory: %w", mkdirErr)
 		}
 		cachePath := filepath.Join(ScreenshotCache, cacheKey)
 		if data, readErr := os.ReadFile(cachePath); readErr == nil {
@@ -179,8 +179,8 @@ func TakeSVGScreenshot(app any, appPath string, options ...ScreenshotOption) (st
 		if err != nil {
 			return "", err
 		}
-		if writeErr := os.WriteFile(cachePath, []byte(svg), 0o644); writeErr != nil {
-			return "", writeErr
+		if writeErr := os.WriteFile(cachePath, []byte(svg), 0o600); writeErr != nil {
+			return "", fmt.Errorf("write screenshot cache: %w", writeErr)
 		}
 		return svg, nil
 	}
@@ -199,45 +199,60 @@ func runSVGScreenshot(app any, config SVGScreenshotConfig, title string) (string
 				return err
 			}
 		}
-		if pilot != nil {
-			if err := pilotPause(pilot); err != nil {
-				return err
-			}
-			if err := pilotPress(pilot, config.Press...); err != nil {
-				return err
-			}
-			if config.Hover != "" {
-				if err := pilotHover(pilot, config.Hover); err != nil {
-					return err
-				}
-				if err := pilotPause(pilot, 0.5); err != nil {
-					return err
-				}
-			}
-			if config.WaitForAnimation {
-				if err := pilotWaitForScheduledAnimations(pilot); err != nil {
-					return err
-				}
-				if err := pilotPause(pilot); err != nil {
-					return err
-				}
-			}
-			if err := pilotPause(pilot); err != nil {
-				return err
-			}
-			if err := pilotWaitForScheduledAnimations(pilot); err != nil {
-				return err
-			}
+		if err := runScreenshotPilot(pilot, config); err != nil {
+			return err
 		}
-		if exporter, ok := app.(ScreenshotExporter); ok {
-			svg := exporter.ExportScreenshot(title, config.Simplify)
-			if exiter, ok := app.(ScreenshotExiter); ok {
-				exiter.Exit(svg)
-			}
-		}
+		exportScreenshot(app, title, config.Simplify)
 		return nil
 	}
 	return runner.RunScreenshot(config.TerminalSize, autoPilot)
+}
+
+// runScreenshotPilot runs the configured presses, hovers and waits on the
+// auto-pilot before a screenshot is taken.
+func runScreenshotPilot(pilot ScreenshotPilot, config SVGScreenshotConfig) error {
+	if pilot == nil {
+		return nil
+	}
+	if err := pilotPause(pilot); err != nil {
+		return err
+	}
+	if err := pilotPress(pilot, config.Press...); err != nil {
+		return err
+	}
+	if config.Hover != "" {
+		if err := pilotHover(pilot, config.Hover); err != nil {
+			return err
+		}
+		if err := pilotPause(pilot, 0.5); err != nil {
+			return err
+		}
+	}
+	if config.WaitForAnimation {
+		if err := pilotWaitForScheduledAnimations(pilot); err != nil {
+			return err
+		}
+		if err := pilotPause(pilot); err != nil {
+			return err
+		}
+	}
+	if err := pilotPause(pilot); err != nil {
+		return err
+	}
+	return pilotWaitForScheduledAnimations(pilot)
+}
+
+// exportScreenshot exports the app screenshot, if supported, and optionally
+// exits the app with the exported SVG.
+func exportScreenshot(app any, title string, simplify bool) {
+	exporter, ok := app.(ScreenshotExporter)
+	if !ok {
+		return
+	}
+	svg := exporter.ExportScreenshot(title, simplify)
+	if exiter, ok := app.(ScreenshotExiter); ok {
+		exiter.Exit(svg)
+	}
 }
 
 // screenshotAppTitle returns the app's title.
@@ -297,12 +312,12 @@ func pilotWaitForScheduledAnimations(pilot ScreenshotPilot) error {
 // screenshotCacheKey computes the cache file name for a screenshot (Python's
 // get_cache_key).
 func screenshotCacheKey(appPath string, cssPaths []string, press []string, hover, title string, size txgeom.Size) (string, error) {
-	hash := md5.New()
+	hash := md5.New() //nolint:gosec // md5 mirrors Python's get_cache_key cache key.
 	paths := append([]string{appPath}, cssPaths...)
 	for _, path := range paths {
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("read screenshot source %s: %w", path, err)
 		}
 		hash.Write(data)
 	}

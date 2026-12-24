@@ -11,7 +11,7 @@ import (
 
 // RenderablesAll lists the public renderables modules, mirroring the __all__
 // declaration in textual/renderables/__init__.py.
-var RenderablesAll = []string{"bar", "blank", "digits", "gradient", "sparkline"}
+var RenderablesAll = []string{"bar", string(LineStyleBlank), "digits", "gradient", "sparkline"}
 
 // renderablesDefaultConsole is used when a renderable is rendered without a
 // console. It mirrors rich's default 80 column console.

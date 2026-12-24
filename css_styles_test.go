@@ -84,7 +84,8 @@ func stylesOracleCall[T any](t *testing.T, script string, input any) T {
 		}
 		environ = append(environ, entry)
 	}
-	cmd.Env = append(environ, "PYTHONPATH="+sourceDir, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
+	environ = append(environ, "PYTHONPATH="+sourceDir, "PYTHONUTF8=1", "PYTHONIOENCODING=utf-8")
+	cmd.Env = environ
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -205,8 +206,8 @@ func assertRefreshEvents(t *testing.T, got, want []mockRefreshEvent) {
 	}
 }
 
-func refreshOnly(layout, repaint bool) []mockRefreshEvent {
-	return []mockRefreshEvent{{kind: "refresh", layout: layout, repaint: repaint}}
+func refreshOnly(layout bool) []mockRefreshEvent {
+	return []mockRefreshEvent{{kind: "refresh", layout: layout, repaint: true}}
 }
 
 // ---------------------------------------------------------------------------
@@ -2226,47 +2227,47 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		{
 			name: "color",
 			set:  func(s *StylesBase) error { return s.SetColor("red") },
-			want: refreshOnly(false, true),
+			want: refreshOnly(false),
 		},
 		{
 			name: "text style",
 			set:  func(s *StylesBase) error { return s.SetTextStyle("bold") },
-			want: refreshOnly(false, true),
+			want: refreshOnly(false),
 		},
 		{
 			name: "width",
 			set:  func(s *StylesBase) error { return s.SetWidth(10) },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "padding",
 			set:  func(s *StylesBase) error { return s.SetPadding(1) },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "offset",
 			set:  func(s *StylesBase) error { return s.SetOffset([]any{1, 2}) },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "display",
 			set:  func(s *StylesBase) error { return s.SetDisplay("none") },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "visibility",
 			set:  func(s *StylesBase) error { return s.SetVisibility("hidden") },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "layer",
 			set:  func(s *StylesBase) error { return s.SetLayer("foo") },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "opacity",
 			set:  func(s *StylesBase) error { return s.SetOpacity(0.5) },
-			want: refreshOnly(false, true),
+			want: refreshOnly(false),
 		},
 		{
 			name: "overflow",
@@ -2308,7 +2309,7 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		{
 			name: "layout",
 			set:  func(s *StylesBase) error { return s.SetLayout("grid") },
-			want: refreshOnly(true, true),
+			want: refreshOnly(true),
 		},
 		{
 			name: "pointer",
@@ -2676,7 +2677,7 @@ func TestRenderStylesRefreshAndAnimate(t *testing.T) {
 
 	// Refresh delegates to the inline styles.
 	render.Refresh(WithRefreshLayout(true))
-	want := refreshOnly(true, true)
+	want := refreshOnly(true)
 	assertRefreshEvents(t, node.events, want)
 
 	// Animate binds an animator once and forwards options.
@@ -2789,7 +2790,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 
 	// App animation levels.
 	styles2 := NewStyles()
-	if err := styles2.SetHeight(10); err != nil {
+	if err = styles2.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
 	basicAnimation, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
@@ -2808,7 +2809,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	}
 
 	styles3 := NewStyles()
-	if err := styles3.SetHeight(10); err != nil {
+	if err = styles3.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
 	noneAnimation, err := NewScalarAnimation(widget, styles3, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
@@ -2827,7 +2828,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 
 	// Level basic animations run normally at app level basic.
 	styles4 := NewStyles()
-	if err := styles4.SetHeight(10); err != nil {
+	if err = styles4.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
 	runAnimation, err := NewScalarAnimation(widget, styles4, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
@@ -2935,7 +2936,8 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	if got := styles.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after complete stop = %#v", got)
 	}
-	if !animation.Equal(animation) {
+	self := animation
+	if !animation.Equal(self) {
 		t.Errorf("animation not equal to itself")
 	}
 	other := *animation
@@ -3141,9 +3143,6 @@ func TestStylesNilAndZeroValue(t *testing.T) {
 		t.Errorf("nil Styles.Copy() should be nil")
 	}
 	var nilProvider StylesProvider
-	if nilProvider != nil {
-		t.Errorf("unexpected nil provider")
-	}
 
 	// Zero value works for rule access and CSS lines.
 	var zero Styles
@@ -3161,6 +3160,12 @@ func TestStylesNilAndZeroValue(t *testing.T) {
 	}
 	if got := zero.Display(); got != DisplayBlock {
 		t.Errorf("zero Styles Display = %v", got)
+	}
+	// Merging a nil provider is a no-op.
+	beforeMerge := zero.CSS()
+	zero.Merge(nilProvider)
+	if got := zero.CSS(); got != beforeMerge {
+		t.Errorf("Merge(nil provider) changed CSS from %q to %q", beforeMerge, got)
 	}
 	// Zero value Copy works.
 	copied := zero.Copy()
@@ -3275,7 +3280,7 @@ func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 
 	// Stop() defaults to completing the animation, matching complete=True.
 	styles2 := NewStyles()
-	if err := styles2.SetHeight(0); err != nil {
+	if err = styles2.SetHeight(0); err != nil {
 		t.Fatal(err)
 	}
 	animation2, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)})

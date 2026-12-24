@@ -67,7 +67,7 @@ func (d *DigitsWidget) Value() string { return d.value }
 
 // GetSelection returns the digits value as the selection text (Python's
 // Digits.get_selection).
-func (d *DigitsWidget) GetSelection(selection txselection.Selection) (string, string, bool) {
+func (d *DigitsWidget) GetSelection(_ txselection.Selection) (string, string, bool) {
 	return d.value, "\n", true
 }
 
@@ -112,12 +112,12 @@ func (d *DigitsWidget) Render() any {
 
 // GetContentWidth returns the optimal width of the digits content (Python's
 // Digits.get_content_width).
-func (d *DigitsWidget) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (d *DigitsWidget) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	return DigitsGetWidth(d.value)
 }
 
 // GetContentHeight returns the height of the digits content, which is always 3
 // lines (Python's Digits.get_content_height).
-func (d *DigitsWidget) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (d *DigitsWidget) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return 3
 }

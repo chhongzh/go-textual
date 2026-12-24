@@ -325,15 +325,15 @@ func TestBindingsMapLookup(t *testing.T) {
 	if !reflect.DeepEqual(c, wantC) {
 		t.Errorf("bindings for c = %+v, want %+v", c, wantC)
 	}
-	if _, err := bindings.GetBindingsForKey("control+meta+alt+shift+super+hyper+t"); err == nil {
+	if _, lookupErr := bindings.GetBindingsForKey("control+meta+alt+shift+super+hyper+t"); lookupErr == nil {
 		t.Fatal("expected NoBinding error")
 	} else {
 		var noBinding *NoBinding
-		if !errors.As(err, &noBinding) {
-			t.Fatalf("expected *NoBinding, got %T", err)
+		if !errors.As(lookupErr, &noBinding) {
+			t.Fatalf("expected *NoBinding, got %T", lookupErr)
 		}
-		if err.Error() != "No binding for control+meta+alt+shift+super+hyper+t" {
-			t.Errorf("message = %q", err.Error())
+		if lookupErr.Error() != "No binding for control+meta+alt+shift+super+hyper+t" {
+			t.Errorf("message = %q", lookupErr.Error())
 		}
 	}
 
@@ -454,7 +454,7 @@ func TestBindingsMapIterAndShownKeys(t *testing.T) {
 		}
 	}
 	// The order of ShownKeys follows insertion order.
-	var shownOrder []string
+	shownOrder := make([]string, 0, len(shown))
 	for _, binding := range shown {
 		shownOrder = append(shownOrder, binding.Key)
 	}
@@ -497,8 +497,8 @@ func TestBindingsMapBind(t *testing.T) {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
 	punct.Bind("?", "help")
-	if _, err := punct.GetBindingsForKey("?"); err != nil {
-		t.Errorf("Bind should keep raw key: %v", err)
+	if _, lookupErr := punct.GetBindingsForKey("?"); lookupErr != nil {
+		t.Errorf("Bind should keep raw key: %v", lookupErr)
 	}
 
 	// Explicit show false option.

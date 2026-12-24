@@ -24,7 +24,6 @@ type decimal struct {
 
 var (
 	decimalZero = decimal{coeff: big.NewInt(0)}
-	decimalOne  = decimal{coeff: big.NewInt(1)}
 	decimalNeg1 = decimal{neg: true, coeff: big.NewInt(1)}
 )
 

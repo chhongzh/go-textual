@@ -17,6 +17,14 @@ import (
 // NULL sentinel and errors
 // ---------------------------------------------------------------------------
 
+const (
+	selectNoneRepr      = "None"
+	selectTrueRepr      = "True"
+	selectFalseRepr     = "False"
+	selectDefaultPrompt = "Select"
+	selectTypeName      = "Select"
+)
+
 // NoSelection is used by Select to flag the unselected state (Python's
 // NoSelection). See SelectNULL / Select.NULL.
 type NoSelection struct{}
@@ -85,14 +93,14 @@ func (e *EmptySelectError) Error() string {
 func selectValueRepr(value any) string {
 	switch typed := value.(type) {
 	case nil:
-		return "None"
+		return selectNoneRepr
 	case string:
 		return txpycompat.StrRepr(typed)
 	case bool:
 		if typed {
-			return "True"
+			return selectTrueRepr
 		}
-		return "False"
+		return selectFalseRepr
 	case *NoSelection:
 		return "Select.NULL"
 	case NoSelection:
@@ -318,7 +326,7 @@ func (c *SelectCurrent) Init(owner any, options ...WidgetOption) {
 func (c *SelectCurrent) effectiveInit(owner any, options ...WidgetOption) {
 	c.Widget.Init(owner, options...)
 	c.hasValueReactive = txreactive.NewVar(false)
-	c.hasValueReactive.Watch(func(oldValue, value bool) {
+	_ = c.hasValueReactive.Watch(func(_, value bool) {
 		c.setHasValueClass(value)
 	})
 	_ = c.hasValueReactive.Bind(c, "has_value")
@@ -445,7 +453,7 @@ func NewSelectOverlayUpdateSelection(optionIndex int) *SelectOverlayUpdateSelect
 // selectOverlayBindings returns the BINDINGS of SelectOverlay.
 func selectOverlayBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
-		txbinding.Binding{Key: "escape", Action: "dismiss", Description: "Dismiss menu", Show: true},
+		txbinding.Binding{Key: string(txkeys.KeysEscape), Action: "dismiss", Description: "Dismiss menu", Show: true},
 	}
 }
 
@@ -517,7 +525,7 @@ func (o *SelectOverlay) TypeToSearch() bool { return o.typeToSearch }
 func (o *SelectOverlay) SearchQuery() string { return o.searchQuery }
 
 // OnMount creates the search reset timer (Python's SelectOverlay.on_mount).
-func (o *SelectOverlay) OnMount(event *Mount) {
+func (o *SelectOverlay) OnMount(_ *Mount) {
 	o.searchResetTimer = NewTimer(o, o.searchResetDelay, WithTimerCallback(func() {
 		o.searchQuery = ""
 	}))
@@ -535,7 +543,7 @@ func (o *SelectOverlay) WatchHasFocus(value bool) {
 			o.searchResetTimer.Stop()
 		}
 	}
-	o.WatchHasFocus(value)
+	o.Widget.WatchHasFocus(value)
 }
 
 // OnKey implements type-to-search (Python's SelectOverlay._on_key).
@@ -561,7 +569,7 @@ func (o *SelectOverlay) OnKey(event *Key) {
 
 // CheckConsumeKey reports whether the widget may consume the given key
 // (Python's SelectOverlay.check_consume_key).
-func (o *SelectOverlay) CheckConsumeKey(key string, character *string) bool {
+func (o *SelectOverlay) CheckConsumeKey(_ string, character *string) bool {
 	return o.typeToSearch && character != nil && txkeys.IsPrintableString(*character)
 }
 
@@ -614,7 +622,7 @@ func (o *SelectOverlay) ActionDismiss() {
 
 // OnBlur dismisses the overlay when it loses focus (Python's
 // SelectOverlay._on_blur).
-func (o *SelectOverlay) OnBlur(event *Blur) {
+func (o *SelectOverlay) OnBlur(_ *Blur) {
 	o.PostMessage(NewSelectOverlayDismiss(true))
 	o.SuppressClick()
 }
@@ -837,7 +845,7 @@ func (s *Select) Init(owner any, options ...WidgetOption) {
 	s.valueCache = SelectNULL
 	s.Widget.Init(owner, options...)
 	s.bindSelectReactives()
-	_ = s.SetPrompt("Select")
+	_ = s.SetPrompt(selectDefaultPrompt)
 }
 
 // NewSelect creates a Select widget.
@@ -862,7 +870,7 @@ func NewSelect(options []SelectOption, opts ...any) *Select {
 // panicking when the options are invalid.
 func NewSelectChecked(options []SelectOption, opts ...any) (*Select, error) {
 	config := selectConfig{
-		prompt:       "Select",
+		prompt:       selectDefaultPrompt,
 		allowBlank:   true,
 		value:        SelectNULL,
 		typeToSearch: true,
@@ -915,13 +923,13 @@ func SelectFromValues(values []any, opts ...any) *Select {
 
 func (s *Select) bindSelectReactives() {
 	s.expandedReactive = txreactive.NewVar(false, txreactive.WithReactiveInit(false))
-	s.expandedReactive.Watch(func(oldValue, value bool) {
+	_ = s.expandedReactive.Watch(func(_, value bool) {
 		s.dispatchWatchExpanded(value)
 	})
 	_ = s.expandedReactive.Bind(s, "expanded")
 
-	s.promptReactive = txreactive.NewVar("Select")
-	s.promptReactive.Watch(func(oldValue, value string) {
+	s.promptReactive = txreactive.NewVar(selectDefaultPrompt)
+	_ = s.promptReactive.Watch(func(_, value string) {
 		s.dispatchWatchPrompt(value)
 	})
 	_ = s.promptReactive.Bind(s, "prompt")
@@ -930,13 +938,13 @@ func (s *Select) bindSelectReactives() {
 	s.valueReactive.Validate(func(value any) any {
 		return s.dispatchValidateValue(value)
 	})
-	s.valueReactive.Watch(func(oldValue, value any) {
+	_ = s.valueReactive.Watch(func(_, value any) {
 		s.dispatchWatchValue(value)
 	})
 	_ = s.valueReactive.Bind(s, "value")
 
 	s.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
-	s.compactReactive.Watch(func(oldValue, value bool) {
+	_ = s.compactReactive.Watch(func(_, value bool) {
 		if s.overlay != nil {
 			_ = s.overlay.SetCompact(value)
 		}
@@ -945,7 +953,7 @@ func (s *Select) bindSelectReactives() {
 }
 
 // DOMCSSTypeName returns the CSS type name.
-func (s *Select) DOMCSSTypeName() string { return "Select" }
+func (s *Select) DOMCSSTypeName() string { return selectTypeName }
 
 // DOMBindings returns the bindings of Select.
 func (s *Select) DOMBindings() []txbinding.BindingType { return selectBindings() }
@@ -1183,25 +1191,32 @@ func (s *Select) WatchExpanded(expanded bool) {
 		return
 	}
 	_ = s.SetClass(expanded, "-expanded")
-	if expanded {
-		overlay.Focus(false)
-		if isSelectNull(s.Value()) {
-			overlay.Select(nil)
-			if s.current != nil {
-				_ = s.current.SetHasValue(false)
-			}
-		} else {
-			value := s.Value()
-			for index, entry := range s.options {
-				if selectValueEqual(value, entry.Value) {
-					overlay.Select(&index)
-					break
-				}
-			}
-			if s.current != nil {
-				_ = s.current.SetHasValue(true)
-			}
+	if !expanded {
+		return
+	}
+	overlay.Focus(false)
+	s.selectOverlayForCurrentValue(overlay)
+}
+
+// selectOverlayForCurrentValue syncs the overlay highlight and the SelectCurrent
+// "has value" state with the current Select value.
+func (s *Select) selectOverlayForCurrentValue(overlay *SelectOverlay) {
+	if isSelectNull(s.Value()) {
+		overlay.Select(nil)
+		if s.current != nil {
+			_ = s.current.SetHasValue(false)
 		}
+		return
+	}
+	value := s.Value()
+	for index, entry := range s.options {
+		if selectValueEqual(value, entry.Value) {
+			overlay.Select(&index)
+			break
+		}
+	}
+	if s.current != nil {
+		_ = s.current.SetHasValue(true)
 	}
 }
 
@@ -1254,7 +1269,7 @@ func (s *Select) Compose() []any {
 }
 
 // OnMount sets the initial values (Python's Select._on_mount).
-func (s *Select) OnMount(event *Mount) {
+func (s *Select) OnMount(_ *Mount) {
 	if s.current != nil {
 		s.current.mounting = true
 	}

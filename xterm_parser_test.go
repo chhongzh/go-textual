@@ -142,7 +142,7 @@ func TestVaryingParserChunkSizesNoMissingData(t *testing.T) {
 		if got := keyOf(t, events[0]).Key; got != "end" {
 			t.Errorf("chunk size %d: first key = %q, want end", chunkSize, got)
 		}
-		var gotText []string
+		gotText := make([]string, 0, len(events)-1)
 		for _, event := range events[1:] {
 			gotText = append(gotText, keyOf(t, event).Key)
 		}
@@ -1409,7 +1409,7 @@ func TestBracketedPasteEdgeCases(t *testing.T) {
 
 func TestPasteAcrossChunks(t *testing.T) {
 	parser := newTestParser()
-	var events []TerminalEvent
+	events := make([]TerminalEvent, 0, 1)
 	for _, chunk := range []string{"\x1b[200", "~hello ", "world\x1b[", "201~"} {
 		events = append(events, mustFeed(t, parser, chunk)...)
 	}
@@ -1695,8 +1695,6 @@ func TestSynchronizedOutputRoundTrip(t *testing.T) {
 type unexpectedTerminalEvent struct {
 	Message
 }
-
-func (*unexpectedTerminalEvent) isTerminalEvent() {}
 
 func TestTerminalEventInterface(t *testing.T) {
 	events := []TerminalEvent{

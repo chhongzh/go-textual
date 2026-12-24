@@ -121,11 +121,14 @@ func NewScrollTo(x, y *float64, animate ...bool) *ScrollTo {
 	return message
 }
 
+// scrollbarNoneLiteral is Python's repr of a missing value.
+const scrollbarNoneLiteral = "None"
+
 // Repr returns the Python rich repr of the message, e.g.
 // "ScrollTo(x=1.0, animate=False)".
 func (m *ScrollTo) Repr() string {
 	if m == nil {
-		return "None"
+		return scrollbarNoneLiteral
 	}
 	parts := make([]string, 0, 3)
 	if m.X != nil {
@@ -409,8 +412,6 @@ func scrollBarRenderBarConfig(config ScrollBarBarConfig) *rich.Segments {
 		bars = ScrollBarRenderHorizontalBars
 	}
 	back := config.BackColor
-	bar := config.BarColor
-	lenBars := len(bars)
 	widthThickness := 1
 	if config.Vertical {
 		widthThickness = config.Thickness
@@ -426,112 +427,7 @@ func scrollBarRenderBarConfig(config ScrollBarBarConfig) *rich.Segments {
 	var segments []rich.Segment
 	if config.WindowSize != 0 && size != 0 && config.VirtualSize != 0 &&
 		float64(size) != config.VirtualSize {
-		barRatio := config.VirtualSize / float64(size)
-		thumbSize := math.Max(1, config.WindowSize/barRatio)
-		denominator := config.VirtualSize - config.WindowSize
-		if denominator == 0 {
-			// Python raises ZeroDivisionError here.
-			panic("float division by zero")
-		}
-		positionRatio := config.Position / denominator
-		position := (float64(size) - thumbSize) * positionRatio
-
-		start := int(position * float64(lenBars))
-		end := start + int(math.Ceil(thumbSize*float64(lenBars)))
-
-		startNonNegative := start
-		if startNonNegative < 0 {
-			startNonNegative = 0
-		}
-		endNonNegative := end
-		if endNonNegative < 0 {
-			endNonNegative = 0
-		}
-		startIndex, startBar := pyDivMod(startNonNegative, lenBars)
-		endIndex, endBar := pyDivMod(endNonNegative, lenBars)
-
-		upperBack := rich.Segment{
-			Text: blank,
-			Style: scrollBarStylePtr(rich.NewStyle(
-				rich.WithBgcolor(back),
-				rich.WithMeta(map[string]any{"@mouse.down": "scroll_up"}),
-			)),
-		}
-		lowerBack := rich.Segment{
-			Text: blank,
-			Style: scrollBarStylePtr(rich.NewStyle(
-				rich.WithBgcolor(back),
-				rich.WithMeta(map[string]any{"@mouse.down": "scroll_down"}),
-			)),
-		}
-
-		segments = scrollBarRepeated(upperBack, size)
-		if lowerCount := size - endIndex; lowerCount > 0 {
-			segments = pySliceAssign(segments, endIndex, len(segments), scrollBarRepeated(lowerBack, lowerCount))
-		}
-
-		barSegment := rich.Segment{
-			Text: blank,
-			Style: scrollBarStylePtr(rich.NewStyle(
-				rich.WithColor(bar),
-				rich.WithReverse(true),
-				rich.WithMeta(foregroundMeta),
-			)),
-		}
-		if barCount := endIndex - startIndex; barCount > 0 {
-			segments = pySliceAssign(segments, startIndex, endIndex, scrollBarRepeated(barSegment, barCount))
-		}
-
-		// Apply the smaller bar characters to head and tail of scrollbar for
-		// more "granularity".
-		if startIndex < len(segments) {
-			barCharacter := bars[lenBars-1-startBar]
-			if barCharacter != " " {
-				var style rich.Style
-				if config.Vertical {
-					style = rich.NewStyle(
-						rich.WithBgcolor(back),
-						rich.WithColor(bar),
-						rich.WithMeta(foregroundMeta),
-					)
-				} else {
-					style = rich.NewStyle(
-						rich.WithBgcolor(back),
-						rich.WithColor(bar),
-						rich.WithReverse(true),
-						rich.WithMeta(foregroundMeta),
-					)
-				}
-				segments[startIndex] = rich.Segment{
-					Text:  strings.Repeat(barCharacter, widthThickness),
-					Style: scrollBarStylePtr(style),
-				}
-			}
-		}
-		if endIndex < len(segments) {
-			barCharacter := bars[lenBars-1-endBar]
-			if barCharacter != " " {
-				var style rich.Style
-				if config.Vertical {
-					style = rich.NewStyle(
-						rich.WithBgcolor(back),
-						rich.WithColor(bar),
-						rich.WithReverse(true),
-						rich.WithMeta(foregroundMeta),
-					)
-				} else {
-					style = rich.NewStyle(
-						rich.WithBgcolor(back),
-						rich.WithColor(bar),
-						rich.WithMeta(foregroundMeta),
-					)
-				}
-				segments[endIndex] = rich.Segment{
-					Text:  strings.Repeat(barCharacter, widthThickness),
-					Style: scrollBarStylePtr(style),
-				}
-			}
-		}
+		segments = scrollBarRenderThumbSegments(config, bars, blank, foregroundMeta, size, widthThickness)
 	} else {
 		style := rich.NewStyle(rich.WithBgcolor(back))
 		segments = scrollBarRepeated(rich.Segment{Text: blank, Style: scrollBarStylePtr(style)}, size)
@@ -546,6 +442,128 @@ func scrollBarRenderBarConfig(config ScrollBarBarConfig) *rich.Segments {
 		result = append(result, combined...)
 	}
 	return rich.NewSegments(result, false)
+}
+
+// scrollBarRenderThumbSegments renders the thumb, bar ends and background for
+// a non-empty scrollbar track.
+func scrollBarRenderThumbSegments(
+	config ScrollBarBarConfig,
+	bars []string,
+	blank string,
+	foregroundMeta map[string]any,
+	size, widthThickness int,
+) []rich.Segment {
+	back := config.BackColor
+	bar := config.BarColor
+	lenBars := len(bars)
+
+	barRatio := config.VirtualSize / float64(size)
+	thumbSize := math.Max(1, config.WindowSize/barRatio)
+	denominator := config.VirtualSize - config.WindowSize
+	if denominator == 0 {
+		// Python raises ZeroDivisionError here.
+		panic("float division by zero")
+	}
+	positionRatio := config.Position / denominator
+	position := (float64(size) - thumbSize) * positionRatio
+
+	start := int(position * float64(lenBars))
+	end := start + int(math.Ceil(thumbSize*float64(lenBars)))
+
+	startNonNegative := start
+	if startNonNegative < 0 {
+		startNonNegative = 0
+	}
+	endNonNegative := end
+	if endNonNegative < 0 {
+		endNonNegative = 0
+	}
+	startIndex, startBar := pyDivMod(startNonNegative, lenBars)
+	endIndex, endBar := pyDivMod(endNonNegative, lenBars)
+
+	upperBack := rich.Segment{
+		Text: blank,
+		Style: scrollBarStylePtr(rich.NewStyle(
+			rich.WithBgcolor(back),
+			rich.WithMeta(map[string]any{"@mouse.down": "scroll_up"}),
+		)),
+	}
+	lowerBack := rich.Segment{
+		Text: blank,
+		Style: scrollBarStylePtr(rich.NewStyle(
+			rich.WithBgcolor(back),
+			rich.WithMeta(map[string]any{"@mouse.down": "scroll_down"}),
+		)),
+	}
+
+	segments := scrollBarRepeated(upperBack, size)
+	if lowerCount := size - endIndex; lowerCount > 0 {
+		segments = pySliceAssign(segments, endIndex, len(segments), scrollBarRepeated(lowerBack, lowerCount))
+	}
+
+	barSegment := rich.Segment{
+		Text: blank,
+		Style: scrollBarStylePtr(rich.NewStyle(
+			rich.WithColor(bar),
+			rich.WithReverse(true),
+			rich.WithMeta(foregroundMeta),
+		)),
+	}
+	if barCount := endIndex - startIndex; barCount > 0 {
+		segments = pySliceAssign(segments, startIndex, endIndex, scrollBarRepeated(barSegment, barCount))
+	}
+
+	// Apply the smaller bar characters to head and tail of scrollbar for
+	// more "granularity".
+	if startIndex < len(segments) {
+		barCharacter := bars[lenBars-1-startBar]
+		if barCharacter != " " {
+			var style rich.Style
+			if config.Vertical {
+				style = rich.NewStyle(
+					rich.WithBgcolor(back),
+					rich.WithColor(bar),
+					rich.WithMeta(foregroundMeta),
+				)
+			} else {
+				style = rich.NewStyle(
+					rich.WithBgcolor(back),
+					rich.WithColor(bar),
+					rich.WithReverse(true),
+					rich.WithMeta(foregroundMeta),
+				)
+			}
+			segments[startIndex] = rich.Segment{
+				Text:  strings.Repeat(barCharacter, widthThickness),
+				Style: scrollBarStylePtr(style),
+			}
+		}
+	}
+	if endIndex < len(segments) {
+		barCharacter := bars[lenBars-1-endBar]
+		if barCharacter != " " {
+			var style rich.Style
+			if config.Vertical {
+				style = rich.NewStyle(
+					rich.WithBgcolor(back),
+					rich.WithColor(bar),
+					rich.WithReverse(true),
+					rich.WithMeta(foregroundMeta),
+				)
+			} else {
+				style = rich.NewStyle(
+					rich.WithBgcolor(back),
+					rich.WithColor(bar),
+					rich.WithMeta(foregroundMeta),
+				)
+			}
+			segments[endIndex] = rich.Segment{
+				Text:  strings.Repeat(barCharacter, widthThickness),
+				Style: scrollBarStylePtr(style),
+			}
+		}
+	}
+	return segments
 }
 
 // Render renders the scrollbar (Python's ScrollBarRender.__rich_console__).
@@ -915,7 +933,7 @@ func scrollbarFloatRepr(value float64) string {
 // combined with DOMNode's).
 func (s *ScrollBar) Repr() string {
 	if s == nil {
-		return "None"
+		return scrollbarNoneLiteral
 	}
 	parts := make([]string, 0, 7)
 	if s.HasName() {
@@ -958,13 +976,14 @@ func (s *ScrollBar) Render() any {
 	}
 	styles := parent.Styles()
 	var background, color txcolor.Color
-	if s.IsGrabbed() {
+	switch {
+	case s.IsGrabbed():
 		background = styles.ScrollbarBackgroundActive()
 		color = styles.ScrollbarColorActive()
-	} else if s.MouseOver() {
+	case s.MouseOver():
 		background = styles.ScrollbarBackgroundHover()
 		color = styles.ScrollbarColorHover()
-	} else {
+	default:
 		background = styles.ScrollbarBackground()
 		color = styles.ScrollbarColor()
 	}
@@ -1110,7 +1129,7 @@ func scrollbarSupportsSmoothScrolling(app any) bool {
 
 // OnHide hides the scrollbar: releases the mouse when grabbed (Python's
 // _on_hide).
-func (s *ScrollBar) OnHide(event *Hide) {
+func (s *ScrollBar) OnHide(_ *Hide) {
 	if s.IsGrabbed() {
 		s.releaseMouse()
 		_ = s.SetGrabbed(nil)

@@ -72,7 +72,18 @@ func TestRenderCoreOracleLayoutResolve(t *testing.T) {
 		return rcLayoutEdgeSpec{Fraction: value, MinSize: minSize}
 	}
 
-	cases := []rcLayoutCase{
+	// Deterministic combinations to exercise the constraint solver.
+	totals := []int{0, 1, 5, 10, 30, 100}
+	patterns := [][]rcLayoutEdgeSpec{
+		{fraction(1), fraction(1)},
+		{fraction(1), fraction(2), fraction(3)},
+		{fixed(4), fraction(1), minFraction(1, 6)},
+		{minFraction(2, 8), minFraction(1, 2), fraction(3)},
+		{minFraction(1, 0), fixed(0), minFraction(3, 7), fraction(0)},
+	}
+
+	cases := make([]rcLayoutCase, 0, 33+len(patterns)*len(totals))
+	cases = append(cases, []rcLayoutCase{
 		{Total: 10, Edges: nil},
 		{Total: 0, Edges: []rcLayoutEdgeSpec{fixed(10)}},
 		{Total: 100, Edges: []rcLayoutEdgeSpec{fixed(10)}},
@@ -107,17 +118,8 @@ func TestRenderCoreOracleLayoutResolve(t *testing.T) {
 		{Total: 7, Edges: []rcLayoutEdgeSpec{fixed(1), fraction(2), minFraction(1, 4), fraction(3)}},
 		{Total: 50, Edges: []rcLayoutEdgeSpec{fixed(10), minFraction(2, 15), fraction(1)}},
 		{Total: 30, Edges: []rcLayoutEdgeSpec{minFraction(1, 20), minFraction(1, 20)}},
-	}
+	}...)
 
-	// Deterministic combinations to exercise the constraint solver.
-	totals := []int{0, 1, 5, 10, 30, 100}
-	patterns := [][]rcLayoutEdgeSpec{
-		{fraction(1), fraction(1)},
-		{fraction(1), fraction(2), fraction(3)},
-		{fixed(4), fraction(1), minFraction(1, 6)},
-		{minFraction(2, 8), minFraction(1, 2), fraction(3)},
-		{minFraction(1, 0), fixed(0), minFraction(3, 7), fraction(0)},
-	}
 	for _, total := range totals {
 		for _, edges := range patterns {
 			cases = append(cases, rcLayoutCase{Total: total, Edges: edges})
@@ -239,12 +241,6 @@ func TestRenderCoreOracleSelection(t *testing.T) {
 		{offset(2, 1), offset(4, 1)},
 	}
 
-	var cases []rcSelectionCase
-	for _, text := range texts {
-		for _, sel := range sels {
-			cases = append(cases, rcSelectionCase{Text: text, Start: sel.start, End: sel.end, MaxY: 5})
-		}
-	}
 	// from_offsets ordering, including reversed and equal offsets.
 	offsetPairs := [][2][2]int{
 		{{5, 2}, {1, 1}},
@@ -253,6 +249,13 @@ func TestRenderCoreOracleSelection(t *testing.T) {
 		{{0, 3}, {4, 1}},
 		{{3, 2}, {3, 2}},
 		{{0, 0}, {0, 0}},
+	}
+
+	cases := make([]rcSelectionCase, 0, len(sels)*len(texts)+len(offsetPairs))
+	for _, text := range texts {
+		for _, sel := range sels {
+			cases = append(cases, rcSelectionCase{Text: text, Start: sel.start, End: sel.end, MaxY: 5})
+		}
 	}
 	for _, pair := range offsetPairs {
 		pairCopy := pair
@@ -556,7 +559,6 @@ func TestRenderCoreOracleStyleConversion(t *testing.T) {
 		"not",
 	}
 
-	var ops []map[string]any
 	// rich.style.Style accepts a smaller grammar than textual's Style.parse.
 	richDefs := []string{
 		"",
@@ -588,6 +590,30 @@ func TestRenderCoreOracleStyleConversion(t *testing.T) {
 		"on #112233",
 		"#112233",
 	}
+
+	addPairs := [][2]string{
+		{"bold", "red"},
+		{"red", "bold"},
+		{"bold red on blue", "italic on #112233"},
+		{"not bold", "bold"},
+		{"bold", "not bold"},
+		{"link='https://example.com'", "bold"},
+		{"", "bold"},
+		{"bold", ""},
+		{"auto", "red"},
+		{"red", "auto"},
+		{"#112233", "50%"},
+		{"red 50%", "bold"},
+	}
+
+	combines := [][]string{
+		{"bold", "red", "on blue"},
+		{"italic", "not bold", "#112233"},
+		{"red 50%", "on blue 50%", "underline"},
+		{"bold red", ""},
+	}
+
+	ops := make([]map[string]any, 0, 3*len(validDefs)+len(richDefs)+2*len(invalidDefs)+len(addPairs)+len(combines)+11)
 	for _, def := range validDefs {
 		ops = append(ops, map[string]any{"op": "parse", "text": def})
 		ops = append(ops, map[string]any{"op": "bool", "text": def})
@@ -607,28 +633,8 @@ func TestRenderCoreOracleStyleConversion(t *testing.T) {
 		map[string]any{"op": "parse", "text": "bold $accent 50%", "variables": map[string]string{"accent": "rgb(1,2,3)"}},
 	)
 	// Style addition and combination.
-	addPairs := [][2]string{
-		{"bold", "red"},
-		{"red", "bold"},
-		{"bold red on blue", "italic on #112233"},
-		{"not bold", "bold"},
-		{"bold", "not bold"},
-		{"link='https://example.com'", "bold"},
-		{"", "bold"},
-		{"bold", ""},
-		{"auto", "red"},
-		{"red", "auto"},
-		{"#112233", "50%"},
-		{"red 50%", "bold"},
-	}
 	for _, pair := range addPairs {
 		ops = append(ops, map[string]any{"op": "add", "a": pair[0], "b": pair[1]})
-	}
-	combines := [][]string{
-		{"bold", "red", "on blue"},
-		{"italic", "not bold", "#112233"},
-		{"red 50%", "on blue 50%", "underline"},
-		{"bold red", ""},
 	}
 	for _, styles := range combines {
 		ops = append(ops, map[string]any{"op": "combine", "styles": styles})
@@ -726,6 +732,7 @@ func TestRenderCoreOracleStyleConversion(t *testing.T) {
 				return "T", nil
 			case "error":
 				if _, err := ParseStyle(op["text"].(string)); err != nil {
+					//nolint:nilerr // the oracle encodes the parse failure as the result.
 					return "error", nil
 				}
 				return "ok", nil
@@ -1257,7 +1264,7 @@ func TestRenderCoreOracleBoxDrawing(t *testing.T) {
 		}
 	}
 	// Deterministic pairs covering every combination of line types.
-	var pairs [][2][4]int
+	pairs := make([][2][4]int, 0, 70)
 	for _, first := range [][4]int{
 		{0, 0, 0, 0}, {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1},
 		{1, 1, 1, 1}, {2, 2, 2, 2}, {3, 3, 3, 3}, {1, 2, 3, 0}, {3, 0, 1, 2},
@@ -1894,6 +1901,7 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 			case "index_to_cell_position":
 				position, err := strip.IndexToCellPosition(op["index"].(int))
 				if err != nil {
+					//nolint:nilerr // the oracle encodes the position error as the result.
 					return "error:" + err.Error(), nil
 				}
 				return strconv.Itoa(position), nil

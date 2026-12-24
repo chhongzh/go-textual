@@ -83,7 +83,7 @@ func awaitCompleteAwait(value any) (result any, err error) {
 		}
 	}()
 	if value == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
 	}
 	if complete, ok := value.(*AwaitComplete); ok {
 		return complete.AwaitResult()
@@ -96,50 +96,62 @@ func awaitCompleteAwait(value any) (result any, err error) {
 	}
 	rv := reflect.ValueOf(value)
 	if rv.Kind() == reflect.Func {
-		funcType := rv.Type()
-		if funcType.NumIn() != 0 {
-			return nil, fmt.Errorf("awaitable function %T must take no arguments", value)
-		}
-		outputs := rv.Call(nil)
-		errorType := reflect.TypeOf((*error)(nil)).Elem()
-		switch len(outputs) {
-		case 0:
-			return nil, nil
-		case 1:
-			if funcType.Out(0).Implements(errorType) {
-				if isNilError(outputs[0]) {
-					return nil, nil
-				}
-				return nil, outputs[0].Interface().(error)
-			}
-			if isNilValue(outputs[0]) {
-				return nil, nil
-			}
-			return awaitCompleteAwaitResult(outputs[0].Interface())
-		case 2:
-			if funcType.Out(1).Implements(errorType) {
-				var err error
-				if !isNilError(outputs[1]) {
-					err = outputs[1].Interface().(error)
-				}
-				if err != nil {
-					return nil, err
-				}
-				if isNilValue(outputs[0]) {
-					return nil, nil
-				}
-				return awaitCompleteAwaitResult(outputs[0].Interface())
-			}
-			return []any{outputs[0].Interface(), outputs[1].Interface()}, nil
-		default:
-			values := make([]any, len(outputs))
-			for index, output := range outputs {
-				values[index] = output.Interface()
-			}
-			return values, nil
-		}
+		return awaitCompleteCallFunc(rv, value)
 	}
 	return nil, fmt.Errorf("object %T is not awaitable", value)
+}
+
+// awaitCompleteCallFunc invokes a zero-argument function awaitable and adapts
+// its return values to an asynchronous result.
+func awaitCompleteCallFunc(rv reflect.Value, value any) (any, error) {
+	funcType := rv.Type()
+	if funcType.NumIn() != 0 {
+		return nil, fmt.Errorf("awaitable function %T must take no arguments", value)
+	}
+	outputs := rv.Call(nil)
+	errorType := reflect.TypeOf((*error)(nil)).Elem()
+	switch len(outputs) {
+	case 0:
+		return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
+	case 1:
+		if funcType.Out(0).Implements(errorType) {
+			if isNilError(outputs[0]) {
+				return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
+			}
+			callErr, ok := outputs[0].Interface().(error)
+			if !ok {
+				return nil, fmt.Errorf("awaitable function %T error result does not implement error", value)
+			}
+			return nil, callErr
+		}
+		if isNilValue(outputs[0]) {
+			return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
+		}
+		return awaitCompleteAwaitResult(outputs[0].Interface())
+	case 2:
+		if funcType.Out(1).Implements(errorType) {
+			if !isNilError(outputs[1]) {
+				callErr, ok := outputs[1].Interface().(error)
+				if !ok {
+					return nil, fmt.Errorf("awaitable function %T error result does not implement error", value)
+				}
+				if callErr != nil {
+					return nil, callErr
+				}
+			}
+			if isNilValue(outputs[0]) {
+				return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
+			}
+			return awaitCompleteAwaitResult(outputs[0].Interface())
+		}
+		return []any{outputs[0].Interface(), outputs[1].Interface()}, nil
+	default:
+		values := make([]any, len(outputs))
+		for index, output := range outputs {
+			values[index] = output.Interface()
+		}
+		return values, nil
+	}
 }
 
 // isNilError reports whether an error result value is nil.
@@ -169,7 +181,7 @@ func isNilValue(value reflect.Value) bool {
 // awaitCompleteAwaitResult awaits a function result if it is awaitable.
 func awaitCompleteAwaitResult(value any) (any, error) {
 	if value == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
 	}
 	if complete, ok := value.(*AwaitComplete); ok {
 		return complete.AwaitResult()

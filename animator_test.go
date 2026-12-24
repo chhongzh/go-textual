@@ -836,7 +836,7 @@ func TestAnimatorTimingOptions(t *testing.T) {
 		},
 		{
 			name:         "named easing function type",
-			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateEasing(EasingFunction(linear))},
+			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateEasing(linear)},
 			wantDuration: 10.0,
 			steps:        []step{{2.5, 25.0}},
 		},
@@ -1482,10 +1482,11 @@ func TestAnimatorBind(t *testing.T) {
 
 	t.Run("compiles against BoundAnimator interface", func(t *testing.T) {
 		app := newAnimatorTestApp(AnimationLevelFull)
-		var bound BoundAnimator = newTestAnimator(app).Bind(newAnimatorAnimateTest())
-		if bound == nil {
+		binding := newTestAnimator(app).Bind(newAnimatorAnimateTest())
+		if binding == nil {
 			t.Errorf("binding should not be nil")
 		}
+		var _ BoundAnimator = binding
 	})
 }
 
@@ -1988,7 +1989,7 @@ func TestAnimatorEvent(t *testing.T) {
 
 func TestAnimatorEventWaitContextNil(t *testing.T) {
 	event := newAnimatorEvent(true)
-	if err := event.WaitContext(nil); err != nil {
+	if err := event.WaitContext(nil); err != nil { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Errorf("WaitContext(nil) on set event = %v", err)
 	}
 }
@@ -2108,7 +2109,7 @@ func TestAnimatorValueHelpers(t *testing.T) {
 		if err != nil || parsed.(Color).R != 255 {
 			t.Errorf("parse color = %v, %v", parsed, err)
 		}
-		if _, err := animatorParseValue(black, "not-a-color"); err == nil {
+		if _, err = animatorParseValue(black, "not-a-color"); err == nil {
 			t.Errorf("invalid color should error")
 		}
 		scalar, err := animatorParseValue(Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, "20")
@@ -2842,7 +2843,7 @@ type animatorCovDistanceString struct{}
 
 func (animatorCovDistanceString) GetDistanceTo(value float64) string { return "x" }
 
-type animatorCovParser struct{ value float64 }
+type animatorCovParser struct{}
 
 func (p *animatorCovParser) Parse(text string) (float64, error) {
 	return float64(len(text)), nil

@@ -43,39 +43,54 @@ func renderablesTextOpacityTheme() *rich.TerminalTheme {
 // renderablesTextOpacityThemeFromContext returns the ANSI theme of the active
 // app in ctx, or the default terminal theme when there is no active app.
 func renderablesTextOpacityThemeFromContext(ctx context.Context) *rich.TerminalTheme {
-	if app, ok := txappctx.ActiveApp.Get(ctx); ok && app != nil {
-		switch value := app.(type) {
-		case interface{ ANSITheme() *rich.TerminalTheme }:
-			if theme := value.ANSITheme(); theme != nil {
-				return theme
-			}
-		case interface{ ANSITheme() rich.TerminalTheme }:
-			theme := value.ANSITheme()
-			return &theme
-		case interface{ GetANSITheme() *rich.TerminalTheme }:
-			if theme := value.GetANSITheme(); theme != nil {
-				return theme
-			}
-		}
-		// Fall back to an exported ANSITheme field, if the app exposes one.
-		v := reflect.ValueOf(app)
-		if v.Kind() == reflect.Pointer && !v.IsNil() {
-			v = v.Elem()
-		}
-		if v.Kind() == reflect.Struct {
-			if field := v.FieldByName("ANSITheme"); field.IsValid() && field.CanInterface() {
-				switch theme := field.Interface().(type) {
-				case *rich.TerminalTheme:
-					if theme != nil {
-						return theme
-					}
-				case rich.TerminalTheme:
-					return &theme
-				}
-			}
-		}
+	app, ok := txappctx.ActiveApp.Get(ctx)
+	if !ok || app == nil {
+		return txansi.DefaultTerminalTheme
+	}
+	if theme := renderablesThemeFromApp(app); theme != nil {
+		return theme
+	}
+	if theme := renderablesThemeFromField(app); theme != nil {
+		return theme
 	}
 	return txansi.DefaultTerminalTheme
+}
+
+// renderablesThemeFromApp resolves the ANSI theme from the app's methods.
+func renderablesThemeFromApp(app any) *rich.TerminalTheme {
+	switch value := app.(type) {
+	case interface{ ANSITheme() *rich.TerminalTheme }:
+		return value.ANSITheme()
+	case interface{ ANSITheme() rich.TerminalTheme }:
+		theme := value.ANSITheme()
+		return &theme
+	case interface{ GetANSITheme() *rich.TerminalTheme }:
+		return value.GetANSITheme()
+	}
+	return nil
+}
+
+// renderablesThemeFromField falls back to an exported ANSITheme field, if the
+// app exposes one.
+func renderablesThemeFromField(app any) *rich.TerminalTheme {
+	v := reflect.ValueOf(app)
+	if v.Kind() == reflect.Pointer && !v.IsNil() {
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return nil
+	}
+	field := v.FieldByName("ANSITheme")
+	if !field.IsValid() || !field.CanInterface() {
+		return nil
+	}
+	switch theme := field.Interface().(type) {
+	case *rich.TerminalTheme:
+		return theme
+	case rich.TerminalTheme:
+		return &theme
+	}
+	return nil
 }
 
 // TextOpacityProcessSegments applies opacity to segments.
@@ -116,80 +131,70 @@ func TextOpacityProcessSegments(
 
 	filter := newRenderablesANSIToTruecolor(ansiTheme)
 	if native {
-		// Special case for native ANSI. Without RGB we can't accurately
-		// calculate the foreground color.
-		dim := true
-		dimStyle := rich.Style{Dim: &dim}
-		converted := filter.apply(segments, txcolor.Transparent)
-		result := make([]rich.Segment, 0, len(segments))
-		for index, originalSegment := range segments {
-			segment := converted[index]
-			if originalSegment.Style != nil {
-				style := originalSegment.Style
-				if style.Bgcolor != nil && style.Bgcolor.IsDefault() {
-					// If the opacity is less than or equal to 50%, then set the
-					// dim attribute.
-					if style.Color != nil && opacity <= 0.5 {
-						newStyle := style.Add(&dimStyle)
-						result = append(result, rich.Segment{
-							Text:    originalSegment.Text,
-							Style:   &newStyle,
-							Control: originalSegment.Control,
-						})
-					} else {
-						result = append(result, originalSegment)
-					}
-					continue
-				}
-			}
-
-			style := segment.Style
-			if style == nil || style.IsNull() {
-				result = append(result, segment)
-				continue
-			}
-
-			color := style.Color
-			bgcolor := style.Bgcolor
-			if color != nil && color.HasTriplet && bgcolor != nil && bgcolor.HasTriplet {
-				colorStyle := renderablesBlendedStyle(*bgcolor, *color, opacity)
-				newStyle := style.Add(&colorStyle)
-				result = append(result, rich.Segment{
-					Text:    segment.Text,
-					Style:   &newStyle,
-					Control: segment.Control,
-				})
-			} else {
-				result = append(result, segment)
-			}
-		}
-		return result
+		return renderablesNativeOpacitySegments(segments, opacity, filter)
 	}
+	return renderablesPlainOpacitySegments(segments, opacity, filter)
+}
 
+// renderablesPlainOpacitySegments blends the truecolor-converted segments.
+func renderablesPlainOpacitySegments(segments []rich.Segment, opacity float64, filter renderablesANSIToTruecolor) []rich.Segment {
 	converted := filter.apply(segments, txcolor.Transparent)
 	result := make([]rich.Segment, 0, len(converted))
 	for _, segment := range converted {
-		style := segment.Style
-		if style == nil || style.IsNull() {
-			result = append(result, segment)
-			continue
-		}
-
-		color := style.Color
-		bgcolor := style.Bgcolor
-		if color != nil && color.HasTriplet && bgcolor != nil && bgcolor.HasTriplet {
-			colorStyle := renderablesBlendedStyle(*bgcolor, *color, opacity)
-			newStyle := style.Add(&colorStyle)
-			result = append(result, rich.Segment{
-				Text:    segment.Text,
-				Style:   &newStyle,
-				Control: segment.Control,
-			})
-		} else {
-			result = append(result, segment)
-		}
+		result = append(result, renderablesBlendSegment(segment, opacity))
 	}
 	return result
+}
+
+// renderablesNativeOpacitySegments is the special case for native ANSI.
+// Without RGB we can't accurately calculate the foreground color.
+func renderablesNativeOpacitySegments(segments []rich.Segment, opacity float64, filter renderablesANSIToTruecolor) []rich.Segment {
+	dim := true
+	dimStyle := rich.Style{Dim: &dim}
+	converted := filter.apply(segments, txcolor.Transparent)
+	result := make([]rich.Segment, 0, len(segments))
+	for index, originalSegment := range segments {
+		result = append(result, renderablesNativeOpacitySegment(originalSegment, converted[index], opacity, &dimStyle))
+	}
+	return result
+}
+
+// renderablesNativeOpacitySegment applies the native ANSI opacity rule to one
+// segment: default-background text is dimmed at 50% opacity or left alone, and
+// other segments are blended from their converted truecolor style.
+func renderablesNativeOpacitySegment(originalSegment, segment rich.Segment, opacity float64, dimStyle *rich.Style) rich.Segment {
+	if style := originalSegment.Style; style != nil && style.Bgcolor != nil && style.Bgcolor.IsDefault() {
+		if style.Color != nil && opacity <= 0.5 {
+			newStyle := style.Add(dimStyle)
+			return rich.Segment{
+				Text:    originalSegment.Text,
+				Style:   &newStyle,
+				Control: originalSegment.Control,
+			}
+		}
+		return originalSegment
+	}
+	return renderablesBlendSegment(segment, opacity)
+}
+
+// renderablesBlendSegment blends one segment's foreground into its background.
+func renderablesBlendSegment(segment rich.Segment, opacity float64) rich.Segment {
+	style := segment.Style
+	if style == nil || style.IsNull() {
+		return segment
+	}
+	color := style.Color
+	bgcolor := style.Bgcolor
+	if color == nil || !color.HasTriplet || bgcolor == nil || !bgcolor.HasTriplet {
+		return segment
+	}
+	colorStyle := renderablesBlendedStyle(*bgcolor, *color, opacity)
+	newStyle := style.Add(&colorStyle)
+	return rich.Segment{
+		Text:    segment.Text,
+		Style:   &newStyle,
+		Control: segment.Control,
+	}
 }
 
 // ProcessSegments applies opacity to segments using the default ANSI theme.

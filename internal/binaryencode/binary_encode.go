@@ -362,14 +362,14 @@ func dumpValue(buffer *bytes.Buffer, value reflect.Value) error {
 }
 
 // dumpSequence encodes a list or tuple.
-func dumpSequence(buffer *bytes.Buffer, value reflect.Value, open, close byte) error {
+func dumpSequence(buffer *bytes.Buffer, value reflect.Value, open, end byte) error {
 	buffer.WriteByte(open)
 	for i := 0; i < value.Len(); i++ {
 		if err := dumpValue(buffer, value.Index(i)); err != nil {
 			return err
 		}
 	}
-	buffer.WriteByte(close)
+	buffer.WriteByte(end)
 	return nil
 }
 
@@ -604,6 +604,7 @@ func (l *binaryLoader) decode() (any, error) {
 	case 'F':
 		return false, nil
 	case 'N':
+		//nolint:nilnil // Python None decodes to a nil value without error.
 		return nil, nil
 	default:
 		// Anything else must be the start of the length prefix of a bytes

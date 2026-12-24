@@ -78,7 +78,8 @@ func (a *atApp) Compose() []any {
 		a.widget = &atWidget{}
 		a.widget.Init(a.widget, WithID("main"), WithCanFocus(true))
 	}
-	widgets := []any{a.widget}
+	widgets := make([]any, 1, 1+len(a.extra))
+	widgets[0] = a.widget
 	widgets = append(widgets, a.extra...)
 	return widgets
 }
@@ -120,30 +121,11 @@ func (a *atApp) CheckAction(action string, params ...any) *bool {
 	return nil
 }
 
-type atKeyApp struct {
-	App
-	mu   sync.Mutex
-	keys []string
-}
-
-func atNewKeyApp(options ...AppOption) *atKeyApp {
-	app := &atKeyApp{}
-	app.Init(app, options...)
-	return app
-}
-
-func (a *atKeyApp) OnKey(event *Key) {
-	a.mu.Lock()
-	a.keys = append(a.keys, event.Key)
-	a.mu.Unlock()
-}
-
 type atScreen struct {
 	Screen
 	mu         sync.Mutex
 	mounted    bool
 	keyEscapes int
-	clicks     int
 }
 
 func atNewScreen(ids ...string) *atScreen {
@@ -221,8 +203,9 @@ func atDrain(app *App) []MessageItem {
 	return items
 }
 
-func atWaitFor(t *testing.T, timeout time.Duration, condition func() bool, message string) {
+func atWaitFor(t *testing.T, condition func() bool, message string) {
 	t.Helper()
+	const timeout = 2 * time.Second
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		if condition() {
@@ -758,7 +741,7 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 		if !appSameWidget(app.Screen(), modal) {
 			return fmt.Errorf("current screen = %T, want modal", app.Screen())
 		}
-		atWaitFor(t, 2*time.Second, modal.IsMountedNow, "modal was not mounted")
+		atWaitFor(t, modal.IsMountedNow, "modal was not mounted")
 		modal.Dismiss("dismissed")
 		select {
 		case result := <-future:
@@ -768,7 +751,7 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			return errors.New("timed out waiting for dismiss future")
 		}
-		atWaitFor(t, 2*time.Second, func() bool { return len(app.ScreenStack()) == 1 }, "screen stack was not popped")
+		atWaitFor(t, func() bool { return len(app.ScreenStack()) == 1 }, "screen stack was not popped")
 		if !appSameWidget(app.Screen(), original) {
 			return errors.New("original screen not restored after dismiss")
 		}
@@ -781,11 +764,11 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 			return fmt.Errorf("PushScreen callback: %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
 		}
-		atWaitFor(t, 2*time.Second, modal2.IsMountedNow, "modal2 was not mounted")
+		atWaitFor(t, modal2.IsMountedNow, "modal2 was not mounted")
 		modal2.Dismiss(42)
 		select {
 		case result := <-callbackResult:
@@ -795,7 +778,7 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 		case <-time.After(2 * time.Second):
 			return errors.New("timed out waiting for dismiss callback")
 		}
-		atWaitFor(t, 2*time.Second, func() bool { return len(app.ScreenStack()) == 1 }, "screen stack was not popped after callback")
+		atWaitFor(t, func() bool { return len(app.ScreenStack()) == 1 }, "screen stack was not popped after callback")
 
 		// SwitchScreen replaces the top of the stack.
 		modal3 := atNewScreen("modal3")
@@ -804,7 +787,7 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 			return fmt.Errorf("SwitchScreen: %w", err)
 		}
 		if aw != nil {
-			if err := aw.Await(); err != nil {
+			if err = aw.Await(); err != nil {
 				return err
 			}
 		}
@@ -816,7 +799,7 @@ func TestAppScreenStackPushDismissSwitch(t *testing.T) {
 			return fmt.Errorf("SwitchScreen back: %w", err)
 		}
 		if aw2 != nil {
-			if err := aw2.Await(); err != nil {
+			if err = aw2.Await(); err != nil {
 				return err
 			}
 		}
@@ -848,17 +831,17 @@ func TestAppInstallAndUninstallScreens(t *testing.T) {
 		if screen == nil {
 			return errors.New("GetScreen returned nil")
 		}
-		if _, err := app.GetScreen("missing"); err == nil {
+		if _, err = app.GetScreen("missing"); err == nil {
 			return errors.New("GetScreen(missing) expected error")
 		}
-		if err := app.InstallScreen(atNewScreen("other"), "installed"); err == nil {
+		if err = app.InstallScreen(atNewScreen("other"), "installed"); err == nil {
 			return errors.New("InstallScreen duplicate expected error")
 		}
-		if err := app.InstallScreen(screen, "another"); err == nil {
+		if err = app.InstallScreen(screen, "another"); err == nil {
 			return errors.New("InstallScreen same instance expected error")
 		}
 		extra := atNewScreen("extra")
-		if err := app.InstallScreen(extra, "extra"); err != nil {
+		if err = app.InstallScreen(extra, "extra"); err != nil {
 			return fmt.Errorf("InstallScreen extra: %w", err)
 		}
 		if !app.IsScreenInstalled(extra) {
@@ -870,17 +853,17 @@ func TestAppInstallAndUninstallScreens(t *testing.T) {
 			return fmt.Errorf("PushScreen by name: %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
 		}
-		if _, err := app.UninstallScreen("installed"); err == nil {
+		if _, err = app.UninstallScreen("installed"); err == nil {
 			return errors.New("UninstallScreen while in stack expected error")
 		}
 		if base, ok := app.Screen().(*atScreen); ok {
 			base.Dismiss()
 		}
-		atWaitFor(t, 2*time.Second, func() bool { return len(app.ScreenStack()) == 1 }, "stack not popped")
+		atWaitFor(t, func() bool { return len(app.ScreenStack()) == 1 }, "stack not popped")
 		name, err := app.UninstallScreen("installed")
 		if err != nil || name != "installed" {
 			return fmt.Errorf("UninstallScreen = %q, %w", name, err)
@@ -926,7 +909,7 @@ func TestAppModes(t *testing.T) {
 			return fmt.Errorf("SwitchMode(other): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
 		}
@@ -939,18 +922,18 @@ func TestAppModes(t *testing.T) {
 		if _, ok := app.Screen().(*atScreen); !ok {
 			return fmt.Errorf("mode screen type = %T", app.Screen())
 		}
-		if _, err := app.SwitchMode("nope"); err == nil {
+		if _, err = app.SwitchMode("nope"); err == nil {
 			return errors.New("SwitchMode(nope) expected error")
 		}
 		aw, err := app.SwitchMode("other")
 		if err != nil || aw == nil {
 			return fmt.Errorf("SwitchMode(same) = %v, %w", aw, err)
 		}
-		if _, err := app.RemoveMode("other"); err == nil {
+		if _, err = app.RemoveMode("other"); err == nil {
 			return errors.New("RemoveMode(current) expected error")
 		}
 		// Adding and removing an unused mode.
-		if err := app.AddMode("second", func() any { return atNewScreen("second") }); err != nil {
+		if err = app.AddMode("second", func() any { return atNewScreen("second") }); err != nil {
 			return fmt.Errorf("AddMode(second): %w", err)
 		}
 		remove, err := app.RemoveMode("second")
@@ -958,11 +941,11 @@ func TestAppModes(t *testing.T) {
 			return fmt.Errorf("RemoveMode(second): %w", err)
 		}
 		if remove != nil {
-			if err := remove.Await(); err != nil {
+			if err = remove.Await(); err != nil {
 				return err
 			}
 		}
-		if _, err := app.RemoveMode("second"); err == nil {
+		if _, err = app.RemoveMode("second"); err == nil {
 			return errors.New("RemoveMode(unknown) expected error")
 		}
 		return nil
@@ -1016,7 +999,7 @@ func TestAppClickAndMouseHandling(t *testing.T) {
 		if _, err := pilot.HoverWidget(app.widget); err != nil {
 			return fmt.Errorf("Pilot.HoverWidget: %w", err)
 		}
-		atWaitFor(t, 2*time.Second, func() bool { return app.MouseOver() != nil }, "MouseOver not set after hover")
+		atWaitFor(t, func() bool { return app.MouseOver() != nil }, "MouseOver not set after hover")
 		return nil
 	})
 	if err != nil {
@@ -1235,7 +1218,7 @@ func TestAppScreenshotExportAndDelivery(t *testing.T) {
 		if key == "" {
 			return errors.New("DeliverText returned empty key")
 		}
-		atWaitFor(t, 2*time.Second, func() bool {
+		atWaitFor(t, func() bool {
 			_, statErr := os.Stat(filepath.Join(dir, "delivered.txt"))
 			return statErr == nil
 		}, "delivered text file was not written")
@@ -1251,20 +1234,20 @@ func TestAppScreenshotExportAndDelivery(t *testing.T) {
 		if err != nil || binKey == "" {
 			return fmt.Errorf("DeliverBinary = %q, %w", binKey, err)
 		}
-		atWaitFor(t, 2*time.Second, func() bool {
+		atWaitFor(t, func() bool {
 			_, statErr := os.Stat(filepath.Join(dir, "bin.dat"))
 			return statErr == nil
 		}, "delivered binary file was not written")
 		// Deliver by path.
 		sourcePath := filepath.Join(dir, "source.txt")
-		if err := os.WriteFile(sourcePath, []byte("source"), 0o644); err != nil {
+		if err = os.WriteFile(sourcePath, []byte("source"), 0o644); err != nil {
 			return err
 		}
 		pathKey, err := app.DeliverText(sourcePath, WithDeliverSaveDirectory(dir), WithDeliverSaveFilename("copy.txt"))
 		if err != nil || pathKey == "" {
 			return fmt.Errorf("DeliverText(path) = %q, %w", pathKey, err)
 		}
-		atWaitFor(t, 2*time.Second, func() bool {
+		atWaitFor(t, func() bool {
 			data, statErr := os.ReadFile(filepath.Join(dir, "copy.txt"))
 			return statErr == nil && string(data) == "source"
 		}, "delivered path file was not written")
@@ -1753,8 +1736,8 @@ func TestDriverWebPacketsAndMeta(t *testing.T) {
 	if _, ok := items[2].(*ExitApp); !ok {
 		t.Errorf("third = %T, want *ExitApp", items[2])
 	}
-	if err := driver.OnMeta("exit", nil); !errors.Is(err, webExitInput) {
-		t.Errorf("OnMeta(exit) = %v, want webExitInput", err)
+	if err := driver.OnMeta("exit", nil); !errors.Is(err, errWebExitInput) {
+		t.Errorf("OnMeta(exit) = %v, want errWebExitInput", err)
 	}
 	if err := driver.OnMeta("unknown", nil); err != nil {
 		t.Errorf("OnMeta(unknown) = %v", err)

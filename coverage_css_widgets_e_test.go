@@ -24,6 +24,8 @@ type ccwQErrInt int
 
 func (e ccwQErrInt) Error() string { return "int-error" }
 
+var _ error = ccwQErrInt(0)
+
 type ccwQHiddenErr struct{ err ccwQErrInt }
 
 type ccwQClassesBool struct{ Classes map[string]bool }
@@ -641,7 +643,7 @@ func TestCoverageQueryInlineStyles(t *testing.T) {
 	}
 
 	// cssReflectError unexported non-interface value.
-	hidden := reflect.ValueOf(ccwQHiddenErr{}).FieldByName("err")
+	hidden := reflect.ValueOf(ccwQHiddenErr{err: ccwQErrInt(1)}).FieldByName("err")
 	if err := cssReflectError(hidden); err != nil {
 		t.Errorf("unexported cssReflectError = %v", err)
 	}

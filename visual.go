@@ -99,7 +99,7 @@ func Visualize(widget any, obj any, markup ...bool) (Visual, error) {
 	// The visualize method should return a Visual if present.
 	if result, _, found := visualCallVisualize(obj, widget); found {
 		if result == nil {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python's None when a visualizable object has no Visual
 		}
 		if visual, ok := result.(Visual); ok {
 			return visual, nil
@@ -107,7 +107,7 @@ func Visualize(widget any, obj any, markup ...bool) (Visual, error) {
 		if rich.IsRenderable(result) {
 			return NewRichVisual(widget, rich.RichCastValue(result)), nil
 		}
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python's None for an unsupported visualize() result
 	}
 
 	if text, ok := obj.(string); ok {
@@ -212,7 +212,7 @@ type Visual interface {
 
 // visualDefaultMinimalWidth returns the default minimal width (1), matching
 // Visual.get_minimal_width in Python.
-func visualDefaultMinimalWidth(rules txcss.RulesMap) int {
+func visualDefaultMinimalWidth(_ txcss.RulesMap) int {
 	return 1
 }
 
@@ -369,10 +369,9 @@ func visualScreenSelectionStyles(widget any) *txcss.RenderStyles {
 	if screen == nil {
 		return nil
 	}
-	switch value := screen.(type) {
-	case interface {
+	if value, ok := screen.(interface {
 		GetComponentStyles(names ...string) (*txcss.RenderStyles, error)
-	}:
+	}); ok {
 		styles, err := value.GetComponentStyles("screen--selection")
 		if err != nil {
 			return nil
@@ -414,7 +413,7 @@ func visualWidgetContentAlign(widget any) (txcsstypes.AlignHorizontal, txcsstype
 		return txcsstypes.AlignHorizontalLeft, txcsstypes.AlignVerticalTop
 	}
 	horizontal, vertical := styles.ContentAlign()
-	return txcsstypes.AlignHorizontal(horizontal), txcsstypes.AlignVertical(vertical)
+	return horizontal, vertical
 }
 
 // visualWidgetGetStyle returns widget._get_style as a callable.
@@ -567,7 +566,7 @@ func (r *RichVisual) measure(console *rich.Console, options rich.ConsoleOptions)
 
 // GetOptimalWidth gets the optimal width of the Rich renderable (Python's
 // RichVisual.get_optimal_width).
-func (r *RichVisual) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
+func (r *RichVisual) GetOptimalWidth(_ txcss.RulesMap, containerWidth int) int {
 	console := r.console()
 	return visualMeasureRich(console, r.renderable, containerWidth, &containerWidth)
 }
@@ -579,7 +578,7 @@ func (r *RichVisual) GetMinimalWidth(rules txcss.RulesMap) int {
 
 // GetHeight gets the height of the Rich renderable at the given width
 // (Python's RichVisual.get_height).
-func (r *RichVisual) GetHeight(rules txcss.RulesMap, width int) int {
+func (r *RichVisual) GetHeight(_ txcss.RulesMap, width int) int {
 	console := r.console()
 	if richText, ok := r.renderable.(*rich.Text); ok {
 		tabSize := 8
@@ -607,7 +606,7 @@ func (r *RichVisual) GetHeight(rules txcss.RulesMap, width int) int {
 
 // RenderStrips renders the Rich renderable into a list of strips (Python's
 // RichVisual.render_strips). Part of the Visual protocol.
-func (r *RichVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
+func (r *RichVisual) RenderStrips(width int, height *int, style Style, _ RenderOptions) []*txrender.Strip {
 	console := r.console()
 	consoleOptions := r.consoleOptions(console)
 	highlight := false
@@ -735,11 +734,11 @@ func (p *Padding) RenderStrips(width int, height *int, style Style, options Rend
 		strips = cropped
 		if top > 0 {
 			blank := txrender.BlankStrip(width, richStyle)
-			topPadding := make([]*txrender.Strip, top)
-			for index := range topPadding {
-				topPadding[index] = blank
+			padded := make([]*txrender.Strip, 0, top+len(strips))
+			for range top {
+				padded = append(padded, blank)
 			}
-			strips = append(topPadding, strips...)
+			strips = append(padded, strips...)
 		}
 		if bottom > 0 {
 			blank := txrender.BlankStrip(width, richStyle)

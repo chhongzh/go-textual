@@ -364,6 +364,8 @@ func (e *Expect) Search(line string, pos int) *ExpectMatch {
 // cssRuneIndexToByte converts a character (rune) offset in s to a byte offset.
 // Offsets before the start of the string map to 0; offsets past the end map to
 // len(s).
+//
+//nolint:revive // legacy exported name
 func CssRuneIndexToByte(s string, index int) int {
 	if index <= 0 {
 		return 0
@@ -456,6 +458,8 @@ func (t Token) String() string { return t.Value }
 
 // cssIsPyLineBoundary reports whether r is a line boundary recognised by
 // Python's str.splitlines().
+//
+//nolint:revive // legacy exported name
 func CssIsPyLineBoundary(r rune) bool {
 	switch r {
 	case '\n', '\r', '\v', '\f', 0x1c, 0x1d, 0x1e, 0x85, 0x2028, 0x2029:
@@ -466,6 +470,8 @@ func CssIsPyLineBoundary(r rune) bool {
 
 // cssSplitLines splits text on Python's line boundaries, keeping the line
 // endings (Python's str.splitlines(keepends=True)).
+//
+//nolint:revive // legacy exported name
 func CssSplitLines(text string) []string {
 	var lines []string
 	start := 0
@@ -679,6 +685,8 @@ func (t *Tokenizer) SkipTo(expect *Expect) (Token, error) {
 
 // cssSortedKeys returns the keys of a string set sorted by lower case, then
 // by value, for deterministic iteration (Python sets have no defined order).
+//
+//nolint:revive // legacy exported name
 func CssSortedKeys(set map[string]struct{}) []string {
 	keys := make([]string, 0, len(set))
 	for key := range set {
@@ -696,6 +704,8 @@ func CssSortedKeys(set map[string]struct{}) []string {
 
 // cssFriendlyList generates a readable list of words, e.g.
 // "'foo', 'bar', or 'baz'" (Python's _error_tools.friendly_list).
+//
+//nolint:revive // legacy exported name
 func CssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 	omit := true
 	if len(omitEmpty) > 0 {
@@ -731,6 +741,8 @@ func CssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 //
 // It reuses the difflib.SequenceMatcher port written for color suggestions,
 // which reproduces difflib.get_close_matches(word, possible_words, n=1).
+//
+//nolint:revive // legacy exported name
 func CssGetSuggestion(word string, possibilities []string) string {
 	return txcolor.ColorGetSuggestion(word, possibilities)
 }

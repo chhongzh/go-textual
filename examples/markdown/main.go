@@ -90,7 +90,7 @@ func (a *MarkdownApp) Compose() []any {
 // Python awaits markdown_viewer.go(path) inside async on_mount. The Go port is
 // synchronous: Go dispatches the app's Mount event after the composed widget
 // tree has finished mounting, so the viewer can be queried directly.
-func (a *MarkdownApp) OnMount(event *textual.Mount) {
+func (a *MarkdownApp) OnMount(_ *textual.Mount) {
 	viewer := a.markdownViewer()
 	if viewer == nil {
 		return
@@ -131,7 +131,7 @@ func (a *MarkdownApp) ActionForward() {
 }
 
 // CheckAction checks if certain actions can be performed (Python: check_action).
-func (a *MarkdownApp) CheckAction(action string, params ...any) *bool {
+func (a *MarkdownApp) CheckAction(action string, _ ...any) *bool {
 	viewer := a.markdownViewer()
 	if viewer == nil {
 		enabled := true

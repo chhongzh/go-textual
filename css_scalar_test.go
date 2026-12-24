@@ -1521,7 +1521,7 @@ func TestSpecificityOrdering(t *testing.T) {
 	if id.Less(selector) || rule.Less(rule) {
 		t.Errorf("specificity ordering is not antisymmetric")
 	}
-	if selector.Compare(rule) != -1 || rule.Compare(id) != -1 || id.Compare(selector) != 1 || rule.Compare(rule) != 0 {
+	if selector.Compare(rule) != -1 || rule.Compare(id) != -1 || id.Compare(selector) != 1 || rule.Compare(Specificity3{0, 1, 0}) != 0 {
 		t.Errorf("specificity Compare results are wrong")
 	}
 	if rule != (Specificity3{0, 1, 0}) {

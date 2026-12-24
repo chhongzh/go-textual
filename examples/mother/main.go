@@ -96,7 +96,7 @@ func openAIBaseURL() string {
 func (m *llmModel) Prompt(prompt, system string, onChunk func(string)) error {
 	apiKey := os.Getenv("OPENAI_API_KEY")
 	if apiKey == "" {
-		return errors.New("Missing key: OPENAI_API_KEY")
+		return errors.New("missing key: OPENAI_API_KEY")
 	}
 	messageList := make([]map[string]string, 0, 2)
 	if system != "" {
@@ -128,7 +128,7 @@ func (m *llmModel) Prompt(prompt, system string, onChunk func(string)) error {
 	defer response.Body.Close()
 	if response.StatusCode >= 400 {
 		errorBody, _ := io.ReadAll(response.Body)
-		return fmt.Errorf("Error code: %d - %s", response.StatusCode, strings.TrimSpace(string(errorBody)))
+		return fmt.Errorf("error code: %d - %s", response.StatusCode, strings.TrimSpace(string(errorBody)))
 	}
 
 	scanner := bufio.NewScanner(response.Body)

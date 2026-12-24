@@ -35,14 +35,16 @@ func utilTestUnsetenv(t *testing.T, name string) {
 	}
 }
 
-func utilTestFloatNear(got, want, tolerance float64) bool {
+const utilTestFloatTolerance = 1e-12
+
+func utilTestFloatNear(got, want float64) bool {
 	if math.IsNaN(got) || math.IsNaN(want) {
 		return false
 	}
-	return math.Abs(got-want) <= tolerance
+	return math.Abs(got-want) <= utilTestFloatTolerance
 }
 
-func utilTestWaitTimer(t *testing.T, timer *Timer, timeout time.Duration) bool {
+func utilTestWaitTimer(t *testing.T, timer *Timer) bool {
 	t.Helper()
 	done := make(chan struct{})
 	go func() {
@@ -52,7 +54,7 @@ func utilTestWaitTimer(t *testing.T, timer *Timer, timeout time.Duration) bool {
 	select {
 	case <-done:
 		return true
-	case <-time.After(timeout):
+	case <-time.After(time.Second):
 		return false
 	}
 }
@@ -109,12 +111,6 @@ func (t *utilTestTimerTarget) count() int {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	return len(t.events)
-}
-
-func (t *utilTestTimerTarget) snapshot() []*TimerEvent {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return append([]*TimerEvent(nil), t.events...)
 }
 
 // utilTestNode is a fake node type for NodeList tests.
@@ -360,10 +356,10 @@ func TestConstantsValues(t *testing.T) {
 	if os.Getenv("TEXTUAL_FPS") == "" && MaxFPS != 60 {
 		t.Errorf("default MaxFPS = %d, want 60", MaxFPS)
 	}
-	if os.Getenv("ESCDELAY") == "" && !utilTestFloatNear(EscapeDelay, 0.1, 1e-12) {
+	if os.Getenv("ESCDELAY") == "" && !utilTestFloatNear(EscapeDelay, 0.1) {
 		t.Errorf("default EscapeDelay = %v, want 0.1", EscapeDelay)
 	}
-	if os.Getenv("TEXTUAL_DIM_FACTOR") == "" && !utilTestFloatNear(DimFactor, 0.66, 1e-12) {
+	if os.Getenv("TEXTUAL_DIM_FACTOR") == "" && !utilTestFloatNear(DimFactor, 0.66) {
 		t.Errorf("default DimFactor = %v, want 0.66", DimFactor)
 	}
 	if os.Getenv("TEXTUAL_THEME") == "" && DefaultTheme != "textual-dark" {
@@ -492,6 +488,22 @@ func (t *utilTestMessageTarget) PostMessage(message any) bool {
 	return true
 }
 
+// utilTestCallbackAliases asserts at compile time that the callback aliases
+// accept the supported function shapes.
+func utilTestCallbackAliases(
+	callback CallbackType,
+	ignoreReturn IgnoreReturnCallbackType,
+	watchBoth WatchCallbackBothValuesType[int],
+	watchNew WatchCallbackNewValueType[string],
+	watchNoArgs WatchCallbackNoArgsType,
+) {
+	callback()
+	ignoreReturn()
+	watchBoth(1, 2)
+	watchNew("x")
+	watchNoArgs()
+}
+
 func TestTypesInternal(t *testing.T) {
 	if string(AnimationLevelNone) != "none" || string(AnimationLevelBasic) != "basic" || string(AnimationLevelFull) != "full" {
 		t.Error("AnimationLevel constants have unexpected values")
@@ -503,8 +515,8 @@ func TestTypesInternal(t *testing.T) {
 	}
 
 	var unused UnusedParameter
-	if any(unused) == nil {
-		t.Error("UnusedParameter value should not be nil interface")
+	if got := any(unused); got != any(UnusedParameter{}) {
+		t.Errorf("UnusedParameter value = %v, want zero value", got)
 	}
 
 	target := &utilTestMessageTarget{}
@@ -517,25 +529,21 @@ func TestTypesInternal(t *testing.T) {
 		t.Errorf("posted = %v", target.posted)
 	}
 
-	var callback CallbackType = func() {}
-	var ignoreReturn IgnoreReturnCallbackType = func() {}
-	callback()
-	ignoreReturn()
-
-	var watchBoth WatchCallbackBothValuesType[int] = func(oldValue, newValue int) {
+	watchBoth := func(oldValue, newValue int) {
 		if oldValue != 1 || newValue != 2 {
 			t.Errorf("watch both got %d, %d", oldValue, newValue)
 		}
 	}
-	watchBoth(1, 2)
-	var watchNew WatchCallbackNewValueType[string] = func(newValue string) {
+	watchNew := func(newValue string) {
 		if newValue != "x" {
 			t.Errorf("watch new got %q", newValue)
 		}
 	}
+	// Passing the literals to typed parameters asserts at compile time that
+	// each callback alias accepts its function shape.
+	utilTestCallbackAliases(func() {}, func() {}, watchBoth, watchNew, func() {})
+	watchBoth(1, 2)
 	watchNew("x")
-	var watchNoArgs WatchCallbackNoArgsType = func() {}
-	watchNoArgs()
 	var watchAny WatchCallbackType = watchBoth
 	if _, ok := watchAny.(WatchCallbackBothValuesType[int]); !ok {
 		t.Errorf("WatchCallbackType should accept callback, got %T", watchAny)
@@ -1164,7 +1172,7 @@ func TestTimeModule(t *testing.T) {
 	if err := SleepContext(context.Background(), 0.001); err != nil {
 		t.Errorf("SleepContext background = %v", err)
 	}
-	if err := SleepContext(nil, 0.001); err != nil {
+	if err := SleepContext(nil, 0.001); err != nil { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Errorf("SleepContext nil context = %v", err)
 	}
 	cancelled, cancelNow := context.WithCancel(context.Background())
@@ -1230,7 +1238,7 @@ func TestETASpeed(t *testing.T) {
 		t.Fatal("one sample should not yield speed")
 	}
 	eta.AddSample(1.0, 0.5)
-	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.5, 1e-12) {
+	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.5) {
 		t.Errorf("speed = %v, %v, want 0.5", speed, ok)
 	}
 	eta.Reset()
@@ -1245,7 +1253,7 @@ func TestETASpeed(t *testing.T) {
 		t.Error("single sample after reset should not yield speed")
 	}
 	eta.AddSample(1.0, 0.5)
-	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.5, 1e-12) {
+	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.5) {
 		t.Errorf("speed after reset+add = %v, %v", speed, ok)
 	}
 	// Backwards progress resets calculations.
@@ -1257,7 +1265,7 @@ func TestETASpeed(t *testing.T) {
 		t.Error("speed after backwards sample should be unavailable")
 	}
 	eta.AddSample(3.0, 1.0)
-	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 1.0, 1e-12) {
+	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 1.0) {
 		t.Errorf("speed after recovery = %v, %v", speed, ok)
 	}
 }
@@ -1279,7 +1287,7 @@ func TestETAGetProgressAt(t *testing.T) {
 	}
 	for _, tc := range cases {
 		gotTime, gotProg := eta.getProgressAt(tc.at)
-		if !utilTestFloatNear(gotTime, tc.wantTime, 1e-12) || !utilTestFloatNear(gotProg, tc.wantProg, 1e-12) {
+		if !utilTestFloatNear(gotTime, tc.wantTime) || !utilTestFloatNear(gotProg, tc.wantProg) {
 			t.Errorf("getProgressAt(%v) = (%v, %v), want (%v, %v)", tc.at, gotTime, gotProg, tc.wantTime, tc.wantProg)
 		}
 	}
@@ -1288,7 +1296,7 @@ func TestETAGetProgressAt(t *testing.T) {
 func TestETAGetETA(t *testing.T) {
 	eta := NewETA(WithEstimationPeriod(2), WithExtrapolatePeriod(5))
 	eta.AddSample(1, 0.1)
-	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.1, 1e-12) {
+	if speed, ok := eta.Speed(); !ok || !utilTestFloatNear(speed, 0.1) {
 		t.Fatalf("speed = %v, %v, want 0.1", speed, ok)
 	}
 	cases := []struct {
@@ -1479,7 +1487,7 @@ func TestTimerCallbackRepeatCounts(t *testing.T) {
 			for i := 0; i < tc.ticks; i++ {
 				utilTestRecvSignal(t, done, time.Second)
 			}
-			if !utilTestWaitTimer(t, timer, time.Second) {
+			if !utilTestWaitTimer(t, timer) {
 				t.Fatal("timer did not finish")
 			}
 			mu.Lock()
@@ -1518,7 +1526,7 @@ func TestTimerPostsEvents(t *testing.T) {
 	if got := first.String(); got != "Timer('"+timer.Name+"', count=1)" {
 		t.Errorf("TimerEvent String = %q", got)
 	}
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not finish")
 	}
 	if target.count() != 2 {
@@ -1563,7 +1571,7 @@ func TestTimerPauseResumeExact(t *testing.T) {
 	timer.Resume()
 	utilTestRecvSignal(t, tick, time.Second)
 	timer.Stop()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not stop")
 	}
 }
@@ -1579,7 +1587,7 @@ func TestTimerStopAndStopTimers(t *testing.T) {
 	timer.Start()
 	time.Sleep(25 * time.Millisecond)
 	timer.Stop()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("Wait after Stop timed out")
 	}
 	time.Sleep(20 * time.Millisecond)
@@ -1597,7 +1605,7 @@ func TestTimerStopAndStopTimers(t *testing.T) {
 	mu.Unlock()
 	// Stopping twice is safe.
 	timer.Stop()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("Wait after second Stop timed out")
 	}
 
@@ -1633,7 +1641,7 @@ func TestTimerStopAndStopTimers(t *testing.T) {
 		t.Fatal("StopTimers did not stop timers")
 	}
 	for _, timer := range timers {
-		if !utilTestWaitTimer(t, timer, time.Second) {
+		if !utilTestWaitTimer(t, timer) {
 			t.Error("timer still running after StopTimers")
 		}
 	}
@@ -1654,7 +1662,7 @@ func TestTimerResetDelaysFirstTick(t *testing.T) {
 	if elapsed < 80*time.Millisecond {
 		t.Errorf("first tick after Reset-before-Start took %v, want about two intervals", elapsed)
 	}
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not finish")
 	}
 }
@@ -1677,7 +1685,7 @@ func TestTimerResetWhileRunning(t *testing.T) {
 	timer.Start()
 	utilTestRecvSignal(t, done, time.Second)
 	utilTestRecvSignal(t, done, 2*time.Second)
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not finish")
 	}
 	mu.Lock()
@@ -1708,7 +1716,7 @@ func TestTimerSkip(t *testing.T) {
 		t.Errorf("skip=true: second count = %d, want jumped (>2)", second.Count)
 	}
 	skipTimer.Stop()
-	if !utilTestWaitTimer(t, skipTimer, time.Second) {
+	if !utilTestWaitTimer(t, skipTimer) {
 		t.Fatal("skip timer did not stop")
 	}
 
@@ -1722,7 +1730,7 @@ func TestTimerSkip(t *testing.T) {
 		t.Errorf("skip=false counts = %d, %d; want 1, 2", noFirst.Count, noSecond.Count)
 	}
 	noSkipTimer.Stop()
-	if !utilTestWaitTimer(t, noSkipTimer, time.Second) {
+	if !utilTestWaitTimer(t, noSkipTimer) {
 		t.Fatal("no-skip timer did not stop")
 	}
 }
@@ -1730,7 +1738,7 @@ func TestTimerSkip(t *testing.T) {
 func TestTimerEventTargetGoneStops(t *testing.T) {
 	timer := NewTimer(nil, 0.005)
 	timer.Start()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer with nil target should stop on EventTargetGone")
 	}
 	var gone *EventTargetGone
@@ -1758,7 +1766,7 @@ func TestTimerCallbackPanicRecovery(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("error handler not called")
 	}
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not finish after panic")
 	}
 
@@ -1767,7 +1775,7 @@ func TestTimerCallbackPanicRecovery(t *testing.T) {
 		panic(errors.New("silent boom"))
 	}), WithTimerRepeat(0))
 	noHandler.Start()
-	if !utilTestWaitTimer(t, noHandler, time.Second) {
+	if !utilTestWaitTimer(t, noHandler) {
 		t.Fatal("timer did not finish after panic without handler")
 	}
 }
@@ -1777,12 +1785,12 @@ func TestTimerStopBeforeStartAndErrors(t *testing.T) {
 	// stops when it tries to tick.
 	timer := NewTimer(nil, 0.005, WithTimerRepeat(0))
 	timer.Start()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("timer did not finish")
 	}
 	// Starting an already finished timer again restarts it.
 	timer.Start()
-	if !utilTestWaitTimer(t, timer, time.Second) {
+	if !utilTestWaitTimer(t, timer) {
 		t.Fatal("restarted timer did not finish")
 	}
 }
@@ -2558,7 +2566,8 @@ func TestNodeListDuplicateIDs(t *testing.T) {
 	}
 
 	// The DuplicateIds alias refers to the same type.
-	var aliasErr *DuplicateIds = &DuplicateIDs{WidgetID: "x"}
+	toDuplicateIds := func(err *DuplicateIDs) *DuplicateIds { return err }
+	aliasErr := toDuplicateIds(&DuplicateIDs{WidgetID: "x"})
 	if aliasErr.WidgetID != "x" {
 		t.Error("DuplicateIds alias failed")
 	}

@@ -26,6 +26,8 @@ import (
 // BindingIDString is the ID of a Binding defined somewhere in the application.
 //
 // It corresponds to the id parameter of the Binding type.
+//
+//nolint:revive // exported name is part of the public API.
 type BindingIDString = string
 
 // KeyString is a string that represents a key binding.
@@ -42,15 +44,23 @@ type Keymap = map[string]string
 // In Python this is the union Binding | tuple[str, str] | tuple[str, str, str].
 // Go has no union types: MakeBindings accepts Binding, *Binding, BindingTuple2,
 // BindingTuple3, [2]string, [3]string and []string (whose length must be 2 or 3).
+//
+//nolint:revive // exported name is part of the public API.
 type BindingType = any
 
 // BindingTuple2 is a BINDINGS entry of the form (key, action).
+//
+//nolint:revive // exported name is part of the public API.
 type BindingTuple2 [2]string
 
 // BindingTuple3 is a BINDINGS entry of the form (key, action, description).
+//
+//nolint:revive // exported name is part of the public API.
 type BindingTuple3 [3]string
 
 // BindingError is a binding related error.
+//
+//nolint:revive // exported name is part of the public API.
 type BindingError struct {
 	Message string
 }
@@ -96,6 +106,8 @@ func (e *InvalidBinding) Error() string { return e.Message }
 
 // BindingGroup causes the keys to be grouped under a single description
 // (Python: Binding.Group).
+//
+//nolint:revive // exported name is part of the public API.
 type BindingGroup struct {
 	// Description is the description of the group.
 	Description string
@@ -149,6 +161,8 @@ type Binding struct {
 
 // BindingOption configures a Binding created by NewBinding or Bind
 // (the Go equivalent of the keyword arguments of Python's Binding dataclass).
+//
+//nolint:revive // exported name is part of the public API.
 type BindingOption func(*Binding)
 
 // WithBindingDescription sets the binding description.
@@ -367,6 +381,8 @@ type KeyBindingPair struct {
 
 // BindingKeyEntry is one key and its bindings, used to construct a
 // BindingsMap while preserving key order.
+//
+//nolint:revive // exported name is part of the public API.
 type BindingKeyEntry struct {
 	Key      string
 	Bindings []Binding
@@ -616,28 +632,13 @@ func bindingSliceContains(bindings []Binding, candidate Binding) bool {
 // its handling of duplicate keymap entries.
 func (m *BindingsMap) ApplyKeymap(keymap Keymap) KeymapApplyResult {
 	m.ensureMap()
-
-	var clashedBindings []Binding
-	newBindings := map[string][]Binding{}
-	var newBindingsOrder []string
-
-	// Snapshot of (key, bindings) in Python dict order.
-	type keyBindings struct {
-		key      string
-		bindings []Binding
+	state := &applyKeymapState{
+		m:           m,
+		keymap:      keymap,
+		snapshot:    m.bindingSnapshot(),
+		newBindings: map[string][]Binding{},
 	}
-	snapshot := make([]keyBindings, 0, len(m.KeyToBindings))
-	for _, key := range m.orderedKeys() {
-		snapshot = append(snapshot, keyBindings{key: key, bindings: m.KeyToBindings[key]})
-	}
-
-	addClash := func(binding Binding) {
-		if !bindingSliceContains(clashedBindings, binding) {
-			clashedBindings = append(clashedBindings, binding)
-		}
-	}
-
-	for _, item := range snapshot {
+	for _, item := range state.snapshot {
 		for _, binding := range item.bindings {
 			if binding.ID == nil {
 				// Bindings without an ID are irrelevant when applying a keymap.
@@ -649,68 +650,129 @@ func (m *BindingsMap) ApplyKeymap(keymap Keymap) KeymapApplyResult {
 				// Python: if keymap_key_string := keymap.get(binding_id):
 				continue
 			}
-			keymapKeys := strings.Split(keymapKeyString, ",")
-
-			// Remove the old binding. Python iterates the original snapshot
-			// and deletes the (stripped) key from the live map.
-			for _, candidate := range snapshot {
-				rebound := false
-				for _, candidateBinding := range candidate.bindings {
-					if candidateBinding.ID != nil && *candidateBinding.ID == bindingID {
-						rebound = true
-						break
-					}
-				}
-				if rebound {
-					key := strings.TrimSpace(candidate.key)
-					if _, present := m.KeyToBindings[key]; present {
-						m.deleteKey(key)
-					}
-				}
-			}
-
-			for _, keymapKey := range keymapKeys {
-				_, inSelf := m.KeyToBindings[keymapKey]
-				newList, inNew := newBindings[keymapKey]
-				if inSelf || inNew {
-					var clashing []Binding
-					if inSelf {
-						clashing = append(clashing, m.KeyToBindings[keymapKey]...)
-					}
-					if inNew {
-						clashing = append(clashing, newList...)
-					}
-					for _, clashedBinding := range clashing {
-						if !bindingBeingRebound(clashedBinding, keymap) {
-							addClash(clashedBinding)
-						}
-					}
-					if inSelf {
-						m.deleteKey(keymapKey)
-					}
-				}
-			}
-
-			for _, keymapKey := range keymapKeys {
-				if _, inNew := newBindings[keymapKey]; !inNew {
-					newBindingsOrder = append(newBindingsOrder, keymapKey)
-				}
-				newBindings[keymapKey] = append(newBindings[keymapKey], binding.WithKey(keymapKey, nil))
-			}
+			state.applyBinding(binding, bindingID, strings.Split(keymapKeyString, ","))
 		}
 	}
+	state.commit()
+	return KeymapApplyResult{ClashedBindings: state.clashed}
+}
 
-	// Update KeyToBindings with the new bindings (Python dict.update: existing
-	// keys keep their position, new keys are appended in insertion order).
-	for _, key := range newBindingsOrder {
-		if _, exists := m.KeyToBindings[key]; !exists {
-			m.removeKeyFromOrder(key)
-			m.keyOrder = append(m.keyOrder, key)
-		}
-		m.KeyToBindings[key] = newBindings[key]
+// keymapBindingEntry is one key and its bindings, used as a snapshot of the
+// map while a keymap is applied.
+type keymapBindingEntry struct {
+	key      string
+	bindings []Binding
+}
+
+// applyKeymapState holds the mutable state of ApplyKeymap.
+type applyKeymapState struct {
+	m           *BindingsMap
+	keymap      Keymap
+	snapshot    []keymapBindingEntry
+	clashed     []Binding
+	newBindings map[string][]Binding
+	newOrder    []string
+}
+
+// bindingSnapshot captures the key order and bindings of the map.
+func (m *BindingsMap) bindingSnapshot() []keymapBindingEntry {
+	snapshot := make([]keymapBindingEntry, 0, len(m.KeyToBindings))
+	for _, key := range m.orderedKeys() {
+		snapshot = append(snapshot, keymapBindingEntry{key: key, bindings: m.KeyToBindings[key]})
 	}
+	return snapshot
+}
 
-	return KeymapApplyResult{ClashedBindings: clashedBindings}
+// applyBinding handles one binding whose ID appears in the keymap.
+func (s *applyKeymapState) applyBinding(binding Binding, bindingID string, keymapKeys []string) {
+	s.removeConflictingBinding(bindingID)
+	s.collectClashes(keymapKeys)
+	s.addNewBindings(binding, keymapKeys)
+}
+
+// removeConflictingBinding removes the old bindings for bindingID. Python
+// iterates the original snapshot and deletes the (stripped) key from the live
+// map.
+func (s *applyKeymapState) removeConflictingBinding(bindingID string) {
+	for _, candidate := range s.snapshot {
+		if !bindingsContainID(candidate.bindings, bindingID) {
+			continue
+		}
+		key := strings.TrimSpace(candidate.key)
+		if _, present := s.m.KeyToBindings[key]; present {
+			s.m.deleteKey(key)
+		}
+	}
+}
+
+// bindingsContainID reports whether any binding has the given ID.
+func bindingsContainID(bindings []Binding, bindingID string) bool {
+	for _, binding := range bindings {
+		if binding.ID != nil && *binding.ID == bindingID {
+			return true
+		}
+	}
+	return false
+}
+
+// collectClashes records bindings that are replaced by the keymap and removes
+// the old bindings for keys that are present in the map.
+func (s *applyKeymapState) collectClashes(keymapKeys []string) {
+	for _, keymapKey := range keymapKeys {
+		_, inSelf := s.m.KeyToBindings[keymapKey]
+		newList, inNew := s.newBindings[keymapKey]
+		if !inSelf && !inNew {
+			continue
+		}
+		if inSelf {
+			s.collectClashesFrom(s.m.KeyToBindings[keymapKey])
+		}
+		if inNew {
+			s.collectClashesFrom(newList)
+		}
+		if inSelf {
+			s.m.deleteKey(keymapKey)
+		}
+	}
+}
+
+// collectClashesFrom adds every binding in bindings that is not itself being
+// rebound by the keymap.
+func (s *applyKeymapState) collectClashesFrom(bindings []Binding) {
+	for _, clashedBinding := range bindings {
+		if !bindingBeingRebound(clashedBinding, s.keymap) {
+			s.addClash(clashedBinding)
+		}
+	}
+}
+
+// addClash records a clashed binding, ignoring duplicates.
+func (s *applyKeymapState) addClash(binding Binding) {
+	if !bindingSliceContains(s.clashed, binding) {
+		s.clashed = append(s.clashed, binding)
+	}
+}
+
+// addNewBindings appends the rebound binding under each of its new keys.
+func (s *applyKeymapState) addNewBindings(binding Binding, keymapKeys []string) {
+	for _, keymapKey := range keymapKeys {
+		if _, inNew := s.newBindings[keymapKey]; !inNew {
+			s.newOrder = append(s.newOrder, keymapKey)
+		}
+		s.newBindings[keymapKey] = append(s.newBindings[keymapKey], binding.WithKey(keymapKey, nil))
+	}
+}
+
+// commit updates KeyToBindings with the new bindings (Python dict.update:
+// existing keys keep their position, new keys are appended in insertion order).
+func (s *applyKeymapState) commit() {
+	for _, key := range s.newOrder {
+		if _, exists := s.m.KeyToBindings[key]; !exists {
+			s.m.removeKeyFromOrder(key)
+			s.m.keyOrder = append(s.m.keyOrder, key)
+		}
+		s.m.KeyToBindings[key] = s.newBindings[key]
+	}
 }
 
 // ShownKeys returns a list of bindings for shown keys (Python:

@@ -64,7 +64,7 @@ func NewSplash() *Splash {
 func (s *Splash) DOMDefaultCSS() string { return splashDefaultCSS }
 
 // OnMount enables automatic refresh at 30fps (Python: on_mount).
-func (s *Splash) OnMount(event *textual.Mount) {
+func (s *Splash) OnMount(_ *textual.Mount) {
 	s.SetAutoRefresh(ptr(1.0 / 30))
 }
 

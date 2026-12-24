@@ -74,13 +74,12 @@ type osdApp struct {
 	App
 	widgets []any
 
-	mu                sync.Mutex
-	highlighted       []string
-	selected          []string
-	changedValues     []any
-	selectDirMessages []string
-	fileSelected      []string
-	dirSelected       []string
+	mu            sync.Mutex
+	highlighted   []string
+	selected      []string
+	changedValues []any
+	fileSelected  []string
+	dirSelected   []string
 }
 
 func newOSDApp(widgets ...any) *osdApp {
@@ -184,12 +183,6 @@ func (a *osdApp) recordedDirectorySelected() []string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return append([]string(nil), a.dirSelected...)
-}
-
-func (a *osdApp) recordedDirectoryMessages() []string {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	return append([]string(nil), a.selectDirMessages...)
 }
 
 func osdIntValue(value *int) int {
@@ -310,32 +303,6 @@ func osdPumpWidget(t *testing.T, pilot *Pilot, source any, fn func()) {
 	}
 	if err != nil {
 		t.Fatalf("osdPumpWidget: %v", err)
-	}
-	osdWaitIdle(t, pilot)
-}
-
-// osdPumpApp runs fn on the app's message pump goroutine. Running widget
-// mutations from the app pump serializes style updates with the screen pump
-// while keeping messages posted from fn attributable to the app, so they
-// bubble all the way to the test app's handlers.
-func osdPumpApp(t *testing.T, pilot *Pilot, fn func()) {
-	t.Helper()
-	if pilot == nil || pilot.App == nil {
-		t.Fatal("osdPumpApp: pilot has no app")
-	}
-	osdPauseScreenTimer(pilot)
-	var panicValue any
-	err := pilotRunOnPump(pilot.Context(), &pilot.App.MessagePump, func() {
-		defer func() { panicValue = recover() }()
-		pop := pushActiveMessagePump(&pilot.App.MessagePump)
-		defer pop()
-		fn()
-	})
-	if panicValue != nil {
-		panic(panicValue)
-	}
-	if err != nil {
-		t.Fatalf("run on app pump: %v", err)
 	}
 	osdWaitIdle(t, pilot)
 }

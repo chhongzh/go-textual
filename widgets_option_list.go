@@ -184,12 +184,12 @@ func (o *Option) String() string {
 func optionPromptRepr(prompt VisualType) string {
 	switch value := prompt.(type) {
 	case nil:
-		return "None"
+		return optionListNoneRepr
 	case string:
 		return txpycompat.StrRepr(value)
 	case *rich.Text:
 		if value == nil {
-			return "None"
+			return optionListNoneRepr
 		}
 		return fmt.Sprintf("Text(%s)", txpycompat.StrRepr(value.Plain()))
 	case rich.Text:
@@ -300,6 +300,17 @@ const (
 	OptionListSeparatorComponent         = "option-list--separator"
 )
 
+// OptionList binding keys, actions, descriptions and Python literal reprs.
+const (
+	optionListNoneRepr          = "None"
+	optionListActionCursorDown  = "cursor_down"
+	optionListActionCursorUp    = "cursor_up"
+	optionListDescriptionSelect = "Select"
+	optionListKeyHome           = "home"
+	optionListKeyPageDown       = "pagedown"
+	optionListKeyPageUp         = "pageup"
+)
+
 // optionListComponentClasses returns the COMPONENT_CLASSES of OptionList.
 func optionListComponentClasses() []string {
 	return []string{
@@ -314,13 +325,13 @@ func optionListComponentClasses() []string {
 // optionListBindings returns the BINDINGS of OptionList.
 func optionListBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
-		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Down", Show: false},
+		txbinding.Binding{Key: "down", Action: optionListActionCursorDown, Description: "Down", Show: false},
 		txbinding.Binding{Key: "end", Action: "last", Description: "Last", Show: false},
-		txbinding.Binding{Key: "enter", Action: "select", Description: "Select", Show: false},
-		txbinding.Binding{Key: "home", Action: "first", Description: "First", Show: false},
-		txbinding.Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
-		txbinding.Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
-		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Up", Show: false},
+		txbinding.Binding{Key: "enter", Action: "select", Description: optionListDescriptionSelect, Show: false},
+		txbinding.Binding{Key: optionListKeyHome, Action: "first", Description: "First", Show: false},
+		txbinding.Binding{Key: optionListKeyPageDown, Action: "page_down", Description: "Page Down", Show: false},
+		txbinding.Binding{Key: optionListKeyPageUp, Action: "page_up", Description: "Page Up", Show: false},
+		txbinding.Binding{Key: "up", Action: optionListActionCursorUp, Description: "Up", Show: false},
 	}
 }
 
@@ -579,7 +590,7 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 	list.highlightedReactive.Validate(func(value *int) *int {
 		return list.dispatchValidateHighlighted(value)
 	})
-	list.highlightedReactive.Watch(func(oldValue, value *int) {
+	_ = list.highlightedReactive.Watch(func(_, value *int) {
 		list.dispatchWatchHighlighted(value)
 	})
 	_ = list.highlightedReactive.Bind(host, "highlighted")
@@ -1005,7 +1016,7 @@ func (l *OptionList) DisableOption(optionID string) (*OptionList, error) {
 
 // PreRemoveOption is a hook called prior to removing an option (Python's
 // _pre_remove_option).
-func (l *OptionList) PreRemoveOption(option *Option, index int) {}
+func (l *OptionList) PreRemoveOption(_ *Option, _ int) {}
 
 // dispatchPreRemoveOption invokes a subclass PreRemoveOption override when
 // present, otherwise PreRemoveOption.
@@ -1173,7 +1184,7 @@ func (l *OptionList) OnShow() {
 }
 
 // OnMount updates internal line information when mounted (Python's on_mount).
-func (l *OptionList) OnMount(event *Mount) {
+func (l *OptionList) OnMount(_ *Mount) {
 	l.updateLines()
 }
 
@@ -1236,7 +1247,7 @@ func (l *OptionList) OnMouseMove(event *MouseMove) {
 }
 
 // OnLeave reacts to the mouse leaving the widget (Python's _on_leave).
-func (l *OptionList) OnLeave(event *Leave) {
+func (l *OptionList) OnLeave(_ *Leave) {
 	_ = l.SetMouseHoveringOver(nil)
 }
 
@@ -1390,7 +1401,7 @@ func (l *OptionList) updateLinesInternal(allowRefresh bool) {
 
 // GetContentWidth gets the maximum width of options (Python's
 // get_content_width).
-func (l *OptionList) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (l *OptionList) GetContentWidth(container txgeom.Size, _ txgeom.Size) int {
 	options := l.Options()
 	if len(options) == 0 {
 		return 0
@@ -1414,7 +1425,7 @@ func (l *OptionList) GetContentWidth(container txgeom.Size, viewport txgeom.Size
 
 // GetContentHeight gets the height for the given width (Python's
 // get_content_height).
-func (l *OptionList) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (l *OptionList) GetContentHeight(_ txgeom.Size, _ txgeom.Size, width int) int {
 	options := l.Options()
 	rules := l.Styles().GetRenderRules()
 	paddingWidth := l.optionComponentPadding().Width()
@@ -1433,7 +1444,7 @@ func (l *OptionList) GetContentHeight(container txgeom.Size, viewport txgeom.Siz
 }
 
 // getLine returns the strip for a given line (Python's _get_line).
-func (l *OptionList) getLine(style Style, y int) *txrender.Strip {
+func (l *OptionList) getLine(style Style, y int) *txrender.Strip { //nolint:unparam // y is the line index; tests exercise it with 0
 	l.updateLines()
 	scrollWidth := l.ScrollableContentRegion().Width
 	blank := func() *txrender.Strip {

@@ -20,6 +20,9 @@ import (
 	"sync"
 )
 
+// toastNoneIdentity is the fallback notification identity used in DOM IDs.
+const toastNoneIdentity = "none"
+
 // toastHolderDefaultCSS is ToastHolder's DEFAULT_CSS (Python:
 // ToastHolder.DEFAULT_CSS).
 const toastHolderDefaultCSS = `
@@ -154,7 +157,7 @@ func init() {
 // when it has none (used to build DOM IDs).
 func toastNotificationIdentity(notification Notification) string {
 	if notification.Identity == "" {
-		return "none"
+		return toastNoneIdentity
 	}
 	return notification.Identity
 }
@@ -359,12 +362,12 @@ func (t *Toast) Render() any {
 
 // OnMount starts the expiry timer once the toast is mounted (Python's
 // _on_mount).
-func (t *Toast) OnMount(event *Mount) {
+func (t *Toast) OnMount(_ *Mount) {
 	t.SetTimer(t.timeout, t.Expire)
 }
 
 // OnClick removes the toast when clicked (Python: `@on(Click) def _expire`).
-func (t *Toast) OnClick(event *Click) {
+func (t *Toast) OnClick(_ *Click) {
 	t.Expire()
 }
 

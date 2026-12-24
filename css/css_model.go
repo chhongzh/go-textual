@@ -19,6 +19,28 @@ import (
 // `CSSLines() []string` method used when rendering rules.
 
 // ---------------------------------------------------------------------------
+// Shared CSS names and values
+// ---------------------------------------------------------------------------
+
+// CSS property names, keyword values and tokenizer token names shared across
+// the css package.
+const (
+	cssWidth   = "width"
+	cssColor   = "color"
+	cssLayout  = "layout"
+	cssOffset  = "offset"
+	cssKeyline = "keyline"
+	cssBottom  = "bottom"
+	cssLeft    = "left"
+	cssRight   = "right"
+	cssNone    = "none"
+	cssPyNone  = "None"
+	cssToken   = "token"
+	cssScalar  = "scalar"
+	cssNumber  = "number"
+)
+
+// ---------------------------------------------------------------------------
 // SelectorType
 // ---------------------------------------------------------------------------
 
@@ -430,6 +452,8 @@ func selectorSetToCSS(selectors []Selector) string {
 	var builder strings.Builder
 	for _, selector := range selectors {
 		switch selector.Combinator {
+		case CombinatorSame:
+			// Combined selectors have no separator.
 		case CombinatorDescendent:
 			builder.WriteByte(' ')
 		case CombinatorChild:
@@ -498,6 +522,8 @@ func (r *RuleSet) PostParse() {
 			r.SelectorNames["."+selector.Name] = struct{}{}
 		case SelectorTypeID:
 			r.SelectorNames["#"+selector.Name] = struct{}{}
+		case SelectorTypeNested:
+			// The nesting operator (&) is not recorded as a selector name.
 		}
 	}
 }

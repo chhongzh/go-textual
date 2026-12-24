@@ -120,9 +120,7 @@ func NewCollapsibleTitle(label any, options ...any) *CollapsibleTitle {
 	return title
 }
 
-// initCollapsibleTitle initialises the embedded Static and CollapsibleTitle
-// state for owner.
-// Init initializes the embedded CollapsibleTitle for a type that embeds it
+// Init initialises the embedded CollapsibleTitle for a type that embeds it
 // (Python's CollapsibleTitle.__init__ hook for subclasses).
 func (t *CollapsibleTitle) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
@@ -135,6 +133,8 @@ func (t *CollapsibleTitle) Init(owner any, options ...WidgetOption) {
 	}, options)
 }
 
+// initCollapsibleTitle initialises the embedded Static and CollapsibleTitle
+// state for owner.
 func (t *CollapsibleTitle) initCollapsibleTitle(owner any, label any, config collapsibleTitleConfig, options []WidgetOption) {
 	t.Widget.Init(owner, options...)
 
@@ -143,8 +143,8 @@ func (t *CollapsibleTitle) initCollapsibleTitle(owner any, label any, config col
 
 	t.collapsedReactive = txreactive.NewReactive(true)
 	t.labelReactive = txreactive.NewReactive[*Content](NewContent("Toggle"))
-	t.collapsedReactive.PrivateWatch(func(collapsed bool) { t.updateLabel() })
-	t.labelReactive.PrivateWatch(func(label *Content) { t.updateLabel() })
+	_ = t.collapsedReactive.PrivateWatch(func(_ bool) { t.updateLabel() })
+	_ = t.labelReactive.PrivateWatch(func(_ *Content) { t.updateLabel() })
 	_ = t.collapsedReactive.Bind(t, "collapsed")
 	_ = t.labelReactive.Bind(t, "label")
 
@@ -217,7 +217,7 @@ func (t *CollapsibleTitle) updateLabel() {
 	if label == nil {
 		label = EmptyContent()
 	}
-	t.Update(ContentAssemble([]any{symbol, " ", label}))
+	_ = t.Update(ContentAssemble([]any{symbol, " ", label}))
 }
 
 // OnClick informs the ancestor that we want to toggle (Python's _on_click).
@@ -450,9 +450,9 @@ func (c *Collapsible) initCollapsible(owner any, config collapsibleConfig, optio
 	)
 
 	c.collapsedReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
-	c.collapsedReactive.Watch(func(collapsed bool) { c.watchCollapsed(collapsed) })
+	_ = c.collapsedReactive.Watch(func(collapsed bool) { c.watchCollapsed(collapsed) })
 	c.titleReactive = txreactive.NewReactive("Toggle")
-	c.titleReactive.Watch(func(title string) { c.WatchTitle(title) })
+	_ = c.titleReactive.Watch(func(title string) { c.WatchTitle(title) })
 	_ = c.collapsedReactive.Bind(c, "collapsed")
 	_ = c.titleReactive.Bind(c, "title")
 
@@ -539,7 +539,7 @@ func (c *Collapsible) updateCollapsed(collapsed bool) {
 }
 
 // OnMount initialises the collapsed state (Python's _on_mount).
-func (c *Collapsible) OnMount(event *Mount) {
+func (c *Collapsible) OnMount(_ *Mount) {
 	if c.title != nil {
 		_ = c.title.SetCollapsed(c.Collapsed())
 	}

@@ -1616,64 +1616,6 @@ type screenTestBoolMethodScreen struct {
 func (s *screenTestBoolMethodScreen) DOMModal() bool { return true }
 
 // Selection helper widget types.
-type screenTestSelString struct {
-	Widget
-	text string
-}
-
-func (w *screenTestSelString) GetSelection(Selection) string { return w.text }
-
-type screenTestSelStrings struct {
-	Widget
-	lines []string
-}
-
-func (w *screenTestSelStrings) GetSelection(Selection) []string { return w.lines }
-
-type screenTestSelectionResult struct {
-	Text   string
-	Ending string
-}
-
-type screenTestSelStruct struct {
-	Widget
-	text   string
-	ending string
-}
-
-func (w *screenTestSelStruct) GetSelection(Selection) screenTestSelectionResult {
-	return screenTestSelectionResult{Text: w.text, Ending: w.ending}
-}
-
-type screenTestSelPtrStruct struct {
-	Widget
-	result *screenTestSelectionResult
-}
-
-func (w *screenTestSelPtrStruct) GetSelection(Selection) *screenTestSelectionResult {
-	return w.result
-}
-
-type screenTestSelPtrParam struct {
-	Widget
-	text   string
-	ending string
-}
-
-func (w *screenTestSelPtrParam) GetSelection(*Selection) (string, string) {
-	return w.text, w.ending
-}
-
-type screenTestSelError struct{ Widget }
-
-func (w *screenTestSelError) GetSelection(Selection) (string, error) {
-	return "", errors.New("selection failed")
-}
-
-type screenTestSelNil struct{ Widget }
-
-func (w *screenTestSelNil) GetSelection(Selection) any { return nil }
-
 type screenTestSelTwo struct {
 	Widget
 	text   string
@@ -2461,8 +2403,6 @@ type screenTestScrollValuesNode struct {
 func (n *screenTestScrollValuesNode) ScrollY() float64 { return n.scrollY }
 func (n *screenTestScrollValuesNode) MaxScrollY() int  { return n.maxScrollY }
 
-type screenTestNoSelectionNode struct{}
-
 func TestScreenHostAppHelpers(t *testing.T) {
 	screen := newScreenTestScreen()
 	widget := screenTestFocusWidget("widget", true)
@@ -3230,10 +3170,10 @@ func TestScreenQueryHelper(t *testing.T) {
 	if len(nodes) != 1 || !screenSameWidget(nodes[0], widget) {
 		t.Errorf("screenQuery nodes = %v, want widget", nodes)
 	}
-	if _, err := screenQuery(nil, "*"); err == nil {
+	if _, queryErr := screenQuery(nil, "*"); queryErr == nil {
 		t.Error("screenQuery(nil) expected error")
 	}
-	if _, err := screenQuery(struct{}{}, "*"); err == nil {
+	if _, queryErr := screenQuery(struct{}{}, "*"); queryErr == nil {
 		t.Error("screenQuery(no Query) expected error")
 	}
 	wrapper := screenTestQueryNode{query: query}
@@ -3242,7 +3182,7 @@ func TestScreenQueryHelper(t *testing.T) {
 		t.Errorf("screenQuery(wrapper) = %v, %v; want %v", got, err, query)
 	}
 	errWrapper := screenTestQueryNode{err: errors.New("query failed")}
-	if _, err := screenQuery(errWrapper, "*"); err == nil {
+	if _, queryErr := screenQuery(errWrapper, "*"); queryErr == nil {
 		t.Error("screenQuery(error wrapper) expected error")
 	}
 }
@@ -3701,8 +3641,8 @@ func TestScreenArrangeAndMaximizeWidgets(t *testing.T) {
 	}
 
 	// The second call hits the arrangement cache.
-	if cached, err := screen.Arrange(Size{Width: 20, Height: 10}, false); err != nil || len(cached.Widgets) != 4 {
-		t.Errorf("cached Arrange = %d widgets, %v", len(cached.Widgets), err)
+	if cached, arrErr := screen.Arrange(Size{Width: 20, Height: 10}, false); arrErr != nil || len(cached.Widgets) != 4 {
+		t.Errorf("cached Arrange = %d widgets, %v", len(cached.Widgets), arrErr)
 	}
 
 	screen.Maximize(focusable)
@@ -3836,7 +3776,6 @@ type screenTestSizeUpdatedNode struct {
 	size          Size
 	virtualSize   Size
 	containerSize Size
-	layout        bool
 }
 
 func (n *screenTestSizeUpdatedNode) SizeUpdated(size, virtualSize, containerSize Size) bool {
@@ -4222,10 +4161,10 @@ func (c *screenTestCompositor) ClearDirtyRegions() { c.dirty = nil }
 
 func (c *screenTestCompositor) RenderUpdate(screenStack []any) any { return c.renderUpdate }
 
-func (c *screenTestCompositor) RenderInline(size Size, screenStack []any, clear bool) any {
+func (c *screenTestCompositor) RenderInline(size Size, screenStack []any, clearScreen bool) any {
 	c.inlineSize = size
 	c.inlineStack = screenStack
-	c.inlineClear = clear
+	c.inlineClear = clearScreen
 	return c.renderInline
 }
 
@@ -4272,7 +4211,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if err != nil || !screenSameWidget(gotWidget, widget) || gotRegion != region {
 		t.Errorf("GetWidgetAt = %v, %v, %v", gotWidget, gotRegion, err)
 	}
-	if _, _, err := screen.GetWidgetAt(9, 9); err == nil {
+	if _, _, getErr := screen.GetWidgetAt(9, 9); getErr == nil {
 		t.Error("GetWidgetAt missing expected error")
 	}
 	if got := screen.GetStyleAt(1, 2); !reflect.DeepEqual(got, style) {
@@ -4292,11 +4231,11 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if err != nil || geometry.Region != region {
 		t.Errorf("FindWidget = %+v, %v", geometry, err)
 	}
-	if _, err := screen.FindWidget(other); err == nil {
+	if _, findErr := screen.FindWidget(other); findErr == nil {
 		t.Error("FindWidget(other) expected error")
 	}
 	fake.findErr = errors.New("find failed")
-	if _, err := screen.FindWidget(widget); err == nil {
+	if _, findErr := screen.FindWidget(widget); findErr == nil {
 		t.Error("FindWidget with findErr expected error")
 	}
 	fake.findErr = nil
@@ -4318,7 +4257,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if got := screen.GetWidgetsAt(1, 2); len(got) != 2 {
 		t.Errorf("GetWidgetsAt = %v", got)
 	}
-	if _, err := screen.GetHoverWidgetsAt(9, 9); err == nil {
+	if _, hoverErr := screen.GetHoverWidgetsAt(9, 9); hoverErr == nil {
 		t.Error("GetHoverWidgetsAt missing expected error")
 	}
 	hover, err := screen.GetHoverWidgetsAt(1, 2)

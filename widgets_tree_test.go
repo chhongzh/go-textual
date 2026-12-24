@@ -168,7 +168,7 @@ func wtSortedCopy(items []string) []string {
 }
 
 // wtRunApp runs app with the given size, pausing once before calling fn.
-func wtRunApp(t *testing.T, app *treeTestApp, width, height int, fn func(pilot *Pilot)) {
+func wtRunApp(t *testing.T, app *treeTestApp, width int, fn func(pilot *Pilot)) {
 	t.Helper()
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {
@@ -176,7 +176,7 @@ func wtRunApp(t *testing.T, app *treeTestApp, width, height int, fn func(pilot *
 		}
 		fn(pilot)
 		return nil
-	}, WithRunTestSize(width, height))
+	}, WithRunTestSize(width, 10))
 	if err != nil {
 		t.Fatalf("RunTest: %v", err)
 	}
@@ -1454,8 +1454,8 @@ func TestTreeExpandCollapse(t *testing.T) {
 	c := tree.Root.Add("C", nil)
 
 	// No messages queued at construction.
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Fatalf("queued messages after construction = %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Fatalf("pending messages after construction = %v", pending)
 	}
 
 	// Expand posts a NodeExpanded message with the tree as sender.
@@ -1617,8 +1617,8 @@ func TestTreeToggleNodeAndAutoExpand(t *testing.T) {
 		t.Error("toggleNode should not expand leaves")
 	}
 	tree.toggleNode(nil)
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("toggleNode on leaf/nil posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("toggleNode on leaf/nil posted messages: %v", pending)
 	}
 
 	// OnTreeNodeSelected expands/collapses when auto_expand is true.
@@ -1645,15 +1645,15 @@ func TestTreeToggleNodeAndAutoExpand(t *testing.T) {
 	if a.IsExpanded() {
 		t.Error("OnTreeNodeSelected with auto_expand=false should not toggle")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("auto_expand=false posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("auto_expand=false posted messages: %v", pending)
 	}
 
 	// Nil events and nil nodes are ignored.
 	tree.OnTreeNodeSelected(nil)
 	tree.OnTreeNodeSelected(NewTreeNodeSelected(nil))
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("nil event posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("nil event posted messages: %v", pending)
 	}
 
 	// SelectNode posts NodeSelected; ActionSelectCursor posts it for the
@@ -1680,8 +1680,8 @@ func TestTreeToggleNodeAndAutoExpand(t *testing.T) {
 	tree.Unselect()
 	wtDrainQueue(tree)
 	tree.ActionSelectCursor()
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("ActionSelectCursor with cursor -1 posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("ActionSelectCursor with cursor -1 posted messages: %v", pending)
 	}
 
 	// SelectNode(nil) resets the cursor (clamped to 0) and posts no message.
@@ -1691,8 +1691,8 @@ func TestTreeToggleNodeAndAutoExpand(t *testing.T) {
 	if tree.CursorLine() != 0 {
 		t.Errorf("SelectNode(nil) cursor line = %d, want 0", tree.CursorLine())
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("SelectNode(nil) posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("SelectNode(nil) posted messages: %v", pending)
 	}
 
 	// ActionToggleNode toggles the node at the cursor line.
@@ -1716,8 +1716,8 @@ func TestTreeToggleNodeAndAutoExpand(t *testing.T) {
 	if leaf.IsExpanded() {
 		t.Error("ActionToggleNode should not expand a leaf")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("ActionToggleNode on leaf posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("ActionToggleNode on leaf posted messages: %v", pending)
 	}
 }
 
@@ -1871,8 +1871,8 @@ func TestTreeStandaloneCursor(t *testing.T) {
 	if err := tree.MoveCursorToLine(0); err != nil {
 		t.Fatalf("MoveCursorToLine(0) same line: %v", err)
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("MoveCursorToLine same line posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("MoveCursorToLine same line posted %v", pending)
 	}
 
 	// Out-of-range lines return *TreeIndexError and leave the cursor alone.
@@ -1913,8 +1913,8 @@ func TestTreeStandaloneCursor(t *testing.T) {
 	if tree.CursorLine() != 0 || tree.CursorNode() != tree.Root {
 		t.Errorf("MoveCursor(nil) from root: line=%d node=%v", tree.CursorLine(), tree.CursorNode())
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("MoveCursor(nil) from root posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("MoveCursor(nil) from root posted %v", pending)
 	}
 
 	// Unselect sets cursor_line to -1 without validation or watchers; the
@@ -1938,8 +1938,8 @@ func TestTreeStandaloneCursor(t *testing.T) {
 	if tree.treeLinesCached != nil {
 		t.Error("Unselect should clear cached tree lines")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("Unselect posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("Unselect posted messages: %v", pending)
 	}
 	// Setting a cursor line after Unselect clears the old node's selection.
 	if err := tree.SetCursorLine(0); err != nil {
@@ -2047,8 +2047,8 @@ func TestTreeCursorLineWatcher(t *testing.T) {
 	if tree.CursorLine() != 1 || tree.CursorNode() != a || !a.selected {
 		t.Error("SetCursorLine same line changed state")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("SetCursorLine same line posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("SetCursorLine same line posted %v", pending)
 	}
 
 	// Out-of-range values are clamped.
@@ -2079,8 +2079,8 @@ func TestTreeCursorLineWatcher(t *testing.T) {
 	if tree.CursorNode() != a || !a.selected || tree.Root.selected {
 		t.Error("direct WatchCursorLine(1,1) selection wrong")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("direct WatchCursorLine(1,1) posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("direct WatchCursorLine(1,1) posted %v", pending)
 	}
 	tree.WatchCursorLine(0, 2)
 	if tree.CursorNode() != aa || !aa.selected || a.selected {
@@ -2134,8 +2134,8 @@ func TestTreeHoverLineWatcher(t *testing.T) {
 	if a.hover || aa.hover || b.hover {
 		t.Error("hover flags after SetHoverLine(-1) wrong")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("hover changes posted messages: %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("hover changes posted messages: %v", pending)
 	}
 	// Same value is a no-op.
 	if err := tree.SetHoverLine(-1); err != nil {
@@ -2181,7 +2181,8 @@ func TestTreeGuideDepthAndShowRoot(t *testing.T) {
 		tree.CenterScrollReactive() == nil {
 		t.Fatal("reactive accessors returned nil")
 	}
-	if tree.ShowRootReactive() != tree.ShowRootReactive() {
+	showRoot := tree.ShowRootReactive()
+	if showRoot != tree.ShowRootReactive() {
 		t.Error("ShowRootReactive should return the same descriptor")
 	}
 
@@ -2417,6 +2418,8 @@ func TestTreeGuideChars(t *testing.T) {
 	tree.PostMount()
 	plain := rich.Style{}
 
+	bold := true
+	underline2 := true
 	tests := []struct {
 		name       string
 		guideDepth int
@@ -2433,27 +2436,9 @@ func TestTreeGuideChars(t *testing.T) {
 		}},
 		{"hidden", 4, true, plain, true, [4]string{"    ", "    ", "    ", "    "}},
 		{"guides disabled", 4, false, plain, false, [4]string{"    ", "    ", "    ", "    "}},
+		{"bold", 4, true, rich.Style{Bold: &bold}, false, [4]string{"    ", "┃   ", "┗━━ ", "┣━━ "}},
+		{"double", 4, true, rich.Style{Underline2: &underline2}, false, [4]string{"    ", "║   ", "╚══ ", "╠══ "}},
 	}
-	bold := true
-	underline2 := true
-	tests = append(tests,
-		struct {
-			name       string
-			guideDepth int
-			showGuides bool
-			style      rich.Style
-			hidden     bool
-			want       [4]string
-		}{"bold", 4, true, rich.Style{Bold: &bold}, false, [4]string{"    ", "┃   ", "┗━━ ", "┣━━ "}},
-		struct {
-			name       string
-			guideDepth int
-			showGuides bool
-			style      rich.Style
-			hidden     bool
-			want       [4]string
-		}{"double", 4, true, rich.Style{Underline2: &underline2}, false, [4]string{"    ", "║   ", "╚══ ", "╠══ "}},
-	)
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -2564,8 +2549,8 @@ func TestTreeDirectEvents(t *testing.T) {
 	if b.IsExpanded() {
 		t.Error("toggle click on leaf should not expand")
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("leaf toggle click posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("leaf toggle click posted %v", pending)
 	}
 
 	// Clicking a label moves the cursor. select_cursor is dispatched through
@@ -2932,13 +2917,14 @@ func wtDumpNodeRows(node *TreeNode, depth int) []wtNodeRow {
 	for _, span := range node.Label().Spans() {
 		spans = append(spans, fmt.Sprintf("(%d,%d,%v)", span.Start, span.End, span.Style))
 	}
-	rows := []wtNodeRow{{
+	rows := make([]wtNodeRow, 0, 1+len(node.Children()))
+	rows = append(rows, wtNodeRow{
 		depth:       depth,
 		id:          node.ID(),
 		plain:       node.Label().Plain(),
 		spans:       spans,
 		allowExpand: node.AllowExpand(),
-	}}
+	})
 	for _, child := range node.Children() {
 		rows = append(rows, wtDumpNodeRows(child, depth+1)...)
 	}
@@ -3204,13 +3190,13 @@ func TestTreeJSONHelpers(t *testing.T) {
 	if !ok || !slices.Equal(keys, []string{"1", "2"}) || values[0] != "one" || values[1] != "two" {
 		t.Errorf("treeJSONMapping(int map) = %v, %v, %v", keys, values, ok)
 	}
-	if _, _, ok := treeJSONMapping([]any{1}); ok {
+	if _, _, mapped := treeJSONMapping([]any{1}); mapped {
 		t.Error("treeJSONMapping(slice) should be false")
 	}
-	if _, _, ok := treeJSONMapping((*treeJSONObject)(nil)); ok {
+	if _, _, mapped := treeJSONMapping((*treeJSONObject)(nil)); mapped {
 		t.Error("treeJSONMapping(nil object) should be false")
 	}
-	if _, _, ok := treeJSONMapping(nil); ok {
+	if _, _, mapped := treeJSONMapping(nil); mapped {
 		t.Error("treeJSONMapping(nil) should be false")
 	}
 
@@ -3295,7 +3281,7 @@ func TestTreeAppComposeMessages(t *testing.T) {
 		tree.Root.Expand()
 		return tree
 	}, nil)
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		leaf := tree.Root.Children()[0]
 
@@ -3479,7 +3465,7 @@ func TestTreeAppCursorUnselect(t *testing.T) {
 		a.Expand()
 		tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		app.takeRecorded()
 
@@ -3603,7 +3589,7 @@ func TestTreeAppMessagesTable(t *testing.T) {
 					tree.Root.Expand()
 					tree.Focus()
 				})
-				wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+				wtRunApp(t, app, 30, func(pilot *Pilot) {
 					// OnMount-built trees post E:0 and H:0 in an order that
 					// depends on the mount scheduling; both messages are
 					// always delivered.
@@ -3686,7 +3672,7 @@ func TestTreeAppKeyNavigationTable(t *testing.T) {
 				b.Expand()
 				tree.Focus()
 			})
-			wtRunApp(t, app, 40, 10, func(pilot *Pilot) {
+			wtRunApp(t, app, 40, func(pilot *Pilot) {
 				app.takeRecorded()
 				for _, key := range test.keys {
 					if err := pilot.Press(key); err != nil {
@@ -3722,7 +3708,7 @@ func TestTreeAppMouse(t *testing.T) {
 		tree.Root.Expand()
 		tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		if got := wtSortedCopy(app.takeRecorded()); !slices.Equal(got, []string{"E:0", "H:0"}) {
 			t.Errorf("initial messages = %v", got)
@@ -3801,7 +3787,7 @@ func TestTreeAppShowRootCursor(t *testing.T) {
 		tree.Root.Expand()
 		tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		app.takeRecorded()
 		b := tree.Root.Children()[1]
@@ -3852,7 +3838,7 @@ func TestTreeAppScroll(t *testing.T) {
 		tree.Root.Expand()
 		tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		state := wtSnapshot(t, pilot, tree)
 		if state.virtual != (Size{Width: 11, Height: 31}) {
@@ -3924,7 +3910,7 @@ func TestTreeAppRenderLineAndCache(t *testing.T) {
 		a.Expand()
 		tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		var (
 			stats         [][3]int
@@ -4025,7 +4011,7 @@ func TestTreeAppResizeAndStyleUpdate(t *testing.T) {
 		app.tree.Root.Expand()
 		app.tree.Focus()
 	})
-	wtRunApp(t, app, 30, 10, func(pilot *Pilot) {
+	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		var (
 			resizeDelta   int
@@ -4134,8 +4120,8 @@ func TestTreeActionEdgeCases(t *testing.T) {
 	if tree.CursorLine() != -1 || tree.CursorNode() != nil {
 		t.Errorf("no-cursor actions changed state: cursor=%d node=%v", tree.CursorLine(), tree.CursorNode())
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("no-cursor actions posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("no-cursor actions posted %v", pending)
 	}
 
 	// cursor_up with cursor -1 moves to the last line.
@@ -4198,8 +4184,8 @@ func TestTreeActionEdgeCases(t *testing.T) {
 	if tree.CursorLine() != 0 || tree.CursorNode() != tree.Root {
 		t.Errorf("root navigation actions changed cursor: %d/%v", tree.CursorLine(), tree.CursorNode())
 	}
-	if queued := wtDrainQueue(tree); len(queued) != 0 {
-		t.Errorf("root navigation actions posted %v", queued)
+	if pending := wtDrainQueue(tree); len(pending) != 0 {
+		t.Errorf("root navigation actions posted %v", pending)
 	}
 
 	// Previous sibling on the first child moves to the parent.
@@ -4397,7 +4383,7 @@ func TestTreeRenderSnapshots(t *testing.T) {
 	)
 	pad := func(count int) string { return strings.Repeat(" ", count) }
 	equalLines := func(a, b [][]wtOracleSegment) bool {
-		return slices.EqualFunc(a, b, func(x, y []wtOracleSegment) bool { return slices.Equal(x, y) })
+		return slices.EqualFunc(a, b, slices.Equal)
 	}
 
 	// Full segment snapshot for the base scenario.

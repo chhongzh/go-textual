@@ -163,13 +163,13 @@ func (a *taTestApp) recordedSelections() []TextAreaSelection {
 }
 
 // taRunApp runs an app with the given widgets and invokes fn once mounted.
-func taRunApp(t *testing.T, widgets []any, fn func(app *taTestApp, pilot *Pilot)) *taTestApp {
+func taRunApp(t *testing.T, widgets []any, fn func(app *taTestApp, pilot *Pilot)) {
 	t.Helper()
-	return taRunAppSize(t, 80, 24, widgets, fn)
+	taRunAppSize(t, 80, 24, widgets, fn)
 }
 
 // taRunAppSize runs an app with the given size and invokes fn once mounted.
-func taRunAppSize(t *testing.T, width, height int, widgets []any, fn func(app *taTestApp, pilot *Pilot)) *taTestApp {
+func taRunAppSize(t *testing.T, width, height int, widgets []any, fn func(app *taTestApp, pilot *Pilot)) {
 	t.Helper()
 	app := newTATestApp(widgets...)
 	var fnErr error
@@ -186,7 +186,6 @@ func taRunAppSize(t *testing.T, width, height int, widgets []any, fn func(app *t
 	if err != nil {
 		t.Fatalf("RunTest: %v", err)
 	}
-	return app
 }
 
 func taLoc(row, col int) Location { return Location{Row: row, Column: col} }
@@ -1745,7 +1744,7 @@ func TestTextAreaEditingAPI(t *testing.T) {
 
 		// Insert with maintain_selection_offset false moves the cursor.
 		_ = ta.SetSelection(TextAreaSelectionCursor(taLoc(0, 12)))
-		res = ta.Insert("Y", taLoc(0, 0), false)
+		_ = ta.Insert("Y", taLoc(0, 0), false)
 		if ta.Text() != "YXhello world" || ta.CursorLocation() != taLoc(0, 1) {
 			t.Errorf("insert maintain=false: text=%q cursor=%v", ta.Text(), ta.CursorLocation())
 		}
@@ -2468,12 +2467,12 @@ func TestTextAreaFindMatchingBracket(t *testing.T) {
 			from    Location
 			want    *Location
 		}{
-			{"(", taLoc(0, 0), ptrLoc(0, 5)},
-			{")", taLoc(0, 5), ptrLoc(0, 0)},
-			{"[", taLoc(0, 1), ptrLoc(0, 4)},
-			{"]", taLoc(0, 4), ptrLoc(0, 1)},
-			{"{", taLoc(0, 2), ptrLoc(0, 3)},
-			{"}", taLoc(0, 3), ptrLoc(0, 2)},
+			{"(", taLoc(0, 0), ptrLoc(5)},
+			{")", taLoc(0, 5), ptrLoc(0)},
+			{"[", taLoc(0, 1), ptrLoc(4)},
+			{"]", taLoc(0, 4), ptrLoc(1)},
+			{"{", taLoc(0, 2), ptrLoc(3)},
+			{"}", taLoc(0, 3), ptrLoc(2)},
 			{"a", taLoc(0, 0), nil},
 			{"", taLoc(0, 0), nil},
 		}
@@ -2527,8 +2526,8 @@ func TestTextAreaFindMatchingBracket(t *testing.T) {
 	})
 }
 
-func ptrLoc(row, column int) *Location {
-	location := Location{Row: row, Column: column}
+func ptrLoc(column int) *Location {
+	location := Location{Row: 0, Column: column}
 	return &location
 }
 
@@ -3086,7 +3085,7 @@ func TestTextAreaMessages(t *testing.T) {
 
 	t.Run("changed and selection messages via api", func(t *testing.T) {
 		ta := NewTextArea("123")
-		app := taRunApp(t, []any{ta}, func(app *taTestApp, pilot *Pilot) {
+		taRunApp(t, []any{ta}, func(app *taTestApp, pilot *Pilot) {
 			if got := app.recordedChanged(); len(got) != 0 {
 				t.Errorf("unexpected initial changed messages: %v", got)
 			}
@@ -3104,7 +3103,6 @@ func TestTextAreaMessages(t *testing.T) {
 				t.Errorf("selections after insert = %v", selections)
 			}
 		})
-		_ = app
 	})
 
 	t.Run("changed and selection messages via typing", func(t *testing.T) {

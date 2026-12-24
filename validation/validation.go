@@ -45,6 +45,8 @@ import (
 
 // ValidationResult is the result of calling a Validator's Validate method
 // (Python's ValidationResult dataclass).
+//
+//nolint:revive // exported name is part of the public API.
 type ValidationResult struct {
 	// Failures is the list of reasons why the value was invalid. Empty if the
 	// value is valid.
@@ -325,7 +327,7 @@ func (v *ValidatorBase) SetFailureDescription(description *string) {
 
 // DescribeFailure returns the validator's failure description (Python's
 // Validator.describe_failure default implementation).
-func (v *ValidatorBase) DescribeFailure(failure Failure) *string {
+func (v *ValidatorBase) DescribeFailure(_ Failure) *string {
 	return v.FailureDescription()
 }
 
@@ -447,7 +449,11 @@ func CompilePythonRegex(pattern string, flags int) (*regexp.Regexp, error) {
 	if inline.Len() > 0 {
 		source = "(?" + inline.String() + ")" + source
 	}
-	return regexp.Compile(source)
+	compiled, err := regexp.Compile(source)
+	if err != nil {
+		return nil, fmt.Errorf("invalid regular expression %q: %w", pattern, err)
+	}
+	return compiled, nil
 }
 
 // fullmatch reports whether the value matches the pattern in full.
@@ -473,7 +479,7 @@ func (r *Regex) Validate(value string) ValidationResult {
 
 // DescribeFailure describes why the validator failed (Python's
 // Regex.describe_failure).
-func (r *Regex) DescribeFailure(failure Failure) *string {
+func (r *Regex) DescribeFailure(_ Failure) *string {
 	description := fmt.Sprintf(
 		"Must match regular expression %s (flags=%d).",
 		txpycompat.StrRepr(r.Regex), r.Flags,
@@ -611,6 +617,8 @@ func validateNumberRange(value float64, minimum, maximum any) bool {
 }
 
 // validationNumberAsFloat converts a numeric bound to float64.
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationNumberAsFloat(value any) (float64, bool) {
 	switch number := value.(type) {
 	case int:
@@ -643,6 +651,8 @@ func ValidationNumberAsFloat(value any) (float64, bool) {
 }
 
 // validationFormatNumber formats a numeric bound like Python's f"{value}".
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationFormatNumber(value any) string {
 	switch number := value.(type) {
 	case int:
@@ -675,6 +685,8 @@ func ValidationFormatNumber(value any) string {
 }
 
 // validationFormatFloat formats a float like Python's repr (e.g. 10.0, 1.5).
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationFormatFloat(value float64) string {
 	if math.IsNaN(value) {
 		return "nan"
@@ -693,6 +705,8 @@ func ValidationFormatFloat(value float64) string {
 }
 
 // validationPythonFloat mimics Python's float(value) conversion for strings.
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationPythonFloat(value string) (float64, bool) {
 	text := strings.TrimSpace(value)
 	if text == "" {
@@ -745,15 +759,17 @@ func validationNormalizeDigits(text string) (string, bool) {
 	if !needsNormalization {
 		return text, true
 	}
+	// asciiDigits maps decimal digit values to their ASCII characters.
+	const asciiDigits = "0123456789"
 	var builder strings.Builder
 	builder.Grow(len(text))
 	for _, char := range text {
 		if char <= unicode.MaxASCII {
-			builder.WriteByte(byte(char))
+			builder.WriteRune(char)
 			continue
 		}
-		if digit, ok := ValidationDigitValue(char); ok {
-			builder.WriteByte(byte('0' + digit))
+		if digit, ok := ValidationDigitValue(char); ok && digit >= 0 && digit < len(asciiDigits) {
+			builder.WriteByte(asciiDigits[digit])
 			continue
 		}
 		return "", false
@@ -762,6 +778,8 @@ func validationNormalizeDigits(text string) (string, bool) {
 }
 
 // validationDigitValue returns the decimal value of a Unicode digit rune.
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationDigitValue(char rune) (int, bool) {
 	if char >= '0' && char <= '9' {
 		return int(char - '0'), true
@@ -775,14 +793,29 @@ func ValidationDigitValue(char rune) (int, bool) {
 		}
 	}
 	for _, digitRange := range unicode.Digit.R32 {
-		if rune(digitRange.Lo) <= char && char <= rune(digitRange.Hi) {
-			if (char-rune(digitRange.Lo))%rune(digitRange.Stride) == 0 {
-				return int(char - rune(digitRange.Lo)), true
+		lo, hi, stride, ok := digitRangeRunes(digitRange.Lo, digitRange.Hi, digitRange.Stride)
+		if !ok {
+			continue
+		}
+		if lo <= char && char <= hi {
+			if (char-lo)%stride == 0 {
+				return int(char - lo), true
 			}
 			return 0, false
 		}
 	}
 	return 0, false
+}
+
+// digitRangeRunes converts the uint32 bounds of a Unicode digit range to
+// runes. The Unicode tables only contain valid code points, so ok is false
+// only for a malformed range.
+func digitRangeRunes(low, high, stride uint32) (lo, hi, step rune, ok bool) {
+	if low > utf8.MaxRune || high > utf8.MaxRune || stride > utf8.MaxRune {
+		return 0, 0, 0, false
+	}
+	//nolint:gosec // bounds are checked against utf8.MaxRune above.
+	return rune(low), rune(high), rune(stride), true
 }
 
 // validationValidNumericUnderscores checks Python's underscore placement rules
@@ -1064,7 +1097,7 @@ func (f *Function) Validate(value string) ValidationResult {
 
 // DescribeFailure returns the validator's failure description (Python's
 // Function.describe_failure).
-func (f *Function) DescribeFailure(failure Failure) *string {
+func (f *Function) DescribeFailure(_ Failure) *string {
 	return f.FailureDescription()
 }
 
@@ -1099,7 +1132,7 @@ func (u *URL) Validate(value string) ValidationResult {
 
 // DescribeFailure describes why the validator failed (Python's
 // URL.describe_failure).
-func (u *URL) DescribeFailure(failure Failure) *string {
+func (u *URL) DescribeFailure(_ Failure) *string {
 	return StringPtr("Must be a valid URL.")
 }
 
@@ -1145,7 +1178,7 @@ func validationURLParse(value string) (scheme string, netloc string, err error) 
 		openBracket := strings.ContainsRune(netloc, '[')
 		closeBracket := strings.ContainsRune(netloc, ']')
 		if openBracket != closeBracket {
-			return scheme, "", fmt.Errorf("Invalid IPv6 URL")
+			return scheme, "", fmt.Errorf("invalid IPv6 URL")
 		}
 		if openBracket && closeBracket {
 			if err := ValidationCheckBracketedNetloc(netloc); err != nil {
@@ -1162,6 +1195,8 @@ func isURLSchemeChar(char byte) bool {
 }
 
 // validationCheckBracketedNetloc mirrors urllib.parse._check_bracketed_netloc.
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationCheckBracketedNetloc(netloc string) error {
 	hostnameAndPort := netloc
 	if at := strings.LastIndexByte(netloc, '@'); at >= 0 {
@@ -1170,11 +1205,11 @@ func ValidationCheckBracketedNetloc(netloc string) error {
 	beforeBracket, bracketed, hasOpen := strings.Cut(hostnameAndPort, "[")
 	if hasOpen {
 		if beforeBracket != "" {
-			return fmt.Errorf("Invalid IPv6 URL")
+			return fmt.Errorf("invalid IPv6 URL")
 		}
 		hostname, port, _ := strings.Cut(bracketed, "]")
 		if port != "" && !strings.HasPrefix(port, ":") {
-			return fmt.Errorf("Invalid IPv6 URL")
+			return fmt.Errorf("invalid IPv6 URL")
 		}
 		return ValidationCheckBracketedHost(hostname)
 	}
@@ -1183,6 +1218,8 @@ func ValidationCheckBracketedNetloc(netloc string) error {
 }
 
 // validationCheckBracketedHost mirrors urllib.parse._check_bracketed_host.
+//
+//nolint:revive // exported name is part of the public API.
 func ValidationCheckBracketedHost(hostname string) error {
 	if strings.HasPrefix(hostname, "v") || strings.HasPrefix(hostname, "V") {
 		matched, _ := regexp.MatchString(`\A[vV][a-fA-F0-9]+\..+\z`, hostname)
@@ -1193,10 +1230,10 @@ func ValidationCheckBracketedHost(hostname string) error {
 	}
 	ip := net.ParseIP(hostname)
 	if ip == nil {
-		return fmt.Errorf("Invalid IPv6 URL")
+		return fmt.Errorf("invalid IPv6 URL")
 	}
 	if ip.To4() != nil && !strings.ContainsRune(hostname, ':') {
-		return fmt.Errorf("An IPv4 address cannot be in brackets")
+		return fmt.Errorf("an IPv4 address cannot be in brackets")
 	}
 	return nil
 }

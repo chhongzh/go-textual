@@ -532,7 +532,8 @@ func TestCoverageTransitionsZeroValue(t *testing.T) {
 	if other.Len() != 0 {
 		t.Errorf("Delete leftover len = %d", other.Len())
 	}
-	if !zero.Equal(zero) {
+	self := zero
+	if !zero.Equal(self) {
 		t.Error("Transitions.Equal(self) = false")
 	}
 	if zero.Equal(other) {
@@ -713,8 +714,8 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	if againErr != nil {
 		t.Fatalf("NewScalarAnimation: %v", againErr)
 	}
-	if err := again.Styles.SetWidth(ScalarFromNumber(7.5)); err != nil {
-		t.Fatalf("SetWidth: %v", err)
+	if setErr := again.Styles.SetWidth(ScalarFromNumber(7.5)); setErr != nil {
+		t.Fatalf("SetWidth: %v", setErr)
 	}
 	if again.Call(0.75) {
 		t.Error("Call at 0.75 should not complete")
@@ -737,9 +738,9 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	} {
 		s := NewStyles()
 		s.SetWidth(0)
-		a, err := NewScalarAnimation(widget, s, 0, "width", ScalarFromNumber(10), ScalarAnimationOptions{Duration: ccwFloatPtr(1), Level: tc.anim})
-		if err != nil {
-			t.Fatalf("%s: %v", tc.name, err)
+		a, animErr := NewScalarAnimation(widget, s, 0, "width", ScalarFromNumber(10), ScalarAnimationOptions{Duration: ccwFloatPtr(1), Level: tc.anim})
+		if animErr != nil {
+			t.Fatalf("%s: %v", tc.name, animErr)
 		}
 		if !a.Call(0.1, tc.level) {
 			t.Errorf("%s: expected completion", tc.name)
@@ -882,8 +883,8 @@ func TestCoverageWalkFiltersAndHelpers(t *testing.T) {
 	if f.match("x") {
 		t.Error("int-typed filter matched string")
 	}
-	if !f.match(int32(0)) {
-		// numeric named types normalize to int through domDerefType.
+	if f.match(int32(0)) {
+		t.Error("int-typed filter matched int32")
 	}
 	// Named bool/number values through reflection.
 	type namedBool bool
@@ -1050,6 +1051,9 @@ func TestCoverageWalkTypedHelpers(t *testing.T) {
 	}
 	if got := walkChildrenOf(ccwWalkChildrenMethod{}); len(got) != 1 || got[0] != "c" {
 		t.Errorf("walkChildrenOf method = %v", got)
+	}
+	if got := walkChildrenOf(ccwWalkChildrenField{}); got != nil {
+		t.Errorf("walkChildrenOf struct field = %v", got)
 	}
 	if got := walkChildrenOf(ccwWalkMethodOnly{}); got != nil {
 		t.Errorf("walkChildrenOf missing = %v", got)

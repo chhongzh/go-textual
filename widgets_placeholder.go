@@ -108,7 +108,11 @@ func (e *InvalidPlaceholderVariant) Error() string {
 // placeholderInvalidVariantMessage is the message Python builds with
 // friendly_list(_VALID_PLACEHOLDER_VARIANTS).
 func placeholderInvalidVariantMessage() string {
-	return "Valid placeholder variants are " + txcsstokenizer.FriendlyList([]string{"default", "size", "text"})
+	return "Valid placeholder variants are " + txcsstokenizer.FriendlyList([]string{
+		string(PlaceholderVariantDefault),
+		string(PlaceholderVariantSize),
+		string(PlaceholderVariantText),
+	})
 }
 
 // placeholderColors maps an App to the last color offset assigned in that app
@@ -266,7 +270,7 @@ func (p *Placeholder) initPlaceholder(owner any, label string, config placeholde
 	p.variantReactive.Validate(func(variant PlaceholderVariant) PlaceholderVariant {
 		return p.ValidateVariant(variant)
 	})
-	p.variantReactive.Watch(func(oldVariant, variant PlaceholderVariant) {
+	_ = p.variantReactive.Watch(func(oldVariant, variant PlaceholderVariant) {
 		p.dispatchWatchVariant(oldVariant, variant)
 	})
 	if err := p.variantReactive.Bind(host, "variant"); err != nil {
@@ -366,7 +370,7 @@ func (p *Placeholder) ColorOffset() int { return p.colorOffset }
 
 // OnCompose sets the background colour for this placeholder (Python's
 // _on_compose).
-func (p *Placeholder) OnCompose(event *Compose) {
+func (p *Placeholder) OnCompose(_ *Compose) {
 	colorCount := len(PlaceholderBackgroundColors)
 	color := PlaceholderBackgroundColors[p.colorOffset%colorCount]
 	if styles := p.Styles(); styles != nil {
@@ -375,7 +379,7 @@ func (p *Placeholder) OnCompose(event *Compose) {
 }
 
 // OnClick cycles through the placeholder variants (Python's _on_click).
-func (p *Placeholder) OnClick(event *Click) {
+func (p *Placeholder) OnClick(_ *Click) {
 	p.CycleVariant()
 }
 

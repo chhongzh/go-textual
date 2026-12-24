@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/signal"
@@ -27,9 +28,15 @@ import (
 //   - 4 bytes big endian integer for the size of the payload.
 //   - arbitrary payload.
 
-// webExitInput is the internal error used to force exit of the input loop
+// errWebExitInput is the internal error used to force exit of the input loop
 // (Python's _ExitInput).
-var webExitInput = errors.New("exit input")
+var errWebExitInput = errors.New("exit input")
+
+const (
+	webDriverOSWindows = "windows"
+	webMetaTypeKey     = "type"
+	webMaxPacketLength = 1<<32 - 1
+)
 
 // WebDriver is a headless driver that may be run remotely (Python's
 // WebDriver).
@@ -116,9 +123,12 @@ func (d *WebDriver) writeAll(data []byte) {
 
 // writePacket writes a packet with a 1 byte type and 4 byte big-endian size.
 func (d *WebDriver) writePacket(packetType byte, payload []byte) {
+	if uint64(len(payload)) > webMaxPacketLength {
+		return
+	}
 	packet := make([]byte, 5+len(payload))
 	packet[0] = packetType
-	binary.BigEndian.PutUint32(packet[1:5], uint32(len(payload)))
+	binary.BigEndian.PutUint32(packet[1:5], uint32(len(payload))) //nolint:gosec // length is bounded by webMaxPacketLength above.
 	copy(packet[5:], payload)
 	d.writeAll(packet)
 }
@@ -174,7 +184,7 @@ func (d *WebDriver) requestTerminalSyncModeSupport() {
 // StartApplicationMode starts application mode (Python's
 // WebDriver.start_application_mode).
 func (d *WebDriver) StartApplicationMode() {
-	if runtime.GOOS != "windows" {
+	if runtime.GOOS != webDriverOSWindows {
 		signals := make(chan os.Signal, 1)
 		signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 		go func() {
@@ -216,7 +226,7 @@ func (d *WebDriver) StopApplicationMode() {
 	if d.inputReader != nil {
 		d.inputReader.Close()
 	}
-	d.WriteMeta(map[string]any{"type": "exit"})
+	d.WriteMeta(map[string]any{webMetaTypeKey: "exit"})
 }
 
 // startInputThread starts the input goroutine once.
@@ -269,26 +279,12 @@ func (d *WebDriver) RunInputThread() {
 	defer inputReader.Close()
 	for data := range inputReader.Chunks() {
 		if len(data) > 0 {
-			packets, err := byteStream.Feed(data)
-			if err != nil {
+			packets, feedErr := byteStream.Feed(data)
+			if feedErr != nil {
 				break
 			}
-			for _, packet := range packets {
-				if packet.Type == "D" {
-					events, feedErr := parser.Feed(decoder.decode(packet.Payload, false))
-					if feedErr != nil {
-						break
-					}
-					for _, event := range events {
-						d.processEvent(event)
-					}
-				} else {
-					if metaErr := d.onMetaBytes(packet.Type, packet.Payload); metaErr != nil {
-						if errors.Is(metaErr, webExitInput) {
-							return
-						}
-					}
-				}
+			if d.processBytePackets(packets, parser, &decoder) {
+				return
 			}
 		}
 		for _, event := range parser.Tick() {
@@ -302,6 +298,27 @@ func (d *WebDriver) RunInputThread() {
 	}
 }
 
+// processBytePackets dispatches decoded byte stream packets and reports
+// whether the input loop should exit.
+func (d *WebDriver) processBytePackets(packets []BytePacket, parser *XTermParser, decoder *utf8IncrementalDecoder) bool {
+	for _, packet := range packets {
+		if packet.Type == "D" {
+			events, err := parser.Feed(decoder.decode(packet.Payload, false))
+			if err != nil {
+				break
+			}
+			for _, event := range events {
+				d.processEvent(event)
+			}
+			continue
+		}
+		if metaErr := d.onMetaBytes(packet.Type, packet.Payload); metaErr != nil && errors.Is(metaErr, errWebExitInput) {
+			return true
+		}
+	}
+	return false
+}
+
 // processEvent processes a parsed terminal event.
 func (d *WebDriver) processEvent(event any) {
 	if item, ok := event.(MessageItem); ok {
@@ -311,12 +328,12 @@ func (d *WebDriver) processEvent(event any) {
 
 // onMetaBytes decodes a JSON meta payload and dispatches it (Python's
 // WebDriver._on_meta).
-func (d *WebDriver) onMetaBytes(packetType string, payload []byte) error {
+func (d *WebDriver) onMetaBytes(_ string, payload []byte) error {
 	var payloadMap map[string]any
 	if err := json.Unmarshal(payload, &payloadMap); err != nil {
-		return err
+		return fmt.Errorf("decode meta payload: %w", err)
 	}
-	typeValue, ok := payloadMap["type"]
+	typeValue, ok := payloadMap[webMetaTypeKey]
 	if !ok {
 		typeValue = map[string]any{}
 	}
@@ -352,7 +369,7 @@ func (d *WebDriver) OnMeta(packetType string, payload map[string]any) error {
 			d.app.PostMessage(NewExitApp())
 		}
 	case "exit":
-		return webExitInput
+		return errWebExitInput
 	case "deliver_chunk_request":
 		deliveryKey, ok := payload["key"].(string)
 		if !ok {
@@ -414,7 +431,7 @@ func jsonIntValue(value any) int {
 // OpenURL opens a URL in the default web browser by messaging the controller
 // (Python's WebDriver.open_url).
 func (d *WebDriver) OpenURL(url string, newTab bool) {
-	d.WriteMeta(map[string]any{"type": "open_url", "url": url, "new_tab": newTab})
+	d.WriteMeta(map[string]any{webMetaTypeKey: "open_url", "url": url, "new_tab": newTab})
 }
 
 // DeliverBinary delivers a binary file to the end-user (Python's
@@ -442,12 +459,12 @@ func (d *WebDriver) deliverFile(binary io.Reader, options DeliverBinaryOptions) 
 		path = absolute
 	}
 	meta := map[string]any{
-		"type":        "deliver_file_start",
-		"key":         options.DeliveryKey,
-		"path":        path,
-		"open_method": options.OpenMethod,
-		"encoding":    options.Encoding,
-		"mime_type":   options.MimeType,
+		webMetaTypeKey: "deliver_file_start",
+		"key":          options.DeliveryKey,
+		"path":         path,
+		"open_method":  options.OpenMethod,
+		"encoding":     options.Encoding,
+		"mime_type":    options.MimeType,
 	}
 	if options.Name != nil {
 		meta["name"] = *options.Name

@@ -555,7 +555,7 @@ func TestTokenReferenceAndEquality(t *testing.T) {
 	if base.Equal(withRef) {
 		t.Errorf("tokens with and without references should not be equal")
 	}
-	if !base.Equal(base) {
+	if !base.Equal(base) { //nolint:gocritic // reflexivity: Equal must report a token equal to itself.
 		t.Errorf("token should equal itself")
 	}
 	if base.Equal(Token{Name: "other", Value: "red", ReadFrom: base.ReadFrom, Code: base.Code, Location: base.Location}) {
@@ -1531,8 +1531,8 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := SubstituteReferences(tokens); err != nil {
-		t.Errorf("unexpected error: %v", err)
+	if _, subErr := SubstituteReferences(tokens); subErr != nil {
+		t.Errorf("unexpected error: %v", subErr)
 	}
 
 	// A definition with trailing whitespace at EOF stops at the whitespace.
@@ -1541,8 +1541,8 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := SubstituteReferences(tokens); err != nil {
-		t.Errorf("unexpected error: %v", err)
+	if _, subErr := SubstituteReferences(tokens); subErr != nil {
+		t.Errorf("unexpected error: %v", subErr)
 	}
 }
 
@@ -2277,8 +2277,8 @@ func TestParseDeclarations(t *testing.T) {
 	// still added afterwards.
 	builder = &cssTestRecordingBuilder{}
 	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, err := ParseDeclarations("color: red; } text: blue", CSSLocation{}); err != nil {
-		t.Fatal(err)
+	if _, parseErr := ParseDeclarations("color: red; } text: blue", CSSLocation{}); parseErr != nil {
+		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 1 || builder.declarations[0].Name != "color" {
 		t.Errorf("declarations before closing brace = %+v", builder.declarations)
@@ -2287,8 +2287,8 @@ func TestParseDeclarations(t *testing.T) {
 	// Whitespace, comments, semicolons and eof are ignored.
 	builder = &cssTestRecordingBuilder{}
 	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, err := ParseDeclarations("  color: red; # comment\n text: blue;  ", CSSLocation{}); err != nil {
-		t.Fatal(err)
+	if _, parseErr := ParseDeclarations("  color: red; # comment\n text: blue;  ", CSSLocation{}); parseErr != nil {
+		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 2 {
 		t.Errorf("got %d declarations, want 2: %+v", len(builder.declarations), builder.declarations)
@@ -2297,8 +2297,8 @@ func TestParseDeclarations(t *testing.T) {
 	// An empty declaration string adds nothing.
 	builder = &cssTestRecordingBuilder{}
 	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, err := ParseDeclarations("   ", CSSLocation{}); err != nil {
-		t.Fatal(err)
+	if _, parseErr := ParseDeclarations("   ", CSSLocation{}); parseErr != nil {
+		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 0 {
 		t.Errorf("expected no declarations, got %+v", builder.declarations)

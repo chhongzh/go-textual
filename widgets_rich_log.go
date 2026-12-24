@@ -432,7 +432,7 @@ func (r *RichLog) OnResize(event *Resize) {
 }
 
 // GetContentWidth returns the content width (Python's get_content_width).
-func (r *RichLog) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (r *RichLog) GetContentWidth(container txgeom.Size, _ txgeom.Size) int {
 	if r.sizeKnown {
 		return r.VirtualSize().Width
 	}
@@ -461,27 +461,34 @@ func (r *RichLog) MakeRenderable(content any) any {
 	if !rich.IsRenderable(content) {
 		return rich.NewPretty(content)
 	}
-	var renderable any
-	if text, ok := content.(string); ok {
-		if r.Markup() {
-			parsed, err := rich.TextFromMarkup(text)
-			if err != nil {
-				panic(err)
-			}
-			renderable = parsed
-		} else {
-			renderable = rich.NewText(text)
-		}
-		if r.Highlight() && r.Highlighter != nil {
-			if highlighted, err := rich.Highlight(r.Highlighter, renderable); err == nil && highlighted != nil {
-				renderable = highlighted
-			}
-		}
-	} else {
-		renderable = content
-	}
+	renderable := r.richLogRenderableFrom(content)
 	if text, ok := renderable.(*rich.Text); ok && text != nil {
 		text.ExpandTabs()
+	}
+	return renderable
+}
+
+// richLogRenderableFrom converts string content according to markup and
+// highlighting, leaving other renderables untouched.
+func (r *RichLog) richLogRenderableFrom(content any) any {
+	text, ok := content.(string)
+	if !ok {
+		return content
+	}
+	var renderable any
+	if r.Markup() {
+		parsed, err := rich.TextFromMarkup(text)
+		if err != nil {
+			panic(err)
+		}
+		renderable = parsed
+	} else {
+		renderable = rich.NewText(text)
+	}
+	if r.Highlight() && r.Highlighter != nil {
+		if highlighted, err := rich.Highlight(r.Highlighter, renderable); err == nil && highlighted != nil {
+			renderable = highlighted
+		}
 	}
 	return renderable
 }
@@ -546,33 +553,7 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 		)
 	}
 
-	var renderWidth int
-	if config.width != nil {
-		// Use the width specified by the caller.
-		renderWidth = *config.width
-	} else {
-		// Compute the width based on available information.
-		renderableWidth := rich.MeasureRenderables(console, renderOptions, renderable).Maximum
-		renderWidth = renderableWidth
-		scrollableContentWidth := r.ScrollableContentRegion().Width
-		if config.expand && renderableWidth < scrollableContentWidth {
-			if renderableWidth > scrollableContentWidth {
-				renderWidth = renderableWidth
-			} else {
-				renderWidth = scrollableContentWidth
-			}
-		}
-		if config.shrink && renderableWidth > scrollableContentWidth {
-			if renderableWidth < scrollableContentWidth {
-				renderWidth = renderableWidth
-			} else {
-				renderWidth = scrollableContentWidth
-			}
-		}
-		if minWidth := r.MinWidth(); renderWidth < minWidth {
-			renderWidth = minWidth
-		}
-	}
+	renderWidth := r.richLogRenderWidth(config, renderable, console, renderOptions)
 
 	renderOptions = renderOptions.UpdateWidth(renderWidth)
 
@@ -586,36 +567,7 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 		}
 		r.lines = append(r.lines, txrender.StripBlank(renderWidth))
 	} else {
-		strips := txrender.StripsFromLines(lines)
-		for index, strip := range strips {
-			strips[index] = strip.AdjustCellLength(renderWidth)
-		}
-		r.lines = append(r.lines, strips...)
-
-		if maxLines := r.MaxLines(); maxLines != nil && len(r.lines) > *maxLines {
-			r.startLine += len(r.lines) - *maxLines
-			r.Refresh()
-			if *maxLines == 0 {
-				// Python's self.lines[-0:] keeps every line.
-			} else {
-				r.lines = r.lines[len(r.lines)-*maxLines:]
-			}
-		}
-
-		// Compute the width after wrapping and trimming.
-		widest := 0
-		for _, line := range lines {
-			width := 0
-			for _, segment := range line {
-				width += segment.CellLength()
-			}
-			if width > widest {
-				widest = width
-			}
-		}
-		if widest > r.widestLineWidth {
-			r.widestLineWidth = widest
-		}
+		r.appendRenderedLines(lines, renderWidth)
 	}
 
 	// Update the virtual size.
@@ -625,6 +577,60 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 		r.ScrollEnd(WithScrollAnimate(config.animate), WithScrollImmediate(false), WithScrollXAxis(false))
 	}
 	return r
+}
+
+// richLogRenderWidth computes the width to render at from the write options
+// and the available content region (Python's width handling in RichLog.write).
+func (r *RichLog) richLogRenderWidth(config richLogWriteConfig, renderable any, console *rich.Console, renderOptions rich.ConsoleOptions) int {
+	if config.width != nil {
+		// Use the width specified by the caller.
+		return *config.width
+	}
+	// Compute the width based on available information.
+	renderWidth := rich.MeasureRenderables(console, renderOptions, renderable).Maximum
+	scrollableContentWidth := r.ScrollableContentRegion().Width
+	if (config.expand && renderWidth < scrollableContentWidth) ||
+		(config.shrink && renderWidth > scrollableContentWidth) {
+		renderWidth = scrollableContentWidth
+	}
+	if minWidth := r.MinWidth(); renderWidth < minWidth {
+		renderWidth = minWidth
+	}
+	return renderWidth
+}
+
+// appendRenderedLines appends rendered lines to the log, trimming to max lines
+// and updating the widest line width.
+func (r *RichLog) appendRenderedLines(lines [][]rich.Segment, renderWidth int) {
+	strips := txrender.StripsFromLines(lines)
+	for index, strip := range strips {
+		strips[index] = strip.AdjustCellLength(renderWidth)
+	}
+	r.lines = append(r.lines, strips...)
+
+	if maxLines := r.MaxLines(); maxLines != nil && len(r.lines) > *maxLines {
+		r.startLine += len(r.lines) - *maxLines
+		r.Refresh()
+		if *maxLines != 0 {
+			// Python's self.lines[-0:] keeps every line.
+			r.lines = r.lines[len(r.lines)-*maxLines:]
+		}
+	}
+
+	// Compute the width after wrapping and trimming.
+	widest := 0
+	for _, line := range lines {
+		width := 0
+		for _, segment := range line {
+			width += segment.CellLength()
+		}
+		if width > widest {
+			widest = width
+		}
+	}
+	if widest > r.widestLineWidth {
+		r.widestLineWidth = widest
+	}
 }
 
 // Clear clears the text log (Python's clear).

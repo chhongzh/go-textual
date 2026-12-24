@@ -11,7 +11,7 @@ import rich "github.com/chhongzh/go-rich"
 // This exists mainly so that a VSCode extension can render the colors inline.
 // It mirrors the rgb function in textual/_ansi_theme.py.
 func RGB(red, green, blue int) rich.ColorTriplet {
-	return rich.ColorTriplet{Red: uint8(red), Green: uint8(green), Blue: uint8(blue)}
+	return rich.ColorTriplet{Red: uint8(red & 0xff), Green: uint8(green & 0xff), Blue: uint8(blue & 0xff)}
 }
 
 // Monokai is the Monokai terminal theme (Python's _ansi_theme.MONOKAI).

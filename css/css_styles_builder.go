@@ -51,7 +51,7 @@ type stylesBuilderProcessor func(b *StylesBuilder, name string, tokens []txcssto
 var stylesBuilderProcessors = map[string]stylesBuilderProcessor{
 	"display":                     (*StylesBuilder).processDisplay,
 	"box_sizing":                  (*StylesBuilder).ProcessBoxSizing,
-	"width":                       (*StylesBuilder).processWidth,
+	cssWidth:                      (*StylesBuilder).processWidth,
 	"height":                      (*StylesBuilder).processHeight,
 	"min_width":                   (*StylesBuilder).processMinWidth,
 	"min_height":                  (*StylesBuilder).processMinHeight,
@@ -85,13 +85,13 @@ var stylesBuilderProcessors = map[string]stylesBuilderProcessor{
 	"outline_right":               (*StylesBuilder).processOutlineRight,
 	"outline_bottom":              (*StylesBuilder).processOutlineBottom,
 	"outline_left":                (*StylesBuilder).processOutlineLeft,
-	"keyline":                     (*StylesBuilder).ProcessKeyline,
-	"offset":                      (*StylesBuilder).ProcessOffset,
+	cssKeyline:                    (*StylesBuilder).ProcessKeyline,
+	cssOffset:                     (*StylesBuilder).ProcessOffset,
 	"offset_x":                    (*StylesBuilder).ProcessOffsetX,
 	"offset_y":                    (*StylesBuilder).ProcessOffsetY,
 	"position":                    (*StylesBuilder).ProcessPosition,
-	"layout":                      (*StylesBuilder).ProcessLayout,
-	"color":                       (*StylesBuilder).ProcessColor,
+	cssLayout:                     (*StylesBuilder).ProcessLayout,
+	cssColor:                      (*StylesBuilder).ProcessColor,
 	"tint":                        (*StylesBuilder).ProcessColor,
 	"background":                  (*StylesBuilder).ProcessColor,
 	"background_tint":             (*StylesBuilder).ProcessColor,
@@ -247,7 +247,7 @@ func (b *StylesBuilder) AddDeclaration(declaration Declaration) *txcsserrors.Dec
 		return declarationError(declaration.Name, declaration.Token, ErrListIndexOutOfRange.Error())
 	}
 
-	if tokens[0].Name == "token" && tokens[0].Value == "initial" {
+	if tokens[0].Name == cssToken && tokens[0].Value == "initial" {
 		b.SetRule(ruleName, nil)
 		return nil
 	}
@@ -275,7 +275,7 @@ func (b *StylesBuilder) ProcessEnumMultiple(name string, tokens []txcsstokenizer
 	}
 	results := make([]string, 0, len(tokens))
 	for _, token := range tokens {
-		if token.Name != "token" {
+		if token.Name != cssToken {
 			return nil, declarationError(
 				name,
 				token,
@@ -304,7 +304,7 @@ func (b *StylesBuilder) ProcessEnum(name string, tokens []txcsstokenizer.Token, 
 		return "", declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(validValues), StylingContextCSS))
 	}
 	token := tokens[0]
-	if token.Name != "token" {
+	if token.Name != cssToken {
 		return "", declarationError(name, token, StringEnumHelpText(name, mapKeys(validValues), StylingContextCSS))
 	}
 	if _, valid := validValues[token.Value]; !valid {
@@ -313,9 +313,9 @@ func (b *StylesBuilder) ProcessEnum(name string, tokens []txcsstokenizer.Token, 
 	return token.Value, nil
 }
 
-func (b *StylesBuilder) processDisplay(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) processDisplay(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidDisplay[value]; valid {
 				b.SetRule("display", value)
@@ -329,9 +329,9 @@ func (b *StylesBuilder) processDisplay(name string, tokens []txcsstokenizer.Toke
 	return nil
 }
 
-func (b *StylesBuilder) ProcessBoxSizing(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) ProcessBoxSizing(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidBoxSizing[value]; valid {
 				b.SetRule("box_sizing", value)
@@ -420,9 +420,9 @@ func (b *StylesBuilder) ProcessOverflowY(name string, tokens []txcsstokenizer.To
 	return nil
 }
 
-func (b *StylesBuilder) processVisibility(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) processVisibility(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidVisibility[value]; valid {
 				b.SetRule("visibility", value)
@@ -436,9 +436,9 @@ func (b *StylesBuilder) processVisibility(name string, tokens []txcsstokenizer.T
 	return nil
 }
 
-func (b *StylesBuilder) processTextWrap(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) processTextWrap(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidTextWrap[value]; valid {
 				b.SetRule("text_wrap", value)
@@ -450,9 +450,9 @@ func (b *StylesBuilder) processTextWrap(name string, tokens []txcsstokenizer.Tok
 	return nil
 }
 
-func (b *StylesBuilder) processTextOverflow(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) processTextOverflow(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidTextOverflow[value]; valid {
 				b.SetRule("text_overflow", value)
@@ -477,14 +477,14 @@ func (b *StylesBuilder) ProcessFractional(name string, tokens []txcsstokenizer.T
 	} else {
 		ruleName := strings.ReplaceAll(name, "-", "_")
 		switch {
-		case token.Name == "scalar" && strings.HasSuffix(token.Value, "%"):
+		case token.Name == cssScalar && strings.HasSuffix(token.Value, "%"):
 			value, err := txcssscalar.PercentageStringToFloat(token.Value)
 			if err != nil {
 				failed = true
 			} else {
 				b.EnsureStyles().SetRule(ruleName, value)
 			}
-		case token.Name == "number":
+		case token.Name == cssNumber:
 			value, err := txcssscalar.ScalarParsePyFloat(token.Value)
 			if err != nil {
 				failed = true
@@ -520,7 +520,7 @@ func (b *StylesBuilder) distributeImportance(prefix string, suffixes ...string) 
 func (b *StylesBuilder) ProcessSpace(name string, tokens []txcsstokenizer.Token) error {
 	space := make([]int, 0, len(tokens))
 	for _, token := range tokens {
-		if token.Name == "number" {
+		if token.Name == cssNumber {
 			value, err := StylesBuilderPyInt(token.Value)
 			if err != nil {
 				return declarationError(name, token, SpacingInvalidValueHelpText(name, StylingContextCSS))
@@ -558,7 +558,7 @@ func (b *StylesBuilder) ProcessSpacePartial(name string, tokens []txcsstokenizer
 		return declarationError(name, tokens[0], SpacingInvalidValueHelpText(name, StylingContextCSS))
 	}
 	token := tokens[0]
-	if token.Name != "number" {
+	if token.Name != cssNumber {
 		return declarationError(name, token, SpacingInvalidValueHelpText(name, StylingContextCSS))
 	}
 	space, err := StylesBuilderPyInt(token.Value)
@@ -597,11 +597,11 @@ func (b *StylesBuilder) ProcessSpacePartial(name string, tokens []txcsstokenizer
 	switch edge {
 	case "top":
 		current.Top = space
-	case "right":
+	case cssRight:
 		current.Right = space
-	case "bottom":
+	case cssBottom:
 		current.Bottom = space
-	case "left":
+	case cssLeft:
 		current.Left = space
 	default:
 		return fmt.Errorf("%s", txcssscalar.ScalarPyReprString(edge))
@@ -622,7 +622,7 @@ func (b *StylesBuilder) ParseBorder(name string, tokens []txcsstokenizer.Token) 
 
 	for _, token := range tokens {
 		switch token.Name {
-		case "token":
+		case cssToken:
 			if _, valid := txcssconstants.ValidBorder[token.Value]; valid {
 				borderType = token.Value
 			} else {
@@ -632,13 +632,13 @@ func (b *StylesBuilder) ParseBorder(name string, tokens []txcsstokenizer.Token) 
 				}
 				borderColor = color
 			}
-		case "color":
+		case cssColor:
 			color, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return txcsstypes.EdgeStyle{}, borderValueError(token)
 			}
 			borderColor = color
-		case "scalar":
+		case cssScalar:
 			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return txcsstypes.EdgeStyle{}, err
@@ -677,7 +677,7 @@ func (b *StylesBuilder) processBorder(name string, tokens []txcsstokenizer.Token
 	b.SetRule("border_right", border)
 	b.SetRule("border_bottom", border)
 	b.SetRule("border_left", border)
-	b.distributeImportance("border", "top", "left", "bottom", "right")
+	b.distributeImportance("border", "top", cssLeft, cssBottom, cssRight)
 	return nil
 }
 
@@ -686,15 +686,15 @@ func (b *StylesBuilder) processBorderTop(name string, tokens []txcsstokenizer.To
 }
 
 func (b *StylesBuilder) processBorderRight(name string, tokens []txcsstokenizer.Token) error {
-	return b.processBorderEdge("right", name, tokens)
+	return b.processBorderEdge(cssRight, name, tokens)
 }
 
 func (b *StylesBuilder) processBorderBottom(name string, tokens []txcsstokenizer.Token) error {
-	return b.processBorderEdge("bottom", name, tokens)
+	return b.processBorderEdge(cssBottom, name, tokens)
 }
 
 func (b *StylesBuilder) processBorderLeft(name string, tokens []txcsstokenizer.Token) error {
-	return b.processBorderEdge("left", name, tokens)
+	return b.processBorderEdge(cssLeft, name, tokens)
 }
 
 func (b *StylesBuilder) ProcessOutlineEdge(edge, name string, tokens []txcsstokenizer.Token) error {
@@ -715,7 +715,7 @@ func (b *StylesBuilder) ProcessOutline(name string, tokens []txcsstokenizer.Toke
 	b.SetRule("outline_right", border)
 	b.SetRule("outline_bottom", border)
 	b.SetRule("outline_left", border)
-	b.distributeImportance("outline", "top", "left", "bottom", "right")
+	b.distributeImportance("outline", "top", cssLeft, cssBottom, cssRight)
 	return nil
 }
 
@@ -724,15 +724,15 @@ func (b *StylesBuilder) processOutlineTop(name string, tokens []txcsstokenizer.T
 }
 
 func (b *StylesBuilder) processOutlineRight(name string, tokens []txcsstokenizer.Token) error {
-	return b.ProcessOutlineEdge("right", name, tokens)
+	return b.ProcessOutlineEdge(cssRight, name, tokens)
 }
 
 func (b *StylesBuilder) processOutlineBottom(name string, tokens []txcsstokenizer.Token) error {
-	return b.ProcessOutlineEdge("bottom", name, tokens)
+	return b.ProcessOutlineEdge(cssBottom, name, tokens)
 }
 
 func (b *StylesBuilder) processOutlineLeft(name string, tokens []txcsstokenizer.Token) error {
-	return b.ProcessOutlineEdge("left", name, tokens)
+	return b.ProcessOutlineEdge(cssLeft, name, tokens)
 }
 
 func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Token) error {
@@ -742,7 +742,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 	if len(tokens) > 3 {
 		return declarationError(name, tokens[0], KeylineHelpText())
 	}
-	keylineStyle := "none"
+	keylineStyle := cssNone
 	keylineColor, err := txcolor.ParseColor("green")
 	if err != nil {
 		keylineColor = txcolor.NewColor(0, 128, 0)
@@ -750,7 +750,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 	keylineAlpha := 1.0
 	for _, token := range tokens {
 		switch token.Name {
-		case "color":
+		case cssColor:
 			color, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return declarationError(
@@ -765,7 +765,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 				)
 			}
 			keylineColor = color
-		case "token":
+		case cssToken:
 			color, err := txcolor.ParseColor(token.Value)
 			if err == nil {
 				keylineColor = color
@@ -775,7 +775,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 					return declarationError(name, token, KeylineHelpText())
 				}
 			}
-		case "scalar":
+		case cssScalar:
 			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return err
@@ -786,7 +786,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 			keylineAlpha = alphaScalar.Value / 100.0
 		}
 	}
-	b.SetRule("keyline", txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType(keylineStyle), Color: keylineColor.MultiplyAlpha(keylineAlpha)})
+	b.SetRule(cssKeyline, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType(keylineStyle), Color: keylineColor.MultiplyAlpha(keylineAlpha)})
 	return nil
 }
 
@@ -801,10 +801,10 @@ func (b *StylesBuilder) ProcessOffset(name string, tokens []txcsstokenizer.Token
 		return offsetError(tokens[0])
 	}
 	token1, token2 := tokens[0], tokens[1]
-	if token1.Name != "scalar" && token1.Name != "number" {
+	if token1.Name != cssScalar && token1.Name != cssNumber {
 		return offsetError(token1)
 	}
-	if token2.Name != "scalar" && token2.Name != "number" {
+	if token2.Name != cssScalar && token2.Name != cssNumber {
 		return offsetError(token2)
 	}
 	scalarX, err := txcssscalar.ParseScalar(token1.Value, txcssscalar.UnitWidth)
@@ -815,7 +815,7 @@ func (b *StylesBuilder) ProcessOffset(name string, tokens []txcsstokenizer.Token
 	if err != nil {
 		return err
 	}
-	b.SetRule("offset", txcssscalar.NewScalarOffset(scalarX, scalarY))
+	b.SetRule(cssOffset, txcssscalar.NewScalarOffset(scalarX, scalarY))
 	return nil
 }
 
@@ -827,7 +827,7 @@ func (b *StylesBuilder) ProcessOffsetX(name string, tokens []txcsstokenizer.Toke
 		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
 	}
 	token := tokens[0]
-	if token.Name != "scalar" && token.Name != "number" {
+	if token.Name != cssScalar && token.Name != cssNumber {
 		return declarationError(name, token, OffsetSingleAxisHelpText(name))
 	}
 	x, err := txcssscalar.ParseScalar(token.Value, txcssscalar.UnitWidth)
@@ -835,7 +835,7 @@ func (b *StylesBuilder) ProcessOffsetX(name string, tokens []txcsstokenizer.Toke
 		return err
 	}
 	y := b.EnsureStyles().Offset().Y
-	b.SetRule("offset", txcssscalar.NewScalarOffset(x, y))
+	b.SetRule(cssOffset, txcssscalar.NewScalarOffset(x, y))
 	return nil
 }
 
@@ -847,7 +847,7 @@ func (b *StylesBuilder) ProcessOffsetY(name string, tokens []txcsstokenizer.Toke
 		return declarationError(name, tokens[0], OffsetSingleAxisHelpText(name))
 	}
 	token := tokens[0]
-	if token.Name != "scalar" && token.Name != "number" {
+	if token.Name != cssScalar && token.Name != cssNumber {
 		return declarationError(name, token, OffsetSingleAxisHelpText(name))
 	}
 	y, err := txcssscalar.ParseScalar(token.Value, txcssscalar.UnitHeight)
@@ -855,7 +855,7 @@ func (b *StylesBuilder) ProcessOffsetY(name string, tokens []txcsstokenizer.Toke
 		return err
 	}
 	x := b.EnsureStyles().Offset().X
-	b.SetRule("offset", txcssscalar.NewScalarOffset(x, y))
+	b.SetRule(cssOffset, txcssscalar.NewScalarOffset(x, y))
 	return nil
 }
 
@@ -885,7 +885,7 @@ func (b *StylesBuilder) ProcessLayout(name string, tokens []txcsstokenizer.Token
 	if err != nil {
 		return declarationError(name, tokens[0], LayoutPropertyHelpText(name, StylingContextCSS))
 	}
-	b.SetRule("layout", layout)
+	b.SetRule(cssLayout, layout)
 	return nil
 }
 
@@ -898,9 +898,10 @@ func (b *StylesBuilder) ProcessColor(name string, tokens []txcsstokenizer.Token)
 
 	b.SetRule("auto_"+name, false)
 	for _, token := range tokens {
-		if !strings.Contains(name, "background") && token.Name == "token" && token.Value == "auto" {
+		switch {
+		case !strings.Contains(name, "background") && token.Name == cssToken && token.Value == "auto":
 			b.SetRule("auto_"+name, true)
-		} else if token.Name == "scalar" {
+		case token.Name == cssScalar:
 			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return err
@@ -910,7 +911,7 @@ func (b *StylesBuilder) ProcessColor(name string, tokens []txcsstokenizer.Token)
 			}
 			value := alphaScalar.Value / 100.0
 			alpha = &value
-		} else if token.Name == "color" || token.Name == "token" {
+		case token.Name == cssColor || token.Name == cssToken:
 			parsed, err := txcolor.ParseColor(token.Value)
 			if err != nil {
 				return declarationError(
@@ -925,7 +926,7 @@ func (b *StylesBuilder) ProcessColor(name string, tokens []txcsstokenizer.Token)
 				)
 			}
 			color = &parsed
-		} else {
+		default:
 			return declarationError(
 				name,
 				token,
@@ -1027,7 +1028,7 @@ func (b *StylesBuilder) ProcessLayer(name string, tokens []txcsstokenizer.Token)
 func (b *StylesBuilder) processLayers(name string, tokens []txcsstokenizer.Token) error {
 	layers := make([]string, 0, len(tokens))
 	for _, token := range tokens {
-		if token.Name != "token" && token.Name != "string" {
+		if token.Name != cssToken && token.Name != "string" {
 			return declarationError(name, token, token.Name+" not expected here")
 		}
 		layers = append(layers, token.Value)
@@ -1058,65 +1059,79 @@ func transitionMakeGroups(tokens []txcsstokenizer.Token) [][]txcsstokenizer.Toke
 
 func (b *StylesBuilder) ProcessTransition(name string, tokens []txcsstokenizer.Token) error {
 	transitions := NewTransitions()
-
 	for _, group := range transitionMakeGroups(tokens) {
-		cssProperty := ""
-		duration := 1.0
-		easing := "linear"
-		delay := 0.0
-
-		index := 0
-		next := func() (txcsstokenizer.Token, bool) {
-			if index < len(group) {
-				token := group[index]
-				index++
-				return token, true
-			}
-			return txcsstokenizer.Token{}, false
+		cssProperty, transition, err := parseTransitionGroup(name, group)
+		if err != nil {
+			return err
 		}
-
-		if token, ok := next(); ok {
-			if token.Name != "token" {
-				return declarationError(name, token, "expected property")
-			}
-			cssProperty = token.Value
-
-			if token, ok := next(); ok {
-				if token.Name != "duration" && token.Name != "number" {
-					return declarationError(name, token, "expected duration or number")
-				}
-				value, err := StylesBuilderDurationAsSeconds(token.Value)
-				if err != nil {
-					return declarationError(name, token, err.Error())
-				}
-				duration = value
-
-				if token, ok := next(); ok {
-					if token.Name != "token" {
-						return declarationError(name, token, "easing function expected")
-					}
-					if _, valid := stylesBuilderEasingNames[token.Value]; !valid {
-						return declarationError(name, token, "expected easing function; found "+txcssscalar.ScalarPyReprString(token.Value))
-					}
-					easing = token.Value
-
-					if token, ok := next(); ok {
-						if token.Name != "duration" && token.Name != "number" {
-							return declarationError(name, token, "expected duration or number")
-						}
-						value, err := StylesBuilderDurationAsSeconds(token.Value)
-						if err != nil {
-							return declarationError(name, token, err.Error())
-						}
-						delay = value
-					}
-				}
-			}
-		}
-		transitions.Set(cssProperty, NewTransition(duration, easing, delay))
+		transitions.Set(cssProperty, transition)
 	}
 	b.SetRule("transitions", transitions)
 	return nil
+}
+
+// parseTransitionGroup parses a single comma-separated transition group:
+// property, duration, easing and delay, where only the property is required.
+func parseTransitionGroup(name string, group []txcsstokenizer.Token) (string, Transition, error) {
+	duration := 1.0
+	easing := "linear"
+	delay := 0.0
+
+	tokenAt := func(index int) (txcsstokenizer.Token, bool) {
+		if index < len(group) {
+			return group[index], true
+		}
+		return txcsstokenizer.Token{}, false
+	}
+
+	propertyToken, ok := tokenAt(0)
+	if !ok {
+		return "", NewTransition(duration, easing, delay), nil
+	}
+	if propertyToken.Name != cssToken {
+		return "", Transition{}, declarationError(name, propertyToken, "expected property")
+	}
+	cssProperty := propertyToken.Value
+
+	durationToken, ok := tokenAt(1)
+	if !ok {
+		return cssProperty, NewTransition(duration, easing, delay), nil
+	}
+	if durationToken.Name != "duration" && durationToken.Name != cssNumber {
+		return "", Transition{}, declarationError(name, durationToken, "expected duration or number")
+	}
+	value, err := StylesBuilderDurationAsSeconds(durationToken.Value)
+	if err != nil {
+		return "", Transition{}, declarationError(name, durationToken, err.Error())
+	}
+	duration = value
+
+	easingToken, ok := tokenAt(2)
+	if !ok {
+		return cssProperty, NewTransition(duration, easing, delay), nil
+	}
+	if easingToken.Name != cssToken {
+		return "", Transition{}, declarationError(name, easingToken, "easing function expected")
+	}
+	if _, valid := stylesBuilderEasingNames[easingToken.Value]; !valid {
+		return "", Transition{}, declarationError(name, easingToken, "expected easing function; found "+txcssscalar.ScalarPyReprString(easingToken.Value))
+	}
+	easing = easingToken.Value
+
+	delayToken, ok := tokenAt(3)
+	if !ok {
+		return cssProperty, NewTransition(duration, easing, delay), nil
+	}
+	if delayToken.Name != "duration" && delayToken.Name != cssNumber {
+		return "", Transition{}, declarationError(name, delayToken, "expected duration or number")
+	}
+	value, err = StylesBuilderDurationAsSeconds(delayToken.Value)
+	if err != nil {
+		return "", Transition{}, declarationError(name, delayToken, err.Error())
+	}
+	delay = value
+
+	return cssProperty, NewTransition(duration, easing, delay), nil
 }
 
 func (b *StylesBuilder) ProcessAlign(name string, tokens []txcsstokenizer.Token) error {
@@ -1132,13 +1147,13 @@ func (b *StylesBuilder) ProcessAlign(name string, tokens []txcsstokenizer.Token)
 	tokenHorizontal := tokens[0]
 	tokenVertical := tokens[1]
 
-	if tokenHorizontal.Name != "token" {
+	if tokenHorizontal.Name != cssToken {
 		return alignError(tokenHorizontal)
 	}
 	if _, valid := txcssconstants.ValidAlignHorizontal[tokenHorizontal.Value]; !valid {
 		return alignError(tokenHorizontal)
 	}
-	if tokenVertical.Name != "token" {
+	if tokenVertical.Name != cssToken {
 		return alignError(tokenVertical)
 	}
 	if _, valid := txcssconstants.ValidAlignVertical[tokenVertical.Value]; !valid {
@@ -1191,10 +1206,10 @@ func (b *StylesBuilder) ProcessScrollbarSize(name string, tokens []txcsstokenize
 		return scrollbarSizeError(tokens[0])
 	}
 	token1, token2 := tokens[0], tokens[1]
-	if token1.Name != "number" || !StylesBuilderIsPyDigits(token1.Value) {
+	if token1.Name != cssNumber || !StylesBuilderIsPyDigits(token1.Value) {
 		return scrollbarSizeError(token1)
 	}
-	if token2.Name != "number" || !StylesBuilderIsPyDigits(token2.Value) {
+	if token2.Name != cssNumber || !StylesBuilderIsPyDigits(token2.Value) {
 		return scrollbarSizeError(token2)
 	}
 	horizontal, err := StylesBuilderPyInt(token1.Value)
@@ -1227,7 +1242,7 @@ func (b *StylesBuilder) processScrollbarSizeSingleAxis(name string, tokens []txc
 		return declarationError(name, tokens[0], ScrollbarSizeSingleAxisHelpText(name))
 	}
 	token := tokens[0]
-	if token.Name != "number" || !StylesBuilderIsPyDigits(token.Value) {
+	if token.Name != cssNumber || !StylesBuilderIsPyDigits(token.Value) {
 		return declarationError(name, token, ScrollbarSizeSingleAxisHelpText(name))
 	}
 	value, err := StylesBuilderPyInt(token.Value)
@@ -1246,19 +1261,19 @@ func (b *StylesBuilder) ProcessGridRowsOrColumns(name string, tokens []txcsstoke
 	}
 	for _, token := range tokens {
 		switch {
-		case token.Name == "number":
+		case token.Name == cssNumber:
 			value, err := txcssscalar.ScalarParsePyFloat(token.Value)
 			if err != nil {
 				return err
 			}
 			scalars = append(scalars, txcssscalar.ScalarFromNumber(value))
-		case token.Name == "scalar":
+		case token.Name == cssScalar:
 			scalar, err := txcssscalar.ParseScalar(token.Value, percentUnit)
 			if err != nil {
 				return err
 			}
 			scalars = append(scalars, scalar)
-		case token.Name == "token" && token.Value == "auto":
+		case token.Name == cssToken && token.Value == "auto":
 			scalar, err := txcssscalar.ParseScalar("auto")
 			if err != nil {
 				return err
@@ -1280,7 +1295,7 @@ func (b *StylesBuilder) ProcessInteger(name string, tokens []txcsstokenizer.Toke
 		return declarationError(name, tokens[0], IntegerHelpText(name))
 	}
 	token := tokens[0]
-	if token.Name != "number" || !StylesBuilderIsPyDigits(token.Value) {
+	if token.Name != cssNumber || !StylesBuilderIsPyDigits(token.Value) {
 		return declarationError(name, token, IntegerHelpText(name))
 	}
 	value, err := StylesBuilderPyInt(token.Value)
@@ -1301,7 +1316,7 @@ func (b *StylesBuilder) ProcessGridGutter(name string, tokens []txcsstokenizer.T
 	switch len(tokens) {
 	case 1:
 		token := tokens[0]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err := StylesBuilderPyInt(token.Value)
@@ -1313,7 +1328,7 @@ func (b *StylesBuilder) ProcessGridGutter(name string, tokens []txcsstokenizer.T
 		b.SetRule("grid_gutter_vertical", value)
 	case 2:
 		token := tokens[0]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err := StylesBuilderPyInt(token.Value)
@@ -1324,7 +1339,7 @@ func (b *StylesBuilder) ProcessGridGutter(name string, tokens []txcsstokenizer.T
 		b.SetRule("grid_gutter_horizontal", value)
 
 		token = tokens[1]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err = StylesBuilderPyInt(token.Value)
@@ -1346,7 +1361,7 @@ func (b *StylesBuilder) ProcessGridSize(name string, tokens []txcsstokenizer.Tok
 	switch len(tokens) {
 	case 1:
 		token := tokens[0]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err := StylesBuilderPyInt(token.Value)
@@ -1358,7 +1373,7 @@ func (b *StylesBuilder) ProcessGridSize(name string, tokens []txcsstokenizer.Tok
 		b.SetRule("grid_size_rows", 0)
 	case 2:
 		token := tokens[0]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err := StylesBuilderPyInt(token.Value)
@@ -1369,7 +1384,7 @@ func (b *StylesBuilder) ProcessGridSize(name string, tokens []txcsstokenizer.Tok
 		b.SetRule("grid_size_columns", value)
 
 		token = tokens[1]
-		if token.Name != "number" {
+		if token.Name != cssNumber {
 			return declarationError(name, token, IntegerHelpText(name))
 		}
 		value, err = StylesBuilderPyInt(token.Value)
@@ -1445,11 +1460,11 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 		return nil
 	}
 	character := ""
-	color := txcolor.Transparent
+	var color txcolor.Color
 	opacity := 1.0
 
-	if len(tokens) == 1 && tokens[0].Value == "none" {
-		b.SetRule(name, "none")
+	if len(tokens) == 1 && tokens[0].Value == cssNone {
+		b.SetRule(name, cssNone)
 		return nil
 	}
 	if len(tokens) != 2 && len(tokens) != 3 {
@@ -1464,7 +1479,7 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 	}
 
 	switch characterToken.Name {
-	case "token":
+	case cssToken:
 		if _, valid := txcssconstants.ValidHatch[characterToken.Value]; !valid {
 			return declarationError(name, tokens[0], StringEnumHelpText(name, mapKeys(txcssconstants.ValidHatch), StylingContextCSS))
 		}
@@ -1489,7 +1504,7 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 		}
 	}
 
-	if colorToken.Name == "color" || colorToken.Name == "token" {
+	if colorToken.Name == cssColor || colorToken.Name == cssToken {
 		parsed, err := txcolor.ParseColor(colorToken.Value)
 		if err != nil {
 			return declarationError(
@@ -1510,7 +1525,7 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 
 	if len(opacityTokens) > 0 {
 		opacityToken := opacityTokens[0]
-		if opacityToken.Name == "scalar" {
+		if opacityToken.Name == cssScalar {
 			opacityScalar, err := txcssscalar.ParseScalar(opacityToken.Value)
 			if err != nil {
 				return err
@@ -1547,9 +1562,9 @@ func (b *StylesBuilder) ProcessExpand(name string, tokens []txcsstokenizer.Token
 	return nil
 }
 
-func (b *StylesBuilder) processPointer(name string, tokens []txcsstokenizer.Token) error {
+func (b *StylesBuilder) processPointer(_ string, tokens []txcsstokenizer.Token) error {
 	for _, token := range tokens {
-		if token.Name == "token" {
+		if token.Name == cssToken {
 			value := strings.ToLower(token.Value)
 			if _, valid := txcssconstants.ValidPointer[value]; valid {
 				b.SetRule("pointer", value)
@@ -1575,7 +1590,7 @@ func (b *StylesBuilder) getSuggestedPropertyNameForRule(ruleName string) string 
 // stylesBuilderEasingNames is the set of easing function names from
 // textual/_easing.py's EASING mapping, used to validate transitions.
 var stylesBuilderEasingNames = map[string]struct{}{
-	"none":           {},
+	cssNone:          {},
 	"round":          {},
 	"linear":         {},
 	"in_sine":        {},
@@ -1629,7 +1644,7 @@ func StylesBuilderDurationAsSeconds(duration string) (float64, error) {
 	}
 	value, err := txcssscalar.ScalarParsePyFloat(duration)
 	if err != nil {
-		return 0, fmt.Errorf("%s is not a valid duration.", txcssscalar.ScalarPyReprString(duration))
+		return 0, fmt.Errorf("%s is not a valid duration.", txcssscalar.ScalarPyReprString(duration)) //nolint:revive,staticcheck // mirrors Python error message
 	}
 	return value, nil
 }

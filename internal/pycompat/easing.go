@@ -13,7 +13,7 @@ import "math"
 // Every function maps a progress value x (normally in the range 0 to 1) to an
 // eased progress value.
 var Easing = map[string]func(float64) float64{
-	"none": func(x float64) float64 { return 1.0 },
+	"none": func(_ float64) float64 { return 1.0 },
 	"round": func(x float64) float64 {
 		if x < 0.5 {
 			return 0.0

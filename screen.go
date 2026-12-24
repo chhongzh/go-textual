@@ -434,7 +434,7 @@ type screenCompositor interface {
 	DirtyRegions() []txgeom.Region
 	ClearDirtyRegions()
 	RenderUpdate(screenStack []any) any
-	RenderInline(size txgeom.Size, screenStack []any, clear bool) any
+	RenderInline(size txgeom.Size, screenStack []any, clearScreen bool) any
 }
 
 // screenReflowResult is the result of a compositor reflow (Python's
@@ -893,7 +893,7 @@ func (s *Screen) Layers() []string {
 
 // widgetLayers implements Widget.layers (Python's super().layers).
 func (s *Screen) widgetLayers() []string {
-	layers := []string{"default"}
+	layers := []string{ButtonVariantDefault}
 	for _, node := range s.AncestorsWithSelf() {
 		if widgetOf(node) == nil {
 			break
@@ -992,7 +992,7 @@ func (s *Screen) assignSelections(selections map[any]txselection.Selection, orde
 
 // screenOrderedSelectionKeys returns widget keys in a stable order, keeping
 // the previous order where possible.
-func screenOrderedSelectionKeys(selections, old map[any]txselection.Selection) []any {
+func screenOrderedSelectionKeys(selections, _ map[any]txselection.Selection) []any {
 	keys := make([]any, 0, len(selections))
 	seen := map[any]struct{}{}
 	orderKey := func(widget any) (int, int) {
@@ -1095,7 +1095,7 @@ func (s *Screen) BindingChain() []ScreenBinding {
 
 	// Filter out bindings that could be captured by widgets (such as Input or
 	// TextArea).
-	var filterNamespaces []any
+	filterNamespaces := make([]any, 0, len(namespaceBindings))
 	for _, namespace := range namespaceBindings {
 		for _, filterNamespace := range filterNamespaces {
 			for _, key := range namespace.Bindings.Keys() {
@@ -1626,7 +1626,7 @@ func (s *Screen) FocusChain() []any {
 		if styles := layoutWidgetStyles(node); styles != nil {
 			if rule := styles.GetRule("visibility"); rule != nil {
 				if text, ok := rule.(string); ok {
-					nodeIsVisible = text != "hidden"
+					nodeIsVisible = text != string(LineStyleHidden)
 				}
 			}
 		}
@@ -1983,16 +1983,26 @@ func (s *Screen) ActionBlur() error {
 func (s *Screen) ActionFocus(selector string) error {
 	query, err := s.Query(selector)
 	if err != nil {
-		return nil
+		return screenOptionalError(err)
 	}
 	node, err := query.First()
 	if err != nil {
-		return nil
+		return screenOptionalError(err)
 	}
 	if widgetOf(node) != nil {
 		s.SetFocus(node)
 	}
 	return nil
+}
+
+// screenOptionalError converts a *NoMatches error to nil, mirroring Python's
+// `except NoMatches: pass` handling, and returns any other error unchanged.
+func screenOptionalError(err error) error {
+	var noMatches *NoMatches
+	if errorsAsNoMatches(err, &noMatches) {
+		return nil
+	}
+	return err
 }
 
 // ResetFocus resets the focus when a widget is removed (Python _reset_focus).
@@ -2118,7 +2128,7 @@ func (s *Screen) updateFocusStyles(focused, blurred any) {
 		nodes = append(nodes, widget)
 	}
 	if stylesheet := screenAppStylesheet(s.appAny()); stylesheet != nil {
-		stylesheet.UpdateNodes(nodes, true)
+		_ = stylesheet.UpdateNodes(nodes, true)
 	}
 }
 
@@ -2156,8 +2166,14 @@ func (s *Screen) SetFocus(widget any, flags ...bool) {
 		// Widget is already focused.
 		return
 	}
-	var focused any
-	var blurred any
+	focused, blurred := s.applyFocus(widget, scrollVisible, fromAppFocus)
+	s.updateFocusStyles(focused, blurred)
+	s.CallAfterRefresh(func() { s.RefreshBindings() })
+}
+
+// applyFocus updates the focused widget and posts blur/focus events. It
+// returns the widgets that were focused and blurred.
+func (s *Screen) applyFocus(widget any, scrollVisible, fromAppFocus bool) (focused, blurred any) {
 	if widget == nil {
 		// No focus, so blur currently focused widget if it exists.
 		if s.Focused != nil {
@@ -2166,28 +2182,28 @@ func (s *Screen) SetFocus(widget any, flags ...bool) {
 			s.Focused = nil
 			s.watchFocused()
 		}
-	} else if screenFocusable(widget) {
-		if !screenSameWidget(s.Focused, widget) {
-			if s.Focused != nil {
-				s.postToWidget(s.Focused, NewBlur())
-				blurred = s.Focused
-			}
-			s.Focused = widget
-			s.watchFocused()
-			s.postToWidget(widget, NewFocus(fromAppFocus))
-			focused = widget
-			if scrollVisible {
-				target := widget
-				s.CallLater(func() {
-					if screenSameWidget(s.Focused, target) && !s.CanViewEntire(target) {
-						s.scrollToCenter(target, true)
-					}
-				})
-			}
-		}
+		return focused, blurred
 	}
-	s.updateFocusStyles(focused, blurred)
-	s.CallAfterRefresh(func() { s.RefreshBindings() })
+	if !screenFocusable(widget) || screenSameWidget(s.Focused, widget) {
+		return focused, blurred
+	}
+	if s.Focused != nil {
+		s.postToWidget(s.Focused, NewBlur())
+		blurred = s.Focused
+	}
+	s.Focused = widget
+	s.watchFocused()
+	s.postToWidget(widget, NewFocus(fromAppFocus))
+	focused = widget
+	if scrollVisible {
+		target := widget
+		s.CallLater(func() {
+			if screenSameWidget(s.Focused, target) && !s.CanViewEntire(target) {
+				s.scrollToCenter(target, true)
+			}
+		})
+	}
+	return focused, blurred
 }
 
 // SetFocusWithOptions focuses a widget using functional options.
@@ -2254,7 +2270,7 @@ func (s *Screen) UpdateAutoFocus() {
 	if !screenAppAppFocus(app) {
 		return
 	}
-	autoFocus := ""
+	var autoFocus string
 	if s.AutoFocus != nil {
 		autoFocus = *s.AutoFocus
 	} else if value, ok := s.classAutoFocus(); ok {
@@ -2326,7 +2342,7 @@ func (s *Screen) preProcessDuringStartup(app *App, gate chan struct{}) (ok bool)
 
 // OnMount sets up the tooltip-clearing signal when the screen mounts (Python
 // _on_mount).
-func (s *Screen) OnMount(event *Mount) {
+func (s *Screen) OnMount(_ *Mount) {
 	if s.ScreenLayoutRefreshSignal != nil {
 		_ = s.ScreenLayoutRefreshSignal.Subscribe(s, func(_ any) { s.MaybeClearTooltip(nil) }, true)
 	}
@@ -2472,11 +2488,11 @@ func (s *Screen) compositorRefresh() {
 		if screenSameWidget(s.self(), activeScreen) {
 			inlineHeight := screenAppGetInlineHeight(app)
 			previous, hasPrevious := screenAppPreviousInlineHeight(app)
-			clear := hasPrevious && inlineHeight < previous
+			clearScreen := hasPrevious && inlineHeight < previous
 			update := s.compositor.RenderInline(
 				s.appSize().WithHeight(inlineHeight),
 				layoutAppBackgroundScreens(app),
-				clear,
+				clearScreen,
 			)
 			screenAppDisplay(app, s.self(), update)
 			screenAppSetPreviousInlineHeight(app, inlineHeight)
@@ -2588,51 +2604,11 @@ func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
 	s.updateTimerRef().Pause()
 
 	if scroll && len(s.LayoutWidgets) == 0 {
-		exposed, err := s.compositor.ReflowVisible(s.self(), layoutSize)
-		if err != nil {
-			screenAppHandleException(s.appAny(), err)
+		if !s.reflowVisible(layoutSize) {
 			return
 		}
-		if len(exposed) > 0 {
-			for _, layer := range s.compositor.Layers() {
-				if _, ok := exposed[layer.Widget]; !ok {
-					continue
-				}
-				regionSize := layer.Region.Size()
-				containerSize := layer.ContainerSize
-				if screenSizeUpdated(layer.Widget, regionSize, layer.VirtualSize, containerSize, false) {
-					s.postToWidget(layer.Widget, NewResize(regionSize, layer.VirtualSize, &containerSize, nil))
-				}
-			}
-		}
-	} else {
-		result, err := s.compositor.Reflow(s.self(), layoutSize)
-		if err != nil {
-			screenAppHandleException(s.appAny(), err)
-			return
-		}
-		s.LayoutWidgets = map[any]map[any]struct{}{}
-		for widget := range result.Hidden {
-			s.postToWidget(widget, NewHide())
-		}
-		sendResize := map[any]struct{}{}
-		for widget := range result.Shown {
-			sendResize[widget] = struct{}{}
-		}
-		for widget := range result.Resized {
-			sendResize[widget] = struct{}{}
-		}
-		for _, layer := range s.compositor.Layers() {
-			regionSize := layer.Region.Size()
-			containerSize := layer.ContainerSize
-			screenSizeUpdated(layer.Widget, regionSize, layer.VirtualSize, containerSize, true)
-			if _, ok := sendResize[layer.Widget]; ok {
-				s.postToWidget(layer.Widget, NewResize(regionSize, layer.VirtualSize, &containerSize, nil))
-			}
-		}
-		for widget := range result.Shown {
-			s.postToWidget(widget, NewShow())
-		}
+	} else if !s.reflowAll(layoutSize) {
+		return
 	}
 
 	if s.IsCurrent() {
@@ -2651,6 +2627,63 @@ func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
 		screenAppPostMessage(s.appAny(), NewReady())
 		screenAppSetDOMReady(s.appAny())
 	}
+}
+
+// reflowVisible reflows only the visible widgets, posting resize events for
+// exposed layers. It returns false when an error was handled.
+func (s *Screen) reflowVisible(layoutSize txgeom.Size) bool {
+	exposed, err := s.compositor.ReflowVisible(s.self(), layoutSize)
+	if err != nil {
+		screenAppHandleException(s.appAny(), err)
+		return false
+	}
+	if len(exposed) == 0 {
+		return true
+	}
+	for _, layer := range s.compositor.Layers() {
+		if _, ok := exposed[layer.Widget]; !ok {
+			continue
+		}
+		regionSize := layer.Region.Size()
+		containerSize := layer.ContainerSize
+		if screenSizeUpdated(layer.Widget, regionSize, layer.VirtualSize, containerSize, false) {
+			s.postToWidget(layer.Widget, NewResize(regionSize, layer.VirtualSize, &containerSize, nil))
+		}
+	}
+	return true
+}
+
+// reflowAll reflows the layout and posts hide, resize and show events. It
+// returns false when an error was handled.
+func (s *Screen) reflowAll(layoutSize txgeom.Size) bool {
+	result, err := s.compositor.Reflow(s.self(), layoutSize)
+	if err != nil {
+		screenAppHandleException(s.appAny(), err)
+		return false
+	}
+	s.LayoutWidgets = map[any]map[any]struct{}{}
+	for widget := range result.Hidden {
+		s.postToWidget(widget, NewHide())
+	}
+	sendResize := make(map[any]struct{}, len(result.Shown)+len(result.Resized))
+	for widget := range result.Shown {
+		sendResize[widget] = struct{}{}
+	}
+	for widget := range result.Resized {
+		sendResize[widget] = struct{}{}
+	}
+	for _, layer := range s.compositor.Layers() {
+		regionSize := layer.Region.Size()
+		containerSize := layer.ContainerSize
+		screenSizeUpdated(layer.Widget, regionSize, layer.VirtualSize, containerSize, true)
+		if _, ok := sendResize[layer.Widget]; ok {
+			s.postToWidget(layer.Widget, NewResize(regionSize, layer.VirtualSize, &containerSize, nil))
+		}
+	}
+	for widget := range result.Shown {
+		s.postToWidget(widget, NewShow())
+	}
+	return true
 }
 
 // GetInlineHeight returns the inline height: the number of lines to display
@@ -2978,70 +3011,91 @@ func (s *Screen) handleMouseMove(event *MouseMove) {
 	}
 	app := s.appAny()
 	me := &event.MouseEvent
-	var hoverWidget any
-	var widget any
-	var region txgeom.Region
-	var err error
+	widget, hoverWidget, region, err := s.mouseMoveTarget(app, me)
+	if err != nil {
+		s.handleMouseMoveError(app)
+	} else {
+		s.handleMouseMoveTarget(event, app, me, widget, hoverWidget, region)
+	}
+	s.UpdatePointerShape()
+}
+
+// mouseMoveTarget resolves the widget under the mouse (or the mouse-captured
+// widget) for a mouse move event.
+func (s *Screen) mouseMoveTarget(app any, me *MouseEvent) (widget, hoverWidget any, region txgeom.Region, err error) {
 	if captured := screenAppMouseCaptured(app); captured != nil {
 		widget = captured
 		geometry, findErr := s.FindWidget(widget)
 		if findErr != nil {
-			err = findErr
-		} else {
-			region = geometry.Region
+			return nil, nil, txgeom.Region{}, findErr
 		}
-	} else {
-		var hover *HoverWidgets
-		hover, err = s.GetHoverWidgetsAt(me.X, me.Y)
-		if err == nil && hover != nil {
-			widget = hover.MouseOver.Widget
-			region = hover.MouseOver.Region
-			if hover.HoverOver != nil {
-				hoverWidget = hover.HoverOver.Widget
-			}
-		}
+		return widget, nil, geometry.Region, nil
 	}
-	if err != nil {
-		screenAppSetMouseOver(app, nil, nil)
-		if s.tooltipTimer != nil {
-			s.tooltipTimer.Stop()
-		}
-		if !screenAppDisableTooltips(app) {
-			if tooltip := s.tooltipWidget(); tooltip != nil {
-				screenSetDisplay(tooltip, false)
-			}
-		}
-	} else {
-		screenAppSetMouseOver(app, widget, hoverWidget)
-		s.UpdatePointerShape()
-		screenSetHoverStyle(widget, me.Style, app)
-		if screenSameWidget(widget, s.self()) {
-			s.PostMessage(event)
-		} else {
-			mouseEvent := translateMouseMoveEvent(event, widget, region)
-			mouseEvent.SetForwarded()
-			screenForwardEventTo(widget, mouseEvent)
-		}
-		if !screenAppDisableTooltips(app) {
-			if tooltip := s.tooltipWidget(); tooltip != nil {
-				if !screenSameWidget(s.tooltipWidgetRef, widget) || !screenDisplay(tooltip) {
-					s.tooltipWidgetRef = widget
-					if s.tooltipTimer != nil {
-						s.tooltipTimer.Stop()
-					}
-					target := widget
-					s.tooltipTimer = s.SetTimer(
-						screenAppTooltipDelay(app),
-						func() { s.handleTooltipTimer(target) },
-						WithTimerName("tooltip-timer"),
-					)
-				} else {
-					screenSetDisplay(tooltip, false)
-				}
-			}
-		}
+	hover, err := s.GetHoverWidgetsAt(me.X, me.Y)
+	if err != nil || hover == nil {
+		return nil, nil, txgeom.Region{}, err
 	}
+	widget = hover.MouseOver.Widget
+	region = hover.MouseOver.Region
+	if hover.HoverOver != nil {
+		hoverWidget = hover.HoverOver.Widget
+	}
+	return widget, hoverWidget, region, nil
+}
+
+// handleMouseMoveError clears mouse-over state and hides any tooltip.
+func (s *Screen) handleMouseMoveError(app any) {
+	screenAppSetMouseOver(app, nil, nil)
+	if s.tooltipTimer != nil {
+		s.tooltipTimer.Stop()
+	}
+	if screenAppDisableTooltips(app) {
+		return
+	}
+	if tooltip := s.tooltipWidget(); tooltip != nil {
+		screenSetDisplay(tooltip, false)
+	}
+}
+
+// handleMouseMoveTarget dispatches a mouse move event to the hovered widget.
+func (s *Screen) handleMouseMoveTarget(event *MouseMove, app any, me *MouseEvent, widget, hoverWidget any, region txgeom.Region) {
+	screenAppSetMouseOver(app, widget, hoverWidget)
 	s.UpdatePointerShape()
+	screenSetHoverStyle(widget, me.Style, app)
+	if screenSameWidget(widget, s.self()) {
+		s.PostMessage(event)
+	} else {
+		mouseEvent := translateMouseMoveEvent(event, widget, region)
+		mouseEvent.SetForwarded()
+		screenForwardEventTo(widget, mouseEvent)
+	}
+	s.updateTooltipForMouseMove(app, widget)
+}
+
+// updateTooltipForMouseMove shows, hides or schedules the widget tooltip
+// after a mouse move.
+func (s *Screen) updateTooltipForMouseMove(app any, widget any) {
+	if screenAppDisableTooltips(app) {
+		return
+	}
+	tooltip := s.tooltipWidget()
+	if tooltip == nil {
+		return
+	}
+	if screenSameWidget(s.tooltipWidgetRef, widget) && screenDisplay(tooltip) {
+		screenSetDisplay(tooltip, false)
+		return
+	}
+	s.tooltipWidgetRef = widget
+	if s.tooltipTimer != nil {
+		s.tooltipTimer.Stop()
+	}
+	target := widget
+	s.tooltipTimer = s.SetTimer(
+		screenAppTooltipDelay(app),
+		func() { s.handleTooltipTimer(target) },
+		WithTimerName("tooltip-timer"),
+	)
 }
 
 // translateMouseMoveEvent returns a mouse move event whose relative
@@ -3262,39 +3316,7 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 		me := &typed.MouseEvent
 		me.Style = s.GetStyleAt(me.ScreenX, me.ScreenY)
 		s.handleMouseMove(typed)
-
-		if s.Selecting && s.SelectState != nil {
-			selectWidget, selectOffset := s.GetWidgetAndOffsetAt(me.X, me.Y)
-			if selectWidget != nil {
-				var contentWidget any
-				var contentOffset *txgeom.Offset
-				var container any
-				if selectOffset != nil {
-					contentWidget = selectWidget
-					contentOffset = selectOffset
-					if domIsScreenNode(contentWidget) {
-						container = contentWidget
-					} else {
-						container = screenParent(contentWidget)
-					}
-				} else {
-					contentWidget = nil
-					container = selectWidget
-					contentOffset = nil
-				}
-				updated := s.SelectState.UpdateEnd(
-					me.ScreenOffset(),
-					txselection.SelectEnd{Container: container, ContentWidget: contentWidget, ContentOffset: contentOffset},
-				)
-				s.SelectState = &updated
-				s.watchSelectState(s.SelectState)
-			}
-			if selectWidget != nil {
-				s.checkAutoScroll(selectWidget, me.PointerScreenX, me.PointerScreenY, float64(me.DeltaY))
-			} else {
-				s.stopAutoScroll()
-			}
-		}
+		s.updateSelectionEnd(typed)
 
 	case *MouseUp:
 		me := &typed.MouseEvent
@@ -3315,47 +3337,7 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 	case *MouseDown:
 		me := &typed.MouseEvent
 		if screenAppMouseCaptured(app) == nil {
-			offset := me.ScreenOffset()
-			s.MouseDownOffset = &offset
-			selectWidget, selectOffset := s.GetWidgetAndOffsetAt(me.X, me.Y)
-			if selectWidget != nil &&
-				screenAllowSelectWidget(selectWidget) &&
-				screenAllowSelectWidget(s.self()) &&
-				screenAppAllowSelect(app) {
-				var contentWidget any
-				var contentOffset *txgeom.Offset
-				var container any
-				if selectOffset != nil {
-					contentWidget = selectWidget
-					contentOffset = selectOffset
-					if domIsScreenNode(contentWidget) {
-						container = contentWidget
-					} else {
-						container = screenParent(contentWidget)
-					}
-				} else {
-					contentWidget = nil
-					container = selectWidget
-					contentOffset = nil
-				}
-				containerRegion := layoutWidgetRegion(container)
-				containerScrollOffset := layoutWidgetScrollOffset(container)
-				state := txselection.NewSelectState(
-					me.ScreenOffset(),
-					txselection.SelectStart{
-						Container:                    container,
-						ContainerPointerDelta:        me.ScreenOffset().Sub(containerRegion.Offset()),
-						ContainerInitialOffset:       containerRegion.Offset(),
-						ContainerInitialScrollOffset: containerScrollOffset,
-						ContentWidget:                contentWidget,
-						ContentOffset:                contentOffset,
-					},
-					nil,
-				)
-				s.SelectState = &state
-			} else {
-				s.SelectState = nil
-			}
+			s.beginSelection(typed, app)
 		}
 		s.forwardMouseEventToTarget(typed, me, app)
 
@@ -3369,6 +3351,74 @@ func (s *Screen) ForwardEvent(event MessageItem) {
 		s.PostMessage(event)
 	}
 	s.UpdatePointerShape()
+}
+
+// updateSelectionEnd extends the active selection to a mouse move position.
+func (s *Screen) updateSelectionEnd(move *MouseMove) {
+	if !s.Selecting || s.SelectState == nil {
+		return
+	}
+	me := &move.MouseEvent
+	selectWidget, selectOffset := s.GetWidgetAndOffsetAt(me.X, me.Y)
+	if selectWidget == nil {
+		s.stopAutoScroll()
+		return
+	}
+	container, contentWidget, contentOffset := selectionMouseTarget(selectWidget, selectOffset)
+	updated := s.SelectState.UpdateEnd(
+		me.ScreenOffset(),
+		txselection.SelectEnd{Container: container, ContentWidget: contentWidget, ContentOffset: contentOffset},
+	)
+	s.SelectState = &updated
+	s.watchSelectState(s.SelectState)
+	s.checkAutoScroll(selectWidget, me.PointerScreenX, me.PointerScreenY, float64(me.DeltaY))
+}
+
+// beginSelection starts a text selection for a mouse down event.
+func (s *Screen) beginSelection(down *MouseDown, app any) {
+	me := &down.MouseEvent
+	offset := me.ScreenOffset()
+	s.MouseDownOffset = &offset
+	selectWidget, selectOffset := s.GetWidgetAndOffsetAt(me.X, me.Y)
+	if selectWidget == nil ||
+		!screenAllowSelectWidget(selectWidget) ||
+		!screenAllowSelectWidget(s.self()) ||
+		!screenAppAllowSelect(app) {
+		s.SelectState = nil
+		return
+	}
+	container, contentWidget, contentOffset := selectionMouseTarget(selectWidget, selectOffset)
+	containerRegion := layoutWidgetRegion(container)
+	containerScrollOffset := layoutWidgetScrollOffset(container)
+	state := txselection.NewSelectState(
+		me.ScreenOffset(),
+		txselection.SelectStart{
+			Container:                    container,
+			ContainerPointerDelta:        me.ScreenOffset().Sub(containerRegion.Offset()),
+			ContainerInitialOffset:       containerRegion.Offset(),
+			ContainerInitialScrollOffset: containerScrollOffset,
+			ContentWidget:                contentWidget,
+			ContentOffset:                contentOffset,
+		},
+		nil,
+	)
+	s.SelectState = &state
+}
+
+// selectionMouseTarget resolves the selection container, content widget and
+// content offset for a widget under the mouse.
+func selectionMouseTarget(selectWidget any, selectOffset *txgeom.Offset) (container, contentWidget any, contentOffset *txgeom.Offset) {
+	if selectOffset == nil {
+		return selectWidget, nil, nil
+	}
+	contentWidget = selectWidget
+	contentOffset = selectOffset
+	if domIsScreenNode(contentWidget) {
+		container = contentWidget
+	} else {
+		container = screenParent(contentWidget)
+	}
+	return container, contentWidget, contentOffset
 }
 
 // forwardMouseEventToTarget implements the common MouseEvent branch of
@@ -3557,7 +3607,7 @@ func (s *Screen) CanViewEntire(widget any) bool {
 	if !s.compositorWidgetVisible(widget) {
 		return false
 	}
-	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == "screen" {
+	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == OverlayScreen {
 		return s.Region().ContainsRegion(layoutWidgetRegion(widget))
 	}
 	return screenWidgetCanViewEntire(s.self(), widget, s)
@@ -3569,7 +3619,7 @@ func (s *Screen) CanViewPartial(widget any) bool {
 	if !s.compositorWidgetVisible(widget) {
 		return false
 	}
-	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == "screen" {
+	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == OverlayScreen {
 		return s.Region().ContainsRegion(layoutWidgetRegion(widget))
 	}
 	return screenWidgetCanViewPartial(s.self(), widget, s)
@@ -4024,7 +4074,7 @@ func screenSetAbsoluteOffset(node any, offset txgeom.Offset) {
 }
 
 // screenSetHoverStyle sets widget.hover_style from a rich style.
-func screenSetHoverStyle(node any, richStyle rich.Style, app any) {
+func screenSetHoverStyle(node any, richStyle rich.Style, _ any) {
 	if node == nil {
 		return
 	}
@@ -4636,8 +4686,8 @@ func (a *screenCompositorAdapter) RenderUpdate(screenStack []any) any {
 	return update
 }
 
-func (a *screenCompositorAdapter) RenderInline(size txgeom.Size, screenStack []any, clear bool) any {
-	update, err := a.Compositor.RenderInline(size, screenStack, clear)
+func (a *screenCompositorAdapter) RenderInline(size txgeom.Size, screenStack []any, clearScreen bool) any {
+	update, err := a.Compositor.RenderInline(size, screenStack, clearScreen)
 	if err != nil || update == nil {
 		return nil
 	}

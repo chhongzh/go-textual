@@ -137,7 +137,7 @@ func (l *Link) initLink(owner any, text string, config linkConfig, widgetOptions
 
 	host := widgetReactiveHost(owner, &l.Widget)
 	l.textReactive = txreactive.NewReactive("", txreactive.WithReactiveLayout(true))
-	l.textReactive.Watch(func(_ string, newText string) {
+	_ = l.textReactive.Watch(func(_ string, newText string) {
 		l.dispatchWatchText(newText)
 	})
 	l.urlReactive = txreactive.NewReactive("")
@@ -197,7 +197,7 @@ func (l *Link) WatchText(text string) {
 }
 
 // OnClick opens the link when clicked (Python's on_click).
-func (l *Link) OnClick(event *Click) {
+func (l *Link) OnClick(_ *Click) {
 	l.ActionOpenLink()
 }
 

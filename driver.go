@@ -367,7 +367,7 @@ func driverShiftMouseEvent(mouse *MouseEvent, dx, dy int) {
 
 // Write writes data to the output device (Python's Driver.write). Platform
 // drivers override this; the base implementation is a no-op.
-func (d *BaseDriver) Write(data string) {}
+func (d *BaseDriver) Write(_ string) {}
 
 // Flush flushes any buffered data.
 func (d *BaseDriver) Flush() {}
@@ -425,12 +425,15 @@ func (d *BaseDriver) NoAutomaticRestart() func() {
 // Close performs any final cleanup.
 func (d *BaseDriver) Close() {}
 
+// driverOSWindows is the runtime.GOOS value for Windows.
+const driverOSWindows = "windows"
+
 // driverOpenURL opens a URL with the platform's default browser.
 var driverOpenURL = func(url string) error {
 	var command string
 	var args []string
 	switch runtime.GOOS {
-	case "windows":
+	case driverOSWindows:
 		command = "rundll32"
 		args = []string{"url.dll,FileProtocolHandler", url}
 	case "darwin":
@@ -444,7 +447,7 @@ var driverOpenURL = func(url string) error {
 }
 
 // OpenURL opens a URL in the default web browser (Python's Driver.open_url).
-func (d *BaseDriver) OpenURL(url string, newTab bool) {
+func (d *BaseDriver) OpenURL(url string, _ bool) {
 	_ = driverOpenURL(url)
 }
 
@@ -491,7 +494,7 @@ func (d *BaseDriver) DeliverBinary(binary io.Reader, options DeliverBinaryOption
 func (d *BaseDriver) saveBinary(binary io.Reader, savePath string) error {
 	destination, err := os.OpenFile(savePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666)
 	if err != nil {
-		return err
+		return fmt.Errorf("open %s: %w", savePath, err)
 	}
 	buffer := make([]byte, 64*1024)
 	for {
@@ -499,7 +502,7 @@ func (d *BaseDriver) saveBinary(binary io.Reader, savePath string) error {
 		if count > 0 {
 			if _, writeErr := destination.Write(buffer[:count]); writeErr != nil {
 				_ = destination.Close()
-				return writeErr
+				return fmt.Errorf("write %s: %w", savePath, writeErr)
 			}
 		}
 		if readErr == io.EOF {
@@ -507,10 +510,13 @@ func (d *BaseDriver) saveBinary(binary io.Reader, savePath string) error {
 		}
 		if readErr != nil {
 			_ = destination.Close()
-			return readErr
+			return fmt.Errorf("read %s: %w", savePath, readErr)
 		}
 	}
-	return destination.Close()
+	if closeErr := destination.Close(); closeErr != nil {
+		return fmt.Errorf("close %s: %w", savePath, closeErr)
+	}
+	return nil
 }
 
 // DeliveryComplete posts a DeliveryComplete event to the app (Python's

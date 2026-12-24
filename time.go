@@ -19,13 +19,17 @@ package textual
 
 import (
 	"context"
+	"fmt"
 	"runtime"
 	"time"
 )
 
+// timeOSWindows is the runtime.GOOS value for Windows hosts.
+const timeOSWindows = "windows"
+
 // Windows reports whether the program is running on Windows (Python's
 // WINDOWS constant).
-const Windows = runtime.GOOS == "windows"
+const Windows = runtime.GOOS == timeOSWindows
 
 // timeOrigin is the origin of Go's monotonic clock readings.
 var timeOrigin = time.Now()
@@ -64,7 +68,7 @@ func SleepContext(ctx context.Context, secs float64) error {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return fmt.Errorf("sleep context: %w", err)
 	}
 	// From practical experiments, Python's asyncio.sleep sleeps for at least
 	// half a millisecond too much; reduce the sleep to compensate and do not
@@ -81,7 +85,7 @@ func SleepContext(ctx context.Context, secs float64) error {
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("sleep context: %w", ctx.Err())
 	case <-timer.C:
 		return nil
 	}

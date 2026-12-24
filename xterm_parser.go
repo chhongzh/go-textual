@@ -67,30 +67,46 @@ var SpecialSequences = map[string]struct{}{
 	FocusOut:            {},
 }
 
+// Key names shared by the keyboard protocol tables and widget key handling.
+const (
+	keyNameEnter    = "enter"
+	keyNameEscape   = "escape"
+	keyNameDelete   = "delete"
+	keyNameLeft     = "left"
+	keyNameRight    = "right"
+	keyNameDown     = "down"
+	keyNamePageUp   = "pageup"
+	keyNamePageDown = "pagedown"
+	keyNameHome     = "home"
+)
+
+// xtermNoneLiteral is Python's None repr, used in debug output.
+const xtermNoneLiteral = "None"
+
 // SPECIAL_KEY_TO_CHARACTER gives explicit characters for keys, used in Kitty protocol parsing.
 var specialKeyToCharacter = map[string]string{
-	"backspace": "\x7f",
-	"enter":     "\r",
-	"tab":       "\t",
+	"backspace":  "\x7f",
+	keyNameEnter: "\r",
+	"tab":        "\t",
 }
 
 // MARK: keyboard-protocol.
 var FunctionalKeys = map[string]string{
-	"27u":    "escape",
-	"13u":    "enter",
+	"27u":    keyNameEscape,
+	"13u":    keyNameEnter,
 	"9u":     "tab",
 	"127u":   "backspace",
 	"2~":     "insert",
-	"3~":     "delete",
-	"1D":     "left",
-	"1C":     "right",
+	"3~":     keyNameDelete,
+	"1D":     keyNameLeft,
+	"1C":     keyNameRight,
 	"1A":     "up",
-	"1B":     "down",
-	"5~":     "pageup",
-	"6~":     "pagedown",
-	"1H":     "home",
-	"1~":     "home",
-	"7~":     "home",
+	"1B":     keyNameDown,
+	"5~":     keyNamePageUp,
+	"6~":     keyNamePageDown,
+	"1H":     keyNameHome,
+	"1~":     keyNameHome,
+	"7~":     keyNameHome,
 	"1F":     "end",
 	"4~":     "end",
 	"8~":     "end",
@@ -154,19 +170,19 @@ var FunctionalKeys = map[string]string{
 	"57411u": "multiply",
 	"57412u": "subtract",
 	"57413u": "add",
-	"57414u": "enter",
+	"57414u": keyNameEnter,
 	"57415u": "equal",
 	"57416u": "separator",
-	"57417u": "left",
-	"57418u": "right",
+	"57417u": keyNameLeft,
+	"57418u": keyNameRight,
 	"57419u": "up",
-	"57420u": "down",
-	"57421u": "pageup",
-	"57422u": "pagedown",
-	"57423u": "home",
+	"57420u": keyNameDown,
+	"57421u": keyNamePageUp,
+	"57422u": keyNamePageDown,
+	"57423u": keyNameHome,
 	"57424u": "end",
 	"57425u": "insert",
-	"57426u": "delete",
+	"57426u": keyNameDelete,
 	"1E":     "kp_begin",
 	"57427~": "kp_begin",
 	"57428u": "media_play",
@@ -432,6 +448,8 @@ func (p *XTermParser) sendCharacter(character rune, events *[]TerminalEvent) {
 		p.handleTopCharacter(character, events)
 	case parserModeSequence:
 		p.handleSequenceCharacter(character, events)
+	case parserModeDone:
+		// The parse loop has finished; ignore any further characters.
 	}
 }
 
@@ -501,47 +519,55 @@ func (p *XTermParser) handleSequenceCharacter(newCharacter rune, events *[]Termi
 		p.toTop(events)
 		return
 	}
-	if !p.bracketedPaste {
-		// Check cursor position report.
-		if match := reCursorPosition.FindStringSubmatch(p.sequence); match != nil {
-			row, _ := strconv.Atoi(match[1])
-			column, _ := strconv.Atoi(match[2])
-			p.emit(events, NewCursorPosition(column-1, row-1))
-			p.toTop(events)
-			return
-		}
-		// Was it a pressed key event that we received?
-		keyEvents := p.sequenceToKeyEvents(p.sequence, false)
-		for _, keyEvent := range keyEvents {
-			p.onKeyToken(keyEvent, events)
-		}
-		if len(keyEvents) > 0 {
-			p.toTop(events)
-			return
-		}
-		// Or a mouse event?
-		if match := reMouseEvent.FindString(p.sequence); match != "" {
-			mouseEvent := p.ParseMouseCode(match)
-			if mouseEvent != nil {
-				p.emit(events, mouseEvent)
-			}
-			p.toTop(events)
-			return
-		}
-		// Or a mode report? (i.e. the terminal saying it supports a mode we requested)
-		if match := reTerminalModeResponse.FindStringSubmatch(p.sequence); match != nil {
-			modeID := match[1]
-			settingParameter, _ := strconv.Atoi(match[2])
-			if modeID == "2026" && settingParameter > 0 {
-				p.emit(events, NewTerminalSupportsSynchronizedOutput())
-			} else if modeID == "2048" && xtermSmoothScroll && !isITerm {
-				p.emit(events, InBandWindowResizeFromSettingParameter(settingParameter))
-			}
-			p.toTop(events)
-			return
-		}
+	if !p.bracketedPaste && p.handleSequenceWithoutPaste(events) {
+		return
 	}
 	// No match yet: keep reading characters into the sequence.
+}
+
+// handleSequenceWithoutPaste tries to interpret the current escape sequence
+// while no bracketed paste is active. It reports whether the sequence was
+// consumed and the parser returned to the top of the loop.
+func (p *XTermParser) handleSequenceWithoutPaste(events *[]TerminalEvent) bool {
+	// Check cursor position report.
+	if match := reCursorPosition.FindStringSubmatch(p.sequence); match != nil {
+		row, _ := strconv.Atoi(match[1])
+		column, _ := strconv.Atoi(match[2])
+		p.emit(events, NewCursorPosition(column-1, row-1))
+		p.toTop(events)
+		return true
+	}
+	// Was it a pressed key event that we received?
+	keyEvents := p.sequenceToKeyEvents(p.sequence, false)
+	for _, keyEvent := range keyEvents {
+		p.onKeyToken(keyEvent, events)
+	}
+	if len(keyEvents) > 0 {
+		p.toTop(events)
+		return true
+	}
+	// Or a mouse event?
+	if match := reMouseEvent.FindString(p.sequence); match != "" {
+		mouseEvent := p.ParseMouseCode(match)
+		if mouseEvent != nil {
+			p.emit(events, mouseEvent)
+		}
+		p.toTop(events)
+		return true
+	}
+	// Or a mode report? (i.e. the terminal saying it supports a mode we requested)
+	if match := reTerminalModeResponse.FindStringSubmatch(p.sequence); match != nil {
+		modeID := match[1]
+		settingParameter, _ := strconv.Atoi(match[2])
+		if modeID == "2026" && settingParameter > 0 {
+			p.emit(events, NewTerminalSupportsSynchronizedOutput())
+		} else if modeID == "2048" && xtermSmoothScroll && !isITerm {
+			p.emit(events, InBandWindowResizeFromSettingParameter(settingParameter))
+		}
+		p.toTop(events)
+		return true
+	}
+	return false
 }
 
 // loopTop implements the top of the Python parse loop: flush a completed
@@ -613,7 +639,7 @@ func (p *XTermParser) reissueSequenceAsKeys(reissueSequence string, processAlt b
 			}
 			keyEvents := p.sequenceToKeyEvents(string(character), alt)
 			for _, event := range keyEvents {
-				if event.Key == "escape" && !processAlt {
+				if event.Key == keyNameEscape && !processAlt {
 					// When backtracking, ESC is translated to ^.
 					event = NewKey("circumflex_accent", strPtr("^"))
 				}
@@ -976,7 +1002,7 @@ func pyRepr(s string) string {
 func debugEventString(event TerminalEvent) string {
 	switch e := event.(type) {
 	case *Key:
-		character := "None"
+		character := xtermNoneLiteral
 		if e.Character != nil {
 			character = pyRepr(*e.Character)
 		}

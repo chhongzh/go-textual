@@ -22,6 +22,9 @@ import (
 // `*string`: nil means the environment variable is not set (Python's None),
 // and a pointer to "" means it was set to the empty string.
 
+// constantsDecimalDigits maps a decimal digit value (0-9) to its ASCII byte.
+const constantsDecimalDigits = "0123456789"
+
 // constantsIntPtr returns a pointer to value. It is used to pass optional
 // minimum / maximum bounds to getEnvironInt.
 func constantsIntPtr(value int) *int {
@@ -98,7 +101,7 @@ func constantsParseInt(text string) (int, bool) {
 			return 0, false
 		}
 		previousUnderscore = false
-		digits.WriteByte(byte('0' + digit))
+		digits.WriteByte(constantsDecimalDigits[digit])
 	}
 	if digits.Len() == 0 {
 		return 0, false

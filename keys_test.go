@@ -1057,7 +1057,7 @@ func TestDumpGoMapsAndDicts(t *testing.T) {
 	if want := "lds1:xli1ets1:y1:zeeee"; string(encoded) != want {
 		t.Errorf("Dump(nested) = %q, want %q", encoded, want)
 	}
-	encoded, err = Dump([]any{NewDict(DictEntry{Key: []byte("bb"), Value: []byte("cc")}), Tuple{1.0}})
+	_, err = Dump([]any{NewDict(DictEntry{Key: []byte("bb"), Value: []byte("cc")}), Tuple{1.0}})
 	if !errors.Is(err, ErrUnsupportedType) {
 		t.Errorf("Dump with nested float error = %v, want ErrUnsupportedType", err)
 	}
@@ -1484,8 +1484,8 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 	if string(encoded) != "ldee" {
 		t.Errorf("Dump([]any{Dict{}}) = %q, want %q", encoded, "ldee")
 	}
-	if encoded, err := Dump(Dict{}); err != nil || string(encoded) != "de" {
-		t.Errorf("Dump(Dict{}) = (%q, %v), want (%q, nil)", encoded, err, "de")
+	if dictEncoded, dictErr := Dump(Dict{}); dictErr != nil || string(dictEncoded) != "de" {
+		t.Errorf("Dump(Dict{}) = (%q, %v), want (%q, nil)", dictEncoded, dictErr, "de")
 	}
 
 	// Map entries whose encoded keys compare equal are ordered by encoded

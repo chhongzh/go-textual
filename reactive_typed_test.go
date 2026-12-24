@@ -24,11 +24,6 @@ func (o *typedWatchOwner) ReactiveNodeName() string      { return "TypedWatchOwn
 func (o *typedWatchOwner) ReactiveInitialized() bool     { return true }
 func (o *typedWatchOwner) ReactiveState() *ReactiveState { return &o.state }
 func (o *typedWatchOwner) ReactiveClosing() bool         { return o.closed.Load() }
-func (o *typedWatchOwner) record(tag string, old, new int) {
-	o.mu.Lock()
-	o.calls = append(o.calls, tag+":"+itoa(old)+"->"+itoa(new))
-	o.mu.Unlock()
-}
 func (o *typedWatchOwner) snapshot() []string {
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -37,9 +32,9 @@ func (o *typedWatchOwner) snapshot() []string {
 
 // recordMethod is a bound method value used to test duplicate detection
 // across receivers.
-func (o *typedWatchOwner) recordMethod(old, new int) {
+func (o *typedWatchOwner) recordMethod(oldValue, newValue int) {
 	o.mu.Lock()
-	o.calls = append(o.calls, "method:"+itoa(old)+"->"+itoa(new))
+	o.calls = append(o.calls, "method:"+itoa(oldValue)+"->"+itoa(newValue))
 	o.mu.Unlock()
 }
 
@@ -57,20 +52,26 @@ func TestFuncValueIdentity(t *testing.T) {
 	if funcValueID((func())(nil)) != 0 {
 		t.Error("funcValueID(typed nil) should be 0")
 	}
-	if funcValueID(plain) == 0 || funcValueID(plain) != funcValueID(plain) {
+	plainID := funcValueID(plain)
+	if plainID == 0 || plainID != funcValueID(plain) {
 		t.Error("a plain function should have a stable non-zero identity")
 	}
 	if funcValueID(first.recordMethod) == funcValueID(second.recordMethod) {
 		t.Error("method values bound to different receivers must have different identities")
 	}
-	if funcValueID(first.recordMethod) == funcValueID(first.recordMethod) {
+	firstMethodID := funcValueID(first.recordMethod)
+	secondMethodID := funcValueID(first.recordMethod)
+	if firstMethodID == secondMethodID {
 		t.Error("separately evaluated method values should have distinct identities")
 	}
 	bound := first.recordMethod
-	if funcValueID(bound) != funcValueID(bound) {
+	boundID := funcValueID(bound)
+	if boundID != funcValueID(bound) {
 		t.Error("the same method value variable should have a stable identity")
 	}
-	if funcValueID(func() {}) == funcValueID(func() {}) {
+	closureA := func() {}
+	closureB := func() {}
+	if funcValueID(closureA) == funcValueID(closureB) {
 		t.Error("distinct closures should have distinct identities")
 	}
 }

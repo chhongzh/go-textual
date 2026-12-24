@@ -266,6 +266,8 @@ type Region struct {
 }
 
 // ErrEmptyUnion is returned by RegionFromUnion when no regions are supplied.
+//
+//nolint:staticcheck,revive // mirrors Python rich's "At least one region expected" message
 var ErrEmptyUnion = errors.New("At least one region expected")
 
 // RegionFromUnion creates a Region from the union of other regions.
@@ -275,23 +277,13 @@ func RegionFromUnion(regions []Region) (Region, error) {
 	if len(regions) == 0 {
 		return Region{}, ErrEmptyUnion
 	}
-	minX := regions[0].X
-	maxX := regions[0].Right()
-	minY := regions[0].Y
-	maxY := regions[0].Bottom()
-	for _, region := range regions[1:] {
-		if region.X < minX {
-			minX = region.X
-		}
-		if right := region.Right(); right > maxX {
-			maxX = right
-		}
-		if region.Y < minY {
-			minY = region.Y
-		}
-		if bottom := region.Bottom(); bottom > maxY {
-			maxY = bottom
-		}
+	minX, minY := math.MaxInt, math.MaxInt
+	maxX, maxY := math.MinInt, math.MinInt
+	for _, region := range regions {
+		minX = min(minX, region.X)
+		minY = min(minY, region.Y)
+		maxX = max(maxX, region.Right())
+		maxY = max(maxY, region.Bottom())
 	}
 	return Region{minX, minY, maxX - minX, maxY - minY}, nil
 }
@@ -323,8 +315,8 @@ func (r Region) GetScrollToVisible(region Region, top bool) Offset {
 	left, regionTop, right, bottom := region.Corners()
 	var deltaX, deltaY int
 
-	if !((windowRight > left && left >= windowLeft) &&
-		(windowRight > right && right >= windowLeft)) {
+	if windowRight <= left || left < windowLeft ||
+		windowRight <= right || right < windowLeft {
 		// The region does not fit.
 		// The window needs to scroll on the X axis to bring region into view.
 		a := left - windowLeft
@@ -337,8 +329,8 @@ func (r Region) GetScrollToVisible(region Region, top bool) Offset {
 
 	if top {
 		deltaY = regionTop - windowTop
-	} else if !((windowBottom > regionTop && regionTop >= windowTop) &&
-		(windowBottom > bottom && bottom >= windowTop)) {
+	} else if windowBottom <= regionTop || regionTop < windowTop ||
+		windowBottom <= bottom || bottom < windowTop {
 		// The window needs to scroll on the Y axis to bring region into view.
 		a := regionTop - windowTop
 		b := regionTop - (windowBottom - region.Height)
@@ -579,35 +571,24 @@ func (r Region) Intersection(region Region) Region {
 	cy2 := cy1 + h2
 
 	var rx1, rx2, ry1, ry2 int
-	if x1 > cx2 {
-		rx1 = cx2
-	} else if x1 < cx1 {
-		rx1 = cx1
-	} else {
-		rx1 = x1
-	}
-	if y1 > cy2 {
-		ry1 = cy2
-	} else if y1 < cy1 {
-		ry1 = cy1
-	} else {
-		ry1 = y1
-	}
-	if x2 > cx2 {
-		rx2 = cx2
-	} else if x2 < cx1 {
-		rx2 = cx1
-	} else {
-		rx2 = x2
-	}
-	if y2 > cy2 {
-		ry2 = cy2
-	} else if y2 < cy1 {
-		ry2 = cy1
-	} else {
-		ry2 = y2
-	}
+	rx1 = regionClampAxis(x1, cx1, cx2)
+	ry1 = regionClampAxis(y1, cy1, cy2)
+	rx2 = regionClampAxis(x2, cx1, cx2)
+	ry2 = regionClampAxis(y2, cy1, cy2)
 	return Region{rx1, ry1, rx2 - rx1, ry2 - ry1}
+}
+
+// regionClampAxis mirrors the nested conditional expression used by Python's
+// Region.intersection: value if low <= value <= high, else the nearest bound.
+func regionClampAxis(value, low, high int) int {
+	switch {
+	case value > high:
+		return high
+	case value < low:
+		return low
+	default:
+		return value
+	}
 }
 
 // Union gets the smallest region that contains both regions.
@@ -1108,7 +1089,7 @@ func (s Shape) Hash() uint64 {
 	)
 	h := uint64(offset64)
 	mix := func(value int) {
-		h ^= uint64(value)
+		h ^= uint64(value) //nolint:gosec // negative values wrap deterministically into the hash
 		h *= prime64
 	}
 	for _, region := range s.regions {

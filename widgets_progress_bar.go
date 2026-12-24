@@ -147,8 +147,7 @@ type ProgressBarBar struct {
 	// renderable (Python's bar_renderable class attribute).
 	BarRenderable func(...BarOption) *Bar
 
-	clock  progressClock
-	period float64
+	clock progressClock
 
 	percentageReactive *txreactive.Reactive[widgetOptFloat]
 	gradientReactive   *txreactive.Reactive[*txcolor.Gradient]
@@ -196,7 +195,7 @@ func (b *ProgressBarBar) initProgressBarBar(owner any, options ...any) {
 
 	b.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	b.percentageReactive.PrivateValidate(b.validatePercentageValue)
-	b.percentageReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
+	_ = b.percentageReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
 		b.dispatchWatchPercentage(oldValue, value)
 	})
 	b.gradientReactive = txreactive.NewReactive[*txcolor.Gradient](nil)
@@ -438,7 +437,7 @@ func (s *PercentageStatus) DOMDefaultCSS() string { return PercentageStatusDefau
 
 // ValidatePercentage rounds a fraction to a whole percentage (Python's
 // PercentageStatus._validate_percentage).
-func (s *PercentageStatus) ValidatePercentage(percentage widgetOptFloat) widgetOptFloat {
+func (s *PercentageStatus) ValidatePercentage(percentage widgetOptFloat) widgetOptFloat { //nolint:revive // widgetOptFloat is the package-internal reactive representation of float | None
 	if !percentage.valid {
 		return widgetOptFloat{}
 	}
@@ -813,21 +812,21 @@ func (p *ProgressBar) initProgressBar(owner any, options ...any) {
 	}
 
 	p.progressReactive = txreactive.NewReactive(0.0, txreactive.WithReactiveInit(true))
-	p.progressReactive.PrivateWatch(func(oldValue, value float64) {
+	_ = p.progressReactive.PrivateWatch(func(oldValue, value float64) {
 		p.dispatchWatchProgress(oldValue, value)
 	})
 	p.totalReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	p.totalReactive.PrivateValidate(p.dispatchValidateTotal)
-	p.totalReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
+	_ = p.totalReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
 		p.dispatchWatchTotal(oldValue, value)
 	})
 	p.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	p.displayEtaReactive = txreactive.NewReactive(widgetOptInt{}, txreactive.WithReactiveInit(true))
-	p.displayEtaReactive.PrivateWatch(func(value widgetOptInt) {
+	_ = p.displayEtaReactive.PrivateWatch(func(_ widgetOptInt) {
 		p.syncEtaChild()
 	})
 	p.gradientReactive = txreactive.NewReactive[*txcolor.Gradient](nil, txreactive.WithReactiveInit(true))
-	p.gradientReactive.PrivateWatch(func(gradient *txcolor.Gradient) {
+	_ = p.gradientReactive.PrivateWatch(func(gradient *txcolor.Gradient) {
 		p.syncGradientChild()
 		if override, ok := p.outerSelf().(interface{ WatchGradient(*txcolor.Gradient) }); ok {
 			override.WatchGradient(gradient)
@@ -999,7 +998,7 @@ func (p *ProgressBar) dispatchWatchTotal(oldValue, value widgetOptFloat) {
 
 // WatchTotal updates the progress bar when the total changes (Python's
 // ProgressBar._watch_total).
-func (p *ProgressBar) WatchTotal(oldTotal, total *float64) {
+func (p *ProgressBar) WatchTotal(_ *float64, total *float64) {
 	p.Update(WithProgressBarUpdateTotal(total))
 }
 
@@ -1020,7 +1019,7 @@ func (p *ProgressBar) dispatchWatchProgress(oldValue, value float64) {
 
 // WatchProgress updates the progress bar when progress changes (Python's
 // ProgressBar._watch_progress).
-func (p *ProgressBar) WatchProgress(oldProgress, progress float64) {
+func (p *ProgressBar) WatchProgress(_ float64, progress float64) {
 	p.Update(WithProgressBarUpdateProgress(progress))
 }
 
@@ -1097,7 +1096,7 @@ func (p *ProgressBar) Compose() []any {
 
 // OnMount updates the progress bar and starts the ETA timer (Python's
 // ProgressBar.on_mount).
-func (p *ProgressBar) OnMount(event *Mount) {
+func (p *ProgressBar) OnMount(_ *Mount) {
 	p.Update()
 	p.SetInterval(1, func() { p.Update() }, WithTimerName("ProgressBar ETA"))
 	if p.clock != nil {
@@ -1201,7 +1200,7 @@ func (p *ProgressBar) syncGradientChild() {
 func (b *ProgressBarBar) OnCompose(event *Compose) { widgetComposeDirect(b, event) }
 
 // OnCompose composes and mounts any children of the PercentageStatus.
-func (p *PercentageStatus) OnCompose(event *Compose) { widgetComposeDirect(p, event) }
+func (s *PercentageStatus) OnCompose(event *Compose) { widgetComposeDirect(s, event) }
 
 // OnCompose composes and mounts any children of the ETAStatus.
-func (e *ETAStatus) OnCompose(event *Compose) { widgetComposeDirect(e, event) }
+func (s *ETAStatus) OnCompose(event *Compose) { widgetComposeDirect(s, event) }

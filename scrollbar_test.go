@@ -942,7 +942,7 @@ func TestScrollBarRenderScreenTransparentColor(t *testing.T) {
 		t.Fatalf("parent.AddChild(scrollbar): %v", err)
 	}
 	if screen.Screen() == nil {
-		// sanity: scrollbar must find the screen through its parent chain.
+		t.Fatal("sanity: screen must find itself through its parent chain")
 	}
 	if got := sb.Screen(); got == nil {
 		t.Fatalf("scrollbar did not find its screen")
@@ -1152,7 +1152,8 @@ func TestScrollBarMouseCaptureReleaseAndMove(t *testing.T) {
 	// Mouse move without a grab only stops the event.
 	_ = sb.SetGrabbed(nil)
 	sb.OnMouseMove(move)
-	if messages := scrollbarDrainMessages(sb); len(messages) != 0 {
+	messages = scrollbarDrainMessages(sb)
+	if len(messages) != 0 {
 		t.Fatalf("ungrabbed mouse move posted %d messages", len(messages))
 	}
 

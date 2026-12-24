@@ -16,6 +16,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 	"sync"
@@ -3554,6 +3555,10 @@ WJr3K6X1ijkplwrlCJORnGfoQfpaSU9F0ToU9YHsCig/DNStAjF5+RsDZ7dIhx/zRRblWQbLg8zwNH0o
 jNdeON89LFFC+e4iEqK7L5HIfN3yipD5hAGuWS/IAFfMXr0hczjeEFyzA0riT04xUpID0OCLCQdqu0y/BXRcI9ZNzVhk8AG3yJ34
 v8nXbBP/q1FEUtSfmvDyldnb6lei4rDy1W69VP4bHdBgPA==`
 
+// cjkUnifiedIdeographPrefix is the algorithmic name prefix shared by the CJK
+// unified ideograph ranges.
+const cjkUnifiedIdeographPrefix = "CJK UNIFIED IDEOGRAPH-"
+
 // unicodeAlgorithmicRanges lists inclusive code point ranges whose Unicode
 // name is an algorithmic prefix plus the code point in uppercase hex.
 var UnicodeAlgorithmicRanges = []struct {
@@ -3561,15 +3566,15 @@ var UnicodeAlgorithmicRanges = []struct {
 	Start  rune
 	End    rune
 }{
-	{"CJK UNIFIED IDEOGRAPH-", 0x3400, 0x4DBF},
-	{"CJK UNIFIED IDEOGRAPH-", 0x4E00, 0x9FFF},
-	{"CJK UNIFIED IDEOGRAPH-", 0x20000, 0x2A6DF},
-	{"CJK UNIFIED IDEOGRAPH-", 0x2A700, 0x2B81D},
-	{"CJK UNIFIED IDEOGRAPH-", 0x2B820, 0x2CEAD},
-	{"CJK UNIFIED IDEOGRAPH-", 0x2CEB0, 0x2EBE0},
-	{"CJK UNIFIED IDEOGRAPH-", 0x2EBF0, 0x2EE5D},
-	{"CJK UNIFIED IDEOGRAPH-", 0x30000, 0x3134A},
-	{"CJK UNIFIED IDEOGRAPH-", 0x31350, 0x33479},
+	{cjkUnifiedIdeographPrefix, 0x3400, 0x4DBF},
+	{cjkUnifiedIdeographPrefix, 0x4E00, 0x9FFF},
+	{cjkUnifiedIdeographPrefix, 0x20000, 0x2A6DF},
+	{cjkUnifiedIdeographPrefix, 0x2A700, 0x2B81D},
+	{cjkUnifiedIdeographPrefix, 0x2B820, 0x2CEAD},
+	{cjkUnifiedIdeographPrefix, 0x2CEB0, 0x2EBE0},
+	{cjkUnifiedIdeographPrefix, 0x2EBF0, 0x2EE5D},
+	{cjkUnifiedIdeographPrefix, 0x30000, 0x3134A},
+	{cjkUnifiedIdeographPrefix, 0x31350, 0x33479},
 	{"CJK COMPATIBILITY IDEOGRAPH-", 0xF900, 0xFA6D},
 	{"CJK COMPATIBILITY IDEOGRAPH-", 0xFA70, 0xFAD9},
 	{"CJK COMPATIBILITY IDEOGRAPH-", 0x2F800, 0x2FA1D},
@@ -4023,6 +4028,10 @@ var (
 	unicodeRuneToName map[rune]string
 )
 
+// unicodeTableCorruptMessage is the panic message used when the embedded
+// Unicode name table cannot be decoded.
+const unicodeTableCorruptMessage = "textual: corrupted embedded unicode name table"
+
 // loadUnicodeNames decodes the embedded Unicode name table and builds the
 // name -> rune and rune -> name maps.
 func loadUnicodeNames() {
@@ -4047,29 +4056,62 @@ func loadUnicodeNames() {
 		for position < len(data) {
 			prefixLength, n := binary.Uvarint(data[position:])
 			if n <= 0 {
-				panic("textual: corrupted embedded unicode name table")
+				panic(unicodeTableCorruptMessage)
+			}
+			prefixInt, ok := uvarintToInt(prefixLength)
+			if !ok {
+				panic(unicodeTableCorruptMessage)
 			}
 			position += n
 			suffixLength, n := binary.Uvarint(data[position:])
-			if n <= 0 || position+n+int(suffixLength) > len(data) || int(prefixLength) > len(previous) {
-				panic("textual: corrupted embedded unicode name table")
+			if n <= 0 {
+				panic(unicodeTableCorruptMessage)
+			}
+			suffixInt, ok := uvarintToInt(suffixLength)
+			if !ok {
+				panic(unicodeTableCorruptMessage)
+			}
+			if position+n+suffixInt > len(data) || prefixInt > len(previous) {
+				panic(unicodeTableCorruptMessage)
 			}
 			position += n
-			name := make([]byte, 0, int(prefixLength)+int(suffixLength))
-			name = append(name, previous[:prefixLength]...)
-			name = append(name, data[position:position+int(suffixLength)]...)
-			position += int(suffixLength)
+			name := make([]byte, 0, prefixInt+suffixInt)
+			name = append(name, previous[:prefixInt]...)
+			name = append(name, data[position:position+suffixInt]...)
+			position += suffixInt
 			codepoint, n := binary.Uvarint(data[position:])
 			if n <= 0 {
-				panic("textual: corrupted embedded unicode name table")
+				panic(unicodeTableCorruptMessage)
 			}
 			position += n
 			previous = name
 			s := string(name)
-			unicodeNameToRune[s] = rune(codepoint)
-			unicodeRuneToName[rune(codepoint)] = s
+			character, ok := uvarintToRune(codepoint)
+			if !ok {
+				panic(unicodeTableCorruptMessage)
+			}
+			unicodeNameToRune[s] = character
+			unicodeRuneToName[character] = s
 		}
 	})
+}
+
+// uvarintToInt converts a value decoded by binary.Uvarint to a non-negative
+// int, reporting false if the value does not fit.
+func uvarintToInt(value uint64) (int, bool) {
+	if value > math.MaxInt {
+		return 0, false
+	}
+	return int(value), true
+}
+
+// uvarintToRune converts a value decoded by binary.Uvarint to a Unicode code
+// point, reporting false if it is out of range.
+func uvarintToRune(value uint64) (rune, bool) {
+	if value > utf8.MaxRune {
+		return 0, false
+	}
+	return rune(value), true
 }
 
 // algorithmicUnicodeName returns the algorithmic Unicode name for a code
@@ -4102,6 +4144,8 @@ func UnicodeName(r rune) (string, bool) {
 
 // asciiUpper uppercases ASCII letters only, matching CPython's Unicode name
 // lookup (which is case-insensitive for ASCII letters only).
+//
+//nolint:revive // exported name is part of the public API and referenced by test shims.
 func AsciiUpper(s string) string {
 	b := []byte(s)
 	for i, c := range b {
@@ -4127,7 +4171,10 @@ func lookupAlgorithmicName(upper string) (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		r := rune(codepoint)
+		r, ok := uvarintToRune(codepoint)
+		if !ok {
+			return "", false
+		}
 		if name, ok := AlgorithmicUnicodeName(r); ok && name == upper {
 			return string(r), true
 		}

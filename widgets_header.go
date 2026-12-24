@@ -99,7 +99,7 @@ func (h *HeaderIcon) IconReactive() *txreactive.Reactive[string] { return h.icon
 
 // OnMount sets the tooltip or disables the icon when the command palette is
 // disabled (Python's HeaderIcon.on_mount).
-func (h *HeaderIcon) OnMount(event *Mount) {
+func (h *HeaderIcon) OnMount(_ *Mount) {
 	if widgetAppCommandPaletteEnabled(h.App()) {
 		h.SetTooltip("Open the command palette")
 	} else {
@@ -262,7 +262,7 @@ func (c *HeaderClock) SetTimeFormat(format string) error {
 func (c *HeaderClock) TimeFormatReactive() *txreactive.Reactive[string] { return c.timeFormatReactive }
 
 // OnMount starts the clock refresh timer (Python's HeaderClock._on_mount).
-func (c *HeaderClock) OnMount(event *Mount) {
+func (c *HeaderClock) OnMount(_ *Mount) {
 	c.SetInterval(1, func() { c.Refresh() }, WithTimerName("update header clock"))
 }
 
@@ -452,11 +452,11 @@ func (h *Header) initHeader(owner any, options ...any) {
 	h.showClock = config.showClock
 
 	h.tallReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true))
-	h.tallReactive.PrivateWatch(func(tall bool) { h.dispatchWatchTall(tall) })
+	_ = h.tallReactive.PrivateWatch(func(tall bool) { h.dispatchWatchTall(tall) })
 	h.iconReactive = txreactive.NewReactive("⭘", txreactive.WithReactiveInit(true))
-	h.iconReactive.PrivateWatch(func(icon string) { h.dispatchIconChanged(icon) })
+	_ = h.iconReactive.PrivateWatch(func(icon string) { h.dispatchIconChanged(icon) })
 	h.timeFormatReactive = txreactive.NewReactive("%X", txreactive.WithReactiveInit(true))
-	h.timeFormatReactive.PrivateWatch(func(format string) { h.dispatchTimeFormatChanged(format) })
+	_ = h.timeFormatReactive.PrivateWatch(func(format string) { h.dispatchTimeFormatChanged(format) })
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = h.tallReactive.Bind(host, "tall")
 		_ = h.iconReactive.Bind(host, "icon")
@@ -738,7 +738,7 @@ func (h *Header) pollScreenTitle() {
 
 // OnMount watches the app title reactives and sets the initial title (Python's
 // Header._on_mount).
-func (h *Header) OnMount(event *Mount) {
+func (h *Header) OnMount(_ *Mount) {
 	if h.titleWidget == nil {
 		if node, err := h.QueryOne("HeaderTitle", reflect.TypeOf(HeaderTitle{})); err == nil && node != nil {
 			if typed, ok := node.(*HeaderTitle); ok {
@@ -760,7 +760,7 @@ func (h *Header) OnMount(event *Mount) {
 }
 
 // OnUnmount stops the title polling timer.
-func (h *Header) OnUnmount(event *Unmount) {
+func (h *Header) OnUnmount(_ *Unmount) {
 	if h.pollTimer != nil {
 		h.pollTimer.Stop()
 		h.pollTimer = nil

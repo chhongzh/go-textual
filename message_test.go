@@ -228,10 +228,6 @@ type customEvent struct {
 	Value int
 }
 
-type derivedCustomMessage struct {
-	customMessage
-}
-
 func TestInitMessageOptions(t *testing.T) {
 	baseTime := GetTime
 	defer func() { GetTime = baseTime }()

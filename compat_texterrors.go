@@ -36,4 +36,6 @@ type NoWidget = txtexterrors.NoWidget
 type RenderError = txtexterrors.RenderError
 
 // TextualError is the base class for Textual errors.
+//
+//nolint:revive // re-exports the established TextualError name from package texterrors
 type TextualError = txtexterrors.TextualError

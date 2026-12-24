@@ -55,6 +55,10 @@ var ErrListIndexOutOfRange = errors.New("list index out of range")
 // next(tokens) exhausts the token stream.
 var ErrGeneratorStopIteration = errors.New("generator raised StopIteration")
 
+// tokenWhitespace is the name of the whitespace token produced by the CSS
+// tokenizer.
+const tokenWhitespace = "whitespace"
+
 // ---------------------------------------------------------------------------
 // Selector map
 // ---------------------------------------------------------------------------
@@ -159,6 +163,8 @@ func cssNewBuilder(factory func() DeclarationBuilder) DeclarationBuilder {
 }
 
 // cssErrorToken extracts the Token from a DeclarationError.Token value.
+//
+//nolint:revive // legacy exported name
 func CssErrorToken(value any) txcsstokenizer.Token {
 	switch token := value.(type) {
 	case txcsstokenizer.Token:
@@ -208,7 +214,7 @@ selectorLoop:
 				return nil, ErrListIndexOutOfRange
 			}
 			selectors[len(selectors)-1].AddPseudoClass(strings.TrimLeft(token.Value, ":"))
-		case "whitespace":
+		case tokenWhitespace:
 			if combinatorNone || combinator == CombinatorSame {
 				combinator = CombinatorDescendent
 				combinatorNone = false
@@ -271,25 +277,28 @@ func CombineSelectors(selectors1, selectors2 []Selector) ([]Selector, error) {
 	return combined, nil
 }
 
-// parseRuleSet parses a rule set from the token stream (Python's
-// parse_rule_set). It returns the rule set followed by its nested rule sets,
-// in the order Python yields them.
-func parseRuleSet(builderFactory func() DeclarationBuilder, scope string, tokens txcsstokenizer.TokenStream, token txcsstokenizer.Token, isDefaultRules bool, tieBreaker int) ([]RuleSet, error) {
+// parseRuleSetSelectors consumes selector tokens up to the opening brace and
+// returns the rule selectors together with the declaration set start token
+// (Python's selector parsing loop inside parse_rule_set).
+func parseRuleSetSelectors(
+	scope string,
+	tokens txcsstokenizer.TokenStream,
+	token txcsstokenizer.Token,
+) ([][]Selector, txcsstokenizer.Token, error) {
 	combinator := CombinatorDescendent
 	combinatorNone := false
 	var selectors []Selector
 	var ruleSelectors [][]Selector
-	builder := cssNewBuilder(builderFactory)
 
 selectorLoop:
 	for {
 		switch token.Name {
 		case "pseudo_class":
 			if len(selectors) == 0 {
-				return nil, ErrListIndexOutOfRange
+				return nil, token, ErrListIndexOutOfRange
 			}
 			selectors[len(selectors)-1].AddPseudoClass(strings.TrimLeft(token.Value, ":"))
-		case "whitespace":
+		case tokenWhitespace:
 			if combinatorNone || combinator == CombinatorSame {
 				combinator = CombinatorDescendent
 				combinatorNone = false
@@ -321,10 +330,10 @@ selectorLoop:
 		}
 		nextToken, ok, err := tokens.Next()
 		if err != nil {
-			return nil, err
+			return nil, token, err
 		}
 		if !ok {
-			return nil, ErrGeneratorStopIteration
+			return nil, token, ErrGeneratorStopIteration
 		}
 		token = nextToken
 	}
@@ -343,7 +352,59 @@ selectorLoop:
 		}
 		ruleSelectors = append(ruleSelectors, append([]Selector(nil), selectors...))
 	}
+	return ruleSelectors, token, nil
+}
 
+// appendDeclarationError adds declaration to builder, collecting any error it
+// reports.
+func appendDeclarationError(ruleErrors []RuleError, builder DeclarationBuilder, declaration Declaration) []RuleError {
+	if declarationError := builder.AddDeclaration(declaration); declarationError != nil {
+		ruleErrors = append(ruleErrors, RuleError{
+			Token:   CssErrorToken(declarationError.Token),
+			Message: declarationError.Message,
+		})
+	}
+	return ruleErrors
+}
+
+// mergeNestedRuleSets combines the recursively parsed nested rule sets with
+// the enclosing rule selectors (Python's combine_selectors loop inside
+// parse_rule_set).
+func mergeNestedRuleSets(ruleSelectors [][]Selector, recursiveParse []RuleSet, tieBreaker int) ([]RuleSet, error) {
+	var nestedRules []RuleSet
+	for _, ruleSelector := range ruleSelectors {
+		for _, ruleSet := range recursiveParse {
+			selectorSets := make([]SelectorSet, 0, len(ruleSet.SelectorSet))
+			for _, recursiveSelectors := range ruleSet.SelectorSet {
+				combined, err := CombineSelectors(ruleSelector, recursiveSelectors.Selectors)
+				if err != nil {
+					return nil, err
+				}
+				selectorSet := NewSelectorSet(combined, txcsstypes.Specificity3{})
+				selectorSet.TotalSpecificity()
+				selectorSets = append(selectorSets, selectorSet)
+			}
+			nestedRules = append(nestedRules, RuleSet{
+				SelectorSet:    selectorSets,
+				Styles:         ruleSet.Styles,
+				Errors:         ruleSet.Errors,
+				IsDefaultRules: ruleSet.IsDefaultRules,
+				TieBreaker:     ruleSet.TieBreaker + tieBreaker,
+			})
+		}
+	}
+	return nestedRules, nil
+}
+
+// parseRuleSet parses a rule set from the token stream (Python's
+// parse_rule_set). It returns the rule set followed by its nested rule sets,
+// in the order Python yields them.
+func parseRuleSet(builderFactory func() DeclarationBuilder, scope string, tokens txcsstokenizer.TokenStream, token txcsstokenizer.Token, isDefaultRules bool, tieBreaker int) ([]RuleSet, error) {
+	ruleSelectors, token, parseErr := parseRuleSetSelectors(scope, tokens, token)
+	if parseErr != nil {
+		return nil, parseErr
+	}
+	builder := cssNewBuilder(builderFactory)
 	declaration := Declaration{Token: token, Name: ""}
 	var ruleErrors []RuleError
 	var nestedRules []RuleSet
@@ -359,7 +420,7 @@ declarationLoop:
 		}
 		token = nextToken
 		name := token.Name
-		if name == "whitespace" || name == "declaration_end" {
+		if name == tokenWhitespace || name == "declaration_end" {
 			continue
 		}
 		switch name {
@@ -368,34 +429,13 @@ declarationLoop:
 			if err != nil {
 				return nil, err
 			}
-			for _, ruleSelector := range ruleSelectors {
-				for _, ruleSet := range recursiveParse {
-					selectorSets := make([]SelectorSet, 0, len(ruleSet.SelectorSet))
-					for _, recursiveSelectors := range ruleSet.SelectorSet {
-						combined, err := CombineSelectors(ruleSelector, recursiveSelectors.Selectors)
-						if err != nil {
-							return nil, err
-						}
-						selectorSet := NewSelectorSet(combined, txcsstypes.Specificity3{})
-						selectorSet.TotalSpecificity()
-						selectorSets = append(selectorSets, selectorSet)
-					}
-					nestedRules = append(nestedRules, RuleSet{
-						SelectorSet:    selectorSets,
-						Styles:         ruleSet.Styles,
-						Errors:         ruleSet.Errors,
-						IsDefaultRules: ruleSet.IsDefaultRules,
-						TieBreaker:     ruleSet.TieBreaker + tieBreaker,
-					})
-				}
+			merged, err := mergeNestedRuleSets(ruleSelectors, recursiveParse, tieBreaker)
+			if err != nil {
+				return nil, err
 			}
+			nestedRules = append(nestedRules, merged...)
 		case "declaration_name":
-			if declarationError := builder.AddDeclaration(declaration); declarationError != nil {
-				ruleErrors = append(ruleErrors, RuleError{
-					Token:   CssErrorToken(declarationError.Token),
-					Message: declarationError.Message,
-				})
-			}
+			ruleErrors = appendDeclarationError(ruleErrors, builder, declaration)
 			declaration = Declaration{Token: token, Name: strings.TrimRight(token.Value, ":")}
 		case "declaration_set_end":
 			break declarationLoop
@@ -404,12 +444,7 @@ declarationLoop:
 		}
 	}
 
-	if declarationError := builder.AddDeclaration(declaration); declarationError != nil {
-		ruleErrors = append(ruleErrors, RuleError{
-			Token:   CssErrorToken(declarationError.Token),
-			Message: declarationError.Message,
-		})
-	}
+	ruleErrors = appendDeclarationError(ruleErrors, builder, declaration)
 
 	ruleSet := RuleSet{
 		SelectorSet:    SelectorSetFromSelectors(ruleSelectors),
@@ -472,7 +507,7 @@ declarationLoop:
 			break
 		}
 		name := token.Name
-		if name == "whitespace" || name == "declaration_end" || name == "eof" {
+		if name == tokenWhitespace || name == "declaration_end" || name == "eof" {
 			continue
 		}
 		switch name {
@@ -605,7 +640,7 @@ type substituteTokenStream struct {
 	done      bool
 }
 
-func NewSubstituteTokenStream(source txcsstokenizer.TokenStream, cssVariables map[string][]txcsstokenizer.Token) *substituteTokenStream {
+func NewSubstituteTokenStream(source txcsstokenizer.TokenStream, cssVariables map[string][]txcsstokenizer.Token) txcsstokenizer.TokenStream {
 	return &substituteTokenStream{
 		source: source,
 		scope:  newCSSVariableScope(cssVariables),
@@ -619,117 +654,152 @@ func (s *substituteTokenStream) Next() (txcsstokenizer.Token, bool, error) {
 		s.pending = s.pending[1:]
 		return token, true, nil
 	}
-	for {
-		if s.done {
-			return txcsstokenizer.Token{}, false, nil
-		}
+	for !s.done {
+		var (
+			token txcsstokenizer.Token
+			ok    bool
+			err   error
+		)
 		switch s.state {
 		case substituteStateMain:
-			token, ok, err := s.source.Next()
-			if err != nil {
-				return txcsstokenizer.Token{}, false, err
-			}
-			if !ok {
-				s.done = true
-				return txcsstokenizer.Token{}, false, nil
-			}
-			switch token.Name {
-			case "variable_name":
-				// Trim the $ and the :, i.e. "$x:" -> "x".
-				name := token.Value[1 : len(token.Value)-1]
-				s.varHolder = s.scope.setDefault(name)
-				s.state = substituteStateVarLeadingWhitespace
-				return token, true, nil
-			case "variable_ref":
-				expansion, err := s.expandReference(token)
-				if err != nil {
-					return txcsstokenizer.Token{}, false, err
-				}
-				if len(expansion) == 0 {
-					continue
-				}
-				s.pending = expansion[1:]
-				return expansion[0], true, nil
-			default:
-				return token, true, nil
-			}
-
+			token, ok, err = s.nextMain()
 		case substituteStateVarLeadingWhitespace:
-			token, ok, err := s.source.Next()
-			if err != nil {
-				return txcsstokenizer.Token{}, false, err
-			}
-			if !ok {
-				s.done = true
-				return txcsstokenizer.Token{}, false, nil
-			}
-			if token.Name == "whitespace" {
-				return token, true, nil
-			}
-			s.current = token
-			s.needFetch = false
-			s.state = substituteStateVarValue
-
+			token, ok, err = s.nextVarLeadingWhitespace()
 		case substituteStateVarValue:
-			if s.needFetch {
-				s.needFetch = false
-				token, ok, err := s.source.Next()
-				if err != nil {
-					return txcsstokenizer.Token{}, false, err
-				}
-				if !ok {
-					s.done = true
-					return txcsstokenizer.Token{}, false, nil
-				}
-				s.current = token
-			}
-			token := s.current
-			switch token.Name {
-			case "whitespace":
-				s.scope.appendToken(s.varHolder, token)
-				s.needFetch = true
-				return token, true, nil
-			case "variable_value_end":
-				s.state = substituteStateMain
-				return token, true, nil
-			case "variable_ref":
-				refName := token.Value[1:]
-				refHolder, ok := s.scope.get(refName)
-				if !ok {
-					return txcsstokenizer.Token{}, false, cssUnresolvedVariableError(refName, s.scope.names(), token)
-				}
-				before := append([]txcsstokenizer.Token(nil), refHolder.tokens...)
-				s.scope.appendTokens(s.varHolder, before)
-				var expandFrom []txcsstokenizer.Token
-				if refHolder == s.varHolder {
-					// Extending a list with itself doubles it in Python; the
-					// reference tokens iterated below are the extended list.
-					expandFrom = append([]txcsstokenizer.Token(nil), s.varHolder.tokens...)
-				} else {
-					expandFrom = before
-				}
-				expansion := make([]txcsstokenizer.Token, len(expandFrom))
-				for index, refToken := range expandFrom {
-					expansion[index] = refToken.WithReference(&txcsstokenizer.ReferencedBy{
-						Name:     refName,
-						Location: token.Location,
-						Length:   utf8.RuneCountInString(token.Value),
-						Code:     token.Code,
-					})
-				}
-				s.needFetch = true
-				if len(expansion) == 0 {
-					continue
-				}
-				s.pending = expansion[1:]
-				return expansion[0], true, nil
-			default:
-				s.scope.appendToken(s.varHolder, token)
-				s.needFetch = true
-				return token, true, nil
-			}
+			token, ok, err = s.nextVarValue()
+		}
+		if err != nil {
+			return txcsstokenizer.Token{}, false, err
+		}
+		if ok {
+			return token, true, nil
 		}
 	}
+	return txcsstokenizer.Token{}, false, nil
+}
+
+// nextMain processes the main substitution state (Python's
+// substitute_references loop outside of a variable declaration).
+func (s *substituteTokenStream) nextMain() (txcsstokenizer.Token, bool, error) {
+	token, ok, nextErr := s.source.Next()
+	if nextErr != nil {
+		return txcsstokenizer.Token{}, false, nextErr
+	}
+	if !ok {
+		s.done = true
+		return txcsstokenizer.Token{}, false, nil
+	}
+	switch token.Name {
+	case "variable_name":
+		// Trim the $ and the :, i.e. "$x:" -> "x".
+		name := token.Value[1 : len(token.Value)-1]
+		s.varHolder = s.scope.setDefault(name)
+		s.state = substituteStateVarLeadingWhitespace
+		return token, true, nil
+	case "variable_ref":
+		expansion, err := s.expandReference(token)
+		if err != nil {
+			return txcsstokenizer.Token{}, false, err
+		}
+		if len(expansion) == 0 {
+			return txcsstokenizer.Token{}, false, nil
+		}
+		s.pending = expansion[1:]
+		return expansion[0], true, nil
+	default:
+		return token, true, nil
+	}
+}
+
+// nextVarLeadingWhitespace processes the state entered after a variable name,
+// which skips the whitespace separating the name from its value.
+func (s *substituteTokenStream) nextVarLeadingWhitespace() (txcsstokenizer.Token, bool, error) {
+	token, ok, err := s.source.Next()
+	if err != nil {
+		return txcsstokenizer.Token{}, false, err
+	}
+	if !ok {
+		s.done = true
+		return txcsstokenizer.Token{}, false, nil
+	}
+	if token.Name == tokenWhitespace {
+		return token, true, nil
+	}
+	s.current = token
+	s.needFetch = false
+	s.state = substituteStateVarValue
+	return txcsstokenizer.Token{}, false, nil
+}
+
+// nextVarValue processes the value of a variable declaration.
+func (s *substituteTokenStream) nextVarValue() (txcsstokenizer.Token, bool, error) {
+	if s.needFetch {
+		s.needFetch = false
+		token, ok, err := s.source.Next()
+		if err != nil {
+			return txcsstokenizer.Token{}, false, err
+		}
+		if !ok {
+			s.done = true
+			return txcsstokenizer.Token{}, false, nil
+		}
+		s.current = token
+	}
+	token := s.current
+	switch token.Name {
+	case tokenWhitespace:
+		s.scope.appendToken(s.varHolder, token)
+		s.needFetch = true
+		return token, true, nil
+	case "variable_value_end":
+		s.state = substituteStateMain
+		return token, true, nil
+	case "variable_ref":
+		expansion, err := s.expandVarValueReference(token)
+		if err != nil {
+			return txcsstokenizer.Token{}, false, err
+		}
+		s.needFetch = true
+		if len(expansion) == 0 {
+			return txcsstokenizer.Token{}, false, nil
+		}
+		s.pending = expansion[1:]
+		return expansion[0], true, nil
+	default:
+		s.scope.appendToken(s.varHolder, token)
+		s.needFetch = true
+		return token, true, nil
+	}
+}
+
+// expandVarValueReference resolves a variable reference inside a variable's
+// value, extending the variable's token holder with the referenced tokens.
+func (s *substituteTokenStream) expandVarValueReference(token txcsstokenizer.Token) ([]txcsstokenizer.Token, error) {
+	refName := token.Value[1:]
+	refHolder, ok := s.scope.get(refName)
+	if !ok {
+		return nil, cssUnresolvedVariableError(refName, s.scope.names(), token)
+	}
+	before := append([]txcsstokenizer.Token(nil), refHolder.tokens...)
+	s.scope.appendTokens(s.varHolder, before)
+	var expandFrom []txcsstokenizer.Token
+	if refHolder == s.varHolder {
+		// Extending a list with itself doubles it in Python; the
+		// reference tokens iterated below are the extended list.
+		expandFrom = append([]txcsstokenizer.Token(nil), s.varHolder.tokens...)
+	} else {
+		expandFrom = before
+	}
+	expansion := make([]txcsstokenizer.Token, len(expandFrom))
+	for index, refToken := range expandFrom {
+		expansion[index] = refToken.WithReference(&txcsstokenizer.ReferencedBy{
+			Name:     refName,
+			Location: token.Location,
+			Length:   utf8.RuneCountInString(token.Value),
+			Code:     token.Code,
+		})
+	}
+	return expansion, nil
 }
 
 // expandReference substitutes a variable reference token with the tokens of

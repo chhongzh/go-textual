@@ -39,6 +39,10 @@ import (
 //   - SetDisplay/SetVisible/SetDisabled/SetLoading (or fields) for Set
 //   - Prune/PruneNodes (on the node or its App) for Remove
 
+// cssQueryScreenField is the lower-case field/method name used to look up a
+// node's screen via reflection.
+const cssQueryScreenField = "screen"
+
 // ---------------------------------------------------------------------------
 // Query errors
 // ---------------------------------------------------------------------------
@@ -551,47 +555,60 @@ func (q *DOMQuery) Nodes() []any {
 		return nil
 	}
 	if !q.nodesComputed {
-		var initial []any
-		if q.deep {
-			initial = queryFilterWidgets(queryAllDescendants(q.node))
-		} else {
-			initial = queryFilterWidgets(queryDirectChildren(q.node))
-		}
-		nodes := make([]any, 0, len(initial))
-		for _, node := range initial {
-			matches := true
-			for _, filter := range q.filters {
-				if !querySelectorSetsMatch(filter, node) {
-					matches = false
-					break
-				}
-			}
-			if matches {
-				nodes = append(nodes, node)
-			}
-		}
-		if len(q.excludes) > 0 {
-			filtered := nodes[:0]
-			for _, node := range nodes {
-				excluded := false
-				for _, exclude := range q.excludes {
-					if querySelectorSetsMatch(exclude, node) {
-						excluded = true
-						break
-					}
-				}
-				if !excluded {
-					filtered = append(filtered, node)
-				}
-			}
-			nodes = filtered
-		}
-		q.nodes = nodes
-		q.nodesComputed = true
+		q.computeNodes()
 	}
 	result := make([]any, len(q.nodes))
 	copy(result, q.nodes)
 	return result
+}
+
+// computeNodes evaluates the query's filters and exclusions.
+func (q *DOMQuery) computeNodes() {
+	var initial []any
+	if q.deep {
+		initial = queryFilterWidgets(queryAllDescendants(q.node))
+	} else {
+		initial = queryFilterWidgets(queryDirectChildren(q.node))
+	}
+	nodes := make([]any, 0, len(initial))
+	for _, node := range initial {
+		if queryNodeMatchesFilters(node, q.filters) {
+			nodes = append(nodes, node)
+		}
+	}
+	if len(q.excludes) > 0 {
+		filtered := nodes[:0]
+		for _, node := range nodes {
+			if !queryNodeMatchesAnyFilters(node, q.excludes) {
+				filtered = append(filtered, node)
+			}
+		}
+		nodes = filtered
+	}
+	q.nodes = nodes
+	q.nodesComputed = true
+}
+
+// queryNodeMatchesFilters reports whether node matches every selector set
+// group (filters are ANDed).
+func queryNodeMatchesFilters(node any, filters [][]txcss.SelectorSet) bool {
+	for _, filter := range filters {
+		if !querySelectorSetsMatch(filter, node) {
+			return false
+		}
+	}
+	return true
+}
+
+// queryNodeMatchesAnyFilters reports whether node matches at least one
+// selector set group (excludes are ORed).
+func queryNodeMatchesAnyFilters(node any, filters [][]txcss.SelectorSet) bool {
+	for _, filter := range filters {
+		if querySelectorSetsMatch(filter, node) {
+			return true
+		}
+	}
+	return false
 }
 
 // Len returns the number of matched nodes (Python's __len__).
@@ -825,7 +842,7 @@ func queryIsInstance(node any, expectType reflect.Type) bool {
 
 func queryNodeRepr(node any) string {
 	if node == nil {
-		return "None"
+		return cssPyNone
 	}
 	if repr, ok := node.(interface{ PythonRepr() string }); ok {
 		return repr.PythonRepr()
@@ -841,7 +858,7 @@ func queryNodeRepr(node any) string {
 
 func queryNodeString(node any) string {
 	if node == nil {
-		return "None"
+		return cssPyNone
 	}
 	if stringer, ok := node.(interface{ PythonStr() string }); ok {
 		return stringer.PythonStr()
@@ -1133,8 +1150,8 @@ func queryFieldWriteClasses(field reflect.Value, classes map[string]struct{}) {
 		if field.IsNil() {
 			field.Set(reflect.MakeMap(field.Type()))
 		}
-		clear := reflect.MakeMap(field.Type())
-		field.Set(clear)
+		cleared := reflect.MakeMap(field.Type())
+		field.Set(cleared)
 		keys := make([]string, 0, len(classes))
 		for name := range classes {
 			keys = append(keys, name)
@@ -1400,7 +1417,10 @@ func queryNodeInlineStyles(node any) *txcss.Styles {
 				}
 				pointer := reflect.New(field.Type())
 				pointer.Elem().Set(field)
-				return pointer.Interface().(*txcss.Styles)
+				if styles, ok := pointer.Interface().(*txcss.Styles); ok {
+					return styles
+				}
+				return nil
 			}
 		}
 	}
@@ -1416,27 +1436,40 @@ func querySetStyleProperty(node any, name string, value any) error {
 	if inline := queryNodeInlineStyles(node); inline != nil {
 		return inline.SetStyleProperty(name, value)
 	}
-	if node != nil {
-		if method, ok := queryMethodValue(node, "SetStyleProperty"); ok &&
-			method.Type().NumIn() == 2 && method.Type().NumOut() == 1 {
-			paramName := method.Type().In(0)
-			if paramName.Kind() == reflect.String {
-				valueArg := reflect.ValueOf(value)
-				paramValue := method.Type().In(1)
-				if valueArg.IsValid() && valueArg.Type().AssignableTo(paramValue) {
-					results := method.Call([]reflect.Value{
-						reflect.ValueOf(name).Convert(paramName),
-						valueArg,
-					})
-					if err := cssReflectError(results[0]); err != nil {
-						return err
-					}
-					return nil
-				}
-			}
-		}
+	if handled, err := queryCallSetStyleProperty(node, name, value); handled {
+		return err
 	}
 	return txcsserrors.NewStyleTypeError("node does not expose styles")
+}
+
+// queryCallSetStyleProperty invokes node.SetStyleProperty(name, value) via
+// reflection when the node exposes a compatible method. It reports whether
+// the method was called and any error it returned.
+func queryCallSetStyleProperty(node any, name string, value any) (bool, error) {
+	if node == nil {
+		return false, nil
+	}
+	method, ok := queryMethodValue(node, "SetStyleProperty")
+	if !ok || method.Type().NumIn() != 2 || method.Type().NumOut() != 1 {
+		return false, nil
+	}
+	paramName := method.Type().In(0)
+	if paramName.Kind() != reflect.String {
+		return false, nil
+	}
+	valueArg := reflect.ValueOf(value)
+	paramValue := method.Type().In(1)
+	if !valueArg.IsValid() || !valueArg.Type().AssignableTo(paramValue) {
+		return false, nil
+	}
+	results := method.Call([]reflect.Value{
+		reflect.ValueOf(name).Convert(paramName),
+		valueArg,
+	})
+	if err := cssReflectError(results[0]); err != nil {
+		return true, err
+	}
+	return true, nil
 }
 
 func cssReflectError(value reflect.Value) error {
@@ -1730,7 +1763,7 @@ func queryNodeScreen(node any) any {
 		value = value.Elem()
 	}
 	if value.Kind() == reflect.Struct {
-		for _, name := range []string{"Screen", "screen"} {
+		for _, name := range []string{"Screen", cssQueryScreenField} {
 			field := value.FieldByName(name)
 			if field.IsValid() && field.CanInterface() {
 				return txcss.CssReflectNodeValue(field)

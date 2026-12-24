@@ -24,10 +24,6 @@ func cwbTypes(tokens []*MarkdownToken) []string {
 	return result
 }
 
-func cwbJoinTypes(tokens []*MarkdownToken) string {
-	return strings.Join(cwbTypes(tokens), " ")
-}
-
 func cwbInline(t *testing.T, src string) []*MarkdownToken {
 	t.Helper()
 	tokens := cwbParser().Parse(src)
@@ -100,11 +96,8 @@ func cwbFirstDeepLink(tokens []*MarkdownToken) *MarkdownToken {
 	return nil
 }
 
-func cwbParseState(tables, strike bool, defs map[string]mdRefDef) *mdParseState {
-	if defs == nil {
-		defs = map[string]mdRefDef{}
-	}
-	return &mdParseState{tables: tables, strikethrough: strike, defs: defs}
+func cwbParseState() *mdParseState {
+	return &mdParseState{tables: true, strikethrough: true, defs: map[string]mdRefDef{}}
 }
 
 func cwbLines(src string) []mdLine {
@@ -664,7 +657,7 @@ func TestCoverageWidgetsMarkdownLists(t *testing.T) {
 	}
 
 	// mdParseList with an invalid start line returns the start unchanged.
-	if blocks, next := mdParseList(cwbLines("x"), 0, 0, cwbParseState(true, true, nil)); blocks != nil || next != 0 {
+	if blocks, next := mdParseList(cwbLines("x"), 0, 0, cwbParseState()); blocks != nil || next != 0 {
 		t.Errorf("mdParseList invalid = %v,%d", blocks, next)
 	}
 	// A single-line list item keeps its map end.
@@ -911,34 +904,34 @@ func TestCoverageWidgetsMarkdownTableParsing(t *testing.T) {
 	if !ok || strings.Join(aligns, ",") != "left,center,right," {
 		t.Errorf("aligns = %v,%v", aligns, ok)
 	}
-	if aligns, ok := mdTableDelimiterAligns("---|---"); !ok || strings.Join(aligns, ",") != "," {
-		t.Errorf("simple aligns = %v,%v", aligns, ok)
+	if simpleAligns, simpleOK := mdTableDelimiterAligns("---|---"); !simpleOK || strings.Join(simpleAligns, ",") != "," {
+		t.Errorf("simple aligns = %v,%v", simpleAligns, simpleOK)
 	}
-	if aligns, ok := mdTableDelimiterAligns("  --- | ---  "); !ok || len(aligns) != 2 {
-		t.Errorf("indented aligns = %v,%v", aligns, ok)
+	if indentedAligns, indentedOK := mdTableDelimiterAligns("  --- | ---  "); !indentedOK || len(indentedAligns) != 2 {
+		t.Errorf("indented aligns = %v,%v", indentedAligns, indentedOK)
 	}
 	invalidDelims := []string{"", "x", "|", "a---", "--- x", "---x", "|", " : ", "a|b", "---|-x-", "| :: |"}
 	for _, line := range invalidDelims {
-		if got, ok := mdTableDelimiterAligns(line); ok {
+		if got, delimOK := mdTableDelimiterAligns(line); delimOK {
 			t.Errorf("mdTableDelimiterAligns(%q) = %v,true", line, got)
 		}
 	}
 	// Leading/trailing pipes are stripped and yield a single column.
-	if aligns, ok := mdTableDelimiterAligns("|---|---|"); !ok || len(aligns) != 2 || aligns[0] != "" || aligns[1] != "" {
-		t.Errorf("piped two columns aligns = %v,%v", aligns, ok)
+	if pipedAligns, pipedOK := mdTableDelimiterAligns("|---|---|"); !pipedOK || len(pipedAligns) != 2 || pipedAligns[0] != "" || pipedAligns[1] != "" {
+		t.Errorf("piped two columns aligns = %v,%v", pipedAligns, pipedOK)
 	}
-	if aligns, ok := mdTableDelimiterAligns("--- "); !ok || len(aligns) != 1 {
-		t.Errorf("trailing space aligns = %v,%v", aligns, ok)
+	if spacedAligns, spacedOK := mdTableDelimiterAligns("--- "); !spacedOK || len(spacedAligns) != 1 {
+		t.Errorf("trailing space aligns = %v,%v", spacedAligns, spacedOK)
 	}
 	// Empty middle cell is invalid.
-	if _, ok := mdTableDelimiterAligns("---||:---:"); ok {
+	if _, emptyOK := mdTableDelimiterAligns("---||:---:"); emptyOK {
 		t.Errorf("empty middle delimiter cell should be invalid")
 	}
 
-	if _, _, ok := mdTableHeaderCells("no pipe", "---"); ok {
+	if _, _, headerOK := mdTableHeaderCells("no pipe", "---"); headerOK {
 		t.Errorf("header without pipe should be invalid")
 	}
-	if _, _, ok := mdTableHeaderCells("a | b", "---"); ok {
+	if _, _, mismatchOK := mdTableHeaderCells("a | b", "---"); mismatchOK {
 		t.Errorf("mismatched columns should be invalid")
 	}
 	header, aligns, ok := mdTableHeaderCells("| a | b |", "| - | -: |")
@@ -1087,7 +1080,7 @@ func TestCoverageWidgetsMarkdownGroupingHelpers(t *testing.T) {
 		t.Errorf("empty quote should not end with paragraph")
 	}
 
-	st := cwbParseState(true, true, nil)
+	st := cwbParseState()
 	if mdLinesEndWithParagraph(nil, st) {
 		t.Errorf("nil lines end with paragraph")
 	}
@@ -1450,7 +1443,7 @@ func TestCoverageWidgetsMarkdownInlineEmphasis(t *testing.T) {
 	}
 
 	// Direct inline parse of a run of four stars is plain text.
-	if got := cwbTypes(mdParseInline("****", cwbParseState(true, true, nil), false)); len(got) != 1 || got[0] != "text:" {
+	if got := cwbTypes(mdParseInline("****", cwbParseState(), false)); len(got) != 1 || got[0] != "text:" {
 		t.Errorf("**** inline = %v", got)
 	}
 
@@ -1488,16 +1481,6 @@ func TestCoverageWidgetsMarkdownInlineEmphasis(t *testing.T) {
 // ---------------------------------------------------------------------------
 // Inline links, images and references
 // ---------------------------------------------------------------------------
-
-func cwbInlineLink(t *testing.T, src string) *MarkdownToken {
-	t.Helper()
-	children := cwbInline(t, src)
-	link := cwbFirstType(children, "link_open")
-	if link == nil {
-		t.Fatalf("no link in %q: %v", src, mdTokenSummary(children))
-	}
-	return link
-}
 
 func TestCoverageWidgetsMarkdownInlineLinks(t *testing.T) {
 	links := []struct {
@@ -1647,8 +1630,8 @@ func TestCoverageWidgetsMarkdownReferenceLinks(t *testing.T) {
 		t.Errorf("missing reference text = %q", got)
 	}
 	// Reference definitions alone produce no tokens.
-	if tokens := cwbParser().Parse("[foo]: /url\n"); len(tokens) != 0 {
-		t.Errorf("def-only tokens = %v", mdTokenSummary(tokens))
+	if defTokens := cwbParser().Parse("[foo]: /url\n"); len(defTokens) != 0 {
+		t.Errorf("def-only tokens = %v", mdTokenSummary(defTokens))
 	}
 	// Duplicated definitions keep the first.
 	tokens = cwbParser().Parse("[foo]: /first\n[foo]: /second\n\n[foo]")
@@ -2255,11 +2238,11 @@ func TestCoverageWidgetsMarkdownInlineUnicodePunctuation(t *testing.T) {
 	if !canOpen && canClose {
 		t.Errorf("mdScanDelims unicode = %v,%v", canOpen, canClose)
 	}
-	if open, close := mdScanDelims("a*b", 1, 1, false); open || close {
-		t.Errorf("mdScanDelims intraword no-split = %v,%v, want false,false", open, close)
+	if openDelim, closeDelim := mdScanDelims("a*b", 1, 1, false); openDelim || closeDelim {
+		t.Errorf("mdScanDelims intraword no-split = %v,%v, want false,false", openDelim, closeDelim)
 	}
-	if open, close := mdScanDelims("a*b", 1, 1, true); !open || !close {
-		t.Errorf("mdScanDelims intraword split = %v,%v, want true,true", open, close)
+	if openDelim, closeDelim := mdScanDelims("a*b", 1, 1, true); !openDelim || !closeDelim {
+		t.Errorf("mdScanDelims intraword split = %v,%v, want true,true", openDelim, closeDelim)
 	}
 	// addText ignores empty strings.
 	parser := &mdInlineParser{}
@@ -2281,7 +2264,7 @@ func TestCoverageWidgetsMarkdownInlineUnicodePunctuation(t *testing.T) {
 		t.Errorf("single-space softbreak = %v", mdTokenSummary(children))
 	}
 	// A line consisting only of spaces before newline removes the empty text token.
-	children = mdParseInline(" \nb", cwbParseState(true, true, nil), false)
+	children = mdParseInline(" \nb", cwbParseState(), false)
 	if len(children) != 2 || children[0].Type != "softbreak" || children[1].Content != "b" {
 		t.Errorf("blank-space softbreak = %v", mdTokenSummary(children))
 	}
@@ -2467,8 +2450,8 @@ func TestCoverageWidgetsMarkdownBlockMethods(t *testing.T) {
 	if got := markdownBlockOf(&MarkdownBlock{}); got == nil {
 		t.Errorf("markdownBlockOf direct block nil")
 	}
-	if got := markdownBlockOf(block); got == &block.MarkdownBlock {
-		// block is *MarkdownParagraph embedding MarkdownBlock
+	if got := markdownBlockOf(block); got != &block.MarkdownBlock {
+		t.Errorf("markdownBlockOf embedded block = %v, want %v", got, &block.MarkdownBlock)
 	}
 	para := NewMarkdownParagraph(md, &MarkdownToken{Type: "paragraph_open", Map: mdMapRange(0, 1)})
 	if got := markdownBlockOf(para); got != &para.MarkdownBlock {
@@ -2568,7 +2551,7 @@ func TestCoverageWidgetsMarkdownListCompose(t *testing.T) {
 		listToken := &MarkdownToken{Type: tokenType, Tag: tag, Map: mdMapRange(0, 4)}
 		parent := &MarkdownBlock{}
 		_ = parent
-		var blocks []any
+		blocks := make([]any, 0, len(bullets))
 		for index, bullet := range bullets {
 			itemToken := &MarkdownToken{Type: "list_item_open", Tag: "li", Map: mdMapRange(index, index+1)}
 			var item any
@@ -3074,7 +3057,7 @@ func TestCoverageWidgetsMarkdownWidgetOverrides(t *testing.T) {
 	if !cfg.openLinks || initial == nil || *initial != "first" {
 		t.Errorf("parseMarkdownOptions = %+v %v", cfg, initial)
 	}
-	cfg, initial, _ = parseMarkdownOptions([]any{&s})
+	_, initial, _ = parseMarkdownOptions([]any{&s})
 	if initial != &s {
 		t.Errorf("parseMarkdownOptions *string = %v", initial)
 	}

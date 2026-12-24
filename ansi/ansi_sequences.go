@@ -10,6 +10,8 @@ import (
 // special "ignore" marker consumed by XTermParser.
 
 // ANSISequenceKind identifies what an ANSISequence entry represents.
+//
+//nolint:revive // exported name is part of the public API.
 type ANSISequenceKind uint8
 
 const (
@@ -25,6 +27,8 @@ const (
 // ANSISequence is the Go equivalent of a value in ANSI_SEQUENCES_KEYS: either
 // a tuple of Keys, a string, or the IgnoredSequence marker from the Python
 // implementation.
+//
+//nolint:revive // exported name is part of the public API.
 type ANSISequence struct {
 	Kind ANSISequenceKind
 	Keys []txkeys.Keys // set when Kind == ANSISequenceKindKeys

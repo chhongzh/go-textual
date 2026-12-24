@@ -502,7 +502,11 @@ func TestRenderCoreSelectionReflectionCoverage(t *testing.T) {
 	if _, ok := selectionField(42, "Region"); ok {
 		t.Errorf("selectionField(non-struct) should fail")
 	}
-	if _, ok := selectionField(rcUnexportedWidget{}, "region"); ok {
+	unexported := rcUnexportedWidget{region: Region{X: 1, Y: 1, Width: 1, Height: 1}}
+	if unexported.region.Width != 1 {
+		t.Errorf("rcUnexportedWidget region width = %d, want 1", unexported.region.Width)
+	}
+	if _, ok := selectionField(unexported, "region"); ok {
 		t.Errorf("selectionField(unexported) should fail")
 	}
 	if field, ok := selectionField(rcFieldWidget{Region: Region{X: 1, Y: 1, Width: 1, Height: 1}}, "Region"); !ok || !field.IsValid() {

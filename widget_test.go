@@ -355,8 +355,9 @@ func wtAttach(t *testing.T, size Size, options ...WidgetOption) (*wtApp, *wtScre
 	return app, screen, widget
 }
 
-// wtAttachWidget attaches an existing widget to a fresh app and screen.
-func wtAttachWidget(t *testing.T, widget any, size Size) (*wtApp, *wtScreen) {
+// wtAttachWidget attaches an existing widget to a fresh app and screen and
+// returns the screen.
+func wtAttachWidget(t *testing.T, widget any, size Size) *wtScreen {
 	t.Helper()
 	app := newWTApp()
 	screen := newWTScreen(size)
@@ -367,7 +368,7 @@ func wtAttachWidget(t *testing.T, widget any, size Size) (*wtApp, *wtScreen) {
 	if err := screen.AddChild(widget); err != nil {
 		t.Fatalf("screen.AddChild(widget): %v", err)
 	}
-	return app, screen
+	return screen
 }
 
 // wtApplyCSS parses css and applies it to each node.
@@ -1063,7 +1064,7 @@ func TestWidgetHasFocusWithinChild(t *testing.T) {
 	if err := parent.AddChild(child); err != nil {
 		t.Fatal(err)
 	}
-	_, screen := wtAttachWidget(t, parent, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, parent, Size{Width: 20, Height: 10})
 	if parent.HasFocusWithin() {
 		t.Errorf("HasFocusWithin initially false")
 	}
@@ -1194,7 +1195,7 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 
 	// Component classes.
 	comp := newWTCompWidget(WithID("comp"))
-	_, _ = wtAttachWidget(t, comp, Size{Width: 20, Height: 5})
+	_ = wtAttachWidget(t, comp, Size{Width: 20, Height: 5})
 	wtApplyCSS(t, `.wt--label { color: #ff0000; background: #0000ff; }`, comp)
 	componentStyles, err := comp.GetComponentStyles("wt--label")
 	if err != nil {
@@ -1354,7 +1355,7 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 
 func TestWidgetContentDimensions(t *testing.T) {
 	w := newWTRenderWidget("hello world", WithID("txt"))
-	_, _ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
+	_ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
 	if got := w.GetContentWidth(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}); got != 11 {
 		t.Errorf("GetContentWidth(container 20) = %d, want 11", got)
 	}
@@ -1394,7 +1395,7 @@ func TestWidgetContentDimensions(t *testing.T) {
 func TestWidgetRegionsAndScrollbarSpace(t *testing.T) {
 	w := NewWidget(WithID("reg"))
 	wtSetInlineStyles(t, w, "padding: 1; border: solid #ffffff; margin: 1;")
-	_, screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
 	screen.regions[w] = Region{X: 2, Y: 3, Width: 10, Height: 6}
 	w.size = Size{Width: 10, Height: 6}
 
@@ -1493,7 +1494,7 @@ func TestWidgetRelativeChildren(t *testing.T) {
 
 func TestWidgetRenderLineBasics(t *testing.T) {
 	w := newWTRenderWidget("hello", WithID("hello"))
-	_, screen := wtAttachWidget(t, w, Size{Width: 10, Height: 3})
+	screen := wtAttachWidget(t, w, Size{Width: 10, Height: 3})
 	screen.regions[w] = Region{X: 0, Y: 0, Width: 10, Height: 3}
 	w.size = Size{Width: 10, Height: 3}
 
@@ -1574,7 +1575,7 @@ func (w *Widget) regionForTest(region Region) {
 
 func TestWidgetGetStyleAt(t *testing.T) {
 	w := newWTRenderWidget("hello", WithID("styled"))
-	_, screen := wtAttachWidget(t, w, Size{Width: 10, Height: 5})
+	screen := wtAttachWidget(t, w, Size{Width: 10, Height: 5})
 	screen.regions[w] = Region{X: 2, Y: 1, Width: 6, Height: 3}
 	w.size = Size{Width: 6, Height: 3}
 
@@ -1621,7 +1622,7 @@ func colorPtr(value Color) *Color { return &value }
 
 func TestWidgetGetSelectionAndJustify(t *testing.T) {
 	w := newWTRenderWidget("hello\nworld", WithID("sel"))
-	_, _ = wtAttachWidget(t, w, Size{Width: 10, Height: 5})
+	_ = wtAttachWidget(t, w, Size{Width: 10, Height: 5})
 	selection := Selection{
 		Start: &Offset{X: 1, Y: 0},
 		End:   &Offset{X: 3, Y: 1},
@@ -1741,21 +1742,21 @@ func TestWidgetPostRender(t *testing.T) {
 
 // newWTScrollable creates a scrollable widget attached to a fake screen with
 // the given region, container and virtual sizes, and overflow: auto auto.
-func newWTScrollable(t *testing.T, region Region, container, virtual Size) (*wtApp, *wtScreen, *wtScrollWidget) {
+func newWTScrollable(t *testing.T, region Region, container, virtual Size) (*wtScreen, *wtScrollWidget) {
 	t.Helper()
 	ws := newWTScrollWidget(WithID("scroll"))
-	app, screen := wtAttachWidget(t, ws, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, ws, Size{Width: 20, Height: 10})
 	screen.regions[ws] = region
 	ws.size = region.Size()
 	ws.containerSize = container
 	wtApplyCSS(t, `#scroll { overflow: auto auto; }`, ws)
 	_ = ws.SetVirtualSize(virtual)
-	return app, screen, ws
+	return screen, ws
 }
 
 func TestWidgetRefreshScrollbars(t *testing.T) {
 	// Both scrollbars required.
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	if !ws.ShowVerticalScrollbar() || !ws.ShowHorizontalScrollbar() {
 		t.Errorf("show scrollbars = (%v,%v), want (true,true)", ws.ShowVerticalScrollbar(), ws.ShowHorizontalScrollbar())
@@ -1788,7 +1789,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// Stabilization: a horizontal scrollbar that only appears because of the
 	// vertical scrollbar toggles off on the next refresh and back on after.
-	_, _, ws2 := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 10, Height: 20})
+	_, ws2 := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 10, Height: 20})
 	ws2.RefreshScrollbars()
 	if !ws2.ShowHorizontalScrollbar() || !ws2.ShowVerticalScrollbar() {
 		t.Fatalf("first refresh show = (%v,%v), want (true,true)", ws2.ShowHorizontalScrollbar(), ws2.ShowVerticalScrollbar())
@@ -1808,7 +1809,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// overflow: hidden hidden hides scrollbars.
 	hidden := newWTScrollWidget()
-	_, _ = wtAttachWidget(t, hidden, Size{Width: 10, Height: 5})
+	_ = wtAttachWidget(t, hidden, Size{Width: 10, Height: 5})
 	hidden.containerSize = Size{Width: 10, Height: 5}
 	_ = hidden.SetVirtualSize(Size{Width: 50, Height: 50})
 	wtApplyCSS(t, `#scroll { overflow: hidden hidden; }`, hidden)
@@ -1819,7 +1820,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// overflow: scroll always shows scrollbars.
 	scrolled := newWTScrollWidget(WithID("scroll"))
-	_, _ = wtAttachWidget(t, scrolled, Size{Width: 10, Height: 5})
+	_ = wtAttachWidget(t, scrolled, Size{Width: 10, Height: 5})
 	scrolled.containerSize = Size{Width: 10, Height: 5}
 	_ = scrolled.SetVirtualSize(Size{Width: 2, Height: 2})
 	wtApplyCSS(t, `#scroll { overflow: scroll scroll; }`, scrolled)
@@ -1830,7 +1831,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// Non-scrollable widgets ignore RefreshScrollbars.
 	plain := NewWidget()
-	_, _ = wtAttachWidget(t, plain, Size{Width: 10, Height: 5})
+	_ = wtAttachWidget(t, plain, Size{Width: 10, Height: 5})
 	plain.containerSize = Size{Width: 10, Height: 5}
 	_ = plain.SetVirtualSize(Size{Width: 50, Height: 50})
 	plain.RefreshScrollbars()
@@ -1843,7 +1844,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 }
 
 func TestWidgetScrollToAndRelative(t *testing.T) {
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Immediate, non-animated scroll_to.
@@ -1975,7 +1976,7 @@ func TestWidgetScrollToAndRelative(t *testing.T) {
 }
 
 func TestWidgetScrollPointerEvents(t *testing.T) {
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Wheel down scrolls by scroll_sensitivity_y (default 2).
@@ -2068,7 +2069,7 @@ func TestWidgetScrollPointerEvents(t *testing.T) {
 }
 
 func TestWidgetScrollToRegion(t *testing.T) {
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Region already visible: no scroll.
@@ -2128,7 +2129,7 @@ func TestWidgetScrollToRegion(t *testing.T) {
 }
 
 func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
-	_, screen, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	screen, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	child := NewWidget(WithID("child"))
@@ -2208,7 +2209,7 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 }
 
 func TestWidgetScrollActions(t *testing.T) {
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	// Actions schedule scrolling after refresh (no immediate option); verify
 	// they are accepted (no SkipAction) and return nil.
@@ -2265,20 +2266,20 @@ func TestComposeWidgetsValidationAndFlattening(t *testing.T) {
 	}
 
 	// Invalid children produce MountError messages.
-	if _, err := ComposeWidgets(nil, ComposeResult{nil}); err == nil {
+	if _, composeErr := ComposeWidgets(nil, ComposeResult{nil}); composeErr == nil {
 		t.Errorf("nil child should error")
-	} else if !strings.Contains(err.Error(), "Can't mount <nil>; expected a Widget instance.") {
-		t.Errorf("nil child error = %v", err)
+	} else if !strings.Contains(composeErr.Error(), "Can't mount <nil>; expected a Widget instance.") {
+		t.Errorf("nil child error = %v", composeErr)
 	}
-	if _, err := ComposeWidgets(nil, ComposeResult{"not a widget"}); err == nil {
+	if _, composeErr := ComposeWidgets(nil, ComposeResult{"not a widget"}); composeErr == nil {
 		t.Errorf("string child should error")
-	} else if !strings.Contains(err.Error(), "expected a Widget instance") {
-		t.Errorf("string child error = %v", err)
+	} else if !strings.Contains(composeErr.Error(), "expected a Widget instance") {
+		t.Errorf("string child error = %v", composeErr)
 	}
-	if _, err := ComposeWidgets(nil, ComposeResult{&Widget{}}); err == nil {
+	if _, composeErr := ComposeWidgets(nil, ComposeResult{&Widget{}}); composeErr == nil {
 		t.Errorf("uninitialized widget should error")
-	} else if !strings.Contains(err.Error(), "Widget is missing an 'id' attribute") {
-		t.Errorf("uninitialized widget error = %v", err)
+	} else if !strings.Contains(composeErr.Error(), "Widget is missing an 'id' attribute") {
+		t.Errorf("uninitialized widget error = %v", composeErr)
 	}
 
 	// ComposeWith attaches children to the container's pending children and
@@ -2426,8 +2427,8 @@ func TestWidgetMount(t *testing.T) {
 	if await == nil || len(await.Widgets) != 2 || await.Parent != parent {
 		t.Fatalf("AwaitMount = %+v", await)
 	}
-	if err := await.Await(); err != nil {
-		t.Errorf("AwaitMount.Await: %v", err)
+	if awaitErr := await.Await(); awaitErr != nil {
+		t.Errorf("AwaitMount.Await: %v", awaitErr)
 	}
 	if children := parent.Children(); len(children) != 2 || !widgetSame(children[0], a) || !widgetSame(children[1], b) {
 		t.Fatalf("children after mount = %v", children)
@@ -2437,46 +2438,46 @@ func TestWidgetMount(t *testing.T) {
 	}
 
 	// Duplicate IDs error.
-	if _, err := parent.Mount([]any{NewWidget(WithID("dup")), NewWidget(WithID("dup"))}); err == nil {
+	if _, mountErr := parent.Mount([]any{NewWidget(WithID("dup")), NewWidget(WithID("dup"))}); mountErr == nil {
 		t.Errorf("duplicate IDs should error")
-	} else if !strings.Contains(err.Error(), "Tried to insert 2 widgets with the same ID 'dup'") {
-		t.Errorf("duplicate ID error = %v", err)
+	} else if !strings.Contains(mountErr.Error(), "Tried to insert 2 widgets with the same ID 'dup'") {
+		t.Errorf("duplicate ID error = %v", mountErr)
 	}
 	// before and after together error.
-	if _, err := parent.Mount([]any{NewWidget()}, WithMountBefore(a), WithMountAfter(b)); err == nil {
+	if _, mountErr := parent.Mount([]any{NewWidget()}, WithMountBefore(a), WithMountAfter(b)); mountErr == nil {
 		t.Errorf("before+after should error")
-	} else if !strings.Contains(err.Error(), "Only one of `before` or `after` can be handled -- not both") {
-		t.Errorf("before+after error = %v", err)
+	} else if !strings.Contains(mountErr.Error(), "Only one of `before` or `after` can be handled -- not both") {
+		t.Errorf("before+after error = %v", mountErr)
 	}
 
 	// Mount before another child.
 	c := NewWidget(WithID("c"))
-	if _, err := parent.Mount([]any{c}, WithMountBefore(b)); err != nil {
-		t.Fatalf("Mount before: %v", err)
+	if _, mountErr := parent.Mount([]any{c}, WithMountBefore(b)); mountErr != nil {
+		t.Fatalf("Mount before: %v", mountErr)
 	}
 	if children := parent.Children(); len(children) != 3 || !widgetSame(children[0], a) || !widgetSame(children[1], c) || !widgetSame(children[2], b) {
 		t.Errorf("children after before = %v, want [a c b]", children)
 	}
 	// Mount after another child.
 	d := NewWidget(WithID("d"))
-	if _, err := parent.Mount([]any{d}, WithMountAfter(a)); err != nil {
-		t.Fatalf("Mount after: %v", err)
+	if _, mountErr := parent.Mount([]any{d}, WithMountAfter(a)); mountErr != nil {
+		t.Fatalf("Mount after: %v", mountErr)
 	}
 	if children := parent.Children(); len(children) != 4 || !widgetSame(children[0], a) || !widgetSame(children[1], d) || !widgetSame(children[2], c) || !widgetSame(children[3], b) {
 		t.Errorf("children after after = %v, want [a d c b]", children)
 	}
 	// Mount before an integer index.
 	e := NewWidget(WithID("e"))
-	if _, err := parent.Mount([]any{e}, WithMountBefore(1)); err != nil {
-		t.Fatalf("Mount before index: %v", err)
+	if _, mountErr := parent.Mount([]any{e}, WithMountBefore(1)); mountErr != nil {
+		t.Fatalf("Mount before index: %v", mountErr)
 	}
 	if children := parent.Children(); len(children) != 5 || !widgetSame(children[1], e) {
 		t.Errorf("children after before index = %v, want e at 1", children)
 	}
 	// Mount before a selector string.
 	f := NewWidget(WithID("f"))
-	if _, err := parent.Mount([]any{f}, WithMountBefore("#c")); err != nil {
-		t.Fatalf("Mount before selector: %v", err)
+	if _, mountErr := parent.Mount([]any{f}, WithMountBefore("#c")); mountErr != nil {
+		t.Fatalf("Mount before selector: %v", mountErr)
 	}
 	children := parent.Children()
 	indexC, indexF := -1, -1
@@ -2494,21 +2495,21 @@ func TestWidgetMount(t *testing.T) {
 
 	// Mount before a widget that has no parent errors.
 	orphan := NewWidget()
-	if _, err := parent.Mount([]any{NewWidget()}, WithMountBefore(orphan)); err == nil {
+	if _, mountErr := parent.Mount([]any{NewWidget()}, WithMountBefore(orphan)); mountErr == nil {
 		t.Errorf("Mount before orphan should error")
-	} else if !strings.Contains(err.Error(), "has no parent") {
-		t.Errorf("orphan error = %v", err)
+	} else if !strings.Contains(mountErr.Error(), "has no parent") {
+		t.Errorf("orphan error = %v", mountErr)
 	}
 	// Mounting relative to a widget in another parent mounts into that
 	// widget's parent.
 	otherParent := NewWidget()
 	otherChild := NewWidget(WithID("other-child"))
-	if err := otherParent.AddChild(otherChild); err != nil {
-		t.Fatal(err)
+	if addErr := otherParent.AddChild(otherChild); addErr != nil {
+		t.Fatal(addErr)
 	}
 	relative := NewWidget(WithID("relative"))
-	if _, err := parent.Mount([]any{relative}, WithMountBefore(otherChild)); err != nil {
-		t.Fatalf("Mount before widget in another parent: %v", err)
+	if _, mountErr := parent.Mount([]any{relative}, WithMountBefore(otherChild)); mountErr != nil {
+		t.Fatalf("Mount before widget in another parent: %v", mountErr)
 	}
 	otherChildren := otherParent.Children()
 	if len(otherChildren) != 2 || !widgetSame(otherChildren[0], relative) || !widgetSame(otherChildren[1], otherChild) {
@@ -2517,8 +2518,8 @@ func TestWidgetMount(t *testing.T) {
 
 	// Mounting on a closing or pruning widget is a no-op.
 	closing := NewWidget()
-	if err := parent.AddChild(closing); err != nil {
-		t.Fatal(err)
+	if addErr := parent.AddChild(closing); addErr != nil {
+		t.Fatal(addErr)
 	}
 	closing.SetClosing(true)
 	await, err = closing.Mount([]any{NewWidget()})
@@ -2733,7 +2734,7 @@ func TestWidgetRemoveAndRemoveChildren(t *testing.T) {
 
 func TestWidgetAwaitMountAndVirtualDOM(t *testing.T) {
 	w := newWTScrollWidget(WithID("virtual"))
-	_, _ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
+	_ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
 	w.containerSize = Size{Width: 10, Height: 5}
 	_ = w.SetVirtualSize(Size{Width: 20, Height: 12})
 	wtApplyCSS(t, `#virtual { overflow: auto auto; }`, w)
@@ -3246,7 +3247,7 @@ func TestWidgetPostMessageAndForwardEvent(t *testing.T) {
 
 func TestWidgetOnMountShowHide(t *testing.T) {
 	w := newWTScrollWidget(WithID("mount"))
-	_, screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
 	wtApplyCSS(t, `#mount { overflow-y: scroll; overflow-x: scroll; }`, w)
 	w.OnMount(NewMount())
 	if !w.ShowVerticalScrollbar() || !w.ShowHorizontalScrollbar() {
@@ -3284,7 +3285,7 @@ func TestWidgetOnMountShowHide(t *testing.T) {
 	}
 	// OnMount with hidden overflow does not show scrollbars.
 	hidden := newWTScrollWidget()
-	_, _ = wtAttachWidget(t, hidden, Size{Width: 20, Height: 10})
+	_ = wtAttachWidget(t, hidden, Size{Width: 20, Height: 10})
 	wtApplyCSS(t, `Widget { overflow: hidden hidden; }`, hidden)
 	hidden.OnMount(NewMount())
 	if hidden.ShowVerticalScrollbar() || hidden.ShowHorizontalScrollbar() {
@@ -3427,7 +3428,7 @@ func TestWidgetCheckRefreshPostsMessages(t *testing.T) {
 	if w.scrollRequired {
 		t.Errorf("scrollRequired should be cleared even when no UpdateScroll is posted")
 	}
-	wMessages = wtDrainMessages(&w.MessagePump)
+	_ = wtDrainMessages(&w.MessagePump)
 	// Hidden widgets do not post Update.
 	w.repaintRequired = true
 	w.SetDisplay(false)
@@ -3498,7 +3499,7 @@ func TestWidgetMessageLoopExit(t *testing.T) {
 }
 
 func TestWidgetScrollableRegionAndArrangeScrollbars(t *testing.T) {
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	region := Region{X: 0, Y: 0, Width: 10, Height: 5}
 	if got := ws.GetScrollableRegion(region); got != (Region{X: 0, Y: 0, Width: 8, Height: 4}) {
@@ -3555,7 +3556,7 @@ func TestWidgetScrollableRegionAndArrangeScrollbars(t *testing.T) {
 	}
 	// Stable scrollbar gutter reserves space even when hidden.
 	stable := newWTScrollWidget(WithID("stable"))
-	_, _ = wtAttachWidget(t, stable, Size{Width: 10, Height: 5})
+	_ = wtAttachWidget(t, stable, Size{Width: 10, Height: 5})
 	stable.containerSize = Size{Width: 10, Height: 5}
 	_ = stable.SetVirtualSize(Size{Width: 5, Height: 5})
 	wtApplyCSS(t, `#stable { overflow: auto auto; scrollbar-gutter: stable; }`, stable)
@@ -4182,7 +4183,7 @@ func TestScrollViewDefaultsAndCSS(t *testing.T) {
 
 func TestScrollViewContentSizeAndSizeUpdated(t *testing.T) {
 	view := NewScrollView(WithID("view"))
-	_, screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
 	screen.regions[view] = Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, view)
 	_ = view.SetVirtualSize(Size{Width: 20, Height: 12})
@@ -4222,7 +4223,7 @@ func TestScrollViewContentSizeAndSizeUpdated(t *testing.T) {
 
 	// Padding is subtracted from the container size.
 	padded := NewScrollView(WithID("padded"))
-	_, screen2 := wtAttachWidget(t, padded, Size{Width: 20, Height: 10})
+	screen2 := wtAttachWidget(t, padded, Size{Width: 20, Height: 10})
 	screen2.regions[padded] = Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, padded)
 	wtSetInlineStyles(t, &padded.Widget, "padding: 1;")
@@ -4235,7 +4236,7 @@ func TestScrollViewContentSizeAndSizeUpdated(t *testing.T) {
 
 func TestScrollViewScrollbarsAndScrolling(t *testing.T) {
 	view := NewScrollView(WithID("view"))
-	_, screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
 	screen.regions[view] = Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, view)
 	view.size = Size{Width: 10, Height: 5}
@@ -4382,61 +4383,6 @@ type wtLookupWidget struct {
 type wtUnregisteredWidget struct {
 	Widget
 }
-
-type wtThemeStruct struct{ Dark bool }
-
-type wtThemeMethod struct{}
-
-func (wtThemeMethod) Dark() bool { return false }
-
-type wtSizeLike struct{ Width, Height int }
-
-type wtSizeHolder struct{ Size Size }
-
-type wtSizeLikeHolder struct{ Size wtSizeLike }
-
-type wtOffsetXY struct{ X, Y int }
-
-type wtOffsetHolder struct{ Off Offset }
-
-type wtOffsetXYHolder struct{ Off wtOffsetXY }
-
-type wtRegionXYWH struct{ X, Y, Width, Height int }
-
-type wtRegionHolder struct{ Reg Region }
-
-type wtRegionXYWHHolder struct{ Reg wtRegionXYWH }
-
-type wtBoolHolder struct{ Flag bool }
-
-type wtIntHolder struct{ N int }
-
-type wtFloatHolder struct{ F float64 }
-
-type wtMyString string
-
-type wtStringHolder struct {
-	S string
-	P *string
-}
-
-type wtNamedStringHolder struct{ S wtMyString }
-
-type wtAnyTarget struct{}
-
-func (wtAnyTarget) Value() int        { return 42 }
-func (wtAnyTarget) Void()             {}
-func (wtAnyTarget) Err() (int, error) { return 0, errors.New("target error") }
-
-type wtFieldTarget struct {
-	Value int
-	Name  string
-	Ptr   *int
-}
-
-type wtHasVisible struct{ target any }
-
-func (h wtHasVisible) Has(w any) bool { return widgetSame(h.target, w) }
 
 type wtGrabbedBar struct{}
 
@@ -4875,7 +4821,7 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	if got := solo.ContainerViewport(); got != (Region{}) {
 		t.Errorf("standalone ContainerViewport = %+v, want zero region", got)
 	}
-	_, screen := wtAttachWidget(t, parent, Size{Width: 40, Height: 20})
+	screen := wtAttachWidget(t, parent, Size{Width: 40, Height: 20})
 	screen.regions[parent] = Region{X: 1, Y: 2, Width: 10, Height: 6}
 	if got := a.ContainerViewport(); got != (Region{X: 1, Y: 2, Width: 10, Height: 6}) {
 		t.Errorf("child ContainerViewport = %+v, want parent region", got)
@@ -4895,7 +4841,7 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	}
 
 	onScreen := NewWidget()
-	_, onScreenWidget := wtAttachWidget(t, onScreen, Size{Width: 20, Height: 10})
+	onScreenWidget := wtAttachWidget(t, onScreen, Size{Width: 20, Height: 10})
 	if onScreen.IsOnScreen() {
 		t.Errorf("IsOnScreen should be false before region exists")
 	}
@@ -4934,7 +4880,7 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	GetTime = originalGetTime
 
 	// Scrollbar refresh and grab helpers.
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	ws.RefreshVerticalScrollbar()
 	ws.RefreshHorizontalScrollbar()
@@ -5332,7 +5278,7 @@ func TestWidgetBaseRenderSizeUpdatedAndArrange(t *testing.T) {
 	if su.VirtualSize() != (Size{Width: 25, Height: 12}) {
 		t.Errorf("SizeUpdated layout=false virtualSize = %+v", su.VirtualSize())
 	}
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	if !ws.SizeUpdated(Size{Width: 12, Height: 6}, Size{Width: 22, Height: 14}, Size{Width: 12, Height: 6}) {
 		t.Errorf("scrollable SizeUpdated should report change")
@@ -5449,7 +5395,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	animator.Stop()
 
 	// Animated scroll through scrollToInternal with immediate=true.
-	_, _, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	wsApp := ws.App()
 	if appImpl, ok := wsApp.(*wtApp); ok {
@@ -5638,31 +5584,14 @@ func TestWidgetComposeBranchesAndItemGridOption(t *testing.T) {
 	}
 
 	grid := NewItemGrid(WithItemGridMaxColumnWidth(5))
-	if max := grid.MaxColumnWidth(); max == nil || *max != 5 {
-		t.Errorf("ItemGrid MaxColumnWidth = %v, want 5", max)
+	if maxWidth := grid.MaxColumnWidth(); maxWidth == nil || *maxWidth != 5 {
+		t.Errorf("ItemGrid MaxColumnWidth = %v, want 5", maxWidth)
 	}
 }
 
 // ---------------------------------------------------------------------------
 // Second coverage batch
 // ---------------------------------------------------------------------------
-
-type wtSegmentRenderable struct{ segments []rich.Segment }
-
-func (r wtSegmentRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
-	return r.segments
-}
-
-type wtBadSigComposer struct{}
-
-func (wtBadSigComposer) Compose(x int) []any { return nil }
-
-type wtComposeWithNilErr struct {
-	Widget
-	children []any
-}
-
-func (w *wtComposeWithNilErr) Compose() ([]any, error) { return w.children, nil }
 
 func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 	if _, err := NewWidgetChecked(WithID("bad id")); err == nil {

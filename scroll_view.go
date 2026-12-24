@@ -15,6 +15,12 @@ const scrollViewDefaultCSS = `
     }
     `
 
+// Python boolean literals used by ScrollView.Render.
+const (
+	scrollViewPyTrue  = "True"
+	scrollViewPyFalse = "False"
+)
+
 // ScrollView is a base class for a line API widget that handles its own
 // scrolling.
 type ScrollView struct {
@@ -65,24 +71,24 @@ func (s *ScrollView) WatchScrollY(oldValue, newValue float64) {
 }
 
 // OnMount refreshes the scrollbars (Python's on_mount).
-func (s *ScrollView) OnMount(event *Mount) {
+func (s *ScrollView) OnMount(_ *Mount) {
 	s.RefreshScrollbars()
 }
 
 // GetContentWidth returns the width of the content area (Python's
 // get_content_width).
-func (s *ScrollView) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (s *ScrollView) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	return s.VirtualSize().Width
 }
 
 // GetContentHeight returns the number of lines in the content area (Python's
 // get_content_height).
-func (s *ScrollView) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (s *ScrollView) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return s.VirtualSize().Height
 }
 
 // SizeUpdated is called when the size is updated (Python's _size_updated).
-func (s *ScrollView) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, layout ...bool) bool {
+func (s *ScrollView) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, _ ...bool) bool {
 	sizeChanged := s.size != size
 	if sizeChanged {
 		s.SetDirty()
@@ -101,9 +107,9 @@ func (s *ScrollView) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, cont
 // Render returns the default placeholder panel (Python's render, used when
 // render_lines is not implemented).
 func (s *ScrollView) Render() any {
-	showVertical := "False"
+	showVertical := scrollViewPyFalse
 	if s.ShowVerticalScrollbar() {
-		showVertical = "True"
+		showVertical = scrollViewPyTrue
 	}
 	text := fmt.Sprintf("%v %s", s.ScrollOffset(), showVertical)
 	return rich.NewPanel(text)

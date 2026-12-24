@@ -72,18 +72,6 @@ func (f *cwaFakeHost) Screen() any               { return f.screen }
 func (f *cwaFakeHost) TitleField() string        { return f.title }
 func (f *cwaFakeHost) SubTitleField() string     { return f.subTitle }
 
-// cwaFakeHostTitle is a host with title methods (Header's typed hooks).
-type cwaFakeHostTitle struct {
-	cwaFakeHost
-	title    string
-	subTitle string
-}
-
-func (f *cwaFakeHostTitle) Title() string    { return f.title }
-func (f *cwaFakeHostTitle) SubTitle() string { return f.subTitle }
-
-func (f *cwaFakeHostTitle) Screen() any { return f.screen }
-
 // ---------------------------------------------------------------------------
 // Footer shared helpers
 // ---------------------------------------------------------------------------
@@ -679,7 +667,7 @@ func TestCoverageWidgetsHeaderWidgets(t *testing.T) {
 	if !optHeader.ShowClock() {
 		t.Errorf("positional true ShowClock = false")
 	}
-	if header := NewHeader(false); header.ShowClock() {
+	if falseHeader := NewHeader(false); falseHeader.ShowClock() {
 		t.Errorf("positional false ShowClock = true")
 	}
 
@@ -2187,7 +2175,7 @@ func TestCoverageWidgetsSelectExtras(t *testing.T) {
 	}
 
 	// SetValue recovers InvalidSelectValueError but re-panics other panics.
-	if err := withTooltip.SetValue("nope"); err == nil {
+	if setErr := withTooltip.SetValue("nope"); setErr == nil {
 		t.Errorf("SetValue invalid should error")
 	}
 
@@ -2435,7 +2423,7 @@ func TestCoverageWidgetsProgressBarExtras(t *testing.T) {
 	}
 	prog := NewProgressBar(
 		WidgetOption(nil),
-		WidgetOption(WithID("pb")),
+		WithID("pb"),
 		ProgressBarOption(nil),
 		float64(5),
 		float32(6),
@@ -2443,7 +2431,7 @@ func TestCoverageWidgetsProgressBarExtras(t *testing.T) {
 		&totalValue,
 		WithProgressBarClock(clockPtr),
 		WithProgressBarGradient(grad),
-		WithProgressBarRenderable(func(opts ...BarOption) *Bar { return NewBar(opts...) }),
+		WithProgressBarRenderable(NewBar),
 		nil,
 		"ignored",
 	)
@@ -2727,17 +2715,17 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 	if optioned.Placeholder() != "cc" {
 		t.Errorf("optioned placeholder = %q, want cc", optioned.Placeholder())
 	}
-	if _, err := NewMaskedInputChecked("99", "a", "b", "c"); err == nil {
+	if _, callErr := NewMaskedInputChecked("99", "a", "b", "c"); callErr == nil {
 		t.Errorf("three positional strings should error")
 	}
-	if _, err := NewMaskedInputChecked("99", 42); err == nil {
+	if _, callErr := NewMaskedInputChecked("99", 42); callErr == nil {
 		t.Errorf("unsupported option should error")
 	}
 
 	// Init panics when the owner already has a template reactive binding.
 	owner := NewWidget()
-	if err := NewVar("").Bind(owner, "template"); err != nil {
-		t.Fatalf("Bind template: %v", err)
+	if bindErr := NewVar("").Bind(owner, "template"); bindErr != nil {
+		t.Fatalf("Bind template: %v", bindErr)
 	}
 	clashing := &MaskedInput{}
 	if recovered := wsRecover(func() { clashing.Init(owner) }); recovered == nil {
@@ -2746,8 +2734,8 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 
 	// initMaskedInputBase with a nil owner falls back to the widget itself.
 	base := &MaskedInput{}
-	if err := base.initMaskedInputBase(nil, "99", maskedInputConfig{inputConfig: defaultInputConfig()}, nil); err != nil {
-		t.Fatalf("initMaskedInputBase(nil): %v", err)
+	if initErr := base.initMaskedInputBase(nil, "99", maskedInputConfig{inputConfig: defaultInputConfig()}, nil); initErr != nil {
+		t.Fatalf("initMaskedInputBase(nil): %v", initErr)
 	}
 	if base.Template() != "99" || base.templateParser == nil {
 		t.Errorf("base template = %q parser=%v", base.Template(), base.templateParser)
@@ -2759,10 +2747,9 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 	if watcher.templateParser != nil {
 		t.Errorf("invalid WatchTemplate should clear parser")
 	}
+	// WatchTemplate directly does not change the reactive; it only clears the
+	// parser (checked below).
 	watcher.WatchTemplate("")
-	if watcher.Template() == "" {
-		// WatchTemplate directly does not change the reactive; ensure parser nil.
-	}
 	if watcher.templateParser != nil {
 		t.Errorf("empty WatchTemplate should clear parser")
 	}
@@ -2839,16 +2826,16 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 	}
 
 	// DeleteAtPosition with explicit position and separator target.
-	clear := NewMaskedInput("99-99", WithMaskedInputSelectOnFocus(false))
-	if err := clear.SetValue("12-34"); err != nil {
+	clearInput := NewMaskedInput("99-99", WithMaskedInputSelectOnFocus(false))
+	if err := clearInput.SetValue("12-34"); err != nil {
 		t.Fatalf("SetValue(12-34): %v", err)
 	}
 	zeroPos := 0
-	clear.templateParser.DeleteAtPosition(&zeroPos)
+	clearInput.templateParser.DeleteAtPosition(&zeroPos)
 	sepPos := 2
-	clear.templateParser.DeleteAtPosition(&sepPos)
-	if clear.Value() != " 2-34" {
-		t.Errorf("DeleteAtPosition result = %q", clear.Value())
+	clearInput.templateParser.DeleteAtPosition(&sepPos)
+	if clearInput.Value() != " 2-34" {
+		t.Errorf("DeleteAtPosition result = %q", clearInput.Value())
 	}
 
 	// RenderLine with value longer than the template.

@@ -450,12 +450,12 @@ func (b *Button) initButton(owner any, label any, config buttonConfig, options [
 		}
 		return variant
 	})
-	b.variantReactive.Watch(func(oldVariant, variant string) {
+	_ = b.variantReactive.Watch(func(oldVariant, variant string) {
 		b.WatchVariant(oldVariant, variant)
 	})
 	b.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	b.flatReactive = txreactive.NewReactive(false)
-	b.flatReactive.Watch(func(flat bool) { b.WatchFlat(flat) })
+	_ = b.flatReactive.Watch(func(flat bool) { b.WatchFlat(flat) })
 
 	_ = b.labelReactive.Bind(b, "label")
 	_ = b.variantReactive.Bind(b, "variant")
@@ -592,7 +592,7 @@ func (b *Button) HasAction() bool { return b.actionSet || b.Action != "" }
 
 // GetContentWidth returns the width of the button's content (Python's
 // Button.get_content_width).
-func (b *Button) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (b *Button) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	label := b.Label()
 	if label == nil {
 		return 2
@@ -616,7 +616,7 @@ func (b *Button) GetContentWidth(container txgeom.Size, viewport txgeom.Size) in
 func (b *Button) Render() any { return b.Label() }
 
 // PostRender returns the renderable unchanged (Python's Button.post_render).
-func (b *Button) PostRender(renderable any, baseStyle rich.Style) any { return renderable }
+func (b *Button) PostRender(renderable any, _ rich.Style) any { return renderable }
 
 // OnClick handles a click on the button: stops the event and presses the
 // button unless the active effect is already playing (Python's _on_click).

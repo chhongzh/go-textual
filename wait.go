@@ -4,6 +4,7 @@ package textual
 
 import (
 	"context"
+	"fmt"
 	"runtime/metrics"
 	"time"
 )
@@ -70,15 +71,24 @@ func processTimeSeconds() float64 {
 // the context is cancelled. Unlike SleepContext it does not subtract the
 // asyncio overhead compensation (Python's _wait imports asyncio.sleep
 // directly).
+// cancelledError returns the context cancellation error wrapped so callers can
+// match it with errors.Is, or nil when the context is still live.
+func cancelledError(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	return nil
+}
+
 func waitForIdleSleep(ctx context.Context, seconds float64) error {
 	if seconds <= 0 {
-		return ctx.Err()
+		return cancelledError(ctx)
 	}
 	timer := time.NewTimer(time.Duration(seconds * float64(time.Second)))
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return cancelledError(ctx)
 	case <-timer.C:
 		return nil
 	}
@@ -104,7 +114,7 @@ func WaitForIdle(ctx context.Context, opts ...WaitForIdleOption) error {
 			opt(&config)
 		}
 	}
-	if err := ctx.Err(); err != nil {
+	if err := cancelledError(ctx); err != nil {
 		return err
 	}
 	startTime := monotonicSeconds()
@@ -129,7 +139,7 @@ func WaitForIdle(ctx context.Context, opts ...WaitForIdleOption) error {
 		if elapsedTime > config.minSleep && cpuElapsed < SleepIdle {
 			break
 		}
-		if err := ctx.Err(); err != nil {
+		if err := cancelledError(ctx); err != nil {
 			return err
 		}
 	}

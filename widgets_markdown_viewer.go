@@ -232,7 +232,7 @@ func (v *MarkdownViewer) InitMarkdownViewer(owner any, options ...any) {
 
 func (v *MarkdownViewer) initReactives() {
 	v.showTableOfContentsReactive = txreactive.NewReactive(true)
-	v.showTableOfContentsReactive.Watch(func(oldValue, value bool) {
+	_ = v.showTableOfContentsReactive.Watch(func(_, value bool) {
 		if override, ok := v.outerSelf().(interface{ WatchShowTableOfContents(bool) }); ok {
 			override.WatchShowTableOfContents(value)
 			return
@@ -244,7 +244,7 @@ func (v *MarkdownViewer) initReactives() {
 	v.topBlockReactive = txreactive.NewReactive("")
 	_ = v.topBlockReactive.Bind(v, "top_block")
 
-	v.navigatorReactive = txreactive.NewVarFunc(func() *Navigator { return NewNavigator() })
+	v.navigatorReactive = txreactive.NewVarFunc(NewNavigator)
 	_ = v.navigatorReactive.Bind(v, "navigator")
 }
 
@@ -344,7 +344,7 @@ func (v *MarkdownViewer) TableOfContents() *MarkdownTableOfContents {
 
 // OnMount updates the document with the viewer's markdown (Python's
 // MarkdownViewer._on_mount).
-func (v *MarkdownViewer) OnMount(event *Mount) {
+func (v *MarkdownViewer) OnMount(_ *Mount) {
 	document := v.Document()
 	if document == nil {
 		return
@@ -365,7 +365,7 @@ func (v *MarkdownViewer) OnMount(event *Mount) {
 	if v.initialMarkdown != nil {
 		text = *v.initialMarkdown
 	}
-	document.Update(text).Await()
+	_ = document.Update(text).Await()
 }
 
 // markdownViewerFSLocation converts an absolute navigator location into a

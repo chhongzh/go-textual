@@ -149,12 +149,19 @@ const ListViewDefaultCSS = `
     }
     `
 
+// ListView binding descriptions and cursor actions.
+const (
+	listViewBindingSelect         = "Select"
+	listViewBindingActionCursorUp = "cursor_up"
+	listViewBindingActionDown     = "cursor_down"
+)
+
 // listViewBindings returns the BINDINGS of ListView (Python's ListView.BINDINGS).
 func listViewBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
-		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: "Select", Show: false},
-		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
-		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
+		txbinding.Binding{Key: "enter", Action: "select_cursor", Description: listViewBindingSelect, Show: false},
+		txbinding.Binding{Key: "up", Action: listViewBindingActionCursorUp, Description: "Cursor up", Show: false},
+		txbinding.Binding{Key: "down", Action: listViewBindingActionDown, Description: "Cursor down", Show: false},
 	}
 }
 
@@ -349,7 +356,7 @@ func (l *ListView) initListView(owner any, options ...any) {
 	l.indexReactive.Validate(func(value widgetOptInt) widgetOptInt {
 		return l.dispatchValidateIndex(value)
 	})
-	l.indexReactive.Watch(func(oldValue, value widgetOptInt) {
+	_ = l.indexReactive.Watch(func(oldValue, value widgetOptInt) {
 		l.dispatchWatchIndex(oldValue, value)
 	})
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
@@ -414,13 +421,11 @@ func (l *ListView) IndexReactive() *txreactive.Reactive[widgetOptInt] { return l
 func (l *ListView) dispatchValidateIndex(value widgetOptInt) widgetOptInt {
 	index := value.pointer()
 	owner := l.ownerNode()
-	if owner != nil {
-		if override, ok := owner.(interface{ ValidateIndex(*int) *int }); ok {
-			return widgetOptIntOfPtr(override.ValidateIndex(index))
-		}
-		if override, ok := owner.(interface{ ValidateIndex(*int) int }); ok {
-			return widgetOptIntOf(override.ValidateIndex(index))
-		}
+	if override, ok := owner.(interface{ ValidateIndex(*int) *int }); ok {
+		return widgetOptIntOfPtr(override.ValidateIndex(index))
+	}
+	if override, ok := owner.(interface{ ValidateIndex(*int) int }); ok {
+		return widgetOptIntOf(override.ValidateIndex(index))
 	}
 	return widgetOptIntOfPtr(l.ValidateIndex(index))
 }
@@ -430,11 +435,10 @@ func (l *ListView) dispatchValidateIndex(value widgetOptInt) widgetOptInt {
 func (l *ListView) dispatchWatchIndex(oldValue, newValue widgetOptInt) {
 	oldIndex := oldValue.pointer()
 	newIndex := newValue.pointer()
-	if owner := l.ownerNode(); owner != nil {
-		if override, ok := owner.(interface{ WatchIndex(*int, *int) }); ok {
-			override.WatchIndex(oldIndex, newIndex)
-			return
-		}
+	owner := l.ownerNode()
+	if override, ok := owner.(interface{ WatchIndex(*int, *int) }); ok {
+		override.WatchIndex(oldIndex, newIndex)
+		return
 	}
 	l.WatchIndex(oldIndex, newIndex)
 }
@@ -571,7 +575,7 @@ func (l *ListView) HighlightedChild() *ListItem {
 // a subclass Compose method still mount through the normal Compose path.
 func (l *ListView) PostRegister(app any) {
 	l.Widget.PostRegister(app)
-	hadPending := l.pendingChildren != nil && len(l.pendingChildren) > 0
+	hadPending := len(l.pendingChildren) > 0
 	startedDefer, appBase := listViewPostRegisterMount(l, app)
 	if hadPending {
 		l.applyInitialIndex()
@@ -837,7 +841,7 @@ func (l *ListView) applyInitialIndex() {
 		if normalized := nodeIndex + len(children); normalized >= 0 {
 			nodeIndex = normalized
 		} else {
-			nodeIndex = nodeIndex % len(children)
+			nodeIndex %= len(children)
 			if nodeIndex < 0 {
 				nodeIndex += len(children)
 			}
@@ -864,7 +868,7 @@ func (l *ListView) OnCompose(event *Compose) {
 
 // OnMount ensures the ListView is fully settled after mounting and selects
 // the initial index (Python's _on_mount).
-func (l *ListView) OnMount(event *Mount) {
+func (l *ListView) OnMount(_ *Mount) {
 	l.applyInitialIndex()
 }
 

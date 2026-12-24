@@ -84,9 +84,9 @@ func StripRichColor(color txcolor.Color) *rich.Color {
 		return &converted
 	}
 	converted := rich.ColorFromTriplet(rich.ColorTriplet{
-		Red:   uint8(color.R),
-		Green: uint8(color.G),
-		Blue:  uint8(color.B),
+		Red:   uint8(color.R & 0xff),
+		Green: uint8(color.G & 0xff),
+		Blue:  uint8(color.B & 0xff),
 	})
 	return &converted
 }

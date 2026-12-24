@@ -12,6 +12,7 @@ import (
 	txcss "github.com/chhongzh/go-textualize/css"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
@@ -131,25 +132,37 @@ func tabsWatchDisabled(w *Widget, disabled bool) {
 		}
 	}
 	if disabled {
-		if screen := w.Screen(); screen != nil {
-			if focused := appScreenFocused(screen); focused != nil {
-				focusedWidget := widgetOf(focused)
-				if focusedWidget != nil {
-					for _, ancestor := range focusedWidget.AncestorsWithSelf() {
-						if widgetSame(ancestor, w.outerSelf()) {
-							if blurrer, ok := focused.(interface{ Blur() *Widget }); ok {
-								blurrer.Blur()
-							} else {
-								queryScreenResetFocus(screen, focused, nil)
-							}
-							break
-						}
-					}
-				}
-			}
-		}
+		tabsBlurFocusedDescendant(w)
 	}
 	w.UpdateNodeStyles()
+}
+
+// tabsBlurFocusedDescendant blurs the focused widget when it is a descendant of
+// w, mirroring Python's Widget.watch_disabled semantics for tabs.
+func tabsBlurFocusedDescendant(w *Widget) {
+	screen := w.Screen()
+	if screen == nil {
+		return
+	}
+	focused := appScreenFocused(screen)
+	if focused == nil {
+		return
+	}
+	focusedWidget := widgetOf(focused)
+	if focusedWidget == nil {
+		return
+	}
+	for _, ancestor := range focusedWidget.AncestorsWithSelf() {
+		if !widgetSame(ancestor, w.outerSelf()) {
+			continue
+		}
+		if blurrer, ok := focused.(interface{ Blur() *Widget }); ok {
+			blurrer.Blur()
+		} else {
+			queryScreenResetFocus(screen, focused, nil)
+		}
+		return
+	}
 }
 
 // tabsRunOnScreenPump runs fn on the screen's message pump when it is
@@ -237,8 +250,8 @@ func underlineComponentClasses() []string { return []string{"underline--bar"} }
 // tabsBindings returns the BINDINGS of Tabs.
 func tabsBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
-		txbinding.Binding{Key: "left", Action: "previous_tab", Description: "Previous tab", Show: false},
-		txbinding.Binding{Key: "right", Action: "next_tab", Description: "Next tab", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysLeft), Action: "previous_tab", Description: "Previous tab", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysRight), Action: "next_tab", Description: "Next tab", Show: false},
 	}
 }
 
@@ -754,7 +767,7 @@ func (t *Tabs) initTabs(owner any, tabArgs []any, widgetOptions []WidgetOption, 
 	t.activeReactive.Validate(func(value string) string {
 		return t.ValidateActive(value)
 	})
-	t.activeReactive.Watch(func(previouslyActive, active string) {
+	_ = t.activeReactive.Watch(func(previouslyActive, active string) {
 		t.WatchActive(previouslyActive, active)
 	})
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
@@ -910,6 +923,59 @@ func (t *Tabs) makeTabWidget(tab any) any {
 	}
 }
 
+// tabsAddTarget resolves a non-nil before/after target of Tabs.AddTab. position
+// is "before" or "after" and is used in error messages.
+func (t *Tabs) tabsAddTarget(spec any, position string) (any, error) {
+	if id, ok := spec.(string); ok {
+		node, err := t.QueryOne("#tabs-list > #"+id, reflect.TypeOf(Tab{}))
+		if err != nil {
+			return nil, NewTabsTabError(fmt.Sprintf(
+				"There is no tab with ID %s to mount %s", txpycompat.StrRepr(id), position,
+			))
+		}
+		return node, nil
+	}
+	if tabsAsTab(spec) == nil || !tabsIsAncestor(t, spec) {
+		return nil, NewTabsTabError(fmt.Sprintf(
+			"Request to add a tab %s a tab that isn't part of this tab collection", position,
+		))
+	}
+	return tabsTabWidget(spec), nil
+}
+
+// tabsRefreshWhenEmpty builds the awaitable used when a tab is added to an
+// empty Tabs: it activates the new tab once mounted.
+func (t *Tabs) tabsRefreshWhenEmpty(mountedTab *Tab, mountAwait *AwaitMount) *AwaitComplete {
+	activatedMessage := NewTabsTabActivated(t, mountedTab)
+	return NewAwaitComplete(func() error {
+		if err := tabsWaitMounted(mountAwait); err != nil {
+			return err
+		}
+		id := ""
+		if mountedTab != nil {
+			id = mountedTab.ID()
+		}
+		if err := t.SetActive(id); err != nil {
+			return err
+		}
+		t.highlightActive(false)
+		t.PostMessage(activatedMessage)
+		return nil
+	})
+}
+
+// tabsRefreshHighlight builds the awaitable used when a tab is inserted before
+// or after an existing tab: it refreshes the active highlight once mounted.
+func (t *Tabs) tabsRefreshHighlight(mountAwait *AwaitMount) *AwaitComplete {
+	return NewAwaitComplete(func() error {
+		if err := tabsWaitMounted(mountAwait); err != nil {
+			return err
+		}
+		t.highlightActive(false)
+		return nil
+	})
+}
+
 // AddTab adds a new tab to the end of the tab list (Python's add_tab).
 //
 // It returns an optionally awaitable object that waits for the tab to be
@@ -925,36 +991,19 @@ func (t *Tabs) AddTab(tab any, options ...TabsAddOption) (*AwaitComplete, error)
 		return nil, NewTabsTabError("Unable to add a tab both before and after a tab")
 	}
 
-	var beforeTarget any
+	var beforeTarget, afterTarget any
 	if config.Before != nil {
-		switch value := config.Before.(type) {
-		case string:
-			node, err := t.QueryOne("#tabs-list > #"+value, reflect.TypeOf(Tab{}))
-			if err != nil {
-				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount before", txpycompat.StrRepr(value)))
-			}
-			beforeTarget = node
-		default:
-			if tabsAsTab(value) == nil || !tabsIsAncestor(t, value) {
-				return nil, NewTabsTabError("Request to add a tab before a tab that isn't part of this tab collection")
-			}
-			beforeTarget = tabsTabWidget(value)
+		var err error
+		beforeTarget, err = t.tabsAddTarget(config.Before, "before")
+		if err != nil {
+			return nil, err
 		}
 	}
-	var afterTarget any
 	if config.After != nil {
-		switch value := config.After.(type) {
-		case string:
-			node, err := t.QueryOne("#tabs-list > #"+value, reflect.TypeOf(Tab{}))
-			if err != nil {
-				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount after", txpycompat.StrRepr(value)))
-			}
-			afterTarget = node
-		default:
-			if tabsAsTab(value) == nil || !tabsIsAncestor(t, value) {
-				return nil, NewTabsTabError("Request to add a tab after a tab that isn't part of this tab collection")
-			}
-			afterTarget = tabsTabWidget(value)
+		var err error
+		afterTarget, err = t.tabsAddTarget(config.After, "after")
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -986,33 +1035,10 @@ func (t *Tabs) AddTab(tab any, options ...TabsAddOption) (*AwaitComplete, error)
 		if mountedTab != nil {
 			_ = mountedTab.AddClass("-active")
 		}
-		activatedMessage := NewTabsTabActivated(t, mountedTab)
-		refreshActive := func() error {
-			if err := tabsWaitMounted(mountAwait); err != nil {
-				return err
-			}
-			id := ""
-			if mountedTab != nil {
-				id = mountedTab.ID()
-			}
-			if err := t.SetActive(id); err != nil {
-				return err
-			}
-			t.highlightActive(false)
-			t.PostMessage(activatedMessage)
-			return nil
-		}
-		return NewAwaitComplete(refreshActive), nil
+		return t.tabsRefreshWhenEmpty(mountedTab, mountAwait), nil
 	}
 	if beforeTarget != nil || afterTarget != nil {
-		refreshActive := func() error {
-			if err := tabsWaitMounted(mountAwait); err != nil {
-				return err
-			}
-			t.highlightActive(false)
-			return nil
-		}
-		return NewAwaitComplete(refreshActive), nil
+		return t.tabsRefreshHighlight(mountAwait), nil
 	}
 	return NewAwaitComplete(func() error { return tabsWaitMounted(mountAwait) }), nil
 }
@@ -1172,7 +1198,7 @@ func (t *Tabs) findUnderline() *Underline {
 }
 
 // OnMount makes the first (or requested) tab active (Python's _on_mount).
-func (t *Tabs) OnMount(event *Mount) {
+func (t *Tabs) OnMount(_ *Mount) {
 	t.activateInitialTab(0)
 }
 
@@ -1476,7 +1502,7 @@ func (t *Tabs) scrollActiveTab() {
 }
 
 // OnResize makes the active tab visible on resize (Python's _on_resize).
-func (t *Tabs) OnResize(event *Resize) {
+func (t *Tabs) OnResize(_ *Resize) {
 	t.highlightActive(false)
 	t.scrollActiveTab()
 }

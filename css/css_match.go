@@ -14,12 +14,16 @@ import (
 // CSSPathProvider is implemented by DOM nodes that expose their CSS path,
 // i.e. the list of nodes from the root to this node (Python's
 // DOMNode.css_path_nodes).
+//
+//nolint:revive // legacy exported name
 type CSSPathProvider interface {
 	CSSPathNodes() []SelectorNode
 }
 
 // cssNodeParent returns the parent of a node, or nil (a reflection-friendly
 // fallback for DOMNode.parent).
+//
+//nolint:revive // legacy exported name
 func CssNodeParent(node any) any {
 	if node == nil {
 		return nil
@@ -51,6 +55,8 @@ func CssNodeParent(node any) any {
 
 // cssReflectNodeValue converts a reflection value holding a node pointer or
 // interface into an ordinary interface value, returning nil for nil pointers.
+//
+//nolint:revive // legacy exported name
 func CssReflectNodeValue(value reflect.Value) any {
 	if !value.IsValid() {
 		return nil
@@ -82,6 +88,8 @@ func cssSelectorNodeSlice(value reflect.Value) ([]SelectorNode, bool) {
 }
 
 // cssPathNodes returns the CSS path of a node, from the root to the node.
+//
+//nolint:revive // legacy exported name
 func CssPathNodes(node any) []SelectorNode {
 	if node == nil {
 		return nil
@@ -181,36 +189,36 @@ func CheckSelectors(selectors []Selector, cssPathNodes []SelectorNode) bool {
 	stack := []matchFrame{{0, 0}}
 
 	for len(stack) > 0 {
-		selectorIndex := stack[len(stack)-1].selectorIndex
-		nodeIndex := stack[len(stack)-1].nodeIndex
+		frame := stack[len(stack)-1]
+		selectorIndex, nodeIndex := frame.selectorIndex, frame.nodeIndex
 		if selectorIndex == selectorCount || nodeIndex == pathCount {
 			stack = stack[:len(stack)-1]
 			continue
 		}
 		pathNode := cssPathNodes[nodeIndex]
 		selector := selectors[selectorIndex]
-		if selector.Combinator == CombinatorDescendent {
-			// Find a matching descendent.
-			if selector.Check(pathNode) {
-				if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
-					return true
-				}
-				stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}
-				stack = append(stack, matchFrame{selectorIndex, nodeIndex + 1})
-			} else {
-				stack[len(stack)-1] = matchFrame{selectorIndex, nodeIndex + 1}
-			}
-		} else {
+		if selector.Combinator != CombinatorDescendent {
 			// Match the next node.
-			if selector.Check(pathNode) {
-				if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
-					return true
-				}
-				stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}
-			} else {
+			if !selector.Check(pathNode) {
 				stack = stack[:len(stack)-1]
+				continue
 			}
+			if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
+				return true
+			}
+			stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}
+			continue
 		}
+		// Find a matching descendent.
+		if !selector.Check(pathNode) {
+			stack[len(stack)-1] = matchFrame{selectorIndex, nodeIndex + 1}
+			continue
+		}
+		if SelectorNodeSame(pathNode, node) && selectorIndex == selectorCount-1 {
+			return true
+		}
+		stack[len(stack)-1] = matchFrame{selectorIndex + 1, nodeIndex + selector.Advance}
+		stack = append(stack, matchFrame{selectorIndex, nodeIndex + 1})
 	}
 	return false
 }

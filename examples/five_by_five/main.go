@@ -259,7 +259,7 @@ func NewGameGrid() *GameGrid {
 // GameGrid has run its own Compose (which creates the GameCell buttons), so the
 // initial new game is triggered from GameGrid.OnMount instead; whichever runs
 // first with the cells in place wins.
-func (g *GameGrid) OnMount(event *textual.Mount) {
+func (g *GameGrid) OnMount(_ *textual.Mount) {
 	if game, ok := g.Parent().(*Game); ok {
 		game.startInitialGame()
 	}
@@ -509,7 +509,7 @@ func (g *Game) startInitialGame() {
 }
 
 // OnMount gets the game started when we first mount (Python: on_mount).
-func (g *Game) OnMount(event *textual.Mount) {
+func (g *Game) OnMount(_ *textual.Mount) {
 	g.startInitialGame()
 }
 
@@ -539,7 +539,7 @@ func NewFiveByFive() *FiveByFive {
 }
 
 // OnMount sets up the application on startup (Python: on_mount).
-func (a *FiveByFive) OnMount(event *textual.Mount) {
+func (a *FiveByFive) OnMount(_ *textual.Mount) {
 	_, _ = a.PushScreen(NewGame(), nil, false)
 }
 

@@ -9,6 +9,7 @@ import (
 	txansi "github.com/chhongzh/go-textualize/ansi"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -361,7 +362,7 @@ func (c *StylesCache) RenderLine(
 	nativeANSI bool,
 ) *txrender.Strip {
 	return c.renderLineWithContext(
-		nil,
+		context.Background(),
 		styles,
 		y,
 		size,
@@ -376,6 +377,32 @@ func (c *StylesCache) RenderLine(
 		ansiTheme,
 		nativeANSI,
 	)
+}
+
+// stylesCacheRowContext bundles the per-line inputs of renderLineWithContext
+// for the row-rendering helper methods.
+type stylesCacheRowContext struct {
+	styles            *txcss.RenderStyles
+	border            txcss.Edges
+	outline           txcss.Edges
+	y                 int
+	width             int
+	height            int
+	contentWidth      int
+	contentHeight     int
+	padding           txgeom.Spacing
+	gutter            txgeom.Spacing
+	baseBackground    txcolor.Color
+	background        txcolor.Color
+	inner             Style
+	outer             Style
+	renderContentLine func(int) *txrender.Strip
+	borderTitle       *BorderLabelInfo
+	borderSubtitle    *BorderLabelInfo
+	opacity           float64
+	ansiTheme         *rich.TerminalTheme
+	nativeANSI        bool
+	linePost          func([]rich.Segment) []rich.Segment
 }
 
 // renderLineWithContext implements StylesCache.render_line. ctx is optional
@@ -398,239 +425,330 @@ func (c *StylesCache) renderLineWithContext(
 	nativeANSI bool,
 ) *txrender.Strip {
 	gutter := styles.Gutter()
-	width, height := size.Width, size.Height
-	contentWidth, contentHeight := contentSize.Width, contentSize.Height
-	padTop, padRight, padBottom, padLeft := padding.Top, padding.Right, padding.Bottom, padding.Left
-
-	border := styles.Border()
-	borderTop, borderTopColor := border.Top.Edge, border.Top.Color
-	borderRight, borderRightColor := border.Right.Edge, border.Right.Color
-	borderBottom, borderBottomColor := border.Bottom.Edge, border.Bottom.Color
-	borderLeft, borderLeftColor := border.Left.Edge, border.Left.Color
-
-	outline := styles.Outline()
-	outlineTop, outlineTopColor := outline.Top.Edge, outline.Top.Color
-	outlineRight, outlineRightColor := outline.Right.Edge, outline.Right.Color
-	outlineBottom, outlineBottomColor := outline.Bottom.Edge, outline.Bottom.Color
-	outlineLeft, outlineLeftColor := outline.Left.Edge, outline.Left.Color
-
 	inner, outer := c.GetInnerOuter(baseBackground, background)
-
-	// linePost applies effects to segments inside the border.
-	linePost := func(segments []rich.Segment) []rich.Segment {
-		if styles.HasRule("hatch") {
-			switch hatch := styles.Hatch().(type) {
-			case txcss.HatchStyle:
-				if hatch.Character != " " && hatch.Color.A > 0 {
-					hatchStyle := rich.StyleFromColor(
-						txrender.StripRichColor(background.Add(hatch.Color)),
-						txrender.StripRichColor(background),
-					)
-					return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
-				}
-			case *txcss.HatchStyle:
-				if hatch != nil && hatch.Character != " " && hatch.Color.A > 0 {
-					hatchStyle := rich.StyleFromColor(
-						txrender.StripRichColor(background.Add(hatch.Color)),
-						txrender.StripRichColor(background),
-					)
-					return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
-				}
-			}
-		}
-		return segments
+	rc := stylesCacheRowContext{
+		styles:            styles,
+		border:            styles.Border(),
+		outline:           styles.Outline(),
+		y:                 y,
+		width:             size.Width,
+		height:            size.Height,
+		contentWidth:      contentSize.Width,
+		contentHeight:     contentSize.Height,
+		padding:           padding,
+		gutter:            gutter,
+		baseBackground:    baseBackground,
+		background:        background,
+		inner:             inner,
+		outer:             outer,
+		renderContentLine: renderContentLine,
+		borderTitle:       borderTitle,
+		borderSubtitle:    borderSubtitle,
+		opacity:           opacity,
+		ansiTheme:         ansiTheme,
+		nativeANSI:        nativeANSI,
 	}
-
+	// linePost applies hatch effects to segments inside the border.
+	rc.linePost = func(segments []rich.Segment) []rich.Segment {
+		return stylesCacheLinePost(styles, background, segments)
+	}
 	// post post-processes segments to apply opacity and tint.
 	post := func(segments []rich.Segment) []rich.Segment {
-		theme := ansiTheme
-		if ctx != nil {
-			if app, ok := txappctx.ActiveAppOf(ctx); ok && app != nil {
-				theme = layoutAppANSITheme(app)
-			}
-		}
-		if theme == nil {
-			theme = txansi.DefaultTerminalTheme
-		}
-		if tint := styles.Tint(); tint.A != 0 {
-			segments = TintProcessSegments(segments, tint, theme, background)
-		}
-		if opacity != 1.0 {
-			segments = txrender.ApplyOpacity(segments, baseBackground, opacity)
-		}
-		return segments
+		return stylesCachePostProcess(ctx, ansiTheme, styles, background, baseBackground, opacity, segments)
 	}
 
 	cacheSimpleStrip := false
 	var segments []rich.Segment
-
 	switch {
-	case (borderTop != "" && y == 0) || (borderBottom != "" && y == height-1):
+	case (rc.border.Top.Edge != "" && y == 0) || (rc.border.Bottom.Edge != "" && y == rc.height-1):
 		// Draw top or bottom borders (A).
-		isTop := y == 0
-		borderEdge := borderBottom
-		borderColor := borderBottomColor
-		if isTop {
-			borderEdge = borderTop
-			borderColor = borderTopColor
-		}
-		borderColor = baseBackground.Add(borderColor.MultiplyAlpha(opacity))
-		borderColorAsStyle := NewStyle(WithStyleForeground(borderColor))
-		hasLeft := borderLeft != ""
-		hasRight := borderRight != ""
-		borderLabel := borderSubtitle
-		if isTop {
-			borderLabel = borderTitle
-		}
-		var labelSegments []rich.Segment
-		if borderLabel != nil && borderLabel.Content != nil {
-			baseLabelBackground := baseBackground.Add(background)
-			labelBackground := txcolor.Transparent
-			if borderLabel.Background.A != 0 {
-				labelBackground = baseLabelBackground.Add(borderLabel.Background)
-			}
-			labelColor := txcolor.Transparent
-			if borderLabel.Color.A != 0 {
-				labelColor = baseLabelBackground.Add(borderLabel.Color)
-			}
-			labelStyle := borderLabel.Style.Add(NewStyle(
-				WithStyleBackground(labelBackground),
-				WithStyleForeground(labelColor),
-			))
-			labelSegments = RenderBorderLabel(
-				BorderLabel{Content: borderLabel.Content, Style: labelStyle},
-				isTop,
-				borderEdge,
-				width-2,
-				inner,
-				outer,
-				borderColorAsStyle,
-				hasLeft,
-				hasRight,
-			)
-		}
-		boxSegments := GetBox(borderEdge, inner, outer, borderColorAsStyle)
-		row := boxSegments[2]
-		if isTop {
-			row = boxSegments[0]
-		}
-		alignment := styles.BorderSubtitleAlign()
-		if isTop {
-			alignment = styles.BorderTitleAlign()
-		}
-		segments = RenderRow(row, width, hasLeft, hasRight, labelSegments, alignment)
-
-	case (padTop != 0 && y < gutter.Top) || (padBottom != 0 && y >= height-gutter.Bottom):
+		segments = rc.renderBorderRow()
+	case (padding.Top != 0 && y < gutter.Top) || (padding.Bottom != 0 && y >= rc.height-gutter.Bottom):
 		// Draw padding (B).
-		c.mu.Lock()
-		simple := c.simpleStrip
-		c.mu.Unlock()
-		if simple != nil {
+		if simple := c.cachedSimpleStrip(); simple != nil {
 			return simple
 		}
 		cacheSimpleStrip = true
-		backgroundRichStyle := inner.RichStyle()
-		leftStyle := NewStyle(WithStyleForeground(baseBackground.Add(borderLeftColor.MultiplyAlpha(opacity))))
-		left := GetBox(borderLeft, inner, outer, leftStyle)[1][0]
-		rightStyle := NewStyle(WithStyleForeground(baseBackground.Add(borderRightColor.MultiplyAlpha(opacity))))
-		right := GetBox(borderRight, inner, outer, rightStyle)[1][2]
-		switch {
-		case borderLeft != "" && borderRight != "":
-			segments = []rich.Segment{left, txrender.MakeBlank(width-2, backgroundRichStyle), right}
-		case borderLeft != "":
-			segments = []rich.Segment{left, txrender.MakeBlank(width-1, backgroundRichStyle)}
-		case borderRight != "":
-			segments = []rich.Segment{txrender.MakeBlank(width-1, backgroundRichStyle), right}
-		default:
-			segments = []rich.Segment{txrender.MakeBlank(width, backgroundRichStyle)}
-		}
-		segments = linePost(segments)
-
+		segments = rc.renderPaddingRow()
 	default:
 		// Content with border and padding (C).
-		contentY := y - gutter.Top
-		if contentY < contentHeight {
-			var line *txrender.Strip
-			if renderContentLine != nil {
-				line = renderContentLine(y - gutter.Top)
-			}
-			if line == nil {
-				line = txrender.NewStrip(nil)
-			}
-			line = line.AdjustCellLength(contentWidth, inner.RichStyle())
-			segments = append([]rich.Segment(nil), line.Segments...)
-		} else {
-			segments = append([]rich.Segment(nil), txrender.BlankStrip(contentWidth, inner.RichStyle()).Segments...)
-		}
-
-		if textOpacity := styles.TextOpacity(); textOpacity != 1.0 {
-			segments = TextOpacityProcessSegments(segments, textOpacity, ansiTheme, nativeANSI)
-		}
-		if padLeft != 0 || padRight != 0 {
-			segments = linePost(txrender.LinePad(segments, padLeft, padRight, inner.RichStyle()))
-		} else {
-			segments = linePost(segments)
-		}
-
-		if borderLeft != "" || borderRight != "" {
-			// Add left / right border.
-			leftStyle := NewStyle(WithStyleForeground(baseBackground.Add(borderLeftColor.MultiplyAlpha(opacity))))
-			left := GetBox(borderLeft, inner, outer, leftStyle)[1][0]
-			rightStyle := NewStyle(WithStyleForeground(baseBackground.Add(borderRightColor.MultiplyAlpha(opacity))))
-			right := GetBox(borderRight, inner, outer, rightStyle)[1][2]
-			switch {
-			case borderLeft != "" && borderRight != "":
-				segments = append(append([]rich.Segment{left}, segments...), right)
-			case borderLeft != "":
-				segments = append([]rich.Segment{left}, segments...)
-			default:
-				segments = append(segments, right)
-			}
-		}
+		segments = rc.renderContentRow()
 	}
 
 	// Draw any outline.
-	if (outlineTop != "" && y == 0) || (outlineBottom != "" && y == height-1) {
-		// Top or bottom outlines.
-		outlineEdge := outlineBottom
-		outlineColor := outlineBottomColor
-		if y == 0 {
-			outlineEdge = outlineTop
-			outlineColor = outlineTopColor
-		}
-		boxSegments := GetBox(
-			outlineEdge,
-			inner,
-			outer,
-			NewStyle(WithStyleForeground(baseBackground.Add(outlineColor))),
-		)
-		row := boxSegments[2]
-		if y == 0 {
-			row = boxSegments[0]
-		}
-		segments = RenderRow(row, width, outlineLeft != "", outlineRight != "", nil)
-	} else if outlineLeft != "" || outlineRight != "" {
-		// Lines in side outline.
-		leftStyle := NewStyle(WithStyleForeground(baseBackground.Add(outlineLeftColor)))
-		left := GetBox(outlineLeft, inner, outer, leftStyle)[1][0]
-		rightStyle := NewStyle(WithStyleForeground(baseBackground.Add(outlineRightColor)))
-		right := GetBox(outlineRight, inner, outer, rightStyle)[1][2]
-		segments = txrender.LineTrim(segments, outlineLeft != "", outlineRight != "")
-		switch {
-		case outlineLeft != "" && outlineRight != "":
-			segments = append(append([]rich.Segment{left}, segments...), right)
-		case outlineLeft != "":
-			segments = append([]rich.Segment{left}, segments...)
-		default:
-			segments = append(segments, right)
-		}
+	if (rc.outline.Top.Edge != "" && y == 0) || (rc.outline.Bottom.Edge != "" && y == rc.height-1) {
+		segments = rc.renderOutlineRow()
+	} else if rc.outline.Left.Edge != "" || rc.outline.Right.Edge != "" {
+		segments = rc.renderOutlineSides(segments)
 	}
 
-	strip := txrender.NewStrip(post(segments), width)
+	strip := txrender.NewStrip(post(segments), rc.width)
 	if cacheSimpleStrip {
-		c.mu.Lock()
-		c.simpleStrip = strip
-		c.mu.Unlock()
+		c.storeSimpleStrip(strip)
 	}
 	return strip
+}
+
+// cachedSimpleStrip returns the cached simple (padding) strip, if any.
+func (c *StylesCache) cachedSimpleStrip() *txrender.Strip {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.simpleStrip
+}
+
+// storeSimpleStrip caches the simple (padding) strip.
+func (c *StylesCache) storeSimpleStrip(strip *txrender.Strip) {
+	c.mu.Lock()
+	c.simpleStrip = strip
+	c.mu.Unlock()
+}
+
+// stylesCacheLinePost applies the hatch effect to segments inside the border.
+func stylesCacheLinePost(
+	styles *txcss.RenderStyles,
+	background txcolor.Color,
+	segments []rich.Segment,
+) []rich.Segment {
+	if !styles.HasRule("hatch") {
+		return segments
+	}
+	var hatch txcss.HatchStyle
+	switch value := styles.Hatch().(type) {
+	case txcss.HatchStyle:
+		hatch = value
+	case *txcss.HatchStyle:
+		if value == nil {
+			return segments
+		}
+		hatch = *value
+	default:
+		return segments
+	}
+	if hatch.Character == " " || hatch.Color.A <= 0 {
+		return segments
+	}
+	hatchStyle := rich.StyleFromColor(
+		txrender.StripRichColor(background.Add(hatch.Color)),
+		txrender.StripRichColor(background),
+	)
+	return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
+}
+
+// stylesCachePostProcess applies tint and opacity to rendered segments.
+func stylesCachePostProcess(
+	ctx context.Context,
+	ansiTheme *rich.TerminalTheme,
+	styles *txcss.RenderStyles,
+	background txcolor.Color,
+	baseBackground txcolor.Color,
+	opacity float64,
+	segments []rich.Segment,
+) []rich.Segment {
+	theme := ansiTheme
+	if ctx != nil {
+		if app, ok := txappctx.ActiveAppOf(ctx); ok && app != nil {
+			theme = layoutAppANSITheme(app)
+		}
+	}
+	if theme == nil {
+		theme = txansi.DefaultTerminalTheme
+	}
+	if tint := styles.Tint(); tint.A != 0 {
+		segments = TintProcessSegments(segments, tint, theme, background)
+	}
+	if opacity != 1.0 {
+		segments = txrender.ApplyOpacity(segments, baseBackground, opacity)
+	}
+	return segments
+}
+
+// renderBorderRow renders a top or bottom border line (case A).
+func (rc *stylesCacheRowContext) renderBorderRow() []rich.Segment {
+	isTop := rc.y == 0
+	borderEdge := rc.border.Bottom.Edge
+	borderColor := rc.border.Bottom.Color
+	if isTop {
+		borderEdge = rc.border.Top.Edge
+		borderColor = rc.border.Top.Color
+	}
+	borderColor = rc.baseBackground.Add(borderColor.MultiplyAlpha(rc.opacity))
+	borderColorAsStyle := NewStyle(WithStyleForeground(borderColor))
+	hasLeft := rc.border.Left.Edge != ""
+	hasRight := rc.border.Right.Edge != ""
+	borderLabel := rc.borderSubtitle
+	if isTop {
+		borderLabel = rc.borderTitle
+	}
+	var labelSegments []rich.Segment
+	if borderLabel != nil && borderLabel.Content != nil {
+		labelSegments = rc.borderLabelSegments(borderLabel, isTop, borderEdge, borderColorAsStyle, hasLeft, hasRight)
+	}
+	boxSegments := GetBox(borderEdge, rc.inner, rc.outer, borderColorAsStyle)
+	row := boxSegments[2]
+	if isTop {
+		row = boxSegments[0]
+	}
+	alignment := rc.styles.BorderSubtitleAlign()
+	if isTop {
+		alignment = rc.styles.BorderTitleAlign()
+	}
+	return RenderRow(row, rc.width, hasLeft, hasRight, labelSegments, alignment)
+}
+
+// borderLabelSegments builds the title or subtitle label segments of a border.
+func (rc *stylesCacheRowContext) borderLabelSegments(
+	borderLabel *BorderLabelInfo,
+	isTop bool,
+	borderEdge txcsstypes.EdgeType,
+	borderColorAsStyle Style,
+	hasLeft, hasRight bool,
+) []rich.Segment {
+	baseLabelBackground := rc.baseBackground.Add(rc.background)
+	labelBackground := txcolor.Transparent
+	if borderLabel.Background.A != 0 {
+		labelBackground = baseLabelBackground.Add(borderLabel.Background)
+	}
+	labelColor := txcolor.Transparent
+	if borderLabel.Color.A != 0 {
+		labelColor = baseLabelBackground.Add(borderLabel.Color)
+	}
+	labelStyle := borderLabel.Style.Add(NewStyle(
+		WithStyleBackground(labelBackground),
+		WithStyleForeground(labelColor),
+	))
+	return RenderBorderLabel(
+		BorderLabel{Content: borderLabel.Content, Style: labelStyle},
+		isTop,
+		borderEdge,
+		rc.width-2,
+		rc.inner,
+		rc.outer,
+		borderColorAsStyle,
+		hasLeft,
+		hasRight,
+	)
+}
+
+// renderPaddingRow renders a padding line (case B).
+func (rc *stylesCacheRowContext) renderPaddingRow() []rich.Segment {
+	backgroundRichStyle := rc.inner.RichStyle()
+	leftStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
+	))
+	left := GetBox(rc.border.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
+	rightStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
+	))
+	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	var segments []rich.Segment
+	switch {
+	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
+		segments = []rich.Segment{left, txrender.MakeBlank(rc.width-2, backgroundRichStyle), right}
+	case rc.border.Left.Edge != "":
+		segments = []rich.Segment{left, txrender.MakeBlank(rc.width-1, backgroundRichStyle)}
+	case rc.border.Right.Edge != "":
+		segments = []rich.Segment{txrender.MakeBlank(rc.width-1, backgroundRichStyle), right}
+	default:
+		segments = []rich.Segment{txrender.MakeBlank(rc.width, backgroundRichStyle)}
+	}
+	return rc.linePost(segments)
+}
+
+// renderContentRow renders a content line with borders and padding (case C).
+func (rc *stylesCacheRowContext) renderContentRow() []rich.Segment {
+	contentY := rc.y - rc.gutter.Top
+	var segments []rich.Segment
+	if contentY < rc.contentHeight {
+		line := rc.contentLine()
+		line = line.AdjustCellLength(rc.contentWidth, rc.inner.RichStyle())
+		segments = append([]rich.Segment(nil), line.Segments...)
+	} else {
+		segments = append(
+			[]rich.Segment(nil),
+			txrender.BlankStrip(rc.contentWidth, rc.inner.RichStyle()).Segments...,
+		)
+	}
+
+	if textOpacity := rc.styles.TextOpacity(); textOpacity != 1.0 {
+		segments = TextOpacityProcessSegments(segments, textOpacity, rc.ansiTheme, rc.nativeANSI)
+	}
+	if rc.padding.Left != 0 || rc.padding.Right != 0 {
+		segments = rc.linePost(txrender.LinePad(segments, rc.padding.Left, rc.padding.Right, rc.inner.RichStyle()))
+	} else {
+		segments = rc.linePost(segments)
+	}
+	return rc.addContentSideBorders(segments)
+}
+
+// contentLine returns the content line for the current y, or an empty strip.
+func (rc *stylesCacheRowContext) contentLine() *txrender.Strip {
+	var line *txrender.Strip
+	if rc.renderContentLine != nil {
+		line = rc.renderContentLine(rc.y - rc.gutter.Top)
+	}
+	if line == nil {
+		line = txrender.NewStrip(nil)
+	}
+	return line
+}
+
+// addContentSideBorders adds the left and right border segments to a row.
+func (rc *stylesCacheRowContext) addContentSideBorders(segments []rich.Segment) []rich.Segment {
+	if rc.border.Left.Edge == "" && rc.border.Right.Edge == "" {
+		return segments
+	}
+	leftStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
+	))
+	left := GetBox(rc.border.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
+	rightStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
+	))
+	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	switch {
+	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
+		return append(append([]rich.Segment{left}, segments...), right)
+	case rc.border.Left.Edge != "":
+		return append([]rich.Segment{left}, segments...)
+	default:
+		return append(segments, right)
+	}
+}
+
+// renderOutlineRow renders a top or bottom outline line.
+func (rc *stylesCacheRowContext) renderOutlineRow() []rich.Segment {
+	outlineEdge := rc.outline.Bottom.Edge
+	outlineColor := rc.outline.Bottom.Color
+	if rc.y == 0 {
+		outlineEdge = rc.outline.Top.Edge
+		outlineColor = rc.outline.Top.Color
+	}
+	boxSegments := GetBox(
+		outlineEdge,
+		rc.inner,
+		rc.outer,
+		NewStyle(WithStyleForeground(rc.baseBackground.Add(outlineColor))),
+	)
+	row := boxSegments[2]
+	if rc.y == 0 {
+		row = boxSegments[0]
+	}
+	return RenderRow(row, rc.width, rc.outline.Left.Edge != "", rc.outline.Right.Edge != "", nil)
+}
+
+// renderOutlineSides renders a left or right outline line.
+func (rc *stylesCacheRowContext) renderOutlineSides(segments []rich.Segment) []rich.Segment {
+	leftStyle := NewStyle(WithStyleForeground(rc.baseBackground.Add(rc.outline.Left.Color)))
+	left := GetBox(rc.outline.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
+	rightStyle := NewStyle(WithStyleForeground(rc.baseBackground.Add(rc.outline.Right.Color)))
+	right := GetBox(rc.outline.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	segments = txrender.LineTrim(segments, rc.outline.Left.Edge != "", rc.outline.Right.Edge != "")
+	switch {
+	case rc.outline.Left.Edge != "" && rc.outline.Right.Edge != "":
+		return append(append([]rich.Segment{left}, segments...), right)
+	case rc.outline.Left.Edge != "":
+		return append([]rich.Segment{left}, segments...)
+	default:
+		return append(segments, right)
+	}
 }

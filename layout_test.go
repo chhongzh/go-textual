@@ -299,16 +299,6 @@ func (w *ltWidget) Arrange(size Size, optimal bool) (DockArrangeResult, error) {
 	return w.ArrangeResult, nil
 }
 
-// ltSet applies style setters, failing the test on error.
-func ltSet(t *testing.T, styles *Styles, setters ...func() error) {
-	t.Helper()
-	for _, setter := range setters {
-		if err := setter(); err != nil {
-			t.Fatalf("style setter failed: %v", err)
-		}
-	}
-}
-
 // ltWantPlacement is a comparable expectation for a WidgetPlacement.
 type ltWantPlacement struct {
 	Region   Region
@@ -1188,19 +1178,19 @@ func TestLtStreamLayout(t *testing.T) {
 	t.Run("inline styles ignored", func(t *testing.T) {
 		base := NewStyles()
 		inline := NewStyles()
-		if err := inline.SetMargin(Spacing{Top: 5, Right: 5, Bottom: 5, Left: 5}); err != nil {
-			t.Fatal(err)
+		if setErr := inline.SetMargin(Spacing{Top: 5, Right: 5, Bottom: 5, Left: 5}); setErr != nil {
+			t.Fatal(setErr)
 		}
-		if err := inline.SetMaxHeight(1); err != nil {
-			t.Fatal(err)
+		if setErr := inline.SetMaxHeight(1); setErr != nil {
+			t.Fatal(setErr)
 		}
 		w := ltNewWidget("inline", base, inline)
 		w.GetContentHeightFn = func(container, viewport Size, width int) int { return 3 }
-		placements, err := layout.Arrange(parent, []any{w}, Size{Width: 40, Height: 20}, true)
-		if err != nil {
-			t.Fatal(err)
+		inlinePlacements, inlineErr := layout.Arrange(parent, []any{w}, Size{Width: 40, Height: 20}, true)
+		if inlineErr != nil {
+			t.Fatal(inlineErr)
 		}
-		ltAssertPlacements(t, placements, []ltWantPlacement{
+		ltAssertPlacements(t, inlinePlacements, []ltWantPlacement{
 			{Region: Region{X: 0, Y: 5, Width: 40, Height: 3}},
 		})
 	})
@@ -1237,8 +1227,8 @@ func TestLtStreamLayout(t *testing.T) {
 
 	// A changed margin after caching uses the cached placement for
 	// prepopulated widgets.
-	if err := c1.StylesField.Base().SetMargin(Spacing{}); err != nil {
-		t.Fatal(err)
+	if setErr := c1.StylesField.Base().SetMargin(Spacing{}); setErr != nil {
+		t.Fatal(setErr)
 	}
 	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4, c5}, Size{Width: 40, Height: 20}, true)
 	if err != nil {
@@ -1250,8 +1240,8 @@ func TestLtStreamLayout(t *testing.T) {
 
 	// Width change invalidates the cache.
 	layout2 := NewStreamLayout()
-	if _, err := layout2.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 20}, true); err != nil {
-		t.Fatal(err)
+	if _, arrangeErr := layout2.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 20}, true); arrangeErr != nil {
+		t.Fatal(arrangeErr)
 	}
 	placements, err = layout2.Arrange(parent, []any{c0, c1}, Size{Width: 30, Height: 20}, true)
 	if err != nil {
@@ -1293,11 +1283,11 @@ func TestLtStreamLayout(t *testing.T) {
 		holder.ChildrenField = []any{child}
 		holder.LayoutValue = NewVerticalLayout()
 		holder.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
-			placements, err := holder.LayoutValue.Arrange(holder, holder.ChildrenField, size, !optimal)
-			if err != nil {
-				return DockArrangeResult{}, err
+			arranged, arrangeErr := holder.LayoutValue.Arrange(holder, holder.ChildrenField, size, !optimal)
+			if arrangeErr != nil {
+				return DockArrangeResult{}, arrangeErr
 			}
-			return DockArrangeResult{Placements: placements}, nil
+			return DockArrangeResult{Placements: arranged}, nil
 		}
 		height, err = layout2.GetContentHeight(holder, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, 10)
 		if err != nil || height != 2 {
@@ -1412,11 +1402,11 @@ func TestLtBaseLayoutContentSize(t *testing.T) {
 	parent.ChildrenField = children
 	parent.LayoutValue = layout
 	parent.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
-		placements, err := layout.Arrange(parent, children, size, !optimal)
-		if err != nil {
-			return DockArrangeResult{}, err
+		arranged, arrangeErr := layout.Arrange(parent, children, size, !optimal)
+		if arrangeErr != nil {
+			return DockArrangeResult{}, arrangeErr
 		}
-		return DockArrangeResult{Placements: placements}, nil
+		return DockArrangeResult{Placements: arranged}, nil
 	}
 
 	width, err = layout.GetContentWidth(parent, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24})
@@ -1511,29 +1501,6 @@ func TestLtBaseLayoutRenderKeyline(t *testing.T) {
 // Reflection helpers: value conversions and member lookup
 // ---------------------------------------------------------------------------
 
-type ltTestError struct{ msg string }
-
-func (e *ltTestError) Error() string { return e.msg }
-
-// ltReflectTarget provides methods exercising the reflection call helpers.
-type ltReflectTarget struct {
-	Exported int
-}
-
-func (ltReflectTarget) Zero() string           { return "zero" }
-func (ltReflectTarget) ValueWithArg(a int) int { return a }
-func (ltReflectTarget) Variadic(base int, rest ...int) int {
-	total := base
-	for _, value := range rest {
-		total += value
-	}
-	return total
-}
-func (ltReflectTarget) TakesPointer(p *Offset) bool { return p == nil }
-func (ltReflectTarget) TakesAny(v any) bool         { return v == nil }
-func (ltReflectTarget) TakesInt(v int) int          { return v }
-func (ltReflectTarget) NilResult() any              { return nil }
-
 func TestLtPaintOrderHelpers(t *testing.T) {
 	compareCases := []struct {
 		name string
@@ -1576,7 +1543,9 @@ func TestLtPaintOrderHelpers(t *testing.T) {
 }
 
 func TestLtSameWidget(t *testing.T) {
-	type ltSliceHolder struct{ data []int }
+	// The blank padding gives the struct a non-zero size so that distinct
+	// allocations have distinct addresses.
+	type ltSliceHolder struct{ _ [1]byte }
 	p1 := &ltSliceHolder{}
 	p2 := &ltSliceHolder{}
 	other := "other"
@@ -1602,121 +1571,6 @@ func TestLtSameWidget(t *testing.T) {
 			t.Errorf("%s: layoutSameWidget = %v, want %v", testCase.name, got, testCase.want)
 		}
 	}
-}
-
-// ---------------------------------------------------------------------------
-// Reactive / numeric scroll setters
-// ---------------------------------------------------------------------------
-
-type ltReactive struct {
-	name  string
-	value any
-}
-
-func (r *ltReactive) Name() string  { return r.name }
-func (r *ltReactive) Set(value any) { r.value = value }
-
-type ltReactiveTarget struct {
-	ScrollY          *ltReactive
-	ScrollTargetY    *ltReactive
-	Position         *ltReactive
-	ReactivePosition *ltReactive
-}
-
-type ltScrollFields struct {
-	ScrollY       float64
-	ScrollTargetY float64
-	Position      float64
-	Float32Value  float32
-	IntValue      int
-	label         float64
-}
-
-type ltScrollSetters struct {
-	ScrollYValue  float64
-	TargetValue   float64
-	PositionValue float64
-}
-
-func (w *ltScrollSetters) SetScrollY(value float64) error       { w.ScrollYValue = value; return nil }
-func (w *ltScrollSetters) SetScrollTargetY(value float64) error { w.TargetValue = value; return nil }
-func (w *ltScrollSetters) SetPosition(value float64) error      { w.PositionValue = value; return nil }
-
-// ---------------------------------------------------------------------------
-// Field-only widget accessors
-// ---------------------------------------------------------------------------
-
-type ltFieldWidget struct {
-	Styles                   *RenderStyles
-	App                      any
-	Screen                   any
-	Parent                   any
-	Children                 []any
-	DisplayedChildren        []any
-	Display                  bool
-	Visible                  bool
-	Shrink                   bool
-	Loading                  bool
-	IsMounted                bool
-	IsContainer              bool
-	IsScrollable             bool
-	Layer                    string
-	Layers                   []string
-	AbsoluteOffset           *Offset
-	OuterSize                Size
-	ContainerSize            Size
-	VirtualSize              Size
-	Region                   Region
-	ContentRegion            Region
-	ScrollableContentRegion  Region
-	ScrollOffset             Offset
-	ScrollbarGutterSpacing   Spacing
-	Gutter                   Spacing
-	ShowVerticalScrollbar    bool
-	ShowHorizontalScrollbar  bool
-	ScrollbarSizeVertical    int
-	ScrollbarSizeHorizontal  int
-	Anchored                 bool
-	AnchorReleased           bool
-	CoverWidget              any
-	VerticalScrollbar        any
-	HorizontalScrollbar      any
-	ScrollbarCorner          any
-	RichStyle                rich.Style
-	HoverStyle               rich.Style
-	LinkStyleHover           *rich.Style
-	BorderTitle              *Content
-	BorderSubtitle           *Content
-	TitleStyleInformation    []any
-	SubtitleStyleInformation []any
-	AutoLinks                bool
-	Opacity                  float64
-	Extrema                  Extrema
-	Layout                   Layout
-}
-
-type ltChildrenOnly struct {
-	Children []any
-}
-
-type ltContainerFallback struct {
-	Styles   *RenderStyles
-	Children []any
-}
-
-type ltOpacityHolder struct {
-	Styles *RenderStyles
-	Parent any
-}
-
-type ltExtremaSetter struct {
-	value Extrema
-	calls int
-}
-
-func (w *ltExtremaSetter) SetExtrema(extrema Extrema) {
-	w.calls++
-	w.value = extrema
 }
 
 type ltLabelStyleWidget struct {
@@ -1801,13 +1655,6 @@ func (f *ltFilterStub) Apply(segments []rich.Segment, background Color) []rich.S
 }
 func (f *ltFilterStub) IsEnabled() bool { return f.enabled }
 
-type ltFilterApplier struct{ calls int }
-
-func (a *ltFilterApplier) Apply(segments []rich.Segment, background Color) []rich.Segment {
-	a.calls++
-	return segments
-}
-
 // ---------------------------------------------------------------------------
 // Box model providers
 // ---------------------------------------------------------------------------
@@ -1860,15 +1707,6 @@ func (p *ltBoxReflected) GetBoxModel(size Size, viewport Size, widthFraction, he
 	return p.model, p.err
 }
 
-type ltBoxWrong struct {
-	calls int
-}
-
-func (p *ltBoxWrong) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (string, error) {
-	p.calls++
-	return "not a box model", nil
-}
-
 func TestLtBoxModelProviders(t *testing.T) {
 	container := Size{Width: 100, Height: 50}
 	viewport := Size{Width: 80, Height: 24}
@@ -1888,8 +1726,8 @@ func TestLtBoxModelProviders(t *testing.T) {
 		t.Errorf("constrain provider = %v, %v (calls=%d)", got, err, constrainProvider.calls)
 	}
 	constrainProviderErr := &ltConstrainProvider{err: errors.New("constrain boom")}
-	if _, err := layoutWidgetGetBoxModel(constrainProviderErr, container, viewport, widthFraction, heightFraction, true, false); err == nil || err.Error() != "constrain boom" {
-		t.Errorf("constrain provider error = %v", err)
+	if _, getErr := layoutWidgetGetBoxModel(constrainProviderErr, container, viewport, widthFraction, heightFraction, true, false); getErr == nil || getErr.Error() != "constrain boom" {
+		t.Errorf("constrain provider error = %v", getErr)
 	}
 
 	// Named constrain methods found by reflection.
@@ -1899,8 +1737,8 @@ func TestLtBoxModelProviders(t *testing.T) {
 		t.Errorf("constrain method widget = %v, %v (calls=%d)", got, err, constrained.calls)
 	}
 	constrainedErr := &ltConstrainedMethodWidget{err: errors.New("method boom")}
-	if _, err := layoutWidgetGetBoxModel(constrainedErr, container, viewport, widthFraction, heightFraction, false, false); err == nil || err.Error() != "method boom" {
-		t.Errorf("constrain method error = %v", err)
+	if _, getErr := layoutWidgetGetBoxModel(constrainedErr, container, viewport, widthFraction, heightFraction, false, false); getErr == nil || getErr.Error() != "method boom" {
+		t.Errorf("constrain method error = %v", getErr)
 	}
 
 	// BoxModelProvider interface (GetBoxModel with value return).
@@ -1910,8 +1748,8 @@ func TestLtBoxModelProviders(t *testing.T) {
 		t.Errorf("box provider = %v, %v (calls=%d)", got, err, provider.calls)
 	}
 	providerErr := &ltBoxProvider{err: errors.New("provider boom")}
-	if _, err := layoutWidgetGetBoxModel(providerErr, container, viewport, widthFraction, heightFraction, false, false); err == nil || err.Error() != "provider boom" {
-		t.Errorf("box provider error = %v", err)
+	if _, getErr := layoutWidgetGetBoxModel(providerErr, container, viewport, widthFraction, heightFraction, false, false); getErr == nil || getErr.Error() != "provider boom" {
+		t.Errorf("box provider error = %v", getErr)
 	}
 
 	// Reflected GetBoxModel returning a pointer.
@@ -1920,11 +1758,11 @@ func TestLtBoxModelProviders(t *testing.T) {
 	if err != nil || !got.Equal(model) || reflected.calls != 1 {
 		t.Errorf("reflected box = %v, %v (calls=%d)", got, err, reflected.calls)
 	}
-	if _, err := layoutWidgetGetBoxModel(&ltBoxReflected{model: &model, err: errors.New("reflect boom")}, container, viewport, widthFraction, heightFraction, false, false); err == nil || err.Error() != "reflect boom" {
-		t.Errorf("reflected box error = %v", err)
+	if _, getErr := layoutWidgetGetBoxModel(&ltBoxReflected{model: &model, err: errors.New("reflect boom")}, container, viewport, widthFraction, heightFraction, false, false); getErr == nil || getErr.Error() != "reflect boom" {
+		t.Errorf("reflected box error = %v", getErr)
 	}
-	if _, err := layoutWidgetGetBoxModel(&ltBoxReflected{}, container, viewport, widthFraction, heightFraction, false, false); err != nil {
-		t.Errorf("reflected box nil model error: %v", err)
+	if _, getErr := layoutWidgetGetBoxModel(&ltBoxReflected{}, container, viewport, widthFraction, heightFraction, false, false); getErr != nil {
+		t.Errorf("reflected box nil model error: %v", getErr)
 	}
 
 	// Fallback without styles uses the container size when fractions are nil.
@@ -2054,25 +1892,6 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 	if !layoutWidgetHasRelativeChildrenHeight(containerWith(middleHeight)) {
 		t.Errorf("nested auto height child should be detected")
 	}
-}
-
-// ---------------------------------------------------------------------------
-// Scrollbar placement conversions
-// ---------------------------------------------------------------------------
-
-type ltTwoField struct {
-	Widget any
-	Region Region
-}
-
-type ltTwoFieldReverse struct {
-	Region Region
-	Widget any
-}
-
-type ltAnyPair struct {
-	A any
-	B any
 }
 
 // ---------------------------------------------------------------------------
@@ -2221,90 +2040,6 @@ func TestLtGridLayoutAutoMinimum(t *testing.T) {
 		t.Errorf("expected visual error from auto_minimum")
 	}
 }
-
-// ---------------------------------------------------------------------------
-// Remaining helper edge cases
-// ---------------------------------------------------------------------------
-
-type ltThemePointerApp struct{}
-
-func (ltThemePointerApp) ANSITheme() *rich.TerminalTheme { return Monokai }
-
-type ltThemeNilApp struct{}
-
-func (ltThemeNilApp) ANSITheme() *rich.TerminalTheme { return nil }
-
-type ltThemeValueApp struct{}
-
-func (ltThemeValueApp) ANSITheme() rich.TerminalTheme { return *Monokai }
-
-type ltOneArgArrange struct{ calls int }
-
-func (w *ltOneArgArrange) Arrange(size Size) DockArrangeResult {
-	w.calls++
-	return DockArrangeResult{Placements: []WidgetPlacement{{Region: size.Region()}}}
-}
-
-type ltErrorArrange struct{}
-
-func (ltErrorArrange) Arrange(size Size, optimal bool) (DockArrangeResult, error) {
-	return DockArrangeResult{}, errors.New("arrange error")
-}
-
-type ltPointerArrange struct {
-	result DockArrangeResult
-}
-
-func (w *ltPointerArrange) Arrange(size Size, optimal bool) *DockArrangeResult {
-	return &w.result
-}
-
-type ltProcessLayoutError struct{}
-
-func (ltProcessLayoutError) ProcessLayout(placements []WidgetPlacement) ([]WidgetPlacement, error) {
-	return nil, errors.New("process error")
-}
-
-type ltProcessLayoutBad struct{}
-
-func (ltProcessLayoutBad) ProcessLayout(placements []WidgetPlacement) string { return "bad" }
-
-type ltProcessLayoutPointers struct{}
-
-func (ltProcessLayoutPointers) ProcessLayout(placements []WidgetPlacement) []*WidgetPlacement {
-	result := make([]*WidgetPlacement, len(placements))
-	for index := range placements {
-		result[index] = &placements[index]
-	}
-	return result
-}
-
-type ltProcessLayoutInvalid struct{}
-
-func (ltProcessLayoutInvalid) ProcessLayout(placements []WidgetPlacement) []any {
-	return []any{"bad"}
-}
-
-type ltContentError struct {
-	widthErr  error
-	heightErr error
-}
-
-func (w *ltContentError) GetContentWidth(container Size, viewport Size) (int, error) {
-	return 0, w.widthErr
-}
-
-func (w *ltContentError) GetContentHeight(container Size, viewport Size, width int) (int, error) {
-	return 0, w.heightErr
-}
-
-type ltNoResultExchange struct{}
-
-func (ltNoResultExchange) ExchangeRepaintRegions() {}
-
-type ltBadExchange struct{}
-
-func (ltBadExchange) ExchangeRepaintRegions() string { return "bad" }
 
 type ltScreenMethodScreen struct {
 	sets map[any]map[any]struct{}

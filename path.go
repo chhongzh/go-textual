@@ -217,7 +217,7 @@ func MakePathObjectRelative(path string, obj any) (string, error) {
 	joined := filepath.Join(baseDir, path)
 	resolved, err := filepath.Abs(joined)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("resolve path %s: %w", joined, err)
 	}
 	if evaluated, err := filepath.EvalSymlinks(resolved); err == nil {
 		resolved = evaluated

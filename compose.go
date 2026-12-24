@@ -155,27 +155,7 @@ func composeCallCompose(node any) ([]any, error) {
 		return nil, nil
 	}
 	if w := widgetOf(node); w != nil {
-		if hook, ok := domOverride[interface{ Compose() []any }](node); ok {
-			return hook.Compose(), nil
-		}
-		if hook, ok := domOverride[interface{ Compose() ([]any, error) }](node); ok {
-			items, err := hook.Compose()
-			if err != nil {
-				return nil, err
-			}
-			return items, nil
-		}
-		if hook, ok := domOverride[interface{ Compose() error }](node); ok {
-			if err := hook.Compose(); err != nil {
-				return nil, err
-			}
-			return nil, nil
-		}
-		if hook, ok := domOverride[interface{ Compose() }](node); ok {
-			hook.Compose()
-			return nil, nil
-		}
-		return w.Compose(), nil
+		return composeWidget(node, w)
 	}
 	value := reflect.ValueOf(node)
 	method := value.MethodByName("Compose")
@@ -195,6 +175,25 @@ func composeCallCompose(node any) ([]any, error) {
 		}
 	}
 	return composeResultFromValue(results[0]), nil
+}
+
+// composeWidget calls the Compose override declared on a widget or screen
+// node, falling back to the widget's default Compose.
+func composeWidget(node any, w *Widget) ([]any, error) {
+	if hook, ok := domOverride[interface{ Compose() []any }](node); ok {
+		return hook.Compose(), nil
+	}
+	if hook, ok := domOverride[interface{ Compose() ([]any, error) }](node); ok {
+		return hook.Compose()
+	}
+	if hook, ok := domOverride[interface{ Compose() error }](node); ok {
+		return nil, hook.Compose()
+	}
+	if hook, ok := domOverride[interface{ Compose() }](node); ok {
+		hook.Compose()
+		return nil, nil
+	}
+	return w.Compose(), nil
 }
 
 // composeResultFromValue converts a reflected Compose result to []any.

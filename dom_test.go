@@ -212,12 +212,11 @@ func (w *DomTestBaseWidget) GetDOMBase() *DOMNode { return w.base }
 // DomTestReactiveWidget holds reactive attributes and a plain bool field.
 type DomTestReactiveWidget struct {
 	DOMNode
-	count      *Reactive[int]
-	label      *Reactive[string]
-	enabled    *Reactive[bool]
-	items      *Reactive[[]string]
-	Flag       bool
-	bindCalled int
+	count   *Reactive[int]
+	label   *Reactive[string]
+	enabled *Reactive[bool]
+	items   *Reactive[[]string]
+	Flag    bool
 }
 
 func newDOMTestReactiveWidget() *DomTestReactiveWidget {
@@ -763,7 +762,7 @@ func TestDOMNodeTreeAndAncestors(t *testing.T) {
 	domTestMustAdd(t, a, b, c)
 	domTestMustAdd(t, b, d)
 
-	if b.Parent() != any(b.ParentNode()) {
+	if b.Parent() != b.ParentNode() {
 		t.Fatalf("Parent() and ParentNode() disagree")
 	}
 	if b.ParentNode() != any(a) {
@@ -1126,13 +1125,15 @@ func TestDOMNodeQueries(t *testing.T) {
 	}
 
 	// QueryOneOptional returns nil for no match, propagates other errors.
-	if optional, err := root.QueryOneOptional("Zzz"); err != nil || optional != nil {
+	optional, err := root.QueryOneOptional("Zzz")
+	if err != nil || optional != nil {
 		t.Fatalf("QueryOneOptional(Zzz) = (%v, %v), want (nil, nil)", optional, err)
 	}
-	if optional, err := root.QueryOneOptional("#beta"); err != nil || optional != any(beta) {
+	optional, err = root.QueryOneOptional("#beta")
+	if err != nil || optional != any(beta) {
 		t.Fatalf("QueryOneOptional(#beta) = (%v, %v)", optional, err)
 	}
-	if _, err := root.QueryOneOptional("#beta", reflect.TypeOf(&DomTestPseudoNode{})); err == nil {
+	if _, err = root.QueryOneOptional("#beta", reflect.TypeOf(&DomTestPseudoNode{})); err == nil {
 		t.Fatalf("QueryOneOptional wrong type should return WrongType")
 	}
 
@@ -1572,7 +1573,7 @@ func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 	if got := styles.Color(); got != (Color{R: 255, G: 0, B: 0, A: 1}) {
 		t.Fatalf("component styles color = %+v", got)
 	}
-	if _, err := widget.GetComponentStyles("missing"); err == nil {
+	if _, err = widget.GetComponentStyles("missing"); err == nil {
 		t.Fatalf("GetComponentStyles(missing) should fail")
 	} else if want := "No 'missing' key in COMPONENT_CLASSES"; err.Error() != want {
 		t.Fatalf("GetComponentStyles(missing) = %q, want %q", err.Error(), want)
@@ -1737,13 +1738,9 @@ func TestDOMNodeUpdateNodeStylesAndClassUpdates(t *testing.T) {
 	if err := app.AddChild(widget); err != nil {
 		t.Fatal(err)
 	}
-	if widget.App() != nil {
-		// App is resolved through the parent chain: widget.App() returns the
-		// app's embedded AppHost interface.
-		if widget.App().Screen() != app.Screen() {
-			// The test App's Screen is nil; just verify App() is non-nil.
-		}
-	}
+	// App is resolved through the parent chain: widget.App() returns the app's
+	// embedded AppHost interface. The test App's Screen is nil, so just verify
+	// App() is non-nil.
 	if widget.App() == nil {
 		t.Fatalf("widget.App() should find the app through its parent chain")
 	}
@@ -2199,7 +2196,7 @@ func TestDOMNodeDataBind(t *testing.T) {
 	if got := child.count.Get(); got != 10 {
 		t.Fatalf("DataBind init value = %d, want 10", got)
 	}
-	if err := app.count.Set(11); err != nil {
+	if err = app.count.Set(11); err != nil {
 		t.Fatal(err)
 	}
 	if got := child.count.Get(); got != 11 {
@@ -2249,7 +2246,7 @@ func TestDOMNodeDataBind(t *testing.T) {
 	if got := positional.count.Get(); got != 11 {
 		t.Fatalf("positional DataBind value = %d, want 11", got)
 	}
-	if err := positional.DataBind(42); err == nil {
+	if err = positional.DataBind(42); err == nil {
 		t.Fatalf("DataBind(non-reactive) should fail")
 	}
 	// With no active pump, DataBind fails.
@@ -3798,7 +3795,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 	variadicApp := &domTestVariadicStylesApp{}
 	variadicApp.Init(variadicApp, nil)
 	variadicWidget := newDOMTestRefreshWidget()
-	if err := variadicApp.AddChild(variadicWidget); err != nil {
+	if err = variadicApp.AddChild(variadicWidget); err != nil {
 		t.Fatal(err)
 	}
 	variadicWidget.UpdateNodeStyles(false)
@@ -3808,7 +3805,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 	singleApp := &domTestSingleArgStylesApp{}
 	singleApp.Init(singleApp, nil)
 	singleWidget := newDOMTestRefreshWidget()
-	if err := singleApp.AddChild(singleWidget); err != nil {
+	if err = singleApp.AddChild(singleWidget); err != nil {
 		t.Fatal(err)
 	}
 	singleWidget.UpdateNodeStyles()
@@ -3828,7 +3825,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 		t.Fatalf("WorkersForApp caching failed")
 	}
 	plainChild := newDOMTestNode(WithDOMID("plainchild"))
-	if err := plainApp.AddChild(plainChild); err != nil {
+	if err = plainApp.AddChild(plainChild); err != nil {
 		t.Fatal(err)
 	}
 	if plainChild.Workers() != managerOne {
@@ -4116,11 +4113,6 @@ type domTestDirtyWidget struct {
 }
 
 func (w *domTestDirtyWidget) SetDirty() { w.dirty = true }
-
-type domTestLayoutRequiredWidget struct {
-	DOMNode
-	LayoutRequired bool
-}
 
 type domTestSetLayoutWidget struct {
 	DOMNode
@@ -4444,7 +4436,7 @@ func TestDOMNodeGenericQueries(t *testing.T) {
 		t.Fatalf("QueryOneAs(DomTestNode, nil) = (%v, %v), want first", nodeGot, err)
 	}
 	// Type mismatch returns *WrongType.
-	if _, err := root.QueryOneAs[*DomTestPseudoNode]("#first"); err == nil {
+	if _, err = root.QueryOneAs[*DomTestPseudoNode]("#first"); err == nil {
 		t.Fatal("QueryOneAs wrong type expected error")
 	} else {
 		var wrong *WrongType
@@ -4453,7 +4445,7 @@ func TestDOMNodeGenericQueries(t *testing.T) {
 		}
 	}
 	// Missing node returns *NoMatches.
-	if _, err := root.QueryOneAs[*DomTestNode]("#missing"); err == nil {
+	if _, err = root.QueryOneAs[*DomTestNode]("#missing"); err == nil {
 		t.Fatal("QueryOneAs missing expected error")
 	} else {
 		var missing *NoMatches
@@ -4462,7 +4454,7 @@ func TestDOMNodeGenericQueries(t *testing.T) {
 		}
 	}
 	// Invalid selector propagates its parse error.
-	if _, err := root.QueryOneAs[*DomTestNode]("!!!"); err == nil {
+	if _, err = root.QueryOneAs[*DomTestNode]("!!!"); err == nil {
 		t.Fatal("QueryOneAs invalid selector expected error")
 	}
 

@@ -257,6 +257,13 @@ func (s WorkerState) Name() string { return s.String() }
 // Work helpers
 // ---------------------------------------------------------------------------
 
+const (
+	// workerNoneRepr is Python's repr of None, used by workerRepr.
+	workerNoneRepr = "None"
+	// workerDefaultGroup is the default worker group name.
+	workerDefaultGroup = "default"
+)
+
 // ResultAwaitable is an Awaitable that also produces a result. It is the Go
 // equivalent of awaiting a Python coroutine that returns a value.
 type ResultAwaitable interface {
@@ -272,7 +279,7 @@ type AwaitableResult struct {
 // Await calls Fn and returns its result.
 func (a AwaitableResult) Await() (any, error) {
 	if a.Fn == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil Fn yields Python's None result
 	}
 	return a.Fn()
 }
@@ -285,7 +292,7 @@ type AwaitableError struct {
 // Await calls the wrapped Awaitable.
 func (a AwaitableError) Await() (any, error) {
 	if a.Awaitable == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil Awaitable yields Python's None result
 	}
 	return nil, a.Awaitable.Await()
 }
@@ -318,7 +325,7 @@ func workerFuncName(work any) string {
 // worker description (Python: repr(work)).
 func workerRepr(work any) string {
 	if work == nil {
-		return "None"
+		return workerNoneRepr
 	}
 	if value := reflect.ValueOf(work); value.Kind() == reflect.Func {
 		if name := workerFuncName(work); name != "" {
@@ -408,7 +415,7 @@ func WithWorkerThread(thread bool) WorkerOption {
 // DefaultWorkerConfig returns the defaults of Python's Worker constructor:
 // name "", group "default", description "", exit_on_error true, thread false.
 func DefaultWorkerConfig() WorkerConfig {
-	return WorkerConfig{Group: "default", ExitOnError: true}
+	return WorkerConfig{Group: workerDefaultGroup, ExitOnError: true}
 }
 
 // RunWorkerConfig holds the keyword arguments of DOMNode.run_worker and
@@ -651,6 +658,8 @@ func (w *Worker) IsFinished() bool {
 	switch w.State() {
 	case WorkerStateCancelled, WorkerStateError, WorkerStateSuccess:
 		return true
+	case WorkerStatePending, WorkerStateRunning:
+		return false
 	}
 	return false
 }
@@ -807,6 +816,15 @@ func (w *Worker) Run() (any, error) {
 	return w.runWork()
 }
 
+// workerUnsupportedError returns the error for work that cannot be run by this
+// worker (Python's Worker._run error paths).
+func (w *Worker) workerUnsupportedError() error {
+	if w.thread {
+		return NewWorkerError("Unsupported attempt to run a thread worker")
+	}
+	return NewWorkerError("Unsupported attempt to run an async worker")
+}
+
 // runWork invokes the worker's work, handling callables, awaitables and
 // context-aware functions.
 func (w *Worker) runWork() (result any, err error) {
@@ -819,10 +837,7 @@ func (w *Worker) runWork() (result any, err error) {
 
 	work := w.work
 	if work == nil {
-		if w.thread {
-			return nil, NewWorkerError("Unsupported attempt to run a thread worker")
-		}
-		return nil, NewWorkerError("Unsupported attempt to run an async worker")
+		return nil, w.workerUnsupportedError()
 	}
 
 	// Awaitable values.
@@ -835,10 +850,7 @@ func (w *Worker) runWork() (result any, err error) {
 
 	value := reflect.ValueOf(work)
 	if value.Kind() != reflect.Func {
-		if w.thread {
-			return nil, NewWorkerError("Unsupported attempt to run a thread worker")
-		}
-		return nil, NewWorkerError("Unsupported attempt to run an async worker")
+		return nil, w.workerUnsupportedError()
 	}
 	fnType := value.Type()
 	contextType := reflect.TypeOf((*context.Context)(nil)).Elem()
@@ -848,28 +860,27 @@ func (w *Worker) runWork() (result any, err error) {
 	case fnType.NumIn() == 1 && fnType.In(0).Implements(contextType):
 		callArgs = []reflect.Value{reflect.ValueOf(w.Context())}
 	default:
-		if w.thread {
-			return nil, NewWorkerError("Unsupported attempt to run a thread worker")
-		}
-		return nil, NewWorkerError("Unsupported attempt to run an async worker")
+		return nil, w.workerUnsupportedError()
 	}
 	results := value.Call(callArgs)
 	switch len(results) {
 	case 0:
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python's None result
 	case 1:
 		single := results[0]
 		if !single.IsValid() {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python's None result
 		}
 		if single.Kind() == reflect.Interface && single.IsNil() {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python's None result
 		}
 		if errorType := reflect.TypeOf((*error)(nil)).Elem(); fnType.Out(0).Implements(errorType) {
 			if single.IsNil() {
-				return nil, nil
+				return nil, nil //nolint:nilnil // mirrors Python's None result
 			}
-			return nil, single.Interface().(error)
+			if errValue, ok := single.Interface().(error); ok {
+				return nil, errValue
+			}
 		}
 		resultValue := single.Interface()
 		if awaitable, ok := resultValue.(ResultAwaitable); ok {
@@ -886,7 +897,9 @@ func (w *Worker) runWork() (result any, err error) {
 		}
 		var callErr error
 		if !results[1].IsNil() {
-			callErr = results[1].Interface().(error)
+			if errValue, ok := results[1].Interface().(error); ok {
+				callErr = errValue
+			}
 		}
 		var first any
 		if !results[0].IsValid() || (results[0].Kind() == reflect.Interface && results[0].IsNil()) {
@@ -905,10 +918,7 @@ func (w *Worker) runWork() (result any, err error) {
 		}
 		return first, nil
 	default:
-		if w.thread {
-			return nil, NewWorkerError("Unsupported attempt to run a thread worker")
-		}
-		return nil, NewWorkerError("Unsupported attempt to run an async worker")
+		return nil, w.workerUnsupportedError()
 	}
 }
 
@@ -1083,6 +1093,7 @@ func (w *Worker) Wait() (any, error) {
 		return nil, NewWorkerFailed(err)
 	case WorkerStateCancelled:
 		return nil, NewWorkerCancelled("Worker was cancelled, and did not complete.")
+	case WorkerStatePending, WorkerStateRunning, WorkerStateSuccess:
 	}
 	return result, nil
 }
@@ -1108,7 +1119,7 @@ func (w *Worker) WaitContext(ctx context.Context) (any, error) {
 	}
 	select {
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return nil, ctx.Err() //nolint:wrapcheck // returns ctx.Err() directly like Python's cancellation error
 	case <-done:
 	}
 	w.mu.Lock()
@@ -1124,6 +1135,7 @@ func (w *Worker) WaitContext(ctx context.Context) (any, error) {
 		return nil, NewWorkerFailed(err)
 	case WorkerStateCancelled:
 		return nil, NewWorkerCancelled("Worker was cancelled, and did not complete.")
+	case WorkerStatePending, WorkerStateRunning, WorkerStateSuccess:
 	}
 	return result, nil
 }

@@ -54,13 +54,16 @@ func NewETA(opts ...ETAOption) *ETA {
 	return eta
 }
 
+// etaNoneLiteral is the Python None literal used in the ETA repr.
+const etaNoneLiteral = "None"
+
 // String returns the rich repr of the ETA.
 func (e *ETA) String() string {
-	speedText := "None"
+	speedText := etaNoneLiteral
 	if speed, ok := e.Speed(); ok {
 		speedText = txcolor.ColorPyFloatStr(speed)
 	}
-	etaText := "None"
+	etaText := etaNoneLiteral
 	if eta, ok := e.GetETA(GetTime()); ok {
 		etaText = strconv.Itoa(eta)
 	}

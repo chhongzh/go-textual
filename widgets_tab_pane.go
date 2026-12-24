@@ -138,37 +138,37 @@ func NewTabPane(title any, options ...any) *TabPane {
 }
 
 // DOMCSSTypeName returns the Python class name used for CSS selectors.
-func (tp *TabPane) DOMCSSTypeName() string { return "TabPane" }
+func (p *TabPane) DOMCSSTypeName() string { return "TabPane" }
 
 // DOMCanFocus returns can_focus=False (the Widget default).
-func (tp *TabPane) DOMCanFocus() bool { return false }
+func (p *TabPane) DOMCanFocus() bool { return false }
 
 // Title returns the rendered title content of the pane (Python's _title).
-func (tp *TabPane) Title() *Content {
-	if tp == nil {
+func (p *TabPane) Title() *Content {
+	if p == nil {
 		return nil
 	}
-	return tp.title
+	return p.title
 }
 
 // WatchDisabled notifies the parent TabbedContent that a tab pane was
 // enabled/disabled (Python's _watch_disabled), then runs the Widget disabled
 // watcher.
-func (tp *TabPane) WatchDisabled(disabled bool) {
-	if !tp.disabledMessageSuppress.active() {
+func (p *TabPane) WatchDisabled(disabled bool) {
+	if !p.disabledMessageSuppress.active() {
 		if disabled {
-			tp.PostMessage(NewTabPaneDisabled(tp))
+			p.PostMessage(NewTabPaneDisabled(p))
 		} else {
-			tp.PostMessage(NewTabPaneEnabled(tp))
+			p.PostMessage(NewTabPaneEnabled(p))
 		}
 	}
-	tabsWatchDisabled(&tp.Widget, disabled)
+	tabsWatchDisabled(&p.Widget, disabled)
 }
 
 // OnDescendantFocus tells the TabbedContent parent that something is focused
 // in this pane (Python's _on_descendant_focus).
-func (tp *TabPane) OnDescendantFocus(event *DescendantFocus) {
-	tp.PostMessage(NewTabPaneFocused(tp))
+func (p *TabPane) OnDescendantFocus(_ *DescendantFocus) {
+	p.PostMessage(NewTabPaneFocused(p))
 }
 
 // Compile-time interface checks.

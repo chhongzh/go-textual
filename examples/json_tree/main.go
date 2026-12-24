@@ -251,7 +251,7 @@ func (a *TreeApp) Compose() []any {
 }
 
 // OnMount loads some JSON when the app starts (Python: on_mount).
-func (a *TreeApp) OnMount(event *textual.Mount) {
+func (a *TreeApp) OnMount(_ *textual.Mount) {
 	data, err := parseJSON(foodJSON)
 	if err != nil {
 		panic(err)

@@ -288,6 +288,32 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 		}
 	}
 
+	c.renderBoxes()
+
+	width := c.width
+	color := txcolor.Transparent
+	if baseStyle.Bgcolor != nil {
+		color = StripColorFromRich(baseStyle.Bgcolor)
+	}
+
+	strips := make([]*Strip, 0, len(c.Spans))
+	for rowIndex, rawSpans := range c.Spans {
+		line := c.Lines[rowIndex]
+		text := string(line)
+		if len(rawSpans) > 0 {
+			segments := renderCanvasSpans(rawSpans, text, width, color, baseStyle)
+			strips = append(strips, NewStrip(segments, width))
+			continue
+		}
+		style := baseStyle
+		strips = append(strips, NewStrip([]rich.Segment{{Text: text, Style: &style}}, width))
+	}
+
+	return NewStripRenderable(strips, width)
+}
+
+// renderBoxes resolves the recorded box drawing quads into characters.
+func (c *Canvas) renderBoxes() {
 	for rowIndex, boxRow := range c.Box {
 		line := c.Lines[rowIndex]
 		for offset, quad := range boxRow {
@@ -303,77 +329,67 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 			}
 		}
 	}
+}
 
-	width := c.width
-	color := txcolor.Transparent
-	if baseStyle.Bgcolor != nil {
-		color = StripColorFromRich(baseStyle.Bgcolor)
+// renderCanvasSpans renders one line's spans into colored segments.
+func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txcolor.Color, baseStyle rich.Style) []rich.Segment {
+	colors := make([]txcolor.Color, 0, len(rawSpans)+1)
+	colors = append(colors, color)
+	for _, span := range rawSpans {
+		colors = append(colors, span.Color)
 	}
 
-	strips := make([]*Strip, 0, len(c.Spans))
-	for rowIndex, rawSpans := range c.Spans {
-		line := c.Lines[rowIndex]
-		text := string(line)
-
-		if len(rawSpans) > 0 {
-			colors := make([]txcolor.Color, 0, len(rawSpans)+1)
-			colors = append(colors, color)
-			for _, span := range rawSpans {
-				colors = append(colors, span.Color)
-			}
-
-			points := make([]canvasSpanPoint, 0, 2*len(rawSpans)+2)
-			points = append(points, canvasSpanPoint{offset: 0, leaving: false, styleID: 0})
-			for index, span := range rawSpans {
-				points = append(points, canvasSpanPoint{offset: span.Start, leaving: false, styleID: index + 1})
-			}
-			for index, span := range rawSpans {
-				points = append(points, canvasSpanPoint{offset: span.End, leaving: true, styleID: index + 1})
-			}
-			points = append(points, canvasSpanPoint{offset: width, leaving: true, styleID: 0})
-			sort.SliceStable(points, func(i, j int) bool {
-				if points[i].offset != points[j].offset {
-					return points[i].offset < points[j].offset
-				}
-				return !points[i].leaving && points[j].leaving
-			})
-
-			segments := make([]rich.Segment, 0)
-			active := make(map[int]struct{})
-			for index := 0; index+1 < len(points); index++ {
-				point := points[index]
-				nextOffset := points[index+1].offset
-				if point.leaving {
-					delete(active, point.styleID)
-				} else {
-					active[point.styleID] = struct{}{}
-				}
-				if nextOffset > point.offset {
-					styleIndex := 0
-					if len(active) > 0 {
-						styleIndex = -1
-						for id := range active {
-							if id > styleIndex {
-								styleIndex = id
-							}
-						}
-					}
-					foreground := rich.StyleFromColor(StripRichColor(colors[styleIndex]))
-					style := baseStyle.Add(&foreground)
-					segments = append(segments, rich.Segment{
-						Text:  CanvasPySlice(text, point.offset, nextOffset),
-						Style: &style,
-					})
-				}
-			}
-			strips = append(strips, NewStrip(segments, width))
+	points := canvasSpanPoints(rawSpans, width)
+	segments := make([]rich.Segment, 0, len(points))
+	active := make(map[int]struct{})
+	for index := 0; index+1 < len(points); index++ {
+		point := points[index]
+		nextOffset := points[index+1].offset
+		if point.leaving {
+			delete(active, point.styleID)
 		} else {
-			style := baseStyle
-			strips = append(strips, NewStrip([]rich.Segment{{Text: text, Style: &style}}, width))
+			active[point.styleID] = struct{}{}
 		}
+		if nextOffset <= point.offset {
+			continue
+		}
+		styleIndex := 0
+		if len(active) > 0 {
+			styleIndex = -1
+			for id := range active {
+				if id > styleIndex {
+					styleIndex = id
+				}
+			}
+		}
+		foreground := rich.StyleFromColor(StripRichColor(colors[styleIndex]))
+		style := baseStyle.Add(&foreground)
+		segments = append(segments, rich.Segment{
+			Text:  CanvasPySlice(text, point.offset, nextOffset),
+			Style: &style,
+		})
 	}
+	return segments
+}
 
-	return NewStripRenderable(strips, width)
+// canvasSpanPoints builds and sorts the span boundary points for a line.
+func canvasSpanPoints(rawSpans []canvasSpan, width int) []canvasSpanPoint {
+	points := make([]canvasSpanPoint, 0, 2*len(rawSpans)+2)
+	points = append(points, canvasSpanPoint{offset: 0, leaving: false, styleID: 0})
+	for index, span := range rawSpans {
+		points = append(points, canvasSpanPoint{offset: span.Start, leaving: false, styleID: index + 1})
+	}
+	for index, span := range rawSpans {
+		points = append(points, canvasSpanPoint{offset: span.End, leaving: true, styleID: index + 1})
+	}
+	points = append(points, canvasSpanPoint{offset: width, leaving: true, styleID: 0})
+	sort.SliceStable(points, func(i, j int) bool {
+		if points[i].offset != points[j].offset {
+			return points[i].offset < points[j].offset
+		}
+		return !points[i].leaving && points[j].leaving
+	})
+	return points
 }
 
 // canvasPySlice implements Python string slicing text[start:end] with

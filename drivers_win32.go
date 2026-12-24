@@ -3,6 +3,7 @@
 package textual
 
 import (
+	"fmt"
 	"os"
 	"sync"
 	"syscall"
@@ -138,12 +139,17 @@ func Win32WaitForHandles(handles []uintptr, timeout int) (uintptr, bool) {
 	if len(handles) == 0 {
 		return 0, false
 	}
-	ptr := uintptr(unsafe.Pointer(&handles[0]))
+	// The slice is non-empty, so indexing handles[0] is safe; G602 does not
+	// track the guard across the pointer conversion.
+	ptr := uintptr(unsafe.Pointer(&handles[0])) //nolint:gosec // G602 false positive: slice checked non-empty above
+	if timeout < 0 {
+		timeout = 0
+	}
 	result, _, _ := win32ProcWaitForMultipleObjects.Call(
 		uintptr(len(handles)),
 		ptr,
-		0, // bWaitAll = FALSE
-		uintptr(uint32(timeout)),
+		0,                        // bWaitAll = FALSE
+		uintptr(uint32(timeout)), //nolint:gosec // G115 negative timeouts are clamped to zero above
 	)
 	if result == Win32WaitTimeout {
 		return 0, false
@@ -167,7 +173,7 @@ func Win32ReadConsoleInput(handle uintptr, records []Win32InputRecord) (int, err
 		uintptr(unsafe.Pointer(&readCount)),
 	)
 	if result == 0 {
-		return 0, err
+		return 0, fmt.Errorf("ReadConsoleInputW: %w", err)
 	}
 	return int(readCount), nil
 }

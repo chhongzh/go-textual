@@ -25,6 +25,7 @@ package textual
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"path"
 	"strings"
@@ -178,7 +179,7 @@ func MarkdownSourceFromFS(fsys fs.FS, filename string) (string, error) {
 	}
 	data, err := fs.ReadFile(fsys, name)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read markdown source %s: %w", name, err)
 	}
 	text := string(data)
 	text = strings.ReplaceAll(text, "\r\n", "\n")

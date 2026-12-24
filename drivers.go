@@ -35,28 +35,28 @@ type driverTermiosAttrs struct {
 // them from their init functions.
 var (
 	// platformTerminalSize queries the size of the terminal attached to fd.
-	platformTerminalSize = func(fd int) (width, height int, ok bool) { return 0, 0, false }
+	platformTerminalSize = func(_ int) (width, height int, ok bool) { return 0, 0, false }
 	// platformIsTerminal reports whether fd refers to a terminal.
-	platformIsTerminal = func(fd int) bool { return false }
+	platformIsTerminal = func(_ int) bool { return false }
 	// platformGetTermios reads terminal attributes.
-	platformGetTermios = func(fd int) (*driverTermiosAttrs, error) {
+	platformGetTermios = func(_ int) (*driverTermiosAttrs, error) {
 		return nil, driverErrorf("termios is not supported on %s", osName())
 	}
 	// platformSetTermios applies terminal attributes.
-	platformSetTermios = func(fd int, attrs *driverTermiosAttrs) error {
+	platformSetTermios = func(_ int, _ *driverTermiosAttrs) error {
 		return driverErrorf("termios is not supported on %s", osName())
 	}
 	// platformPatchTermios patches attributes for raw (cbreak) input mode.
-	platformPatchTermios = func(attrs *driverTermiosAttrs) {}
+	platformPatchTermios = func(_ *driverTermiosAttrs) {}
 	// platformTCFlushInput discards pending terminal input.
-	platformTCFlushInput = func(fd int) {}
+	platformTCFlushInput = func(_ int) {}
 	// platformInstallResizeHandler installs a terminal resize handler and
 	// returns a function which removes it.
-	platformInstallResizeHandler = func(handler func()) func() { return func() {} }
+	platformInstallResizeHandler = func(_ func()) func() { return func() {} }
 	// platformDriverFactory creates the default full-screen driver.
 	platformDriverFactory DriverFactory
 	// platformNewInputReader creates the platform input reader.
-	platformNewInputReader = func(timeout float64) InputReader { return newStubInputReader() }
+	platformNewInputReader = func(_ float64) InputReader { return newStubInputReader() }
 	// platformSuspendProcess suspends the process (SIGTSTP on Unix).
 	platformSuspendProcess = func() {}
 )

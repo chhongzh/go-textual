@@ -42,211 +42,129 @@ var ReverseStyle = NewStyle(WithStyleReverse(true))
 // top, middle and bottom rows, each with the characters for the left, center
 // and right borders (Python: _border.BORDER_CHARS).
 var BorderChars = map[txcsstypes.EdgeType][3][3]string{
-	"": {
+	EdgeTypeEmpty: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	"ascii": {
+	EdgeTypeAscii: {
 		{"+", "-", "+"},
 		{"|", " ", "|"},
 		{"+", "-", "+"},
 	},
-	"none": {
+	EdgeTypeNone: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	"hidden": {
+	EdgeTypeHidden: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	"blank": {
+	EdgeTypeBlank: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	"round": {
+	EdgeTypeRound: {
 		{"╭", "─", "╮"},
 		{"│", " ", "│"},
 		{"╰", "─", "╯"},
 	},
-	"solid": {
+	EdgeTypeSolid: {
 		{"┌", "─", "┐"},
 		{"│", " ", "│"},
 		{"└", "─", "┘"},
 	},
-	"double": {
+	EdgeTypeDouble: {
 		{"╔", "═", "╗"},
 		{"║", " ", "║"},
 		{"╚", "═", "╝"},
 	},
-	"dashed": {
+	EdgeTypeDashed: {
 		{"┏", "╍", "┓"},
 		{"╏", " ", "╏"},
 		{"┗", "╍", "┛"},
 	},
-	"heavy": {
+	EdgeTypeHeavy: {
 		{"┏", "━", "┓"},
 		{"┃", " ", "┃"},
 		{"┗", "━", "┛"},
 	},
-	"inner": {
+	EdgeTypeInner: {
 		{"▗", "▄", "▖"},
 		{"▐", " ", "▌"},
 		{"▝", "▀", "▘"},
 	},
-	"outer": {
+	EdgeTypeOuter: {
 		{"▛", "▀", "▜"},
 		{"▌", " ", "▐"},
 		{"▙", "▄", "▟"},
 	},
-	"thick": {
+	EdgeTypeThick: {
 		{"█", "▀", "█"},
 		{"█", " ", "█"},
 		{"█", "▄", "█"},
 	},
-	"block": {
+	EdgeTypeBlock: {
 		{"▄", "▄", "▄"},
 		{"█", " ", "█"},
 		{"▀", "▀", "▀"},
 	},
-	"hkey": {
+	EdgeTypeHkey: {
 		{"▔", "▔", "▔"},
 		{" ", " ", " "},
 		{"▁", "▁", "▁"},
 	},
-	"vkey": {
+	EdgeTypeVkey: {
 		{"▏", " ", "▕"},
 		{"▏", " ", "▕"},
 		{"▏", " ", "▕"},
 	},
-	"tall": {
+	EdgeTypeTall: {
 		{"▊", "▔", "▎"},
 		{"▊", " ", "▎"},
 		{"▊", "▁", "▎"},
 	},
-	"panel": {
+	EdgeTypePanel: {
 		{"▊", "█", "▎"},
 		{"▊", " ", "▎"},
 		{"▊", "▁", "▎"},
 	},
-	"tab": {
+	EdgeTypeTab: {
 		{"▁", "▁", "▁"},
 		{"▎", " ", "▊"},
 		{"▔", "▔", "▔"},
 	},
-	"wide": {
+	EdgeTypeWide: {
 		{"▁", "▁", "▁"},
 		{"▎", " ", "▊"},
 		{"▔", "▔", "▔"},
 	},
 }
 
+// borderLocationOverrides holds the non-zero entries of Python's
+// _border.BORDER_LOCATIONS; every other border type uses all-zero locations.
+var borderLocationOverrides = map[txcsstypes.EdgeType][3][3]int{
+	EdgeTypeInner: {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}},
+	EdgeTypeBlock: {{1, 1, 1}, {0, 0, 0}, {1, 1, 1}},
+	EdgeTypeTall:  {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
+	EdgeTypePanel: {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
+	EdgeTypeTab:   {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
+	EdgeTypeWide:  {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
+}
+
 // BorderLocations maps a border type on to the background locations of its
 // characters (Python: _border.BORDER_LOCATIONS).
-var BorderLocations = map[txcsstypes.EdgeType][3][3]int{
-	"": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"ascii": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"none": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"hidden": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"blank": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"round": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"solid": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"double": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"dashed": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"heavy": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"inner": {
-		{1, 1, 1},
-		{1, 1, 1},
-		{1, 1, 1},
-	},
-	"outer": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"thick": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"block": {
-		{1, 1, 1},
-		{0, 0, 0},
-		{1, 1, 1},
-	},
-	"hkey": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"vkey": {
-		{0, 0, 0},
-		{0, 0, 0},
-		{0, 0, 0},
-	},
-	"tall": {
-		{2, 0, 1},
-		{2, 0, 1},
-		{2, 0, 1},
-	},
-	"panel": {
-		{2, 0, 1},
-		{2, 0, 1},
-		{2, 0, 1},
-	},
-	"tab": {
-		{1, 1, 1},
-		{0, 1, 3},
-		{1, 1, 1},
-	},
-	"wide": {
-		{1, 1, 1},
-		{0, 1, 3},
-		{1, 1, 1},
-	},
+var BorderLocations = buildBorderLocations()
+
+func buildBorderLocations() map[txcsstypes.EdgeType][3][3]int {
+	locations := make(map[txcsstypes.EdgeType][3][3]int, len(BorderChars))
+	for edge := range BorderChars {
+		locations[edge] = borderLocationOverrides[edge]
+	}
+	return locations
 }
 
 // BorderTitleFlip indicates, for border types that require the title (and
@@ -260,34 +178,34 @@ var BorderTitleFlip = map[string][2]bool{
 // BorderLabelLocations maps a border type on to the (title location, subtitle
 // location) pair (Python: _border.BORDER_LABEL_LOCATIONS).
 var BorderLabelLocations = map[txcsstypes.EdgeType][2]int{
-	"":       {0, 0},
-	"ascii":  {0, 0},
-	"none":   {0, 0},
-	"hidden": {0, 0},
-	"blank":  {0, 0},
-	"round":  {0, 0},
-	"solid":  {0, 0},
-	"double": {0, 0},
-	"dashed": {0, 0},
-	"heavy":  {0, 0},
-	"inner":  {1, 1},
-	"outer":  {0, 0},
-	"thick":  {0, 0},
-	"block":  {1, 1},
-	"hkey":   {0, 0},
-	"vkey":   {0, 0},
-	"tall":   {0, 0},
-	"panel":  {0, 0},
-	"tab":    {1, 1},
-	"wide":   {1, 1},
+	EdgeTypeEmpty:  {0, 0},
+	EdgeTypeAscii:  {0, 0},
+	EdgeTypeNone:   {0, 0},
+	EdgeTypeHidden: {0, 0},
+	EdgeTypeBlank:  {0, 0},
+	EdgeTypeRound:  {0, 0},
+	EdgeTypeSolid:  {0, 0},
+	EdgeTypeDouble: {0, 0},
+	EdgeTypeDashed: {0, 0},
+	EdgeTypeHeavy:  {0, 0},
+	EdgeTypeInner:  {1, 1},
+	EdgeTypeOuter:  {0, 0},
+	EdgeTypeThick:  {0, 0},
+	EdgeTypeBlock:  {1, 1},
+	EdgeTypeHkey:   {0, 0},
+	EdgeTypeVkey:   {0, 0},
+	EdgeTypeTall:   {0, 0},
+	EdgeTypePanel:  {0, 0},
+	EdgeTypeTab:    {1, 1},
+	EdgeTypeWide:   {1, 1},
 }
 
 // InvisibleEdgeTypes are the edge types that render no visible border
 // (Python: _border.INVISIBLE_EDGE_TYPES).
 var InvisibleEdgeTypes = map[txcsstypes.EdgeType]struct{}{
-	"":       {},
-	"hidden": {},
-	"none":   {},
+	EdgeTypeEmpty:  {},
+	EdgeTypeHidden: {},
+	EdgeTypeNone:   {},
 }
 
 // GetBox gets the segments used to render a box.

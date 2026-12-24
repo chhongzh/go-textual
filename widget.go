@@ -117,6 +117,13 @@ type widgetPseudoCache struct {
 // Class-level metadata
 // ---------------------------------------------------------------------------
 
+// Python literal representations and CSS selector names used by Widget.
+const (
+	widgetNoneLiteral    = "None"
+	widgetDefaultLayer   = "default"
+	widgetSelectorInline = "inline"
+)
+
 const widgetDefaultCSS = `
     Widget{
         scrollbar-background: $scrollbar-background;
@@ -422,16 +429,16 @@ func widgetPseudoClasses() map[string]func(*DOMNode) bool {
 			w := widgetOfNode(d)
 			return w != nil && w.HasFocusWithin()
 		},
-		"inline":        func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).IsInline) },
-		"ansi":          func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).NativeANSIColor) },
-		"nocolor":       func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).NoColor) },
-		"first-of-type": func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.FirstOfType() },
-		"last-of-type":  func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.LastOfType() },
-		"first-child":   func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.FirstChild() },
-		"last-child":    func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.LastChild() },
-		"odd":           func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsOdd() },
-		"even":          func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsEven() },
-		"empty":         func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsEmpty() },
+		widgetSelectorInline: func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).IsInline) },
+		"ansi":               func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).NativeANSIColor) },
+		"nocolor":            func(d *DOMNode) bool { return widgetAppBool(d.App(), (*App).NoColor) },
+		"first-of-type":      func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.FirstOfType() },
+		"last-of-type":       func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.LastOfType() },
+		"first-child":        func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.FirstChild() },
+		"last-child":         func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.LastChild() },
+		"odd":                func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsOdd() },
+		"even":               func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsEven() },
+		"empty":              func(d *DOMNode) bool { w := widgetOfNode(d); return w != nil && w.IsEmpty() },
 	}
 }
 
@@ -638,9 +645,8 @@ type Widget struct {
 	CanMaximize      *bool
 	// Blank is the BLANK class attribute: a blank widget has no border and no
 	// content (used for very large scrolling containers).
-	Blank          bool
-	sortOrder      int
-	highlightStyle *rich.Style
+	Blank     bool
+	sortOrder int
 
 	size          txgeom.Size
 	containerSize txgeom.Size
@@ -938,25 +944,25 @@ func (w *Widget) bindWidgetReactives() {
 	bind(w.autoLinksReactive, "auto_links")
 
 	w.disabledReactive = txreactive.NewReactiveDescriptor(false)
-	w.disabledReactive.Watch(func(disabled bool) { w.dispatchWatchDisabled(disabled) })
+	_ = w.disabledReactive.Watch(func(disabled bool) { w.dispatchWatchDisabled(disabled) })
 	bind(w.disabledReactive, "disabled")
 
-	w.hoverStyleReactive = txreactive.NewReactiveDescriptorFunc(func() rich.Style { return rich.NullStyle() }, txreactive.WithReactiveRepaint(false))
-	w.hoverStyleReactive.Watch(func(previous, current rich.Style) { w.dispatchWatchHoverStyle(previous, current) })
+	w.hoverStyleReactive = txreactive.NewReactiveDescriptorFunc(rich.NullStyle, txreactive.WithReactiveRepaint(false))
+	_ = w.hoverStyleReactive.Watch(func(previous, current rich.Style) { w.dispatchWatchHoverStyle(previous, current) })
 	bind(w.hoverStyleReactive, "hover_style")
 
 	w.highlightLinkIDReactive = txreactive.NewReactiveDescriptor("")
 	bind(w.highlightLinkIDReactive, "highlight_link_id")
 
 	w.loadingReactive = txreactive.NewReactiveDescriptor(false)
-	w.loadingReactive.Watch(func(loading bool) { w.WatchLoading(loading) })
+	_ = w.loadingReactive.Watch(func(loading bool) { w.WatchLoading(loading) })
 	bind(w.loadingReactive, "loading")
 
 	w.virtualSizeReactive = txreactive.NewReactiveDescriptor(txgeom.Size{}, txreactive.WithReactiveLayout(true))
 	bind(w.virtualSizeReactive, "virtual_size")
 
 	w.hasFocusReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveRepaint(false))
-	w.hasFocusReactive.Watch(func(hasFocus bool) { w.dispatchWatchHasFocus(hasFocus) })
+	_ = w.hasFocusReactive.Watch(func(hasFocus bool) { w.dispatchWatchHasFocus(hasFocus) })
 	bind(w.hasFocusReactive, "has_focus")
 
 	w.mouseHoverReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveRepaint(false))
@@ -964,12 +970,12 @@ func (w *Widget) bindWidgetReactives() {
 
 	w.scrollXReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveLayout(false))
 	w.scrollXReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollX(value) })
-	w.scrollXReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollX(oldValue, newValue) })
+	_ = w.scrollXReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollX(oldValue, newValue) })
 	bind(w.scrollXReactive, "scroll_x")
 
 	w.scrollYReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveLayout(false))
 	w.scrollYReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollY(value) })
-	w.scrollYReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollY(oldValue, newValue) })
+	_ = w.scrollYReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollY(oldValue, newValue) })
 	bind(w.scrollYReactive, "scroll_y")
 
 	w.scrollTargetXReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false))
@@ -1171,7 +1177,7 @@ func (w *Widget) ShowHorizontalScrollbarReactive() *txreactive.Reactive[bool] {
 
 // WatchHoverStyle is called when the hover style changes (Python's
 // watch_hover_style).
-func (w *Widget) WatchHoverStyle(previousHoverStyle, hoverStyle rich.Style) {
+func (w *Widget) WatchHoverStyle(_ rich.Style, hoverStyle rich.Style) {
 	if w.AutoLinks() && !widgetAppMouseCaptured(w.App()) {
 		_ = w.SetHighlightLinkID(hoverStyle.LinkID())
 	}
@@ -1290,7 +1296,7 @@ func (w *Widget) dispatchValidateScrollTargetY(value float64) float64 {
 }
 
 // WatchHasFocus updates styles when focus changes (Python's watch_has_focus).
-func (w *Widget) WatchHasFocus(hasFocus bool) {
+func (w *Widget) WatchHasFocus(_ bool) {
 	w.UpdateNodeStyles()
 }
 
@@ -1318,23 +1324,33 @@ func (w *Widget) WatchDisabled(disabled bool) {
 		}
 	}
 	if disabled {
-		if focused := widgetScreenFocused(w.Screen()); focused != nil {
-			focusedNode := domNodeOf(focused)
-			for _, ancestor := range w.AncestorsWithSelf() {
-				if domNodeOf(ancestor) == focusedNode {
-					if blurrer, ok := focused.(interface{ Blur() *Widget }); ok {
-						blurrer.Blur()
-					} else if screen := screenOf(w.Screen()); screen != nil {
-						screen.ResetFocus(focused)
-					} else if provider, ok := w.Screen().(interface{ ResetFocus(any, ...[]any) }); ok {
-						provider.ResetFocus(focused)
-					}
-					break
-				}
-			}
-		}
+		w.blurFocusedDescendant()
 	}
 	w.UpdateNodeStyles()
+}
+
+// blurFocusedDescendant blurs the focused widget when it is this widget or one
+// of its descendants. It ensures the widget gets a Blur if it is disabled while
+// focused.
+func (w *Widget) blurFocusedDescendant() {
+	focused := widgetScreenFocused(w.Screen())
+	if focused == nil {
+		return
+	}
+	focusedNode := domNodeOf(focused)
+	for _, ancestor := range w.AncestorsWithSelf() {
+		if domNodeOf(ancestor) != focusedNode {
+			continue
+		}
+		if blurrer, ok := focused.(interface{ Blur() *Widget }); ok {
+			blurrer.Blur()
+		} else if screen := screenOf(w.Screen()); screen != nil {
+			screen.ResetFocus(focused)
+		} else if provider, ok := w.Screen().(interface{ ResetFocus(any, ...[]any) }); ok {
+			provider.ResetFocus(focused)
+		}
+		break
+	}
 }
 
 func (w *Widget) dispatchWatchDisabled(disabled bool) {
@@ -1810,51 +1826,55 @@ func (w *Widget) CheckAnchor() {
 func (w *Widget) IsMouseOver() bool {
 	screenValue := w.Screen()
 	if screen := screenOf(screenValue); screen != nil {
-		if !screen.IsActive() {
-			return false
-		}
-		app := appOf(w.App())
-		if app == nil {
-			if provider, ok := w.App().(interface{ MousePosition() txgeom.Offset }); ok {
-				position := provider.MousePosition()
-				for _, region := range screen.GetWidgetsAt(position.X, position.Y) {
-					if widgetSame(region.Widget, w.outerSelf()) {
-						return true
-					}
-				}
-			}
-			return false
-		}
-		position := app.MousePosition()
-		for _, region := range screen.GetWidgetsAt(position.X, position.Y) {
-			if widgetSame(region.Widget, w.outerSelf()) {
-				return true
-			}
-		}
-		return false
+		return w.isMouseOverScreen(screen)
 	}
-	if provider, ok := screenValue.(interface {
+	provider, ok := screenValue.(interface {
 		IsActive() bool
 		GetWidgetsAt(int, int) []any
-	}); ok {
-		if !provider.IsActive() {
-			return false
-		}
-		position := txgeom.Offset{}
-		if app := appOf(w.App()); app != nil {
-			position = app.MousePosition()
-		} else if appProvider, ok := w.App().(interface{ MousePosition() txgeom.Offset }); ok {
-			position = appProvider.MousePosition()
-		} else {
-			return false
-		}
-		for _, widget := range provider.GetWidgetsAt(position.X, position.Y) {
-			if widgetSame(widget, w.outerSelf()) {
-				return true
-			}
+	})
+	if !ok || !provider.IsActive() {
+		return false
+	}
+	position, ok := widgetMousePosition(w.App())
+	if !ok {
+		return false
+	}
+	for _, widget := range provider.GetWidgetsAt(position.X, position.Y) {
+		if widgetSame(widget, w.outerSelf()) {
+			return true
 		}
 	}
 	return false
+}
+
+// isMouseOverScreen reports whether the mouse is over this widget according to
+// screen's hit testing.
+func (w *Widget) isMouseOverScreen(screen *Screen) bool {
+	if !screen.IsActive() {
+		return false
+	}
+	position, ok := widgetMousePosition(w.App())
+	if !ok {
+		return false
+	}
+	for _, region := range screen.GetWidgetsAt(position.X, position.Y) {
+		if widgetSame(region.Widget, w.outerSelf()) {
+			return true
+		}
+	}
+	return false
+}
+
+// widgetMousePosition returns the app's mouse position and whether it could be
+// resolved.
+func widgetMousePosition(host any) (txgeom.Offset, bool) {
+	if app := appOf(host); app != nil {
+		return app.MousePosition(), true
+	}
+	if provider, ok := host.(interface{ MousePosition() txgeom.Offset }); ok {
+		return provider.MousePosition(), true
+	}
+	return txgeom.Offset{}, false
 }
 
 // IsMaximized reports whether this widget is maximized (Python's is_maximized).
@@ -2120,7 +2140,7 @@ func (w *Widget) ComposeAddChild(widget any) {
 // IsDisabled reports whether the widget is disabled because it or an ancestor
 // has disabled=true (Python's is_disabled).
 func (w *Widget) IsDisabled() bool {
-	node := any(w.outerSelf())
+	node := w.outerSelf()
 	for {
 		wd := widgetOf(node)
 		if wd == nil {
@@ -2340,7 +2360,7 @@ func (w *Widget) SetLoadingState(loading bool) {
 
 // widgetComponentRichStyle computes (and caches) the rich styles for the named
 // component classes. It returns (full, partial, error).
-func (w *Widget) widgetComponentRichStyle(names []string, partial bool) (rich.Style, rich.Style, error) {
+func (w *Widget) widgetComponentRichStyle(names []string, _ bool) (rich.Style, rich.Style, error) {
 	key := strings.Join(names, "\x00")
 	w.cacheMu.Lock()
 	cached, ok := w.richStyleCache[key]
@@ -2536,7 +2556,6 @@ func (w *Widget) GetStyle(style StyleOrString) Style {
 	}
 	if strings.HasPrefix(text, ".") {
 		styleName := text[1:]
-		completed := false
 		for _, node := range w.AncestorsWithSelf() {
 			wd := widgetOf(node)
 			if wd == nil {
@@ -2545,15 +2564,11 @@ func (w *Widget) GetStyle(style StyleOrString) Style {
 			if _, err := wd.GetComponentStyles(styleName); err != nil {
 				continue
 			}
-			completed = true
 			return wd.getVisualStyle(true, styleName)
 		}
-		if !completed {
-			panic(NewDOMKeyError(fmt.Sprintf(
-				"No matching component class found for %s", txpycompat.StrRepr(text),
-			)))
-		}
-		return NullStyle
+		panic(NewDOMKeyError(fmt.Sprintf(
+			"No matching component class found for %s", txpycompat.StrRepr(text),
+		)))
 	}
 	parsed, err := ParseStyle(text)
 	if err != nil {
@@ -2602,6 +2617,9 @@ func widgetColorFromRich(richColor *rich.Color) txcolor.Color {
 		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
 	case rich.ColorTypeStandard:
 		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
+	default:
+		// Eight-bit, truecolor and Windows colors use the truecolor
+		// conversion below.
 	}
 	triplet := richColor.GetTruecolor(nil, true)
 	return txcolor.NewColor(int(triplet.Red), int(triplet.Green), int(triplet.Blue))
@@ -2788,28 +2806,6 @@ type WidgetRegistrar interface {
 // WidgetRegisterHook, when non-nil, is used to register widgets with the app
 // when the app does not implement WidgetRegistrar.
 var WidgetRegisterHook func(app any, parent any, widgets []any, before *int, after *int) ([]any, error)
-
-// widgetAnySlice converts a reflected slice to []any.
-func widgetAnySlice(value reflect.Value) ([]any, bool) {
-	for value.Kind() == reflect.Interface || value.Kind() == reflect.Pointer {
-		if value.IsNil() {
-			return nil, false
-		}
-		value = value.Elem()
-	}
-	if !value.IsValid() || (value.Kind() != reflect.Slice && value.Kind() != reflect.Array) {
-		return nil, false
-	}
-	items := make([]any, 0, value.Len())
-	for index := 0; index < value.Len(); index++ {
-		item := value.Index(index)
-		if !item.IsValid() || !item.CanInterface() {
-			return nil, false
-		}
-		items = append(items, item.Interface())
-	}
-	return items, true
-}
 
 // widgetLocalRegister is a fallback implementation of App._register used when
 // no app registrar is available (for example in tests without an App).
@@ -3820,7 +3816,7 @@ func (w *Widget) ContainerScrollOffset() txgeom.Offset {
 // SelfOrAncestorsDisabled reports whether this widget or any of its ancestors
 // is disabled (Python's _self_or_ancestors_disabled).
 func (w *Widget) SelfOrAncestorsDisabled() bool {
-	node := any(w.outerSelf())
+	node := w.outerSelf()
 	for {
 		wd := widgetOf(node)
 		if wd == nil {
@@ -3904,12 +3900,12 @@ func (w *Widget) Layer() string {
 	if layer := w.Styles().Layer(); layer != "" {
 		return layer
 	}
-	return "default"
+	return widgetDefaultLayer
 }
 
 // Layers returns the layer names from the parent (Python's layers).
 func (w *Widget) Layers() []string {
-	layers := []string{"default"}
+	layers := []string{widgetDefaultLayer}
 	for _, node := range w.AncestorsWithSelf() {
 		wd := widgetOf(node)
 		if wd == nil {
@@ -4183,7 +4179,7 @@ func (w *Widget) PseudoClassesCacheKey() string { return w.pseudoClassesCacheKey
 func (w *Widget) SetExtrema(extrema txrender.Extrema) { w.Extrema = extrema }
 
 // PreLayout is called prior to a layout operation (Python's pre_layout).
-func (w *Widget) PreLayout(layout Layout) {}
+func (w *Widget) PreLayout(_ Layout) {}
 
 // callPreLayout dispatches to a subclass PreLayout override if present.
 func (w *Widget) callPreLayout(layout Layout) {
@@ -4258,16 +4254,15 @@ func (w *Widget) refreshFlagState() (layout, scroll, repaint, recompose bool) {
 }
 
 // markLayoutRequired sets the layout flag and increments layoutUpdates when
-// the flag was not already set. It reports whether the flag changed.
-func (w *Widget) markLayoutRequired() bool {
+// the flag was not already set.
+func (w *Widget) markLayoutRequired() {
 	w.refreshMu.Lock()
 	defer w.refreshMu.Unlock()
 	if w.layoutRequired {
-		return false
+		return
 	}
 	w.layoutRequired = true
 	w.layoutUpdates++
-	return true
 }
 
 // setLayoutRequiredOnly sets the layout flag without bumping layoutUpdates
@@ -4837,7 +4832,7 @@ func (w *Widget) GetSelection(selection txselection.Selection) (string, string, 
 
 // SelectionUpdated is called when the selection is updated (Python's
 // selection_updated).
-func (w *Widget) SelectionUpdated(selection *txselection.Selection) {
+func (w *Widget) SelectionUpdated(_ *txselection.Selection) {
 	w.Refresh()
 }
 
@@ -5310,6 +5305,61 @@ func (w *Widget) dispatchScrollTo(x *float64, y *float64, config scrollConfig) {
 	w.scrollTo(x, y, config)
 }
 
+// animateScrollTo starts animated scrolls for the requested axes and reports
+// whether either axis is being animated.
+func (w *Widget) animateScrollTo(
+	config scrollConfig,
+	binding *AnimatorBinding,
+	x, y *float64,
+	maybeScrollX, maybeScrollY bool,
+	onComplete func(),
+) bool {
+	speed := config.speed
+	duration := config.duration
+	easing := config.easing
+	if duration == nil && speed == nil {
+		value := 50.0
+		speed = &value
+	}
+	if easing == nil {
+		easing = txpycompat.DefaultScrollEasing
+	}
+	scrolledX, scrolledY := false, false
+	if maybeScrollX {
+		_ = w.SetScrollTargetX(*x)
+		if *x != w.ScrollX() {
+			w.realtimeAnimationBegin()
+			binding.Animate("scroll_x", w.ScrollTargetX(), txcss.AnimateOptions{
+				FinalValue:    w.ScrollTargetX(),
+				HasFinalValue: true,
+				Duration:      duration,
+				Speed:         speed,
+				Easing:        easing,
+				OnComplete:    onComplete,
+				Level:         config.level,
+			})
+			scrolledX = true
+		}
+	}
+	if maybeScrollY {
+		_ = w.SetScrollTargetY(*y)
+		if *y != w.ScrollY() {
+			w.realtimeAnimationBegin()
+			binding.Animate("scroll_y", w.ScrollTargetY(), txcss.AnimateOptions{
+				FinalValue:    w.ScrollTargetY(),
+				HasFinalValue: true,
+				Duration:      duration,
+				Speed:         speed,
+				Easing:        easing,
+				OnComplete:    onComplete,
+				Level:         config.level,
+			})
+			scrolledY = true
+		}
+	}
+	return scrolledX || scrolledY
+}
+
 // scrollToInternal implements Python's _scroll_to.
 func (w *Widget) scrollToInternal(x *float64, y *float64, config scrollConfig) bool {
 	if config.releaseAnchor {
@@ -5335,49 +5385,7 @@ func (w *Widget) scrollToInternal(x *float64, y *float64, config scrollConfig) b
 
 	binding := w.animatorBinding(animator)
 	if config.animate && animator != nil && binding != nil {
-		speed := config.speed
-		duration := config.duration
-		easing := config.easing
-		if duration == nil && speed == nil {
-			value := 50.0
-			speed = &value
-		}
-		if easing == nil {
-			easing = txpycompat.DefaultScrollEasing
-		}
-		if maybeScrollX {
-			_ = w.SetScrollTargetX(*x)
-			if *x != w.ScrollX() {
-				w.realtimeAnimationBegin()
-				binding.Animate("scroll_x", w.ScrollTargetX(), txcss.AnimateOptions{
-					FinalValue:    w.ScrollTargetX(),
-					HasFinalValue: true,
-					Duration:      duration,
-					Speed:         speed,
-					Easing:        easing,
-					OnComplete:    onComplete,
-					Level:         config.level,
-				})
-				scrolledX = true
-			}
-		}
-		if maybeScrollY {
-			_ = w.SetScrollTargetY(*y)
-			if *y != w.ScrollY() {
-				w.realtimeAnimationBegin()
-				binding.Animate("scroll_y", w.ScrollTargetY(), txcss.AnimateOptions{
-					FinalValue:    w.ScrollTargetY(),
-					HasFinalValue: true,
-					Duration:      duration,
-					Speed:         speed,
-					Easing:        easing,
-					OnComplete:    onComplete,
-					Level:         config.level,
-				})
-				scrolledY = true
-			}
-		}
-		return scrolledX || scrolledY
+		return w.animateScrollTo(config, binding, x, y, maybeScrollX, maybeScrollY, onComplete)
 	}
 
 	if maybeScrollX {
@@ -5617,16 +5625,6 @@ func (w *Widget) scrollToWidget(widget any, config scrollConfig) bool {
 		current = container
 	}
 	return scrolled
-}
-
-func scrollOptionsFromAny(options []any) []ScrollOption {
-	result := make([]ScrollOption, 0, len(options))
-	for _, option := range options {
-		if typed, ok := option.(ScrollOption); ok {
-			result = append(result, typed)
-		}
-	}
-	return result
 }
 
 // ScrollToRegion scrolls a given region into view if required (Python's
@@ -6147,7 +6145,7 @@ func (w *Widget) HandleKey(event *Key) bool {
 // ---------------------------------------------------------------------------
 
 // OnIdle checks for pending refresh requests (Python's _on_idle).
-func (w *Widget) OnIdle(event *Idle) { w.CheckRefresh() }
+func (w *Widget) OnIdle(_ *Idle) { w.CheckRefresh() }
 
 // OnMouseDown brokers the mouse.down event (Python's _on_mouse_down).
 func (w *Widget) OnMouseDown(event *MouseDown) {
@@ -6162,31 +6160,46 @@ func (w *Widget) OnMouseUp(event *MouseUp) {
 // OnClick handles click events (Python's _on_click).
 func (w *Widget) OnClick(event *Click) {
 	if event != nil && widgetSame(event.Widget, w.outerSelf()) {
-		if w.callAllowSelect() {
-			screenAllow := true
-			if screen := screenOf(w.Screen()); screen != nil {
-				screenAllow = screen.AllowSelect()
-			} else if provider, ok := w.Screen().(interface{ AllowSelect() bool }); ok {
-				screenAllow = provider.AllowSelect()
-			}
-			appAllow := true
-			if app := appOf(w.App()); app != nil {
-				appAllow = app.AllowSelect()
-			} else if provider, ok := w.App().(interface{ AllowSelect() bool }); ok {
-				appAllow = provider.AllowSelect()
-			}
-			if screenAllow && appAllow {
-				if event.Chain == 2 {
-					w.TextSelectAll()
-				} else if event.Chain == 3 && w.ParentDOMNode() != nil {
-					if container := widgetOf(w.SelectContainer()); container != nil {
-						container.TextSelectAll()
-					}
-				}
-			}
-		}
+		w.handleClickSelection(event)
 	}
 	w.BrokerEvent("click", event)
+}
+
+// handleClickSelection selects text in response to a click when selection is
+// allowed, including double and triple click chains.
+func (w *Widget) handleClickSelection(event *Click) {
+	if !w.callAllowSelect() || !w.screenAllowSelect() || !w.appAllowSelect() {
+		return
+	}
+	if event.Chain == 2 {
+		w.TextSelectAll()
+	} else if event.Chain == 3 && w.ParentDOMNode() != nil {
+		if container := widgetOf(w.SelectContainer()); container != nil {
+			container.TextSelectAll()
+		}
+	}
+}
+
+// screenAllowSelect reports screen.allow_select, defaulting to true.
+func (w *Widget) screenAllowSelect() bool {
+	if screen := screenOf(w.Screen()); screen != nil {
+		return screen.AllowSelect()
+	}
+	if provider, ok := w.Screen().(interface{ AllowSelect() bool }); ok {
+		return provider.AllowSelect()
+	}
+	return true
+}
+
+// appAllowSelect reports app.allow_select, defaulting to true.
+func (w *Widget) appAllowSelect() bool {
+	if app := appOf(w.App()); app != nil {
+		return app.AllowSelect()
+	}
+	if provider, ok := w.App().(interface{ AllowSelect() bool }); ok {
+		return provider.AllowSelect()
+	}
+	return true
 }
 
 // OnKey handles key events (Python's _on_key).
@@ -6219,7 +6232,7 @@ func (w *Widget) ComposeInternal() {
 
 // ExtendCompose is a hook to extend composed widgets (Python's
 // _extend_compose).
-func (w *Widget) ExtendCompose(widgets []any) {}
+func (w *Widget) ExtendCompose(_ []any) {}
 
 // MountComposedWidgets mounts widgets produced by compose (Python's
 // mount_composed_widgets).
@@ -6233,7 +6246,7 @@ func (w *Widget) MountComposedWidgets(widgets []any) {
 }
 
 // OnMount handles the mount event (Python's _on_mount).
-func (w *Widget) OnMount(event *Mount) {
+func (w *Widget) OnMount(_ *Mount) {
 	styles := w.Styles()
 	if styles == nil {
 		return
@@ -6262,7 +6275,7 @@ func (w *Widget) OnEnter(event *Enter) {
 }
 
 // OnFocus handles the focus event (Python's _on_focus).
-func (w *Widget) OnFocus(event *Focus) {
+func (w *Widget) OnFocus(_ *Focus) {
 	_ = w.SetHasFocus(true)
 	w.Refresh()
 	if parent := w.ParentDOMNode(); parent != nil {
@@ -6271,7 +6284,7 @@ func (w *Widget) OnFocus(event *Focus) {
 }
 
 // OnBlur handles the blur event (Python's _on_blur).
-func (w *Widget) OnBlur(event *Blur) {
+func (w *Widget) OnBlur(_ *Blur) {
 	_ = w.SetHasFocus(false)
 	w.Refresh()
 	if parent := w.ParentDOMNode(); parent != nil {
@@ -6442,7 +6455,7 @@ func (w *Widget) OnUnmount() {
 }
 
 // OnPrune closes the message loop when asked to prune (Python's on_prune).
-func (w *Widget) OnPrune(event *Prune) {
+func (w *Widget) OnPrune(_ *Prune) {
 	w.CloseMessages(false)
 }
 
@@ -6733,7 +6746,7 @@ func (w *Widget) Batch(fn func()) {
 // widgetRepr formats a value like Python's repr for error messages.
 func widgetRepr(value any) string {
 	if value == nil {
-		return "None"
+		return widgetNoneLiteral
 	}
 	if text, ok := value.(string); ok {
 		return txpycompat.StrRepr(text)

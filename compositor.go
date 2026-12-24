@@ -3,12 +3,14 @@ package textual
 import (
 	"fmt"
 	"iter"
+	"math"
 	"reflect"
 	"sort"
 	"strings"
 	"unicode/utf8"
 
 	rich "github.com/chhongzh/go-rich"
+	txcss "github.com/chhongzh/go-textualize/css"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txrender "github.com/chhongzh/go-textualize/render"
@@ -46,7 +48,7 @@ type LayoutUpdate struct {
 }
 
 // Render implements rich.Renderable (Python's LayoutUpdate.__rich_console__).
-func (u *LayoutUpdate) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (u *LayoutUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if u == nil {
 		return nil
 	}
@@ -106,7 +108,7 @@ type InlineUpdate struct {
 }
 
 // Render implements rich.Renderable (Python's InlineUpdate.__rich_console__).
-func (u *InlineUpdate) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (u *InlineUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if u == nil {
 		return nil
 	}
@@ -238,66 +240,75 @@ type ChopsUpdate struct {
 }
 
 // Render implements rich.Renderable (Python's ChopsUpdate.__rich_console__).
-func (u *ChopsUpdate) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (u *ChopsUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if u == nil || len(u.Spans) == 0 {
 		return nil
 	}
 	var segments []rich.Segment
 	lastY := u.Spans[len(u.Spans)-1].Y
 	for _, span := range u.Spans {
-		y, x1, x2 := span.Y, span.X1, span.X2
-		if y < 0 || y >= len(u.Chops) || y >= len(u.ChopEnds) {
-			continue
-		}
-		line := u.Chops[y]
-		ends := u.ChopEnds[y]
-		for index := 0; index < len(ends) && index < line.Len(); index++ {
-			end := ends[index]
-			x := line.Items[index].Cut
-			strip := line.Items[index].Strip
-			if strip == nil {
-				continue
-			}
-			if x > x2 || end <= x1 {
-				continue
-			}
-			if x2 > x && x >= x1 && end <= x2 {
+		segments = u.appendSpanSegments(segments, span, lastY)
+	}
+	return segments
+}
+
+// appendSpanSegments appends the segments for one horizontal update span.
+func (u *ChopsUpdate) appendSpanSegments(segments []rich.Segment, span CompositorSpan, lastY int) []rich.Segment {
+	y, x1, x2 := span.Y, span.X1, span.X2
+	if y < 0 || y >= len(u.Chops) || y >= len(u.ChopEnds) {
+		return segments
+	}
+	line := u.Chops[y]
+	ends := u.ChopEnds[y]
+	for index := 0; index < len(ends) && index < line.Len(); index++ {
+		segments = appendChopSegments(segments, line.Items[index], y, x1, x2, ends[index])
+	}
+	if y != lastY {
+		segments = append(segments, rich.SegmentLine())
+	}
+	return segments
+}
+
+// appendChopSegments appends the visible part of one chop to segments.
+func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) []rich.Segment {
+	strip := item.Strip
+	if strip == nil {
+		return segments
+	}
+	x := item.Cut
+	if x > x2 || end <= x1 {
+		return segments
+	}
+	if x2 > x && x >= x1 && end <= x2 {
+		segments = append(segments, rich.ControlMoveTo(x, y).Segment)
+		return append(segments, strip.Segments...)
+	}
+	iterSegments := strip.Segments
+	segmentIndex := 0
+	if x < x1 {
+		for ; segmentIndex < len(iterSegments); segmentIndex++ {
+			segment := iterSegments[segmentIndex]
+			nextX := x + rich.CellLen(segment.Text)
+			if nextX > x1 {
 				segments = append(segments, rich.ControlMoveTo(x, y).Segment)
-				segments = append(segments, strip.Segments...)
-				continue
+				segments = append(segments, segment)
+				segmentIndex++
+				break
 			}
-			iterSegments := strip.Segments
-			segmentIndex := 0
-			if x < x1 {
-				for ; segmentIndex < len(iterSegments); segmentIndex++ {
-					segment := iterSegments[segmentIndex]
-					nextX := x + rich.CellLen(segment.Text)
-					if nextX > x1 {
-						segments = append(segments, rich.ControlMoveTo(x, y).Segment)
-						segments = append(segments, segment)
-						segmentIndex++
-						break
-					}
-					x = nextX
-				}
-			} else {
-				segments = append(segments, rich.ControlMoveTo(x, y).Segment)
-			}
-			if end <= x2 {
-				segments = append(segments, iterSegments[segmentIndex:]...)
-			} else {
-				for ; segmentIndex < len(iterSegments); segmentIndex++ {
-					if x >= x2 {
-						break
-					}
-					segments = append(segments, iterSegments[segmentIndex])
-					x += rich.CellLen(iterSegments[segmentIndex].Text)
-				}
-			}
+			x = nextX
 		}
-		if y != lastY {
-			segments = append(segments, rich.SegmentLine())
+	} else {
+		segments = append(segments, rich.ControlMoveTo(x, y).Segment)
+	}
+	if end <= x2 {
+		return append(segments, iterSegments[segmentIndex:]...)
+	}
+	for ; segmentIndex < len(iterSegments); segmentIndex++ {
+		if x >= x2 {
+			break
 		}
+		segments = append(segments, iterSegments[segmentIndex])
+		x += rich.CellLen(iterSegments[segmentIndex].Text)
 	}
 	return segments
 }
@@ -888,253 +899,344 @@ func (c *Compositor) VisibleWidgets() *CompositorVisibleWidgets {
 // arrangeRoot arranges a widget's children based on its layout attribute
 // (Python's Compositor._arrange_root).
 func (c *Compositor) arrangeRoot(root any, size txgeom.Size, visibleOnly bool) (*CompositorMap, map[any]struct{}, error) {
-	result := newCompositorMap()
-	widgets := make(map[any]struct{})
-	invisibleWidgets := make(map[any]struct{})
-	layerOrder := 0
-	noClip := size.Region()
-
-	var addWidget func(
-		widget any,
-		virtualRegion txgeom.Region,
-		region txgeom.Region,
-		order []txgeom.PaintOrder,
-		layerOrder int,
-		clip txgeom.Region,
-		visible bool,
-		dockGutter txgeom.Spacing,
-	) error
-
-	addWidget = func(
-		widget any,
-		virtualRegion txgeom.Region,
-		region txgeom.Region,
-		order []txgeom.PaintOrder,
-		layerOrder int,
-		clip txgeom.Region,
-		visible bool,
-		dockGutter txgeom.Spacing,
-	) error {
-		if !layoutWidgetIsMounted(widget) {
-			return nil
-		}
-		styles := layoutWidgetStyles(widget)
-		if styles == nil {
-			return nil
-		}
-
-		if visibility := styles.GetRule("visibility"); visibility != nil {
-			visible = layoutVisibilityIsVisible(visibility)
-		}
-
-		if visible {
-			widgets[widget] = struct{}{}
-		} else {
-			invisibleWidgets[widget] = struct{}{}
-		}
-
-		// Container region is minus border.
-		containerRegion := region.Shrink(styles.Gutter())
-		containerSize := containerRegion.Size()
-
-		// Widgets with scrollbars (containers or scroll view) require
-		// additional processing.
-		if layoutWidgetIsScrollable(widget) {
-			// The region that contains the content (container region minus
-			// scrollbars).
-			var childRegion txgeom.Region
-			if layoutWidgetLoading(widget) {
-				childRegion = containerRegion
-			} else {
-				var err error
-				childRegion, err = layoutWidgetGetScrollableRegion(widget, containerRegion)
-				if err != nil {
-					return err
-				}
-			}
-
-			// The region covered by children relative to parent widget.
-			totalRegion := childRegion.ResetOffset()
-
-			if layoutWidgetIsContainer(widget) {
-				// Arrange the layout.
-				arrangeResult, err := layoutWidgetArrange(widget, childRegion.Size(), false)
-				if err != nil {
-					return err
-				}
-
-				for arranged := range arrangeResult.Widgets {
-					widgets[arranged] = struct{}{}
-				}
-
-				// Get the region that will be updated.
-				subClip := clip.Intersection(childRegion)
-
-				if layoutWidgetAnchored(widget) && !layoutWidgetAnchorReleased(widget) {
-					newScrollY := float64(
-						arrangeResult.SpatialMap().TotalRegion.Bottom() -
-							(layoutWidgetContainerSize(widget).Height - layoutWidgetScrollbarSizeHorizontal(widget)),
-					)
-					layoutWidgetSetScrollY(widget, newScrollY)
-					layoutWidgetSetScrollTargetY(widget, newScrollY)
-					layoutWidgetSetScrollbarPosition(layoutWidgetVerticalScrollbar(widget), newScrollY)
-				}
-
-				var placements []WidgetPlacement
-				if visibleOnly {
-					queryRegion := subClip.Sub(childRegion.Offset()).Add(layoutWidgetScrollOffset(widget))
-					placements = arrangeResult.GetVisiblePlacements(queryRegion)
-				} else {
-					placements = arrangeResult.Placements
-				}
-				totalRegion = totalRegion.Union(arrangeResult.TotalRegion())
-
-				// An offset added to all placements.
-				placementOffset := containerRegion.Offset()
-				placementScrollOffset := placementOffset.Sub(layoutWidgetScrollOffset(widget))
-
-				processed := make([]WidgetPlacement, len(placements))
-				for index, placement := range placements {
-					processed[index] = placement.ProcessOffset(size.Region(), placementScrollOffset)
-				}
-				placements = processed
-
-				layersToIndex := make(map[string]int)
-				for index, layerName := range layoutWidgetLayers(widget) {
-					layersToIndex[layerName] = index
-				}
-
-				coverWidget := layoutWidgetCoverWidget(widget)
-				if coverWidget != nil {
-					result.Set(coverWidget, txgeom.MapGeometry{
-						Region:        region.Shrink(styles.Gutter()),
-						Order:         order,
-						Clip:          clip,
-						VirtualSize:   region.Size(),
-						ContainerSize: containerSize,
-						VirtualRegion: virtualRegion,
-						DockGutter:    dockGutter,
-					})
-				}
-
-				// Add all the widgets.
-				for index := len(placements) - 1; index >= 0; index-- {
-					placement := placements[index]
-					subRegion := placement.Region
-					subRegionOffset := placement.Offset
-					subWidget := placement.Widget
-					z := placement.Order
-					fixed := placement.Fixed
-					overlay := placement.Overlay
-
-					layerIndex := layersToIndex[layoutWidgetLayer(subWidget)]
-					var widgetRegion txgeom.Region
-					if fixed {
-						widgetRegion = subRegion.Add(subRegionOffset).Add(placementOffset)
-					} else {
-						widgetRegion = subRegion.Add(subRegionOffset).Add(placementScrollOffset)
-					}
-
-					widgetOrder := append(append([]txgeom.PaintOrder{}, order...), txgeom.PaintOrder{layerIndex, z, layerOrder})
-
-					if coverWidget == nil {
-						childOrder := widgetOrder
-						childClip := subClip
-						if overlay {
-							childOrder = []txgeom.PaintOrder{{1, 0, 0}}
-							childClip = noClip
-						}
-						if err := addWidget(
-							subWidget,
-							subRegion,
-							widgetRegion,
-							childOrder,
-							layerOrder,
-							childClip,
-							visible,
-							arrangeResult.ScrollSpacing,
-						); err != nil {
-							return err
-						}
-					}
-					layerOrder--
-				}
-			} else {
-				if layoutWidgetAnchored(widget) && !layoutWidgetAnchorReleased(widget) {
-					newScrollY := float64(
-						layoutWidgetVirtualSize(widget).Height -
-							(layoutWidgetContainerSize(widget).Height - layoutWidgetScrollbarSizeHorizontal(widget)),
-					)
-					layoutWidgetSetScrollY(widget, newScrollY)
-					layoutWidgetSetScrollTargetY(widget, newScrollY)
-					layoutWidgetSetScrollbarPosition(layoutWidgetVerticalScrollbar(widget), newScrollY)
-				}
-			}
-
-			if visible {
-				// Add any scrollbars.
-				if (layoutWidgetShowVerticalScrollbar(widget) || layoutWidgetShowHorizontalScrollbar(widget)) &&
-					styles.ScrollbarVisibility() == txcsstypes.ScrollbarVisibilityVisible {
-					scrollbars, err := layoutWidgetArrangeScrollbars(widget, containerRegion)
-					if err != nil {
-						return err
-					}
-					for _, chrome := range scrollbars {
-						result.Set(chrome.Widget, txgeom.MapGeometry{
-							Region:        chrome.Region,
-							Order:         order,
-							Clip:          clip,
-							VirtualSize:   containerSize,
-							ContainerSize: containerSize,
-							VirtualRegion: chrome.Region,
-							DockGutter:    dockGutter,
-						})
-					}
-				}
-
-				result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
-					Region:        region,
-					Order:         order,
-					Clip:          clip,
-					VirtualSize:   totalRegion.Size(),
-					ContainerSize: containerSize,
-					VirtualRegion: virtualRegion,
-					DockGutter:    dockGutter,
-				})
-			}
-		} else if visible {
-			// Add the widget to the map.
-			result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
-				Region:        region,
-				Order:         order,
-				Clip:          clip,
-				VirtualSize:   region.Size(),
-				ContainerSize: containerSize,
-				VirtualRegion: virtualRegion,
-				DockGutter:    dockGutter,
-			})
-		}
-		return nil
+	state := &compositorArrangeState{
+		result:           newCompositorMap(),
+		widgets:          make(map[any]struct{}),
+		invisibleWidgets: make(map[any]struct{}),
+		size:             size,
+		noClip:           size.Region(),
+		visibleOnly:      visibleOnly,
 	}
-
 	// Add top level (root) widget.
-	err := addWidget(
+	if err := state.addWidget(
 		root,
 		size.Region(),
 		size.Region(),
 		[]txgeom.PaintOrder{{0, 0, 0}},
-		layerOrder,
+		0,
 		size.Region(),
 		true,
 		txgeom.Spacing{},
-	)
-	if err != nil {
+	); err != nil {
 		return nil, nil, err
 	}
-	for widget := range invisibleWidgets {
-		delete(widgets, widget)
+	for widget := range state.invisibleWidgets {
+		delete(state.widgets, widget)
 	}
-	return result, widgets, nil
+	return state.result, state.widgets, nil
+}
+
+// compositorArrangeState collects the state shared while arranging a layout
+// root.
+type compositorArrangeState struct {
+	result           *CompositorMap
+	widgets          map[any]struct{}
+	invisibleWidgets map[any]struct{}
+	size             txgeom.Size
+	noClip           txgeom.Region
+	visibleOnly      bool
+}
+
+// addWidget adds widget and its children to the arrangement.
+func (st *compositorArrangeState) addWidget(
+	widget any,
+	virtualRegion txgeom.Region,
+	region txgeom.Region,
+	order []txgeom.PaintOrder,
+	layerOrder int,
+	clip txgeom.Region,
+	visible bool,
+	dockGutter txgeom.Spacing,
+) error {
+	if !layoutWidgetIsMounted(widget) {
+		return nil
+	}
+	styles := layoutWidgetStyles(widget)
+	if styles == nil {
+		return nil
+	}
+
+	if visibility := styles.GetRule("visibility"); visibility != nil {
+		visible = layoutVisibilityIsVisible(visibility)
+	}
+
+	if visible {
+		st.widgets[widget] = struct{}{}
+	} else {
+		st.invisibleWidgets[widget] = struct{}{}
+	}
+
+	// Container region is minus border.
+	containerRegion := region.Shrink(styles.Gutter())
+	containerSize := containerRegion.Size()
+
+	// Widgets with scrollbars (containers or scroll view) require
+	// additional processing.
+	if layoutWidgetIsScrollable(widget) {
+		return st.addScrollableWidget(widget, virtualRegion, region, order, layerOrder, clip, visible, dockGutter, styles, containerRegion, containerSize)
+	}
+	if visible {
+		// Add the widget to the map.
+		st.result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
+			Region:        region,
+			Order:         order,
+			Clip:          clip,
+			VirtualSize:   region.Size(),
+			ContainerSize: containerSize,
+			VirtualRegion: virtualRegion,
+			DockGutter:    dockGutter,
+		})
+	}
+	return nil
+}
+
+// addScrollableWidget arranges a widget with scrollbars (a container or scroll
+// view).
+func (st *compositorArrangeState) addScrollableWidget(
+	widget any,
+	virtualRegion txgeom.Region,
+	region txgeom.Region,
+	order []txgeom.PaintOrder,
+	layerOrder int,
+	clip txgeom.Region,
+	visible bool,
+	dockGutter txgeom.Spacing,
+	styles *txcss.RenderStyles,
+	containerRegion txgeom.Region,
+	containerSize txgeom.Size,
+) error {
+	// The region that contains the content (container region minus scrollbars).
+	childRegion, err := compositorScrollableRegion(widget, containerRegion)
+	if err != nil {
+		return err
+	}
+	ctx := &compositorScrollableArrange{
+		state:           st,
+		widget:          widget,
+		styles:          styles,
+		virtualRegion:   virtualRegion,
+		region:          region,
+		order:           order,
+		clip:            clip,
+		visible:         visible,
+		dockGutter:      dockGutter,
+		containerRegion: containerRegion,
+		containerSize:   containerSize,
+		childRegion:     childRegion,
+		layerOrder:      layerOrder,
+	}
+
+	// The region covered by children relative to parent widget.
+	totalRegion := childRegion.ResetOffset()
+	if layoutWidgetIsContainer(widget) {
+		totalRegion, err = ctx.arrangeContainer(totalRegion)
+		if err != nil {
+			return err
+		}
+	} else {
+		ctx.anchorIfNeeded()
+	}
+
+	if visible {
+		if err := ctx.addChromeAndWidget(totalRegion); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// compositorScrollableRegion returns the region that contains a scrollable
+// widget's content.
+func compositorScrollableRegion(widget any, containerRegion txgeom.Region) (txgeom.Region, error) {
+	if layoutWidgetLoading(widget) {
+		return containerRegion, nil
+	}
+	return layoutWidgetGetScrollableRegion(widget, containerRegion)
+}
+
+// compositorScrollableArrange holds the context for arranging a scrollable
+// widget's contents.
+type compositorScrollableArrange struct {
+	state           *compositorArrangeState
+	widget          any
+	styles          *txcss.RenderStyles
+	virtualRegion   txgeom.Region
+	region          txgeom.Region
+	order           []txgeom.PaintOrder
+	clip            txgeom.Region
+	visible         bool
+	dockGutter      txgeom.Spacing
+	containerRegion txgeom.Region
+	containerSize   txgeom.Size
+	childRegion     txgeom.Region
+	layerOrder      int
+}
+
+// anchorIfNeeded scrolls an anchored, non-container widget to its bottom.
+func (ctx *compositorScrollableArrange) anchorIfNeeded() {
+	widget := ctx.widget
+	if !layoutWidgetAnchored(widget) || layoutWidgetAnchorReleased(widget) {
+		return
+	}
+	newScrollY := float64(
+		layoutWidgetVirtualSize(widget).Height -
+			(layoutWidgetContainerSize(widget).Height - layoutWidgetScrollbarSizeHorizontal(widget)),
+	)
+	layoutWidgetSetScrollY(widget, newScrollY)
+	layoutWidgetSetScrollTargetY(widget, newScrollY)
+	layoutWidgetSetScrollbarPosition(layoutWidgetVerticalScrollbar(widget), newScrollY)
+}
+
+// arrangeContainer arranges the layout of a scrollable container widget.
+func (ctx *compositorScrollableArrange) arrangeContainer(totalRegion txgeom.Region) (txgeom.Region, error) {
+	widget := ctx.widget
+	// Arrange the layout.
+	arrangeResult, err := layoutWidgetArrange(widget, ctx.childRegion.Size(), false)
+	if err != nil {
+		return totalRegion, err
+	}
+
+	for arranged := range arrangeResult.Widgets {
+		ctx.state.widgets[arranged] = struct{}{}
+	}
+
+	// Get the region that will be updated.
+	subClip := ctx.clip.Intersection(ctx.childRegion)
+
+	if layoutWidgetAnchored(widget) && !layoutWidgetAnchorReleased(widget) {
+		newScrollY := float64(
+			arrangeResult.SpatialMap().TotalRegion.Bottom() -
+				(layoutWidgetContainerSize(widget).Height - layoutWidgetScrollbarSizeHorizontal(widget)),
+		)
+		layoutWidgetSetScrollY(widget, newScrollY)
+		layoutWidgetSetScrollTargetY(widget, newScrollY)
+		layoutWidgetSetScrollbarPosition(layoutWidgetVerticalScrollbar(widget), newScrollY)
+	}
+
+	var placements []WidgetPlacement
+	if ctx.state.visibleOnly {
+		queryRegion := subClip.Sub(ctx.childRegion.Offset()).Add(layoutWidgetScrollOffset(widget))
+		placements = arrangeResult.GetVisiblePlacements(queryRegion)
+	} else {
+		placements = arrangeResult.Placements
+	}
+	totalRegion = totalRegion.Union(arrangeResult.TotalRegion())
+
+	// An offset added to all placements.
+	placementOffset := ctx.containerRegion.Offset()
+	placementScrollOffset := placementOffset.Sub(layoutWidgetScrollOffset(widget))
+
+	processed := make([]WidgetPlacement, len(placements))
+	for index, placement := range placements {
+		processed[index] = placement.ProcessOffset(ctx.state.size.Region(), placementScrollOffset)
+	}
+	placements = processed
+
+	layersToIndex := make(map[string]int)
+	for index, layerName := range layoutWidgetLayers(widget) {
+		layersToIndex[layerName] = index
+	}
+
+	coverWidget := layoutWidgetCoverWidget(widget)
+	if coverWidget != nil {
+		ctx.state.result.Set(coverWidget, txgeom.MapGeometry{
+			Region:        ctx.region.Shrink(ctx.styles.Gutter()),
+			Order:         ctx.order,
+			Clip:          ctx.clip,
+			VirtualSize:   ctx.region.Size(),
+			ContainerSize: ctx.containerSize,
+			VirtualRegion: ctx.virtualRegion,
+			DockGutter:    ctx.dockGutter,
+		})
+	}
+
+	// Add all the widgets.
+	for index := len(placements) - 1; index >= 0; index-- {
+		if err := ctx.addChildPlacement(placements[index], arrangeResult.ScrollSpacing, subClip, placementOffset, placementScrollOffset, layersToIndex, coverWidget); err != nil {
+			return totalRegion, err
+		}
+		ctx.layerOrder--
+	}
+	return totalRegion, nil
+}
+
+// addChildPlacement adds a single arranged child placement to the layout.
+func (ctx *compositorScrollableArrange) addChildPlacement(
+	placement WidgetPlacement,
+	scrollSpacing txgeom.Spacing,
+	subClip txgeom.Region,
+	placementOffset txgeom.Offset,
+	placementScrollOffset txgeom.Offset,
+	layersToIndex map[string]int,
+	coverWidget any,
+) error {
+	if coverWidget != nil {
+		return nil
+	}
+	subRegion := placement.Region
+	subRegionOffset := placement.Offset
+	subWidget := placement.Widget
+	z := placement.Order
+	layerIndex := layersToIndex[layoutWidgetLayer(subWidget)]
+	var widgetRegion txgeom.Region
+	if placement.Fixed {
+		widgetRegion = subRegion.Add(subRegionOffset).Add(placementOffset)
+	} else {
+		widgetRegion = subRegion.Add(subRegionOffset).Add(placementScrollOffset)
+	}
+	widgetOrder := append(append([]txgeom.PaintOrder{}, ctx.order...), txgeom.PaintOrder{layerIndex, z, ctx.layerOrder})
+	childOrder := widgetOrder
+	childClip := subClip
+	if placement.Overlay {
+		childOrder = []txgeom.PaintOrder{{1, 0, 0}}
+		childClip = ctx.state.noClip
+	}
+	return ctx.state.addWidget(
+		subWidget,
+		subRegion,
+		widgetRegion,
+		childOrder,
+		ctx.layerOrder,
+		childClip,
+		ctx.visible,
+		scrollSpacing,
+	)
+}
+
+// addChromeAndWidget adds a visible scrollable widget's scrollbars and the
+// widget itself to the layout.
+func (ctx *compositorScrollableArrange) addChromeAndWidget(totalRegion txgeom.Region) error {
+	widget := ctx.widget
+	// Add any scrollbars.
+	if (layoutWidgetShowVerticalScrollbar(widget) || layoutWidgetShowHorizontalScrollbar(widget)) &&
+		ctx.styles.ScrollbarVisibility() == txcsstypes.ScrollbarVisibilityVisible {
+		scrollbars, err := layoutWidgetArrangeScrollbars(widget, ctx.containerRegion)
+		if err != nil {
+			return err
+		}
+		for _, chrome := range scrollbars {
+			ctx.state.result.Set(chrome.Widget, txgeom.MapGeometry{
+				Region:        chrome.Region,
+				Order:         ctx.order,
+				Clip:          ctx.clip,
+				VirtualSize:   ctx.containerSize,
+				ContainerSize: ctx.containerSize,
+				VirtualRegion: chrome.Region,
+				DockGutter:    ctx.dockGutter,
+			})
+		}
+	}
+
+	ctx.state.result.Set(layoutWidgetRenderWidget(widget), txgeom.MapGeometry{
+		Region:        ctx.region,
+		Order:         ctx.order,
+		Clip:          ctx.clip,
+		VirtualSize:   totalRegion.Size(),
+		ContainerSize: ctx.containerSize,
+		VirtualRegion: ctx.virtualRegion,
+		DockGutter:    ctx.dockGutter,
+	})
+	return nil
 }
 
 // layoutVisibilityIsVisible reports whether a visibility rule value means the
@@ -1340,39 +1442,35 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 	start := 0
 	offsetY := 0
 	hasOffsetY := false
-	offsetX := 0
 	offsetX2 := 0
 
 	var result *txgeom.Offset
 	for _, segment := range line.Segments {
 		end += segment.CellLength()
-		style := segment.Style
-		if style != nil && style.Meta != nil {
-			if rawOffset, ok := style.Meta["offset"]; ok {
-				segOffsetX, segOffsetY, segHasY, ok := compositorMetaOffset(rawOffset)
-				if !ok {
-					continue
-				}
-				offsetX, offsetY, hasOffsetY = segOffsetX, segOffsetY, segHasY
-				if !hasOffsetY {
-					continue
-				}
-				offsetX2 = offsetX + utf8.RuneCountInString(segment.Text)
-				if x < end && x >= start {
-					segmentCellLength := 0
-					cellCut := x - start
-					segmentOffset := 0
-					for _, character := range segment.Text {
-						if segmentCellLength >= cellCut {
-							break
-						}
-						segmentCellLength += rich.GetCharacterCellSize(character)
-						segmentOffset++
+		if rawOffset, ok := compositorSegmentMetaOffset(segment); ok {
+			segOffsetX, segOffsetY, segHasY, ok := compositorMetaOffset(rawOffset)
+			if !ok {
+				continue
+			}
+			offsetY, hasOffsetY = segOffsetY, segHasY
+			if !hasOffsetY {
+				continue
+			}
+			offsetX2 = segOffsetX + utf8.RuneCountInString(segment.Text)
+			if x < end && x >= start {
+				segmentCellLength := 0
+				cellCut := x - start
+				segmentOffset := 0
+				for _, character := range segment.Text {
+					if segmentCellLength >= cellCut {
+						break
 					}
-					offset := txgeom.Offset{X: offsetX + segmentOffset, Y: offsetY}
-					result = &offset
-					break
+					segmentCellLength += rich.GetCharacterCellSize(character)
+					segmentOffset++
 				}
+				offset := txgeom.Offset{X: segOffsetX + segmentOffset, Y: offsetY}
+				result = &offset
+				break
 			}
 		}
 		start = end
@@ -1383,6 +1481,16 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 		result = &offset
 	}
 	return widget, result
+}
+
+// compositorSegmentMetaOffset returns the offset meta value of a segment, if
+// present.
+func compositorSegmentMetaOffset(segment rich.Segment) (any, bool) {
+	if segment.Style == nil || segment.Style.Meta == nil {
+		return nil, false
+	}
+	rawOffset, ok := segment.Style.Meta["offset"]
+	return rawOffset, ok
 }
 
 // compositorMetaOffset extracts an (x, y) offset from style meta data. It
@@ -1484,7 +1592,10 @@ func compositorIntValue(value any) (int, bool) {
 	case uint32:
 		return int(typed), true
 	case uint64:
-		return int(typed), true
+		if typed > math.MaxInt {
+			return math.MaxInt, true
+		}
+		return int(typed), true //nolint:gosec // G115 value is clamped to the int range above
 	case float32:
 		return int(typed), true
 	case float64:
@@ -1623,7 +1734,7 @@ func (c *Compositor) getRenders(crop *txgeom.Region) ([]compositorRender, error)
 // Compositor.render_update).
 //
 // It returns nil when no update was required.
-func (c *Compositor) RenderUpdate(full bool, screenStack []any, simplify bool) (CompositorUpdate, error) {
+func (c *Compositor) RenderUpdate(full bool, _ []any, simplify bool) (CompositorUpdate, error) {
 	screenRegion := c.Size.Region()
 	if full {
 		return c.RenderFullUpdate(simplify)
@@ -1639,12 +1750,12 @@ func (c *Compositor) RenderUpdate(full bool, screenStack []any, simplify bool) (
 }
 
 // RenderInline renders an inline update (Python's Compositor.render_inline).
-func (c *Compositor) RenderInline(size txgeom.Size, screenStack []any, clear bool) (*InlineUpdate, error) {
+func (c *Compositor) RenderInline(size txgeom.Size, _ []any, clearScreen bool) (*InlineUpdate, error) {
 	strips, err := c.RenderStrips(&size)
 	if err != nil {
 		return nil, err
 	}
-	return &InlineUpdate{Strips: strips, Clear: clear}, nil
+	return &InlineUpdate{Strips: strips, Clear: clearScreen}, nil
 }
 
 // RenderFullUpdate renders a full update (Python's
@@ -1653,7 +1764,7 @@ func (c *Compositor) RenderFullUpdate(simplify bool) (*LayoutUpdate, error) {
 	screenRegion := c.Size.Region()
 	clear(c.dirtyRegions)
 	crop := screenRegion
-	chops, err := c.renderChops(crop, func(y int) bool { return true })
+	chops, err := c.renderChops(crop, func(_ int) bool { return true })
 	if err != nil {
 		return nil, err
 	}
@@ -1682,7 +1793,7 @@ func (c *Compositor) RenderPartialUpdate() (*ChopsUpdate, error) {
 	}
 	clear(c.dirtyRegions)
 	if len(updateRegions) == 0 {
-		return nil, nil
+		return nil, nil //nolint:nilnil // nil update signals nothing to render, matching Python's None
 	}
 	// Create a crop region that surrounds all updates.
 	union, err := txgeom.RegionFromUnion(updateRegions)
@@ -1723,7 +1834,7 @@ func (c *Compositor) RenderStrips(size *txgeom.Size) ([]*txrender.Strip, error) 
 	if size != nil {
 		renderSize = *size
 	}
-	chops, err := c.renderChops(renderSize.Region(), func(y int) bool { return true })
+	chops, err := c.renderChops(renderSize.Region(), func(_ int) bool { return true })
 	if err != nil {
 		return nil, err
 	}
@@ -1750,13 +1861,7 @@ func (c *Compositor) renderChops(crop txgeom.Region, isRenderedLine func(int) bo
 	cuts := c.Cuts()
 	chops := make([]*ChopLine, len(cuts))
 	for index, cutSet := range cuts {
-		line := &ChopLine{}
-		if len(cutSet) > 1 {
-			for _, cut := range cutSet[:len(cutSet)-1] {
-				line.Set(cut, nil)
-			}
-		}
-		chops[index] = line
+		chops[index] = chopLineWithCuts(cutSet)
 	}
 
 	renders, err := c.getRenders(&crop)
@@ -1764,49 +1869,62 @@ func (c *Compositor) renderChops(crop txgeom.Region, isRenderedLine func(int) bo
 		return nil, err
 	}
 	for _, render := range renders {
-		renderRegion := render.region.Intersection(render.clip)
-		if renderRegion.Height <= 0 {
+		applyRenderChops(render, cuts, chops, isRenderedLine)
+	}
+	return chops, nil
+}
+
+// chopLineWithCuts creates a chop line pre-populated with the cut offsets.
+func chopLineWithCuts(cutSet []int) *ChopLine {
+	line := &ChopLine{}
+	if len(cutSet) > 1 {
+		for _, cut := range cutSet[:len(cutSet)-1] {
+			line.Set(cut, nil)
+		}
+	}
+	return line
+}
+
+// applyRenderChops merges the strips of one render into the chop lines.
+func applyRenderChops(render compositorRender, cuts [][]int, chops []*ChopLine, isRenderedLine func(int) bool) {
+	renderRegion := render.region.Intersection(render.clip)
+	if renderRegion.Height <= 0 {
+		return
+	}
+	renderX := renderRegion.X
+	firstCut, lastCut := renderRegion.ColumnSpan()
+	for offset := 0; offset < len(render.strips) && offset < renderRegion.Height; offset++ {
+		y := renderRegion.Y + offset
+		if y < 0 || y >= len(chops) || !isRenderedLine(y) {
 			continue
 		}
-		renderX := renderRegion.X
-		firstCut, lastCut := renderRegion.ColumnSpan()
-		for offset := 0; offset < len(render.strips) && offset < renderRegion.Height; offset++ {
-			y := renderRegion.Y + offset
-			if y < 0 || y >= len(chops) {
-				continue
+		strip := render.strips[offset]
+		if strip == nil {
+			continue
+		}
+		chopsLine := chops[y]
+		finalCuts := make([]int, 0, len(cuts[y]))
+		for _, cut := range cuts[y] {
+			if lastCut >= cut && cut >= firstCut {
+				finalCuts = append(finalCuts, cut)
 			}
-			if !isRenderedLine(y) {
-				continue
+		}
+		cutOffsets := make([]int, 0, max(0, len(finalCuts)-1))
+		if len(finalCuts) > 1 {
+			for _, cut := range finalCuts[1:] {
+				cutOffsets = append(cutOffsets, cut-renderX)
 			}
-			strip := render.strips[offset]
-			if strip == nil {
-				continue
+		}
+		cutStrips := strip.Divide(cutOffsets)
+		for index, cut := range finalCuts {
+			if index >= len(cutStrips) {
+				break
 			}
-			chopsLine := chops[y]
-			finalCuts := make([]int, 0, len(cuts[y]))
-			for _, cut := range cuts[y] {
-				if lastCut >= cut && cut >= firstCut {
-					finalCuts = append(finalCuts, cut)
-				}
-			}
-			cutOffsets := make([]int, 0, max(0, len(finalCuts)-1))
-			if len(finalCuts) > 1 {
-				for _, cut := range finalCuts[1:] {
-					cutOffsets = append(cutOffsets, cut-renderX)
-				}
-			}
-			cutStrips := strip.Divide(cutOffsets)
-			for index, cut := range finalCuts {
-				if index >= len(cutStrips) {
-					break
-				}
-				if chopsLine.Get(cut) == nil {
-					chopsLine.Set(cut, cutStrips[index])
-				}
+			if chopsLine.Get(cut) == nil {
+				chopsLine.Set(cut, cutStrips[index])
 			}
 		}
 	}
-	return chops, nil
 }
 
 // Render implements rich.Renderable (Python's Compositor.__rich__).

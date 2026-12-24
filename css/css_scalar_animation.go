@@ -148,7 +148,7 @@ func NewScalarAnimation(
 	options ScalarAnimationOptions,
 ) (*ScalarAnimation, error) {
 	if options.Speed == nil && options.Duration == nil {
-		return nil, fmt.Errorf("One of speed or duration required")
+		return nil, fmt.Errorf("One of speed or duration required") //nolint:staticcheck,revive // mirrors Python assert message
 	}
 	if widget == nil {
 		return nil, fmt.Errorf("widget is required")
@@ -215,7 +215,7 @@ func NewScalarAnimation(
 		}
 	} else {
 		if options.Duration == nil {
-			return nil, fmt.Errorf("Duration expected to be non-None")
+			return nil, fmt.Errorf("Duration expected to be non-None") //nolint:staticcheck,revive // mirrors Python assert message
 		}
 		animation.Duration = *options.Duration
 	}

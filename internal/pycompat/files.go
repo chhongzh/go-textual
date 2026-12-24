@@ -103,11 +103,7 @@ func PyStrftime(t time.Time, format string) string {
 		case 'H':
 			builder.WriteString(PyPadNumber(t.Hour(), 2, noPad, '0'))
 		case 'I':
-			hour := t.Hour() % 12
-			if hour == 0 {
-				hour = 12
-			}
-			builder.WriteString(PyPadNumber(hour, 2, noPad, '0'))
+			builder.WriteString(PyPadNumber(pyStrftimeHour12(t), 2, noPad, '0'))
 		case 'M':
 			builder.WriteString(PyPadNumber(t.Minute(), 2, noPad, '0'))
 		case 'S':
@@ -115,11 +111,7 @@ func PyStrftime(t time.Time, format string) string {
 		case 'f':
 			fmt.Fprintf(&builder, "%06d", t.Nanosecond()/1000)
 		case 'p':
-			if t.Hour() < 12 {
-				builder.WriteString("AM")
-			} else {
-				builder.WriteString("PM")
-			}
+			builder.WriteString(pyStrftimeAMPM(t))
 		case 'j':
 			fmt.Fprintf(&builder, "%03d", t.YearDay())
 		case 'a':
@@ -135,17 +127,7 @@ func PyStrftime(t time.Time, format string) string {
 		case 'B':
 			builder.WriteString(pyMonthFull[int(t.Month())-1])
 		case 'z':
-			_, offset := t.Zone()
-			if offset == 0 {
-				builder.WriteString("+0000")
-			} else {
-				sign := '+'
-				if offset < 0 {
-					sign = '-'
-					offset = -offset
-				}
-				fmt.Fprintf(&builder, "%c%02d%02d", sign, offset/3600, (offset%3600)/60)
-			}
+			writePyStrftimeZoneOffset(&builder, t)
 		case 'Z':
 			name, _ := t.Zone()
 			builder.WriteString(name)
@@ -166,6 +148,38 @@ func PyStrftime(t time.Time, format string) string {
 		}
 	}
 	return builder.String()
+}
+
+// pyStrftimeHour12 returns the hour of t in the 12-hour clock (1-12).
+func pyStrftimeHour12(t time.Time) int {
+	hour := t.Hour() % 12
+	if hour == 0 {
+		hour = 12
+	}
+	return hour
+}
+
+// pyStrftimeAMPM returns "AM" or "PM" for the hour of t.
+func pyStrftimeAMPM(t time.Time) string {
+	if t.Hour() < 12 {
+		return "AM"
+	}
+	return "PM"
+}
+
+// writePyStrftimeZoneOffset writes the %z offset for t (e.g. "+0000").
+func writePyStrftimeZoneOffset(builder *strings.Builder, t time.Time) {
+	_, offset := t.Zone()
+	if offset == 0 {
+		builder.WriteString("+0000")
+		return
+	}
+	sign := '+'
+	if offset < 0 {
+		sign = '-'
+		offset = -offset
+	}
+	fmt.Fprintf(builder, "%c%02d%02d", sign, offset/3600, (offset%3600)/60)
 }
 
 func PyPadNumber(value int, width int, noPad bool, pad byte) string {

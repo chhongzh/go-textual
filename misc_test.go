@@ -803,7 +803,7 @@ func TestMiscEasing(t *testing.T) {
 		"in_cubic":       {0.0, 0.015625, 0.125, 0.421875, 1.0},
 		"in_elastic":     {0.0, -0.005524271728019903, -0.015625000000000045, 0.08838834764831832, 1.0},
 		"in_expo":        {0, 0.005524271728019903, 0.03125, 0.1767766952966369, 1.0},
-		"in_out_back":    {-0.0, -0.09968184375, 0.5, 1.09968184375, 1.0},
+		"in_out_back":    {0.0, -0.09968184375, 0.5, 1.09968184375, 1.0},
 		"in_out_bounce":  {0.0, 0.1171875, 0.5, 0.8828125, 1.0},
 		"in_out_circ":    {0.0, 0.0669872981077807, 0.5, 0.9330127018922193, 1.0},
 		"in_out_cubic":   {0.0, 0.0625, 0.5, 0.9375, 1.0},
@@ -812,7 +812,7 @@ func TestMiscEasing(t *testing.T) {
 		"in_out_quad":    {0.0, 0.125, 0.5, 0.875, 1.0},
 		"in_out_quart":   {0.0, 0.03125, 0.5, 0.96875, 1.0},
 		"in_out_quint":   {0.0, 0.015625, 0.5, 0.984375, 1.0},
-		"in_out_sine":    {-0.0, 0.1464466094067262, 0.49999999999999994, 0.8535533905932737, 1.0},
+		"in_out_sine":    {0.0, 0.1464466094067262, 0.49999999999999994, 0.8535533905932737, 1.0},
 		"in_quad":        {0.0, 0.0625, 0.25, 0.5625, 1.0},
 		"in_quart":       {0.0, 0.00390625, 0.0625, 0.31640625, 1.0},
 		"in_quint":       {0.0, 0.0009765625, 0.03125, 0.2373046875, 1.0},
@@ -1212,7 +1212,7 @@ func TestMiscFilters(t *testing.T) {
 		t.Fatalf("Monochrome.Apply = %v", monoResult)
 	}
 	monoColor := miscTriplet(t, monoResult[0].Style.Color)
-	if !(monoColor.Red == monoColor.Green && monoColor.Green == monoColor.Blue) {
+	if monoColor.Red != monoColor.Green || monoColor.Green != monoColor.Blue {
 		t.Errorf("Monochrome color is not gray: %+v", monoColor)
 	}
 	// MonochromeStyle matches applying the filter.
@@ -1385,8 +1385,8 @@ func TestMiscParserTimeout(t *testing.T) {
 		t.Errorf("first tokens = %v", tokens)
 	}
 	// Before the timeout nothing is produced.
-	if timedOut, err := parser.Tick(); err != nil || len(timedOut) != 0 {
-		t.Errorf("Tick before timeout = %v, %v", timedOut, err)
+	if timedOut, tickErr := parser.Tick(); tickErr != nil || len(timedOut) != 0 {
+		t.Errorf("Tick before timeout = %v, %v", timedOut, tickErr)
 	}
 	now += 2.0
 	timedOut, err := parser.Tick()
@@ -1396,8 +1396,8 @@ func TestMiscParserTimeout(t *testing.T) {
 	if !reflect.DeepEqual(timedOut, []string{"timeout"}) {
 		t.Errorf("Tick after timeout = %v, want [timeout]", timedOut)
 	}
-	if timedOut, err := parser.Tick(); err != nil || len(timedOut) != 0 {
-		t.Errorf("second Tick = %v, %v", timedOut, err)
+	if timedOut, tickErr := parser.Tick(); tickErr != nil || len(timedOut) != 0 {
+		t.Errorf("second Tick = %v, %v", timedOut, tickErr)
 	}
 }
 
@@ -1565,7 +1565,7 @@ func TestMiscMakePathObjectRelative(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MakePathObjectRelative: %v", err)
 	}
-	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
+	if resolved, symlinkErr := filepath.EvalSymlinks(dir); symlinkErr == nil {
 		expected = filepath.Join(resolved, "sub", "app.css")
 	}
 	if got != expected {
@@ -1573,8 +1573,8 @@ func TestMiscMakePathObjectRelative(t *testing.T) {
 	}
 	// Absolute paths are returned unchanged (cleaned).
 	absolute := filepath.Join(dir, "a", "..", "b.css")
-	if got, err := MakePathObjectRelative(absolute, miscBasePathProvider{base: dir}); err != nil || got != filepath.Clean(absolute) {
-		t.Errorf("MakePathObjectRelative absolute = %q, %v", got, err)
+	if absoluteGot, absErr := MakePathObjectRelative(absolute, miscBasePathProvider{base: dir}); absErr != nil || absoluteGot != filepath.Clean(absolute) {
+		t.Errorf("MakePathObjectRelative absolute = %q, %v", absoluteGot, absErr)
 	}
 	// Registered base path for a type.
 	RegisterCSSBasePath(miscRegisteredPathType{}, dir)
@@ -1704,10 +1704,6 @@ func TestMiscMessages(t *testing.T) {
 // ---------------------------------------------------------------------------
 // on.go
 // ---------------------------------------------------------------------------
-
-type miscNoControlMessage struct {
-	Message
-}
 
 type miscControlMessage struct {
 	Message
@@ -2158,7 +2154,7 @@ func newMiscDOMNode(id string) *miscDOMNode {
 	if id != "" {
 		options = append(options, WithDOMID(id))
 	}
-	node.DOMNode.Init(node, nil, options...)
+	node.Init(node, nil, options...)
 	return node
 }
 
@@ -2296,7 +2292,7 @@ func newMiscSelectableNode(id string, order int, region Region, container, selec
 		Container:    container,
 		Selectable:   selectable,
 	}
-	node.DOMNode.Init(node, nil, WithDOMID(id))
+	node.Init(node, nil, WithDOMID(id))
 	return node
 }
 
@@ -2362,32 +2358,32 @@ func TestMiscGettersQueryAndChild(t *testing.T) {
 	if domNodeOf(got).ID() != "label1" {
 		t.Errorf("QueryOneGetter returned %v", domRepr(got))
 	}
-	if got, err := NewQueryOne("#deep").Get(root); err != nil || domNodeOf(got).ID() != "deep" {
-		t.Errorf("QueryOneGetter deep = %v, %v", got, err)
+	if deepGot, deepErr := NewQueryOne("#deep").Get(root); deepErr != nil || domNodeOf(deepGot).ID() != "deep" {
+		t.Errorf("QueryOneGetter deep = %v, %v", deepGot, deepErr)
 	}
-	if _, err := NewQueryOne("#missing").Get(root); err == nil {
+	if _, getErr := NewQueryOne("#missing").Get(root); getErr == nil {
 		t.Error("QueryOneGetter missing expected error")
 	} else {
 		var noMatches *NoMatches
-		if !errors.As(err, &noMatches) {
-			t.Errorf("missing error type %T, want *NoMatches", err)
+		if !errors.As(getErr, &noMatches) {
+			t.Errorf("missing error type %T, want *NoMatches", getErr)
 		}
 	}
 	wrongType := NewQueryOne("#label1", reflect.TypeOf(0))
-	if _, err := wrongType.Get(root); err == nil {
+	if _, getErr := wrongType.Get(root); getErr == nil {
 		t.Error("QueryOneGetter wrong type expected error")
 	} else {
 		var wrongTypeError *WrongType
-		if !errors.As(err, &wrongTypeError) {
-			t.Errorf("wrong type error type %T, want *WrongType", err)
+		if !errors.As(getErr, &wrongTypeError) {
+			t.Errorf("wrong type error type %T, want *WrongType", getErr)
 		}
 	}
 	// Nil node.
-	if _, err := query.Get(nil); err == nil {
+	if _, getErr := query.Get(nil); getErr == nil {
 		t.Error("QueryOneGetter.Get(nil) expected error")
 	}
 	var nilQuery *QueryOneGetter
-	if _, err := nilQuery.Get(root); err == nil {
+	if _, getErr := nilQuery.Get(root); getErr == nil {
 		t.Error("nil QueryOneGetter.Get expected error")
 	}
 
@@ -2440,7 +2436,7 @@ func (a *miscWorkerApp) Workers() *WorkerManager   { return a.manager }
 
 func newMiscWorkerApp() *miscWorkerApp {
 	app := &miscWorkerApp{}
-	app.DOMNode.Init(app, nil)
+	app.Init(app, nil)
 	app.manager = NewWorkerManager(app)
 	return app
 }
@@ -2480,7 +2476,7 @@ func TestMiscAppGetter(t *testing.T) {
 			t.Errorf("error type %T, want *NoActiveAppError", err)
 		}
 	}
-	if _, err := NewApp().Get(nil, nil); err == nil {
+	if _, err := NewApp().Get(nil, nil); err == nil { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Error("AppGetter(nil ctx) expected error")
 	}
 	// Parent chain fallback (DOMNode.App resolves the AppHost set on the pump).
@@ -2611,8 +2607,8 @@ func TestMiscAwaitComplete(t *testing.T) {
 	preAwaitCalled := false
 	pre := NewAwaitComplete(func() error { return nil })
 	pre.SetPreAwaitCallback(func() error { preAwaitCalled = true; return nil })
-	if err := pre.Await(); err != nil {
-		t.Fatal(err)
+	if awaitErr := pre.Await(); awaitErr != nil {
+		t.Fatal(awaitErr)
 	}
 	if !preAwaitCalled {
 		t.Error("pre-await callback was not called")
@@ -2621,11 +2617,11 @@ func TestMiscAwaitComplete(t *testing.T) {
 	// Errors are reported by Await, AwaitResult and Exception.
 	boom := errors.New("boom")
 	failing := NewAwaitComplete(func() error { return boom })
-	if err := failing.Await(); !errors.Is(err, boom) {
-		t.Errorf("Await error = %v, want boom", err)
+	if awaitErr := failing.Await(); !errors.Is(awaitErr, boom) {
+		t.Errorf("Await error = %v, want boom", awaitErr)
 	}
-	if result, err := failing.AwaitResult(); !errors.Is(err, boom) || result != nil {
-		t.Errorf("failing AwaitResult = %v, %v", result, err)
+	if failResult, failErr := failing.AwaitResult(); !errors.Is(failErr, boom) || failResult != nil {
+		t.Errorf("failing AwaitResult = %v, %v", failResult, failErr)
 	}
 	if failing.Exception() == nil || !errors.Is(failing.Exception(), boom) {
 		t.Errorf("Exception = %v, want boom", failing.Exception())
@@ -2647,15 +2643,15 @@ func TestMiscAwaitComplete(t *testing.T) {
 	}
 
 	// Call alias and Caller / nil safety.
-	if err := mixed.Call(); err != nil {
-		t.Errorf("mixed.Call: %v", err)
+	if callErr := mixed.Call(); callErr != nil {
+		t.Errorf("mixed.Call: %v", callErr)
 	}
-	if mixed.Caller() != "" && Debug == false {
-		// Debug is off by default, so Caller is empty.
+	if !Debug && mixed.Caller() != "" {
+		t.Errorf("Caller() = %q, want empty when Debug is false", mixed.Caller())
 	}
 	var nilComplete *AwaitComplete
-	if err := nilComplete.Await(); err != nil {
-		t.Errorf("nil AwaitComplete.Await = %v", err)
+	if awaitErr := nilComplete.Await(); awaitErr != nil {
+		t.Errorf("nil AwaitComplete.Await = %v", awaitErr)
 	}
 	if !nilComplete.IsDone() || nilComplete.Exception() != nil {
 		t.Error("nil AwaitComplete state wrong")
@@ -2732,19 +2728,19 @@ func TestMiscWorkDecoratorValidation(t *testing.T) {
 		t.Error("errorsIsWorkerDeclarationError = false")
 	}
 	// Same via WorkDecorator.
-	if _, err := WorkDecorator(func() error { return nil }); err == nil {
+	if _, workErr := WorkDecorator(func() error { return nil }); workErr == nil {
 		t.Error("WorkDecorator(non-async) expected error")
 	}
 	// Non-DOMNode node.
-	if _, err := Work(nil, miscWorkAsync, nil); err == nil {
+	if _, workErr := Work(nil, miscWorkAsync, nil); workErr == nil {
 		t.Error("Work(nil node) expected error")
 	}
 	// Non-callable with thread.
-	if _, err := Work(node, 42, nil, WithWorkThread(true)); err == nil {
+	if _, workErr := Work(node, 42, nil, WithWorkThread(true)); workErr == nil {
 		t.Error("Work(non-callable) expected error")
 	}
 	// Arg count mismatch.
-	if _, err := Work(node, miscWorkSync, []any{}, WithWorkThread(true)); err == nil {
+	if _, workErr := Work(node, miscWorkSync, []any{}, WithWorkThread(true)); workErr == nil {
 		t.Error("Work(arg mismatch) expected error")
 	}
 
@@ -2877,8 +2873,8 @@ func TestMiscWorkRunsWorker(t *testing.T) {
 	if asyncWorker.Name() != "miscWorkAsync" || asyncWorker.Description() != "miscWorkAsync()" {
 		t.Errorf("async worker name=%q description=%q", asyncWorker.Name(), asyncWorker.Description())
 	}
-	if _, err := asyncWorker.Wait(); err != nil {
-		t.Errorf("async worker.Wait: %v", err)
+	if _, waitErr := asyncWorker.Wait(); waitErr != nil {
+		t.Errorf("async worker.Wait: %v", waitErr)
 	}
 
 	// ResultAwaitable method.
@@ -3044,32 +3040,32 @@ func TestMiscImportApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ImportApp map: %v", err)
 	}
-	if _, ok := app.(*miscImportedApp); !ok {
+	if _, isImported := app.(*miscImportedApp); !isImported {
 		t.Errorf("map app type %T", app)
 	}
 	other, err := ImportApp("misc-map:other")
 	if err != nil {
 		t.Fatalf("ImportApp map named: %v", err)
 	}
-	if _, ok := other.(*miscImportedApp); !ok {
+	if _, isImported := other.(*miscImportedApp); !isImported {
 		t.Errorf("named map app type %T", other)
 	}
-	if _, err := ImportApp("misc-map:missing"); err == nil {
+	if _, importErr := ImportApp("misc-map:missing"); importErr == nil {
 		t.Error("ImportApp missing named app expected error")
 	} else {
 		var fail *AppFail
-		if !errors.As(err, &fail) {
-			t.Errorf("missing app error type %T", err)
+		if !errors.As(importErr, &fail) {
+			t.Errorf("missing app error type %T", importErr)
 		}
 	}
 
 	// Missing module.
-	if _, err := ImportApp("misc-does-not-exist"); err == nil {
+	if _, importErr := ImportApp("misc-does-not-exist"); importErr == nil {
 		t.Error("ImportApp missing module expected error")
 	} else {
 		var fail *AppFail
-		if !errors.As(err, &fail) {
-			t.Errorf("missing module error type %T", err)
+		if !errors.As(importErr, &fail) {
+			t.Errorf("missing module error type %T", importErr)
 		} else if fail.Error() != "Unable to find 'app' in 'misc-does-not-exist'" {
 			t.Errorf("missing module message = %q", fail.Error())
 		}
@@ -3079,12 +3075,12 @@ func TestMiscImportApp(t *testing.T) {
 	RegisterAppImporter("misc-failing", func(args []string) (any, error) {
 		return nil, errors.New("factory failed")
 	})
-	if _, err := ImportApp("misc-failing"); err == nil || err.Error() != "factory failed" {
-		t.Errorf("failing factory = %v", err)
+	if _, importErr := ImportApp("misc-failing"); importErr == nil || importErr.Error() != "factory failed" {
+		t.Errorf("failing factory = %v", importErr)
 	} else {
 		var fail *AppFail
-		if !errors.As(err, &fail) {
-			t.Errorf("failing factory error type %T", err)
+		if !errors.As(importErr, &fail) {
+			t.Errorf("failing factory error type %T", importErr)
 		}
 	}
 
@@ -3092,8 +3088,8 @@ func TestMiscImportApp(t *testing.T) {
 	dir := t.TempDir()
 	script := filepath.Join(dir, "my_app.py")
 	content := "#!/usr/bin/env python3\n"
-	if err := os.WriteFile(script, []byte(content), 0o644); err != nil {
-		t.Fatal(err)
+	if writeErr := os.WriteFile(script, []byte(content), 0o644); writeErr != nil {
+		t.Fatal(writeErr)
 	}
 	absoluteScript, err := filepath.Abs(script)
 	if err != nil {
@@ -3141,8 +3137,7 @@ func TestMiscImportApp(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 type miscSystemApp struct {
-	screen any
-	seen   any
+	seen any
 }
 
 func (a *miscSystemApp) GetSystemCommands(screen any) []SystemCommandEntry {
@@ -3188,7 +3183,7 @@ func TestMiscSystemCommandsProvider(t *testing.T) {
 	if len(discoveries) != 3 {
 		t.Fatalf("Discover = %v", discoveries)
 	}
-	order := []string{}
+	order := make([]string, 0, len(discoveries))
 	for _, hit := range discoveries {
 		order = append(order, hit.Display.(string))
 	}
@@ -3218,8 +3213,8 @@ func TestMiscSystemCommandsProvider(t *testing.T) {
 	if hits[0].Prompt() != hits[0].MatchDisplay {
 		t.Error("Hit.Prompt != MatchDisplay")
 	}
-	if hits := provider.Search("zzzzzz"); len(hits) != 0 {
-		t.Errorf("Search(zzzzzz) = %v", hits)
+	if emptyHits := provider.Search("zzzzzz"); len(emptyHits) != 0 {
+		t.Errorf("Search(zzzzzz) = %v", emptyHits)
 	}
 	// The match display is highlighted Content.
 	if content, ok := hits[0].MatchDisplay.(*Content); ok && len(content.Spans()) == 0 {
@@ -3346,7 +3341,7 @@ func TestMiscLazyAndReveal(t *testing.T) {
 
 	// LazyMountHost lookup through an owner.
 	parentWidget := &miscLazyParent{}
-	parentWidget.DOMNode.Init(parentWidget, nil)
+	parentWidget.Init(parentWidget, nil)
 	if host := lazyMountHostOf(parentWidget); host != parentWidget {
 		t.Errorf("lazyMountHostOf = %v", host)
 	}
@@ -3469,7 +3464,7 @@ func TestMiscTextualHandler(t *testing.T) {
 		t.Errorf("Emit output = %q", buf.String())
 	}
 	buf.Reset()
-	handler.Emit(nil, "nil context")
+	handler.Emit(nil, "nil context") //nolint:staticcheck // intentionally exercises nil-context handling.
 	if buf.Len() != 0 {
 		t.Errorf("nil context output = %q, want empty", buf.String())
 	}
@@ -3902,7 +3897,7 @@ func TestMiscScreenshotCacheAndImport(t *testing.T) {
 	if key1 == key3 {
 		t.Error("cache key did not depend on press")
 	}
-	if _, err := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", Size{Width: 80, Height: 24}); err == nil {
+	if _, cacheErr := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", Size{Width: 80, Height: 24}); cacheErr == nil {
 		t.Error("screenshotCacheKey missing file expected error")
 	}
 
@@ -4685,7 +4680,7 @@ func (h *miscOwnerHost) RemoveNode(node any) error {
 
 func TestMiscLazyHelpers(t *testing.T) {
 	owner := &miscOwnerHost{}
-	owner.DOMNode.Init(owner, nil)
+	owner.Init(owner, nil)
 	raw := &DOMNode{}
 	raw.Init(owner, nil)
 	if host := lazyMountHostOf(raw); host != owner {
@@ -4711,7 +4706,7 @@ func TestMiscLazyHelpers(t *testing.T) {
 	}
 	// RevealChildren with a host parent queues the callback without panicking.
 	parent := &miscLazyParent{}
-	parent.DOMNode.Init(parent, nil)
+	parent.Init(parent, nil)
 	reveal := NewReveal(&miscComposeWidget{})
 	reveal.RevealChildren(parent, []any{"a", "b"})
 	// MountComposedWidgets with a parent present schedules the mount.
@@ -4839,12 +4834,26 @@ func TestMiscFilterOptions(t *testing.T) {
 // parser.go: ParseFunc errors and nil parse
 // ---------------------------------------------------------------------------
 
+// miscAwaitRead reads one character, reporting whether it reached a clean
+// ParseEOF end of input.
+func miscAwaitRead(p *Parser[string]) (eof bool, err error) {
+	_, readErr := p.Read1()
+	var parseEOF *ParseEOF
+	if errors.As(readErr, &parseEOF) {
+		return true, nil
+	}
+	return false, readErr
+}
+
 func TestMiscParserErrors(t *testing.T) {
 	// A parse function returning an error propagates it from Feed.
 	boom := errors.New("parse failed")
 	parser := NewParser(func(p *Parser[string], emit func(string)) error {
-		_, err := p.Read1()
-		if err != nil {
+		eof, readErr := miscAwaitRead(p)
+		if readErr != nil {
+			return readErr
+		}
+		if eof {
 			return nil
 		}
 		return boom

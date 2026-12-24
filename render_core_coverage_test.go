@@ -123,52 +123,52 @@ func TestRenderCoreMarkupCoverage(t *testing.T) {
 	}
 
 	// parseIntStrict mirrors Python's int().
-	if value, err := parseIntStrict(" 12 "); err != nil || value != 12 {
-		t.Errorf("parseIntStrict(12) = (%d, %v)", value, err)
+	if value, parseErr := parseIntStrict(" 12 "); parseErr != nil || value != 12 {
+		t.Errorf("parseIntStrict(12) = (%d, %v)", value, parseErr)
 	}
-	if _, err := parseIntStrict("abc"); err == nil {
+	if _, parseErr := parseIntStrict("abc"); parseErr == nil {
 		t.Errorf("parseIntStrict(abc) should fail")
 	}
 
 	// Style parse error paths: non-integer percentage and an empty meta key.
-	if _, err := ParseStyle("bold 12.5%"); err == nil {
+	if _, parseErr := ParseStyle("bold 12.5%"); parseErr == nil {
 		t.Errorf("ParseStyle(bold 12.5%%) should fail")
 	}
-	if style, err := ParseStyle("@click="); err != nil {
-		t.Errorf("ParseStyle(@click=) error: %v", err)
+	if style, parseErr := ParseStyle("@click="); parseErr != nil {
+		t.Errorf("ParseStyle(@click=) error: %v", parseErr)
 	} else if style.Meta["@click"] != "" {
 		t.Errorf("ParseStyle(@click=) meta = %#v", style.Meta)
 	}
-	if style, err := ParseStyle("@click='x'"); err != nil {
-		t.Errorf("ParseStyle(@click='x') error: %v", err)
+	if style, parseErr := ParseStyle("@click='x'"); parseErr != nil {
+		t.Errorf("ParseStyle(@click='x') error: %v", parseErr)
 	} else if style.Meta["@click"] != "x" {
 		t.Errorf("ParseStyle(@click='x') meta = %#v", style.Meta)
 	}
-	if _, err := ParseStyle("$missing", map[string]string{}); err == nil {
+	if _, parseErr := ParseStyle("$missing", map[string]string{}); parseErr == nil {
 		t.Errorf("ParseStyle($missing) should fail")
 	}
-	if style, err := ParseStyle("$accent", map[string]string{"accent": "red"}); err != nil {
-		t.Errorf("ParseStyle variable error: %v", err)
+	if style, parseErr := ParseStyle("$accent", map[string]string{"accent": "red"}); parseErr != nil {
+		t.Errorf("ParseStyle variable error: %v", parseErr)
 	} else if style.Foreground == nil || style.Foreground.Hex() != "#FF0000" {
 		t.Errorf("ParseStyle variable foreground = %#v", style.Foreground)
 	}
-	if _, err := ParseStyle("bold", map[string]string{"bad": "("}); err == nil {
+	if _, parseErr := ParseStyle("bold", map[string]string{"bad": "("}); parseErr == nil {
 		t.Errorf("ParseStyle with invalid variable should fail")
 	}
 
 	// ToContent accepts *Style and other base styles.
-	if content, err := ToContent("plain", &bold, nil); err != nil {
-		t.Errorf("ToContent(*Style) error: %v", err)
+	if content, parseErr := ToContent("plain", &bold, nil); parseErr != nil {
+		t.Errorf("ToContent(*Style) error: %v", parseErr)
 	} else if spans := content.Spans(); len(spans) != 1 {
 		t.Errorf("ToContent(*Style) spans = %v", spans)
 	}
-	if content, err := ToContent("plain", nilStyle, nil); err != nil {
-		t.Errorf("ToContent(nil *Style) error: %v", err)
+	if content, parseErr := ToContent("plain", nilStyle, nil); parseErr != nil {
+		t.Errorf("ToContent(nil *Style) error: %v", parseErr)
 	} else if len(content.Spans()) != 0 {
 		t.Errorf("ToContent(nil *Style) spans = %v", content.Spans())
 	}
-	if content, err := ToContent("plain", 42, nil); err != nil {
-		t.Errorf("ToContent(other style) error: %v", err)
+	if content, parseErr := ToContent("plain", 42, nil); parseErr != nil {
+		t.Errorf("ToContent(other style) error: %v", parseErr)
 	} else if spans := content.Spans(); len(spans) != 1 || spans[0].Style != 42 {
 		t.Errorf("ToContent(other style) spans = %v", spans)
 	}

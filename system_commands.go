@@ -288,11 +288,11 @@ func systemCommandEntriesFromReflect(value reflect.Value) ([]SystemCommandEntry,
 	if !value.IsValid() {
 		return nil, true
 	}
-	if value.Type() == reflect.TypeOf([]SystemCommandEntry(nil)) {
-		return value.Interface().([]SystemCommandEntry), true
-	}
-	// iter.Seq[SystemCommandEntry]
 	if value.CanInterface() {
+		if entries, ok := value.Interface().([]SystemCommandEntry); ok {
+			return entries, true
+		}
+		// iter.Seq[SystemCommandEntry]
 		if seq, ok := value.Interface().(iter.Seq[SystemCommandEntry]); ok {
 			var entries []SystemCommandEntry
 			for entry := range seq {
@@ -436,26 +436,8 @@ func systemCommandEntryFromStruct(value reflect.Value) (SystemCommandEntry, erro
 		}
 		return reflect.Value{}, false
 	}
-	if titleValue, ok := fieldValue("Title"); ok {
-		entry := SystemCommandEntry{}
-		if title, ok := titleValue.Interface().(string); ok {
-			entry.Title = title
-		}
-		if helpValue, ok := fieldValue("Help"); ok {
-			if help, ok := helpValue.Interface().(string); ok {
-				entry.Help = help
-			}
-		}
-		if callbackValue, ok := fieldValue("Callback"); ok {
-			entry.Callback = callbackValue.Interface()
-		}
-		entry.Discover = true
-		if discoverValue, ok := fieldValue("Discover"); ok {
-			if discover, ok := discoverValue.Interface().(bool); ok {
-				entry.Discover = discover
-			}
-		}
-		return entry, nil
+	if _, ok := fieldValue("Title"); ok {
+		return systemCommandEntryFromNamedFields(fieldValue), nil
 	}
 	// Positional struct with exported fields.
 	fields := make([]any, 0, structType.NumField())
@@ -470,6 +452,31 @@ func systemCommandEntryFromStruct(value reflect.Value) (SystemCommandEntry, erro
 		}
 	}
 	return systemCommandEntryFromFields(fields)
+}
+
+// systemCommandEntryFromNamedFields builds an entry from named struct fields,
+// defaulting Discover to true.
+func systemCommandEntryFromNamedFields(fieldValue func(...string) (reflect.Value, bool)) SystemCommandEntry {
+	entry := SystemCommandEntry{Discover: true}
+	if titleValue, ok := fieldValue("Title"); ok {
+		if title, ok := titleValue.Interface().(string); ok {
+			entry.Title = title
+		}
+	}
+	if helpValue, ok := fieldValue("Help"); ok {
+		if help, ok := helpValue.Interface().(string); ok {
+			entry.Help = help
+		}
+	}
+	if callbackValue, ok := fieldValue("Callback"); ok {
+		entry.Callback = callbackValue.Interface()
+	}
+	if discoverValue, ok := fieldValue("Discover"); ok {
+		if discover, ok := discoverValue.Interface().(bool); ok {
+			entry.Discover = discover
+		}
+	}
+	return entry
 }
 
 // systemCommandEntryFromMap reads an entry from a map with title/help/

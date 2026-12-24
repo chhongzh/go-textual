@@ -395,7 +395,7 @@ func (tc *TabbedContent) initTabbedContent(owner any, config tabbedContentConfig
 	tc.activeReactive.Validate(func(value string) string {
 		return tc.ValidateActive(value)
 	})
-	tc.activeReactive.Watch(func(previouslyActive, active string) {
+	_ = tc.activeReactive.Watch(func(_, active string) {
 		tc.WatchActive(active)
 	})
 	_ = tc.activeReactive.Bind(host, "active")

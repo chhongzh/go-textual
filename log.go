@@ -91,7 +91,7 @@ func (h *AppLogHandler) Enabled(_ context.Context, level slog.Level) bool {
 }
 
 // Handle implements slog.Handler.
-func (h *AppLogHandler) Handle(ctx context.Context, record slog.Record) error {
+func (h *AppLogHandler) Handle(_ context.Context, record slog.Record) error {
 	message := FormatLogRecord(record, h.attrs, h.groups)
 	wrote := false
 	if h.writer != nil {

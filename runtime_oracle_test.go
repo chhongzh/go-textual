@@ -1094,9 +1094,7 @@ func roRunAppScenario(t *testing.T, scope string, size Size) roAppResult {
 			for _, entry := range full.Entries() {
 				geometry := entry.Geometry
 				order := make([][3]int, len(geometry.Order))
-				for index, paintOrder := range geometry.Order {
-					order[index] = [3]int(paintOrder)
-				}
+				copy(order, geometry.Order)
 				entries = append(entries, roMapEntry{
 					Name:          roWidgetDisplayName(entry.Widget),
 					Region:        roRegionArray(geometry.Region),

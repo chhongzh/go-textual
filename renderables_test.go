@@ -622,9 +622,8 @@ func TestSparklineOracle(t *testing.T) {
 			t.Errorf("case %d (%+v):\n  Go: %q\n  Py: %q", index, c, got, result.Renders[index])
 		}
 		measure := sparkline.Measure(console, options)
-		gotMeasure := []int{measure.Minimum, measure.Maximum}
 		gotGet := rich.Measurement{}.Get(console, options, sparkline)
-		gotMeasure = append(gotMeasure, gotGet.Minimum, gotGet.Maximum)
+		gotMeasure := []int{measure.Minimum, measure.Maximum, gotGet.Minimum, gotGet.Maximum}
 		if !reflect.DeepEqual(gotMeasure, result.Measures[index]) {
 			t.Errorf("case %d measure: got %v, want %v", index, gotMeasure, result.Measures[index])
 		}

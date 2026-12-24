@@ -75,7 +75,7 @@ func initAppFrameFilter() {
 				}
 			}
 		}
-		if root := runtime.GOROOT(); root != "" {
+		if root := goRoot(); root != "" {
 			rootDir := appFramePathKey(filepath.Join(root, "src")) + "/"
 			appFrameFilterPrefixes = append(appFrameFilterPrefixes,
 				rootDir+"runtime/",
@@ -102,6 +102,36 @@ func initAppFrameFilter() {
 			}
 		}
 	})
+}
+
+// goRoot returns the Go installation root. It reads the GOROOT environment
+// variable first (as runtime.GOROOT does) and otherwise derives the root from
+// the recorded source location of a runtime function.
+func goRoot() string {
+	if root := os.Getenv("GOROOT"); root != "" {
+		return root
+	}
+	return runtimeSourceRoot()
+}
+
+// runtimeSourceRoot derives the Go installation root from the build-time source
+// path of runtime.Caller. It returns "" when the path is not absolute (for
+// example when the binary was built with -trimpath).
+func runtimeSourceRoot() string {
+	pc := reflect.ValueOf(runtime.Caller).Pointer()
+	if fn := runtime.FuncForPC(pc); fn != nil {
+		file, _ := fn.FileLine(pc)
+		if file == "" {
+			return ""
+		}
+		// file is <GOROOT>/src/runtime/extern.go.
+		srcDir := filepath.Dir(filepath.Dir(file))
+		if filepath.Base(srcDir) != "src" {
+			return ""
+		}
+		return filepath.Dir(srcDir)
+	}
+	return ""
 }
 
 // appFramePathKey normalizes a source path for prefix comparisons across path

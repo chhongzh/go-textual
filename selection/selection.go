@@ -1,6 +1,7 @@
 package selection
 
 import (
+	"math"
 	"reflect"
 	"strings"
 	"unicode/utf8"
@@ -39,6 +40,8 @@ func NewSelection(start, end *txgeom.Offset) Selection {
 
 // SelectionFromOffsets creates a selection from two offsets, ordered so that
 // the first comes before the second (Python's Selection.from_offsets).
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionFromOffsets(offset1, offset2 txgeom.Offset) Selection {
 	first, second := offset1, offset2
 	if selectionOffsetLess(second, first) {
@@ -62,6 +65,7 @@ func selectionOffsetLess(a, b txgeom.Offset) bool {
 	return a.X < b.X
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionOffsetLessEqual(a, b txgeom.Offset) bool {
 	if a.Y != b.Y {
 		return a.Y < b.Y
@@ -69,8 +73,10 @@ func SelectionOffsetLessEqual(a, b txgeom.Offset) bool {
 	return a.X <= b.X
 }
 
-// selectionSplitLines splits text on Python's line boundaries, discarding the
+// SelectionSplitLines splits text on Python's line boundaries, discarding the
 // line endings (Python's str.splitlines()).
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionSplitLines(text string) []string {
 	var lines []string
 	start := 0
@@ -94,7 +100,9 @@ func SelectionSplitLines(text string) []string {
 	return lines
 }
 
-// selectionRuneSlice implements Python string slicing s[start:end] on runes.
+// SelectionRuneSlice implements Python string slicing s[start:end] on runes.
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionRuneSlice(s string, start, end int) string {
 	runes := []rune(s)
 	n := len(runes)
@@ -182,10 +190,8 @@ func (s Selection) Extract(text string) string {
 		selection = append(selection, SelectionRuneSlice(firstLine, startOffset, utf8.RuneCountInString(firstLine)))
 		selection = append(selection, midLines...)
 		selection = append(selection, SelectionRuneSlice(lastLine, 0, endOffset))
-	} else {
-		if startLineIndex >= 0 && startLineIndex < len(lines) {
-			selection = append(selection, SelectionRuneSlice(lines[startLineIndex], startOffset, endOffset))
-		}
+	} else if startLineIndex >= 0 && startLineIndex < len(lines) {
+		selection = append(selection, SelectionRuneSlice(lines[startLineIndex], startOffset, endOffset))
 	}
 	return strings.Join(selection, "\n")
 }
@@ -422,128 +428,162 @@ func (s SelectState) WalkSelectedWidgets() []any {
 	if s.End == nil {
 		return nil
 	}
-	selectionBounds := s.SelectionBounds()
+	walk := &selectionWalkContext{
+		bounds: s.SelectionBounds(),
+	}
 	selectContainer := s.SelectContainer()
 
 	orderedStart, orderedEnd := s.OrderedOffsets()
-	startY := orderedStart.Y
-	endY := orderedEnd.Y
+	walk.startY = orderedStart.Y
+	walk.endY = orderedEnd.Y
 
 	pointerStart := s.Start.PointerStartOffset()
-	var firstContentWidget, lastContentWidget any
 	if SelectionOffsetLessEqual(pointerStart, s.ScreenOffset) {
-		firstContentWidget = s.Start.ContentWidget
-		lastContentWidget = s.End.ContentWidget
+		walk.firstContentWidget = s.Start.ContentWidget
+		walk.lastContentWidget = s.End.ContentWidget
 	} else {
-		firstContentWidget = s.End.ContentWidget
-		lastContentWidget = s.Start.ContentWidget
+		walk.firstContentWidget = s.End.ContentWidget
+		walk.lastContentWidget = s.Start.ContentWidget
 	}
 
-	var selected []any
+	walk.walk(selectContainer)
+	return walk.selected
+}
 
-	var walkInSelectOrder = func(root any) []any {
-		var result []any
-		var visit func(node any)
-		visit = func(node any) {
-			for _, child := range selectionSortedChildren(node) {
-				result = append(result, child)
-				visit(child)
-			}
+// selectionWalkContext holds the state used while walking the widgets covered
+// by a selection.
+type selectionWalkContext struct {
+	bounds             txgeom.Shape
+	startY             int
+	endY               int
+	firstContentWidget any
+	lastContentWidget  any
+	selected           []any
+}
+
+// walk collects the selectable descendants of container.
+func (c *selectionWalkContext) walk(container any) {
+	for _, child := range selectionSortedChildren(container) {
+		if isContainer, _ := SelectionGetBool(child, "IsContainer"); isContainer {
+			c.visitContainer(child)
+			continue
 		}
-		visit(root)
-		return result
+		allowSelect, _ := SelectionGetBool(child, "AllowSelect")
+		contentRegion, _ := SelectionGetRegion(child, "ContentRegion")
+		if allowSelect && c.bounds.Overlaps(contentRegion) {
+			c.selected = append(c.selected, child)
+		}
 	}
+}
 
-	collectRange := func(container any, fromWidget, toWidget any, fromY, toY *int) {
-		started := fromWidget == nil && fromY == nil
-		for _, descendant := range walkInSelectOrder(container) {
-			if isContainer, _ := SelectionGetBool(descendant, "IsContainer"); isContainer {
+// visitContainer handles a container child: scrollable containers that extend
+// beyond the selection are collected by range instead of being descended into.
+func (c *selectionWalkContext) visitContainer(child any) {
+	childRegion, _ := SelectionGetRegion(child, "Region")
+	if childRegion.IsZero() || !c.bounds.Overlaps(childRegion) {
+		return
+	}
+	if c.collectHiddenContent(child, childRegion) {
+		return
+	}
+	c.walk(child)
+}
+
+// collectHiddenContent collects the visible range of a scrollable container
+// whose hidden content intersects the selection. It reports whether the
+// container was handled by range collection.
+func (c *selectionWalkContext) collectHiddenContent(child any, childRegion txgeom.Region) bool {
+	isScrollable, _ := SelectionGetBool(child, "IsScrollable")
+	maxScrollY, _ := SelectionGetInt(child, "MaxScrollY")
+	maxScrollX, _ := SelectionGetInt(child, "MaxScrollX")
+	if !isScrollable || (maxScrollY <= 0 && maxScrollX <= 0) {
+		return false
+	}
+	childTop := childRegion.Y
+	childBottom := childRegion.Bottom()
+	extendsAbove := c.startY < childTop
+	extendsBelow := c.endY >= childBottom
+	switch {
+	case extendsAbove && extendsBelow:
+		c.collectRange(child, nil, nil, nil, nil)
+	case extendsAbove:
+		if c.lastContentWidget != nil {
+			c.collectRange(child, nil, c.lastContentWidget, nil, nil)
+		} else {
+			endY := c.endY
+			c.collectRange(child, nil, nil, nil, &endY)
+		}
+	case extendsBelow:
+		if c.firstContentWidget != nil {
+			c.collectRange(child, c.firstContentWidget, nil, nil, nil)
+		} else {
+			startY := c.startY
+			c.collectRange(child, nil, nil, &startY, nil)
+		}
+	default:
+		return false
+	}
+	return true
+}
+
+// collectRange appends the selectable descendants of container between
+// fromWidget/fromY and toWidget/toY.
+func (c *selectionWalkContext) collectRange(container, fromWidget, toWidget any, fromY, toY *int) {
+	started := fromWidget == nil && fromY == nil
+	for _, descendant := range selectionDescendantsInSelectOrder(container) {
+		if !selectionSelectableDescendant(descendant) {
+			continue
+		}
+		contentRegion, _ := SelectionGetRegion(descendant, "ContentRegion")
+		widgetY := contentRegion.Y
+		if !started {
+			if !selectionStartsAt(descendant, widgetY, fromWidget, fromY) {
 				continue
 			}
-			if allowSelect, _ := SelectionGetBool(descendant, "AllowSelect"); !allowSelect {
-				continue
-			}
-			contentRegion, _ := SelectionGetRegion(descendant, "ContentRegion")
-			widgetY := contentRegion.Y
-			if !started {
-				if fromWidget != nil {
-					if SelectionSameWidget(descendant, fromWidget) {
-						started = true
-					} else {
-						continue
-					}
-				} else {
-					if fromY != nil && widgetY >= *fromY {
-						started = true
-					} else {
-						continue
-					}
-				}
-			}
-			if toWidget == nil && toY != nil && widgetY > *toY {
-				return
-			}
-			selected = append(selected, descendant)
-			if toWidget != nil && SelectionSameWidget(descendant, toWidget) {
-				return
-			}
+			started = true
+		}
+		if toWidget == nil && toY != nil && widgetY > *toY {
+			return
+		}
+		c.selected = append(c.selected, descendant)
+		if toWidget != nil && SelectionSameWidget(descendant, toWidget) {
+			return
 		}
 	}
+}
 
-	var visit func(root any)
-	visit = func(root any) {
-		for _, child := range selectionSortedChildren(root) {
-			isContainer, _ := SelectionGetBool(child, "IsContainer")
-			if isContainer {
-				childRegion, _ := SelectionGetRegion(child, "Region")
-				if childRegion.IsZero() {
-					continue
-				}
-				if !selectionBounds.Overlaps(childRegion) {
-					continue
-				}
-				isScrollable, _ := SelectionGetBool(child, "IsScrollable")
-				maxScrollY, _ := SelectionGetInt(child, "MaxScrollY")
-				maxScrollX, _ := SelectionGetInt(child, "MaxScrollX")
-				hasHiddenContent := isScrollable && (maxScrollY > 0 || maxScrollX > 0)
-				if hasHiddenContent {
-					childTop := childRegion.Y
-					childBottom := childRegion.Bottom()
-					extendsAbove := startY < childTop
-					extendsBelow := endY >= childBottom
-					if extendsAbove && extendsBelow {
-						collectRange(child, nil, nil, nil, nil)
-						continue
-					}
-					if extendsAbove {
-						if lastContentWidget != nil {
-							collectRange(child, nil, lastContentWidget, nil, nil)
-						} else {
-							collectRange(child, nil, nil, nil, &endY)
-						}
-						continue
-					}
-					if extendsBelow {
-						if firstContentWidget != nil {
-							collectRange(child, firstContentWidget, nil, nil, nil)
-						} else {
-							collectRange(child, nil, nil, &startY, nil)
-						}
-						continue
-					}
-				}
-				visit(child)
-			} else {
-				allowSelect, _ := SelectionGetBool(child, "AllowSelect")
-				contentRegion, _ := SelectionGetRegion(child, "ContentRegion")
-				if allowSelect && selectionBounds.Overlaps(contentRegion) {
-					selected = append(selected, child)
-				}
-			}
+// selectionSelectableDescendant reports whether descendant is a selectable
+// non-container widget.
+func selectionSelectableDescendant(descendant any) bool {
+	if isContainer, _ := SelectionGetBool(descendant, "IsContainer"); isContainer {
+		return false
+	}
+	allowSelect, _ := SelectionGetBool(descendant, "AllowSelect")
+	return allowSelect
+}
+
+// selectionStartsAt reports whether descendant marks the start of a range
+// collection given a start widget or a start Y coordinate.
+func selectionStartsAt(descendant any, widgetY int, fromWidget any, fromY *int) bool {
+	if fromWidget != nil {
+		return SelectionSameWidget(descendant, fromWidget)
+	}
+	return fromY != nil && widgetY >= *fromY
+}
+
+// selectionDescendantsInSelectOrder returns all descendants of root in
+// selection order (depth first, pre-order).
+func selectionDescendantsInSelectOrder(root any) []any {
+	var result []any
+	var visit func(node any)
+	visit = func(node any) {
+		for _, child := range selectionSortedChildren(node) {
+			result = append(result, child)
+			visit(child)
 		}
 	}
-	visit(selectContainer)
-	return selected
+	visit(root)
+	return result
 }
 
 // ---------------------------------------------------------------------------
@@ -551,6 +591,8 @@ func (s SelectState) WalkSelectedWidgets() []any {
 // ---------------------------------------------------------------------------
 
 // selectionSafeCall calls m, recovering from any panic.
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect.Value, ok bool) {
 	defer func() {
 		if recover() != nil {
@@ -562,6 +604,8 @@ func SelectionSafeCall(m reflect.Value, args []reflect.Value) (results []reflect
 }
 
 // selectionMethod returns a zero-argument method named name on w, if any.
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionMethod(w any, name string) (reflect.Value, bool) {
 	if w == nil {
 		return reflect.Value{}, false
@@ -585,6 +629,8 @@ func SelectionMethod(w any, name string) (reflect.Value, bool) {
 
 // selectionField returns the field named name of w (dereferencing pointers and
 // interfaces), if any.
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionField(w any, name string) (reflect.Value, bool) {
 	if w == nil {
 		return reflect.Value{}, false
@@ -617,6 +663,8 @@ func SelectionField(w any, name string) (reflect.Value, bool) {
 
 // selectionGet resolves a widget attribute, accepting either a method
 // (e.g. Region() Region) or an exported field (e.g. Region Region).
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGet(w any, name string) (reflect.Value, bool) {
 	if method, ok := SelectionMethod(w, name); ok {
 		if method.Type().NumIn() == 0 {
@@ -629,6 +677,7 @@ func SelectionGet(w any, name string) (reflect.Value, bool) {
 	return SelectionField(w, name)
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionDeref(v reflect.Value) (reflect.Value, bool) {
 	for v.IsValid() {
 		switch v.Kind() {
@@ -644,6 +693,7 @@ func SelectionDeref(v reflect.Value) (reflect.Value, bool) {
 	return reflect.Value{}, false
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGetBool(w any, name string) (bool, bool) {
 	value, ok := SelectionGet(w, name)
 	if !ok {
@@ -656,6 +706,7 @@ func SelectionGetBool(w any, name string) (bool, bool) {
 	return value.Bool(), true
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGetInt(w any, name string) (int, bool) {
 	value, ok := SelectionGet(w, name)
 	if !ok {
@@ -669,13 +720,18 @@ func SelectionGetInt(w any, name string) (int, bool) {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return int(value.Int()), true
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return int(value.Uint()), true
+		unsigned := value.Uint()
+		if unsigned > math.MaxInt {
+			return 0, false
+		}
+		return int(unsigned), true
 	case reflect.Float32, reflect.Float64:
 		return int(value.Float()), true
 	}
 	return 0, false
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGetRegion(w any, name string) (txgeom.Region, bool) {
 	value, ok := SelectionGet(w, name)
 	if !ok {
@@ -686,11 +742,13 @@ func SelectionGetRegion(w any, name string) (txgeom.Region, bool) {
 		return txgeom.Region{}, false
 	}
 	if value.Type() == reflect.TypeOf(txgeom.Region{}) {
-		return value.Interface().(txgeom.Region), true
+		region, ok := value.Interface().(txgeom.Region)
+		return region, ok
 	}
 	return txgeom.Region{}, false
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGetOffset(w any, name string) (txgeom.Offset, bool) {
 	value, ok := SelectionGet(w, name)
 	if !ok {
@@ -701,11 +759,13 @@ func SelectionGetOffset(w any, name string) (txgeom.Offset, bool) {
 		return txgeom.Offset{}, false
 	}
 	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
-		return value.Interface().(txgeom.Offset), true
+		offset, ok := value.Interface().(txgeom.Offset)
+		return offset, ok
 	}
 	return txgeom.Offset{}, false
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionGetChildren(w any) []any {
 	value, ok := SelectionGet(w, "DisplayedAndVisibleChildren")
 	if !ok {
@@ -730,6 +790,8 @@ func SelectionGetChildren(w any) []any {
 
 // selectionOrderKey extracts a comparable (y, x) selection order key from a
 // widget's _selection_order (Python's Widget._selection_order).
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionOrderKey(w any) (int, int) {
 	value, ok := SelectionGet(w, "SelectionOrder")
 	if !ok {
@@ -752,12 +814,15 @@ func SelectionOrderKey(w any) (int, int) {
 		}
 	}
 	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
-		offset := value.Interface().(txgeom.Offset)
-		return offset.Y, offset.X
+		offset, ok := value.Interface().(txgeom.Offset)
+		if ok {
+			return offset.Y, offset.X
+		}
 	}
 	return 0, 0
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionIntAt(v reflect.Value) (int, bool) {
 	v, ok := SelectionDeref(v)
 	if !ok {
@@ -767,7 +832,11 @@ func SelectionIntAt(v reflect.Value) (int, bool) {
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		return int(v.Int()), true
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return int(v.Uint()), true
+		unsigned := v.Uint()
+		if unsigned > math.MaxInt {
+			return 0, false
+		}
+		return int(unsigned), true
 	}
 	return 0, false
 }
@@ -802,6 +871,7 @@ func selectionSortedChildren(root any) []any {
 	return children
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionSameWidget(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
@@ -820,6 +890,7 @@ func SelectionSameWidget(a, b any) bool {
 	return false
 }
 
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionIsScreen(w any) bool {
 	if w == nil {
 		return false
@@ -843,6 +914,8 @@ func SelectionIsScreen(w any) bool {
 
 // selectionCommonAncestor mirrors Widget.get_common_ancestor(widget1, widget2),
 // returning widget1 when no common ancestor can be found.
+//
+//nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionCommonAncestor(widget1, widget2 any) any {
 	result := widget1
 	call := func(candidate any) (any, bool) {
@@ -853,11 +926,10 @@ func SelectionCommonAncestor(widget1, widget2 any) any {
 		argType := method.Type().In(0)
 		arg := reflect.ValueOf(widget2)
 		if argType.Kind() == reflect.Interface {
-			if arg.IsValid() && arg.Type().Implements(argType) {
-				// pass as is
-			} else if argType.NumMethod() == 0 {
-				// empty interface accepts anything
-			} else {
+			// An interface argument must be implemented by widget2, unless it
+			// is the empty interface (which accepts anything).
+			argMatches := arg.IsValid() && arg.Type().Implements(argType)
+			if !argMatches && argType.NumMethod() != 0 {
 				return nil, false
 			}
 		} else if !arg.IsValid() || !arg.Type().AssignableTo(argType) {

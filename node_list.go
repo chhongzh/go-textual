@@ -33,7 +33,7 @@ type DuplicateIDs struct {
 }
 
 // DuplicateIds is an alias for DuplicateIDs using the Python class spelling.
-type DuplicateIds = DuplicateIDs
+type DuplicateIds = DuplicateIDs //nolint:revive // exported alias preserves Python's DuplicateIds spelling
 
 // Error implements the error interface.
 func (e *DuplicateIDs) Error() string {

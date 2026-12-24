@@ -86,7 +86,7 @@ func (c *ContentSwitcher) initContentSwitcher(owner any, config contentSwitcherC
 	c.Widget.Init(owner, widgetOptions...)
 
 	c.currentReactive = txreactive.NewReactive[*string](nil, txreactive.WithReactiveInit(false))
-	c.currentReactive.Watch(func(oldValue, newValue *string) {
+	_ = c.currentReactive.Watch(func(oldValue, newValue *string) {
 		c.dispatchWatchCurrent(oldValue, newValue)
 	})
 	if err := c.currentReactive.Bind(c, "current"); err != nil {
@@ -117,7 +117,7 @@ func NewContentSwitcher(options ...any) *ContentSwitcher {
 			if option == nil {
 				continue
 			}
-			if widgetOf(option) != nil && option != nil {
+			if widgetOf(option) != nil {
 				children = append(children, option)
 			}
 		}
@@ -187,7 +187,7 @@ func (c *ContentSwitcher) VisibleContent() any {
 
 // OnMount performs the initial setup of the widget once the DOM is ready
 // (Python's ContentSwitcher._on_mount).
-func (c *ContentSwitcher) OnMount(event *Mount) {
+func (c *ContentSwitcher) OnMount(_ *Mount) {
 	initial := c.initial
 	c.Batch(func() {
 		for _, child := range c.Children() {

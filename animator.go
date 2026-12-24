@@ -116,6 +116,8 @@ func animationOnComplete(animation Animation) func() {
 // their own animation implementation (Python's `__textual_animation__` hook).
 // StylesBase implements the same hook via TextualAnimation and is handled
 // directly by the animator.
+//
+//nolint:revive // established exported name for Python's __textual_animation__ hook
 type TextualAnimationProvider interface {
 	TextualAnimation(
 		attribute string,
@@ -228,35 +230,40 @@ func (a *SimpleAnimation) Call(time float64, appAnimationLevel ...txcontracts.An
 	var value any
 	if factor == 1.0 {
 		value = a.FinalValue
-	} else if animatable, ok := a.StartValue.(Animatable); ok {
-		end, ok := a.EndValue.(Animatable)
-		if !ok {
-			panic(NewAnimationError("end_value must be animatable"))
-		}
-		value = animatable.Blend(end, easedFactor)
-	} else if blended, ok := animatorBlend(a.StartValue, a.EndValue, easedFactor); ok {
-		value = blended
 	} else {
-		start, okStart := animatorNumber(a.StartValue)
-		if !okStart {
-			panic(NewAnimationError(fmt.Sprintf("`start_value` must be float, not %v", a.StartValue)))
-		}
-		end, okEnd := animatorNumber(a.EndValue)
-		if !okEnd {
-			panic(NewAnimationError(fmt.Sprintf("`end_value` must be float, not %v", a.EndValue)))
-		}
-		if end > start {
-			easedFactor = easing(factor)
-			value = start + (end-start)*easedFactor
-		} else {
-			easedFactor = 1 - easing(factor)
-			value = end + (start-end)*easedFactor
-		}
+		value = animatorBlendValue(a.StartValue, a.EndValue, factor, easedFactor, easing)
 	}
 	if err := animatorSetAttribute(a.Obj, a.Attribute, value); err != nil {
 		panic(err)
 	}
 	return factor >= 1
+}
+
+// animatorBlendValue computes the interpolated value for an animation step
+// that has not yet completed.
+func animatorBlendValue(startValue, endValue any, factor, easedFactor float64, easing func(float64) float64) any {
+	if animatable, ok := startValue.(Animatable); ok {
+		end, ok := endValue.(Animatable)
+		if !ok {
+			panic(NewAnimationError("end_value must be animatable"))
+		}
+		return animatable.Blend(end, easedFactor)
+	}
+	if blended, ok := animatorBlend(startValue, endValue, easedFactor); ok {
+		return blended
+	}
+	start, okStart := animatorNumber(startValue)
+	if !okStart {
+		panic(NewAnimationError(fmt.Sprintf("`start_value` must be float, not %v", startValue)))
+	}
+	end, okEnd := animatorNumber(endValue)
+	if !okEnd {
+		panic(NewAnimationError(fmt.Sprintf("`end_value` must be float, not %v", endValue)))
+	}
+	if end > start {
+		return start + (end-start)*easing(factor)
+	}
+	return end + (start-end)*(1-easing(factor))
 }
 
 // InvokeCallback calls OnComplete if one is provided (Python's
@@ -544,21 +551,8 @@ func animatorGetAttribute(obj any, attribute string) (any, error) {
 	}
 	// Getter method.
 	if method, ok := animatorLookupMethod(obj, animatorGetterNames(attribute)...); ok {
-		methodType := method.Type()
-		if methodType.NumIn() == 0 && methodType.NumOut() >= 1 {
-			results, err := animatorSafeCall(method, nil)
-			if err != nil {
-				return nil, err
-			}
-			if len(results) == 2 {
-				if errValue, ok := results[1].Interface().(error); ok {
-					if errValue != nil {
-						return nil, errValue
-					}
-					return results[0].Interface(), nil
-				}
-			}
-			return results[0].Interface(), nil
+		if result, handled, err := animatorGetByMethod(method); handled {
+			return result, err
 		}
 	}
 	// Struct field (including reactive descriptors).
@@ -574,6 +568,28 @@ func animatorGetAttribute(obj any, attribute string) (any, error) {
 		}
 	}
 	return nil, animatorMissingAttribute(obj, attribute)
+}
+
+// animatorGetByMethod calls a reflected zero-argument getter method. The
+// handled result reports whether the method signature was usable.
+func animatorGetByMethod(method reflect.Value) (any, bool, error) {
+	methodType := method.Type()
+	if methodType.NumIn() != 0 || methodType.NumOut() < 1 {
+		return nil, false, nil
+	}
+	results, err := animatorSafeCall(method, nil)
+	if err != nil {
+		return nil, true, err
+	}
+	if len(results) == 2 {
+		if errValue, ok := results[1].Interface().(error); ok {
+			if errValue != nil {
+				return nil, true, errValue
+			}
+			return results[0].Interface(), true, nil
+		}
+	}
+	return results[0].Interface(), true, nil
 }
 
 // animatorMissingAttribute builds the AttributeError-style error.
@@ -633,22 +649,8 @@ func animatorSetAttribute(obj any, attribute string, value any) error {
 	}
 	// Setter method.
 	if method, ok := animatorLookupMethod(obj, animatorSetterNames(attribute)...); ok {
-		methodType := method.Type()
-		if methodType.NumIn() == 1 {
-			converted, err := animatorConvertValue(value, methodType.In(0))
-			if err != nil {
-				return err
-			}
-			results, err := animatorSafeCall(method, []reflect.Value{converted})
-			if err != nil {
-				return err
-			}
-			if len(results) == 1 {
-				if errValue, ok := results[0].Interface().(error); ok && errValue != nil {
-					return errValue
-				}
-			}
-			return nil
+		if handled, err := animatorSetByMethod(method, value); handled {
+			return err
 		}
 	}
 	// Struct field.
@@ -672,6 +674,29 @@ func animatorSetAttribute(obj any, attribute string, value any) error {
 	}
 	field.Set(converted)
 	return nil
+}
+
+// animatorSetByMethod calls a reflected one-argument setter method. The
+// handled result reports whether the method signature was usable.
+func animatorSetByMethod(method reflect.Value, value any) (bool, error) {
+	methodType := method.Type()
+	if methodType.NumIn() != 1 {
+		return false, nil
+	}
+	converted, err := animatorConvertValue(value, methodType.In(0))
+	if err != nil {
+		return true, err
+	}
+	results, err := animatorSafeCall(method, []reflect.Value{converted})
+	if err != nil {
+		return true, err
+	}
+	if len(results) == 1 {
+		if errValue, ok := results[0].Interface().(error); ok && errValue != nil {
+			return true, errValue
+		}
+	}
+	return true, nil
 }
 
 // animatorSafeCall calls a reflected function, converting panics to errors.
@@ -945,7 +970,7 @@ func animatorParseValue(startValue, value any) (any, error) {
 	}
 	argument, err := animatorConvertValue(text, methodType.In(0))
 	if err != nil {
-		return value, nil
+		return value, nil //nolint:nilerr // an unconvertible string is returned unparsed
 	}
 	results, err := animatorSafeCall(method, []reflect.Value{argument})
 	if err != nil {
@@ -1004,29 +1029,8 @@ func animatorCallLater(app any, callback func()) {
 // falling back to a standalone one-shot Timer.
 func (a *Animator) setTimer(delay float64, callback func()) *Timer {
 	if a.App != nil {
-		if host, ok := a.App.(AnimatorApp); ok {
-			return host.SetTimer(delay, callback)
-		}
-		if method, ok := animatorLookupMethod(a.App, "SetTimer", "set_timer"); ok {
-			methodType := method.Type()
-			if methodType.NumIn() >= 2 {
-				delayValue, errDelay := animatorConvertValue(delay, methodType.In(0))
-				callbackValue, errCallback := animatorConvertValue(callback, methodType.In(1))
-				if errDelay == nil && errCallback == nil &&
-					(methodType.IsVariadic() || methodType.NumIn() == 2) {
-					results, err := animatorSafeCall(method, []reflect.Value{delayValue, callbackValue})
-					if err == nil {
-						if len(results) >= 1 {
-							if results[0].Kind() == reflect.Pointer && !results[0].IsNil() {
-								if timer, ok := results[0].Interface().(*Timer); ok {
-									return timer
-								}
-							}
-						}
-						return nil
-					}
-				}
-			}
+		if timer, handled := animatorAppSetTimer(a.App, delay, callback); handled {
+			return timer
 		}
 	}
 	timer := NewTimer(nil, delay, WithTimerName("AnimatorDelay"), WithTimerCallback(callback), WithTimerRepeat(0))
@@ -1034,30 +1038,65 @@ func (a *Animator) setTimer(delay float64, callback func()) *Timer {
 	return timer
 }
 
+// animatorAppSetTimer asks app to create a timer, returning the timer and
+// whether the app handled the request.
+func animatorAppSetTimer(app any, delay float64, callback func()) (*Timer, bool) {
+	if host, ok := app.(AnimatorApp); ok {
+		return host.SetTimer(delay, callback), true
+	}
+	method, ok := animatorLookupMethod(app, "SetTimer", "set_timer")
+	if !ok {
+		return nil, false
+	}
+	methodType := method.Type()
+	if methodType.NumIn() < 2 {
+		return nil, false
+	}
+	delayValue, errDelay := animatorConvertValue(delay, methodType.In(0))
+	callbackValue, errCallback := animatorConvertValue(callback, methodType.In(1))
+	if errDelay != nil || errCallback != nil || (!methodType.IsVariadic() && methodType.NumIn() != 2) {
+		return nil, false
+	}
+	results, err := animatorSafeCall(method, []reflect.Value{delayValue, callbackValue})
+	if err != nil {
+		return nil, false
+	}
+	if len(results) >= 1 && results[0].Kind() == reflect.Pointer && !results[0].IsNil() {
+		if timer, ok := results[0].Interface().(*Timer); ok {
+			return timer, true
+		}
+	}
+	return nil, true
+}
+
 // animatorHandleException forwards err to the app's exception handler.
 func animatorHandleException(app any, err error) {
-	if err == nil {
+	if err == nil || app == nil {
 		return
 	}
-	if app != nil {
-		if handler, ok := app.(interface{ HandleException(error) }); ok {
-			handler.HandleException(err)
-			return
-		}
-		if host, ok := app.(AppHost); ok {
-			host.HandleException(err)
-			return
-		}
-		if method, ok := animatorLookupMethod(app, "HandleException", "_handle_exception"); ok {
-			if method.Type().NumIn() == 1 {
-				if argument, convErr := animatorConvertValue(err, method.Type().In(0)); convErr == nil {
-					if _, callErr := animatorSafeCall(method, []reflect.Value{argument}); callErr == nil {
-						return
-					}
-				}
-			}
-		}
+	if handler, ok := app.(interface{ HandleException(error) }); ok {
+		handler.HandleException(err)
+		return
 	}
+	if host, ok := app.(AppHost); ok {
+		host.HandleException(err)
+		return
+	}
+	if method, ok := animatorLookupMethod(app, "HandleException", "_handle_exception"); ok {
+		animatorCallExceptionMethod(method, err)
+	}
+}
+
+// animatorCallExceptionMethod calls a reflected exception handler method.
+func animatorCallExceptionMethod(method reflect.Value, err error) {
+	if method.Type().NumIn() != 1 {
+		return
+	}
+	argument, convErr := animatorConvertValue(err, method.Type().In(0))
+	if convErr != nil {
+		return
+	}
+	_, _ = animatorSafeCall(method, []reflect.Value{argument})
 }
 
 // animatorMemberValue reads a zero-argument method or exported field from obj.
@@ -1087,13 +1126,12 @@ func animatorMemberValue(obj any, names ...string) (reflect.Value, bool) {
 }
 
 // animatorCallVoidMethod calls a zero-argument method on obj if present.
-func animatorCallVoidMethod(obj any, names ...string) bool {
+func animatorCallVoidMethod(obj any, names ...string) {
 	method, ok := animatorLookupMethod(obj, names...)
 	if !ok || method.Type().NumIn() != 0 {
-		return false
+		return
 	}
-	_, err := animatorSafeCall(method, nil)
-	return err == nil
+	_, _ = animatorSafeCall(method, nil)
 }
 
 // normalizeAnimationLevel maps a string-ish level to a valid AnimationLevel.
@@ -1452,118 +1490,39 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config txcss
 		level = txcontracts.AnimationLevelFull
 	}
 
-	var animation Animation
+	var call func(name string, start, target any, started float64, options txcss.ScalarAnimationOptions) (Animation, error)
 	if base, ok := animatorStylesBase(obj); ok {
-		startValue, getErr := animatorGetAttribute(obj, attribute)
-		if getErr != nil {
-			return getErr
-		}
-		scalarAnimation, animationErr := base.TextualAnimation(
-			attribute,
-			startValue,
-			value,
-			startTime,
-			txcss.ScalarAnimationOptions{
-				Duration:   config.Duration,
-				Speed:      config.Speed,
-				Easing:     easing,
-				OnComplete: config.OnComplete,
-				Level:      level,
-			},
-		)
-		if animationErr != nil {
-			return animationErr
-		}
-		if scalarAnimation != nil {
-			animation = scalarAnimation
+		call = func(attr string, start, target any, started float64, options txcss.ScalarAnimationOptions) (Animation, error) {
+			produced, animationErr := base.TextualAnimation(attr, start, target, started, options)
+			if animationErr != nil || produced == nil {
+				return nil, animationErr
+			}
+			return produced, nil
 		}
 	} else if provider, ok := obj.(TextualAnimationProvider); ok {
-		startValue, getErr := animatorGetAttribute(obj, attribute)
-		if getErr != nil {
-			return getErr
-		}
-		produced, animationErr := provider.TextualAnimation(
-			attribute,
-			startValue,
-			value,
-			startTime,
-			txcss.ScalarAnimationOptions{
-				Duration:   config.Duration,
-				Speed:      config.Speed,
-				Easing:     easing,
-				OnComplete: config.OnComplete,
-				Level:      level,
-			},
-		)
-		if animationErr != nil {
-			return animationErr
-		}
-		if produced != nil {
-			animation = produced
+		call = func(attr string, start, target any, started float64, options txcss.ScalarAnimationOptions) (Animation, error) {
+			produced, animationErr := provider.TextualAnimation(attr, start, target, started, options)
+			if animationErr != nil || produced == nil {
+				return nil, animationErr
+			}
+			return produced, nil
 		}
 	}
-
+	var animation Animation
+	if call != nil {
+		animation, err = animatorCallTextualAnimation(call, obj, attribute, value, startTime, config, easing, level)
+		if err != nil {
+			return err
+		}
+	}
 	if animation == nil {
-		if !animatorIsNumber(value) && !animatorIsAnimatable(value) {
-			return NewAnimationError(fmt.Sprintf(
-				"Don't know how to animate %v; Can only animate <int>, <float>, or objects with a blend method",
-				value,
-			))
+		var earlyReturn bool
+		animation, earlyReturn, err = a.createSimpleAnimation(obj, attribute, value, finalValue, startTime, config, easing, level, key)
+		if err != nil {
+			return err
 		}
-		startValue, getErr := animatorGetAttribute(obj, attribute)
-		if getErr != nil {
-			return getErr
-		}
-		if txcss.StyleRuleValuesEqual(startValue, value) {
-			a.mu.Lock()
-			a.removeAnimationLocked(key)
-			a.mu.Unlock()
-			if config.OnComplete != nil {
-				animatorCallLater(a.App, config.OnComplete)
-			}
+		if earlyReturn {
 			return nil
-		}
-
-		var duration float64
-		if config.Duration != nil {
-			duration = *config.Duration
-		} else {
-			speed := 50.0
-			if config.Speed != nil && *config.Speed != 0 {
-				speed = *config.Speed
-			}
-			if distance, ok := animatorGetDistanceTo(value, startValue); ok {
-				duration = distance / speed
-			} else {
-				startNumber, okStart := animatorNumber(startValue)
-				valueNumber, okValue := animatorNumber(value)
-				if !okStart || !okValue {
-					return NewAnimationError(fmt.Sprintf(
-						"Don't know how to animate %v; Can only animate <int>, <float>, or objects with a blend method",
-						value,
-					))
-				}
-				duration = math.Abs(valueNumber-startNumber) / speed
-			}
-		}
-
-		var onComplete func()
-		if config.OnComplete != nil {
-			callback := config.OnComplete
-			app := a.App
-			onComplete = func() { animatorCallLater(app, callback) }
-		}
-		animation = &SimpleAnimation{
-			Obj:        obj,
-			Attribute:  attribute,
-			StartTime:  startTime,
-			Duration:   duration,
-			StartValue: startValue,
-			EndValue:   value,
-			FinalValue: finalValue,
-			Easing:     easing,
-			OnComplete: onComplete,
-			Level:      level,
 		}
 	}
 
@@ -1586,6 +1545,102 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config txcss
 	a.idleEvent.Clear()
 	a.completeEvent.Clear()
 	return nil
+}
+
+// animatorScalarAnimationOptions builds the options passed to a
+// TextualAnimation hook.
+func animatorScalarAnimationOptions(config txcss.AnimateOptions, easing EasingFunction, level txcontracts.AnimationLevel) txcss.ScalarAnimationOptions {
+	return txcss.ScalarAnimationOptions{
+		Duration:   config.Duration,
+		Speed:      config.Speed,
+		Easing:     easing,
+		OnComplete: config.OnComplete,
+		Level:      level,
+	}
+}
+
+// animatorCallTextualAnimation invokes a TextualAnimation implementation after
+// reading the current attribute value.
+func animatorCallTextualAnimation(
+	call func(name string, start, target any, started float64, options txcss.ScalarAnimationOptions) (Animation, error),
+	obj any, attribute string, value any, startTime float64, config txcss.AnimateOptions, easing EasingFunction, level txcontracts.AnimationLevel,
+) (Animation, error) {
+	startValue, err := animatorGetAttribute(obj, attribute)
+	if err != nil {
+		return nil, err
+	}
+	return call(attribute, startValue, value, startTime, animatorScalarAnimationOptions(config, easing, level))
+}
+
+// createSimpleAnimation creates an implicit SimpleAnimation when no
+// TextualAnimation hook produced one. earlyReturn reports that the existing
+// animation was removed because the attribute already has the target value.
+func (a *Animator) createSimpleAnimation(obj any, attribute string, value, finalValue any, startTime float64, config txcss.AnimateOptions, easing EasingFunction, level txcontracts.AnimationLevel, key AnimationKey) (Animation, bool, error) {
+	if !animatorIsNumber(value) && !animatorIsAnimatable(value) {
+		return nil, false, NewAnimationError(fmt.Sprintf(
+			"Don't know how to animate %v; Can only animate <int>, <float>, or objects with a blend method",
+			value,
+		))
+	}
+	startValue, err := animatorGetAttribute(obj, attribute)
+	if err != nil {
+		return nil, false, err
+	}
+	if txcss.StyleRuleValuesEqual(startValue, value) {
+		a.mu.Lock()
+		a.removeAnimationLocked(key)
+		a.mu.Unlock()
+		if config.OnComplete != nil {
+			animatorCallLater(a.App, config.OnComplete)
+		}
+		return nil, true, nil
+	}
+	duration, err := animatorAnimationDuration(value, startValue, config)
+	if err != nil {
+		return nil, false, err
+	}
+	var onComplete func()
+	if config.OnComplete != nil {
+		callback := config.OnComplete
+		app := a.App
+		onComplete = func() { animatorCallLater(app, callback) }
+	}
+	return &SimpleAnimation{
+		Obj:        obj,
+		Attribute:  attribute,
+		StartTime:  startTime,
+		Duration:   duration,
+		StartValue: startValue,
+		EndValue:   value,
+		FinalValue: finalValue,
+		Easing:     easing,
+		OnComplete: onComplete,
+		Level:      level,
+	}, false, nil
+}
+
+// animatorAnimationDuration resolves the animation duration from an explicit
+// duration or a speed.
+func animatorAnimationDuration(value, startValue any, config txcss.AnimateOptions) (float64, error) {
+	if config.Duration != nil {
+		return *config.Duration, nil
+	}
+	speed := 50.0
+	if config.Speed != nil && *config.Speed != 0 {
+		speed = *config.Speed
+	}
+	if distance, ok := animatorGetDistanceTo(value, startValue); ok {
+		return distance / speed, nil
+	}
+	startNumber, okStart := animatorNumber(startValue)
+	valueNumber, okValue := animatorNumber(value)
+	if !okStart || !okValue {
+		return 0, NewAnimationError(fmt.Sprintf(
+			"Don't know how to animate %v; Can only animate <int>, <float>, or objects with a blend method",
+			value,
+		))
+	}
+	return math.Abs(valueNumber-startNumber) / speed, nil
 }
 
 // removeAnimationLocked removes key from the animation map and order. The
@@ -1915,7 +1970,7 @@ func (e *animatorEvent) WaitContext(ctx context.Context) error {
 	case <-ready:
 		return nil
 	case <-ctx.Done():
-		return ctx.Err()
+		return fmt.Errorf("waiting for animation event: %w", ctx.Err())
 	}
 }
 

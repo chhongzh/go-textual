@@ -987,13 +987,13 @@ func TestTabsAddTabFromEmpty(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrWaitFor(pilot, func() bool { return tabs.ActiveTab() != nil }); err != nil {
+		if err = wtrWaitFor(pilot, func() bool { return tabs.ActiveTab() != nil }); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if tabs.TabCount() != 1 || tabs.Active() != "tab-1" {
@@ -1006,10 +1006,10 @@ func TestTabsAddTabFromEmpty(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if tabs.TabCount() != 2 || tabs.Active() != "tab-1" {
@@ -1041,10 +1041,10 @@ func TestTabsAddTabBeforeAndAfter(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tabs.TabCount() != 2 || tabs.Active() != "tab-1" {
@@ -1054,10 +1054,10 @@ func TestTabsAddTabBeforeAndAfter(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tabs.TabCount() != 3 || tabs.Active() != "tab-1" {
@@ -1087,10 +1087,10 @@ func TestTabsAddTabBeforeAndAfter(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tabs.TabCount() != 2 || tabs.Active() != "tab-1" {
@@ -1100,10 +1100,10 @@ func TestTabsAddTabBeforeAndAfter(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tabs.TabCount() != 3 || tabs.Active() != "tab-1" {
@@ -1960,13 +1960,13 @@ func TestTabbedContentAddPane(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrWaitFor(pilot, func() bool { return tc.Active() == "test-1" }); err != nil {
+			if err = wtrWaitFor(pilot, func() bool { return tc.Active() == "test-1" }); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tc.TabCount() != 1 || tc.Active() != "test-1" {
@@ -1982,10 +1982,10 @@ func TestTabbedContentAddPane(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tc.TabCount() != 2 || tc.Active() != "test-1" {
@@ -2027,10 +2027,10 @@ func TestTabbedContentAddPane(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tc.TabCount() != 4 || tc.Active() != "initial-1" {
@@ -2040,10 +2040,10 @@ func TestTabbedContentAddPane(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := await.Await(); err != nil {
+			if err = await.Await(); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			if tc.TabCount() != 5 || tc.Active() != "initial-1" {
@@ -2079,10 +2079,10 @@ func TestTabbedContentAddPaneOrderingAndErrors(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if got, want := wtrContentTabIDs(tc), []string{"new-1", "initial-1", "initial-2", "initial-3"}; !wtrEqualStrings(got, want) {
@@ -2095,10 +2095,10 @@ func TestTabbedContentAddPaneOrderingAndErrors(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if got, want := wtrContentTabIDs(tc), []string{"new-1", "new-2", "initial-1", "initial-2", "initial-3"}; !wtrEqualStrings(got, want) {
@@ -2108,10 +2108,10 @@ func TestTabbedContentAddPaneOrderingAndErrors(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if got, want := wtrContentTabIDs(tc), []string{"new-1", "new-2", "initial-1", "new-3", "initial-2", "initial-3"}; !wtrEqualStrings(got, want) {
@@ -2121,10 +2121,10 @@ func TestTabbedContentAddPaneOrderingAndErrors(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if err := await.Await(); err != nil {
+		if err = await.Await(); err != nil {
 			return err
 		}
-		if err := wtrSettle(pilot); err != nil {
+		if err = wtrSettle(pilot); err != nil {
 			return err
 		}
 		if got, want := wtrContentTabIDs(tc), []string{"new-1", "new-2", "initial-1", "new-4", "new-3", "initial-2", "initial-3"}; !wtrEqualStrings(got, want) {
@@ -3028,10 +3028,10 @@ func TestTabbedContentNested(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if err := innerPane.SetDisabled(true); err != nil {
+			if err = innerPane.SetDisabled(true); err != nil {
 				return err
 			}
-			if err := wtrSettle(pilot); err != nil {
+			if err = wtrSettle(pilot); err != nil {
 				return err
 			}
 			outerPane, err := outer.GetPane("tab-1")

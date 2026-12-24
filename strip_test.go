@@ -864,7 +864,9 @@ func TestStripCrop(t *testing.T) {
 	}
 
 	// Cache identity.
-	if foo.Crop(1, 2) != foo.Crop(1, 2) {
+	firstCrop := foo.Crop(1, 2)
+	secondCrop := foo.Crop(1, 2)
+	if firstCrop != secondCrop {
 		t.Error("expected cached crop")
 	}
 

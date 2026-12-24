@@ -160,8 +160,8 @@ func (d *LinuxInlineDriver) RunInputThread(reader InputReader) {
 
 // sendSizeEvent posts a Resize event, optionally clearing the screen
 // (Python's LinuxInlineDriver.start_application_mode.send_size_event).
-func (d *LinuxInlineDriver) sendSizeEvent(clear bool) {
-	if clear {
+func (d *LinuxInlineDriver) sendSizeEvent(clearScreen bool) {
+	if clearScreen {
 		d.Write("\x1b[2J")
 	}
 	if d.app == nil {

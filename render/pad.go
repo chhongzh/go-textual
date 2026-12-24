@@ -55,9 +55,13 @@ func (h *HorizontalPad) Render(console *rich.Console, options rich.ConsoleOption
 		align = rich.AlignCenter
 	case rich.JustifyLeft:
 		align = rich.AlignLeft
+	case rich.JustifyDefault, rich.JustifyFull:
+		// Python's mapping only accepts "left", "right" and "center"; keep the
+		// default alignment for the remaining justify methods.
+		align = rich.AlignLeft
 	}
 
-	segments := make([]rich.Segment, 0)
+	segments := make([]rich.Segment, 0, len(lines))
 	for _, line := range lines {
 		padLine := make([]rich.Segment, 0, len(line)+2)
 		if h.Left != 0 {

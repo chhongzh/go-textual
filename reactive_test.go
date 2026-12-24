@@ -159,7 +159,7 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 		host := newReactiveTestHost("App")
 		reactive := NewReactive(5)
 		var calls []record
-		if err := reactive.Watch(func(old, new int) { calls = append(calls, record{old, new}) }); err != nil {
+		if err := reactive.Watch(func(old, next int) { calls = append(calls, record{old, next}) }); err != nil {
 			t.Fatal(err)
 		}
 		another := NewReactive(7)
@@ -198,7 +198,7 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 		host := newReactiveTestHost("App")
 		reactive := NewReactiveDescriptor(5)
 		var calls []record
-		if err := reactive.Watch(func(old, new int) { calls = append(calls, record{old, new}) }); err != nil {
+		if err := reactive.Watch(func(old, next int) { calls = append(calls, record{old, next}) }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, reactive, "count")
@@ -329,8 +329,8 @@ func TestReactiveSliceEqualityAndMutate(t *testing.T) {
 	host := newReactiveTestHost("Lists")
 	names := NewReactive([]string{}, WithReactiveInit(false))
 	var watched [][]string
-	if err := names.Watch(func(old, new []string) {
-		watched = append(watched, append([]string(nil), new...))
+	if err := names.Watch(func(old, next []string) {
+		watched = append(watched, append([]string(nil), next...))
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -1023,8 +1023,8 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		InitializeReactives(watched)
 
 		var twoArg []string
-		if err := WatchReactive(watcher, watched, "count", func(old, new int) {
-			twoArg = append(twoArg, itoa(old)+"->"+itoa(new))
+		if err := WatchReactive(watcher, watched, "count", func(old, next int) {
+			twoArg = append(twoArg, itoa(old)+"->"+itoa(next))
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -1055,8 +1055,8 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if err := WatchReactive(watcher, watched, "count", func() { noArgs = append(noArgs, "called") }, false); err != nil {
 			t.Fatal(err)
 		}
-		if err := WatchReactive(watcher, watched, "count", func(old, new any) {
-			anyArg = append(anyArg, []any{old, new})
+		if err := WatchReactive(watcher, watched, "count", func(old, next any) {
+			anyArg = append(anyArg, []any{old, next})
 		}, false); err != nil {
 			t.Fatal(err)
 		}
@@ -1205,7 +1205,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 	var zeroArgs, oneArg, twoArgs []string
 	InvokeWatcher(host, func() { zeroArgs = append(zeroArgs, "called") }, 1, 2)
 	InvokeWatcher(host, func(value int) { oneArg = append(oneArg, itoa(value)) }, 1, 2)
-	InvokeWatcher(host, func(old, new int) { twoArgs = append(twoArgs, itoa(old)+"->"+itoa(new)) }, 1, 2)
+	InvokeWatcher(host, func(old, next int) { twoArgs = append(twoArgs, itoa(old)+"->"+itoa(next)) }, 1, 2)
 	if !reflect.DeepEqual(zeroArgs, []string{"called"}) || !reflect.DeepEqual(oneArg, []string{"2"}) ||
 		!reflect.DeepEqual(twoArgs, []string{"1->2"}) {
 		t.Fatalf("InvokeWatcher results: zero=%v one=%v two=%v", zeroArgs, oneArg, twoArgs)
@@ -1913,7 +1913,7 @@ func TestContextVar(t *testing.T) {
 	if val := alpha.GetDefault(context.Background(), 42); val != 42 {
 		t.Fatalf("GetDefault = %d, want 42", val)
 	}
-	if _, ok := alpha.Get(nil); ok {
+	if _, ok := alpha.Get(nil); ok { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Fatalf("nil context should not be found")
 	}
 
@@ -1939,7 +1939,7 @@ func TestContextVar(t *testing.T) {
 		t.Fatalf("nil value = (%v, %v)", value, ok)
 	}
 	// Set with a nil context starts from Background.
-	if value, ok := alpha.Get(alpha.Set(nil, 5)); !ok || value != 5 {
+	if value, ok := alpha.Get(alpha.Set(nil, 5)); !ok || value != 5 { //nolint:staticcheck // intentionally exercises nil-context handling.
 		t.Fatalf("Set(nil ctx) = (%v, %v)", value, ok)
 	}
 
@@ -2458,8 +2458,8 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 			t.Fatal(err)
 		}
 		node := KeyHandlerMap{"enter": handler}
-		if handled, err := DispatchKey(node, dispatchTestKey("enter")); err != nil || !handled {
-			t.Fatalf("true: handled=%v err=%v", handled, err)
+		if handled, dispatchErr := DispatchKey(node, dispatchTestKey("enter")); dispatchErr != nil || !handled {
+			t.Fatalf("true: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// Handler returning false is not handled.
@@ -2467,8 +2467,8 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, err := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); err != nil || handled {
-			t.Fatalf("false: handled=%v err=%v", handled, err)
+		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || handled {
+			t.Fatalf("false: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// The event is passed to the handler.
@@ -2481,8 +2481,8 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, err := DispatchKey(KeyHandlerMap{"enter": handler}, event); err != nil || !handled {
-			t.Fatalf("event arg: handled=%v err=%v", handled, err)
+		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, event); dispatchErr != nil || !handled {
+			t.Fatalf("event arg: handled=%v err=%v", handled, dispatchErr)
 		}
 		if received != event {
 			t.Fatalf("handler did not receive event")
@@ -2494,8 +2494,8 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); !errors.Is(err, sentinel) {
-			t.Fatalf("error handler err = %v, want sentinel", err)
+		if _, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); !errors.Is(dispatchErr, sentinel) {
+			t.Fatalf("error handler err = %v, want sentinel", dispatchErr)
 		}
 
 		// Returning nil counts as handled (nil != False).
@@ -2503,8 +2503,8 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, err := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); err != nil || !handled {
-			t.Fatalf("nil result handler: handled=%v err=%v", handled, err)
+		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || !handled {
+			t.Fatalf("nil result handler: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// A nil handler produces a KeyHandlerError.
@@ -2555,7 +2555,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 		if err := reactive.Watch(func(value int) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
-		if err := reactive.Watch(func(old, new int) error { return nil }); err != nil {
+		if err := reactive.Watch(func(old, next int) error { return nil }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, reactive, "value")
@@ -2567,7 +2567,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 		for _, callback := range []any{
 			func() error { return sentinel },
 			func(value int) error { return sentinel },
-			func(old, new int) error { return sentinel },
+			func(old, next int) error { return sentinel },
 		} {
 			errorHost := newReactiveTestHost("ErrorHook")
 			errorReactive := NewReactive(0, WithReactiveInit(false))
@@ -2586,7 +2586,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 		callbacks := []any{
 			func() Awaitable { return &reactiveTestAwaitable{} },
 			func(value int) Awaitable { return &reactiveTestAwaitable{} },
-			func(old, new int) Awaitable { return &reactiveTestAwaitable{} },
+			func(old, next int) Awaitable { return &reactiveTestAwaitable{} },
 		}
 		for _, callback := range callbacks {
 			host := newReactiveTestHost("AwaitHook")
@@ -2601,8 +2601,8 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 				if err := reactive.PrivateWatch(func(value int) Awaitable { return awaitable }); err != nil {
 					t.Fatal(err)
 				}
-			case func(old, new int) Awaitable:
-				if err := reactive.Watch(func(old, new int) Awaitable { return awaitable }); err != nil {
+			case func(old, next int) Awaitable:
+				if err := reactive.Watch(func(old, next int) Awaitable { return awaitable }); err != nil {
 					t.Fatal(err)
 				}
 			default:

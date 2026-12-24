@@ -164,7 +164,7 @@ func (n Notification) HasExpired() bool {
 func (n Notification) ToastID() string {
 	identity := n.Identity
 	if identity == "" {
-		identity = "none"
+		identity = CursorTypeNone
 	}
 	return "--textual-toast-" + identity
 }

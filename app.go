@@ -37,6 +37,15 @@ import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
+// String literals shared within this file.
+const (
+	appActionTargetScreen = "screen"
+	appDefaultModeName    = "_default"
+	appNoneLiteral        = "None"
+	appPseudoInline       = "inline"
+	appOSWindows          = "windows"
+)
+
 // ---------------------------------------------------------------------------
 // Logging
 // ---------------------------------------------------------------------------
@@ -478,7 +487,6 @@ type App struct {
 	config        appConfig
 	classTitle    *string
 	classSubTitle *string
-	classCSSPath  any
 
 	// Features.
 	features      map[txpycompat.FeatureFlag]struct{}
@@ -506,30 +514,25 @@ type App struct {
 	installedScreens map[string]any
 	modes            map[string]any
 	composeScreen    any
-	defaultScreenDef any
 
 	// Lifecycle.
-	exitRenderables        []any
-	registry               map[any]struct{}
-	registryMu             sync.Mutex
-	exception              error
-	exceptionEvent         chan struct{}
-	exceptionOnce          sync.Once
-	returnValue            any
-	returnCode             *int
-	exit                   bool
-	domReady               bool
-	batchCount             int
-	exitRenderablesMu      sync.Mutex
-	runConfig              runConfig
-	readyCallback          func()
-	shuttingDown           atomic.Bool
-	shutdownOnce           sync.Once
-	runMu                  sync.Mutex
-	loopDone               chan struct{}
-	runningLoop            atomic.Bool
-	inlineCleanupPreCursor txgeom.Offset
-	cleanupDone            atomic.Bool
+	exitRenderables   []any
+	registry          map[any]struct{}
+	registryMu        sync.Mutex
+	exception         error
+	exceptionEvent    chan struct{}
+	exceptionOnce     sync.Once
+	returnValue       any
+	returnCode        *int
+	exit              bool
+	domReady          bool
+	batchCount        int
+	exitRenderablesMu sync.Mutex
+	runConfig         runConfig
+	shuttingDown      atomic.Bool
+	shutdownOnce      sync.Once
+	runMu             sync.Mutex
+	loopDone          chan struct{}
 
 	// Messaging / input state.
 	mouseOver                   any
@@ -604,14 +607,10 @@ type App struct {
 	originalStderr          io.Writer
 	notifications           []any
 	notificationsMu         sync.Mutex
-	composeStacks           [][]any
-	composed                [][]any
 	recomposeRequired       bool
 	devtools                any
 	devtoolsRedirector      any
 	_startTimeSet           bool
-	messageHook             func(any)
-	inlineNoClear           bool
 
 	// Widget message pump start scheduling. During app startup (and while an
 	// app operation such as pushing a screen is in progress) widget pumps are
@@ -640,24 +639,6 @@ var appStructType = reflect.TypeOf(App{})
 type appNullFile struct{}
 
 func (appNullFile) Write(data []byte) (int, error) { return len(data), nil }
-
-// appPrintCapture captures output written through print() (Python's
-// _PrintCapture).
-type appPrintCapture struct {
-	app    *App
-	stderr bool
-}
-
-func (c *appPrintCapture) Write(text []byte) (int, error) {
-	c.app.printCaptured(string(text), c.stderr)
-	return len(text), nil
-}
-
-func (c *appPrintCapture) Flush() {}
-
-func (c *appPrintCapture) Isatty() bool { return true }
-
-func (c *appPrintCapture) Fileno() int { return -1 }
 
 // NewTextualApp creates and initializes an App.
 //
@@ -711,7 +692,7 @@ func (a *App) Init(owner any, options ...AppOption) {
 		a.installedScreens = map[string]any{}
 	}
 	a.registry = map[any]struct{}{}
-	a.actionTargets = map[string]bool{"app": true, "screen": true, "focused": true}
+	a.actionTargets = map[string]bool{"app": true, appActionTargetScreen: true, "focused": true}
 	a.capturePrint = map[any][2]bool{}
 	a.originalStdout = os.Stdout
 	a.originalStderr = os.Stderr
@@ -736,50 +717,17 @@ func (a *App) Init(owner any, options ...AppOption) {
 	if themeName == "" {
 		themeName = DefaultTheme
 	}
-	a.themeReactive.SetRaw(themeName)
-	a.ansiThemeDarkReactive.SetRaw(txansi.Monokai)
-	a.ansiThemeLightReactive.SetRaw(txansi.Alabaster)
-	ansiTheme := a.ANSITheme()
+	_ = a.themeReactive.SetRaw(themeName)
+	_ = a.ansiThemeDarkReactive.SetRaw(txansi.Monokai)
+	_ = a.ansiThemeLightReactive.SetRaw(txansi.Alabaster)
 
 	// ansi_color reactive and filters.
-	ansiColor := a.config.ansiColor
-	a.ansiColorReactive.SetRaw(ansiColor)
-	filters := []Filter{}
-	filters = append(filters, NewANSIToTruecolor(ansiTheme, !a.NativeANSIColor()))
+	_ = a.ansiColorReactive.SetRaw(a.config.ansiColor)
 	environ := appEnvironWithoutNoColor()
-	a.noColor = environHasNoColor()
-	if a.noColor {
-		if a.NativeANSIColor() {
-			filters = append(filters, NewNoColor())
-		} else {
-			filters = append(filters, NewMonochrome())
-		}
-	}
-	for _, filterName := range strings.Split(Filters, ",") {
-		if strings.ToLower(strings.TrimSpace(filterName)) == "dim" {
-			filters = append(filters, NewDimFilter())
-		}
-	}
-	a.filters = filters
+	a.initFilters()
 
 	// Console.
-	a.console = rich.NewConsole(
-		rich.WithColorSystem(ColorSystem),
-		rich.WithFile(appNullFile{}),
-		rich.WithMarkup(true),
-		rich.WithHighlight(false),
-		rich.WithEmoji(false),
-		rich.WithLegacyWindows(false),
-		rich.WithEnviron(environ),
-		rich.WithForceTerminal(true),
-		rich.WithSafeBox(false),
-		rich.WithSoftWrap(false),
-	)
-	a.errorConsole = rich.NewConsole(
-		rich.WithMarkup(false),
-		rich.WithHighlight(false),
-		rich.WithStderr(true),
-	)
+	a.initConsoles(environ)
 
 	// Workers.
 	a.workers = NewWorkerManager(a)
@@ -794,7 +742,7 @@ func (a *App) Init(owner any, options ...AppOption) {
 	// Screen stacks and modes.
 	a.currentMode = a.config.defaultModeValue
 	if a.currentMode == "" {
-		a.currentMode = "_default"
+		a.currentMode = appDefaultModeName
 	}
 	a.screenStacks[a.currentMode] = []any{}
 	for name, screen := range a.installedScreens {
@@ -815,12 +763,13 @@ func (a *App) Init(owner any, options ...AppOption) {
 	a.animate = a.animator.Bind(a)
 
 	// Title and sub-title.
-	title := ""
-	if a.config.title != nil {
+	var title string
+	switch {
+	case a.config.title != nil:
 		title = *a.config.title
-	} else if a.classTitle != nil {
+	case a.classTitle != nil:
 		title = *a.classTitle
-	} else {
+	default:
 		title = domClassName(reflect.TypeOf(owner))
 	}
 	_ = a.titleReactive.Set(title)
@@ -858,13 +807,64 @@ func (a *App) Init(owner any, options ...AppOption) {
 	}
 
 	// Signals.
+	a.initSignals()
+
+	// Initial dark/light classes.
+	a.initThemeClasses()
+}
+
+// initFilters configures the app's output filters from the active ANSI theme
+// and the environment.
+func (a *App) initFilters() {
+	a.noColor = environHasNoColor()
+	filters := []Filter{NewANSIToTruecolor(a.ANSITheme(), !a.NativeANSIColor())}
+	if a.noColor {
+		if a.NativeANSIColor() {
+			filters = append(filters, NewNoColor())
+		} else {
+			filters = append(filters, NewMonochrome())
+		}
+	}
+	for _, filterName := range strings.Split(Filters, ",") {
+		if strings.ToLower(strings.TrimSpace(filterName)) == "dim" {
+			filters = append(filters, NewDimFilter())
+		}
+	}
+	a.filters = filters
+}
+
+// initConsoles builds the app's main and error consoles.
+func (a *App) initConsoles(environ map[string]string) {
+	a.console = rich.NewConsole(
+		rich.WithColorSystem(ColorSystem),
+		rich.WithFile(appNullFile{}),
+		rich.WithMarkup(true),
+		rich.WithHighlight(false),
+		rich.WithEmoji(false),
+		rich.WithLegacyWindows(false),
+		rich.WithEnviron(environ),
+		rich.WithForceTerminal(true),
+		rich.WithSafeBox(false),
+		rich.WithSoftWrap(false),
+	)
+	a.errorConsole = rich.NewConsole(
+		rich.WithMarkup(false),
+		rich.WithHighlight(false),
+		rich.WithStderr(true),
+	)
+}
+
+// initSignals creates the app's built-in signals.
+func (a *App) initSignals() {
 	a.themeChangedSignal = txreactive.NewSignal[*Theme](a, "theme-changed")
 	a.appSuspendSignal = txreactive.NewSignal[*App](a, "app-suspend")
 	a.appResumeSignal = txreactive.NewSignal[*App](a, "app-resume")
 	a.modeChangeSignal = txreactive.NewSignal[string](a, "mode-change")
 	a.screenChangeSignal = txreactive.NewSignal[any](a, "screen-change")
+}
 
-	// Initial dark/light classes.
+// initThemeClasses applies the initial dark/light and theme classes.
+func (a *App) initThemeClasses() {
 	currentTheme := a.CurrentTheme()
 	_ = a.SetClass(currentTheme.Dark, "-dark-mode")
 	_ = a.SetClass(!currentTheme.Dark, "-light-mode")
@@ -986,35 +986,48 @@ func appOwnerProvider[T any](owner any) (T, bool) {
 	return zero, false
 }
 
-func (a *App) applyClassConfig(owner any) {
-	if a.config.defaultMode == nil {
-		if provider, ok := appOwnerProvider[appDefaultModeProvider](owner); ok {
-			value := provider.DOMDefaultMode()
-			a.config.defaultMode = &value
-		}
+// appApplyOwnerValue looks up provider T on owner and, when target is nil and
+// the provider exists, stores a pointer to fetch(provider)'s result.
+func appApplyOwnerValue[T any, V any](owner any, target **V, fetch func(T) V) {
+	if *target != nil {
+		return
 	}
+	if provider, ok := appOwnerProvider[T](owner); ok {
+		value := fetch(provider)
+		*target = &value
+	}
+}
+
+// appApplyEscapeToMinimize reads ESCAPE_TO_MINIMIZE from the owner, preferring
+// the nullable provider form.
+func appApplyEscapeToMinimize(owner any, config *appConfig) {
+	if config.escapeToMinimize != nil {
+		return
+	}
+	if provider, ok := appOwnerProvider[appEscapeToMinimizePtrProvider](owner); ok {
+		if value := provider.DOMEscapeToMinimize(); value != nil {
+			copied := *value
+			config.escapeToMinimize = &copied
+		}
+		return
+	}
+	appApplyOwnerValue(owner, &config.escapeToMinimize, appEscapeToMinimizeProvider.DOMEscapeToMinimize)
+}
+
+func (a *App) applyClassConfig(owner any) {
+	appApplyOwnerValue(owner, &a.config.defaultMode, appDefaultModeProvider.DOMDefaultMode)
 	if a.config.defaultMode != nil {
 		a.config.defaultModeValue = *a.config.defaultMode
 	} else {
-		a.config.defaultModeValue = "_default"
+		a.config.defaultModeValue = appDefaultModeName
 	}
-	if a.config.title == nil {
-		if provider, ok := appOwnerProvider[appTitleProvider](owner); ok {
-			value := provider.DOMTitle()
-			a.config.title = &value
-			a.classTitle = &value
-		}
-	} else {
+	appApplyOwnerValue(owner, &a.config.title, appTitleProvider.DOMTitle)
+	if a.config.title != nil {
 		value := *a.config.title
 		a.classTitle = &value
 	}
-	if a.config.subTitle == nil {
-		if provider, ok := appOwnerProvider[appSubTitleProvider](owner); ok {
-			value := provider.DOMSubTitle()
-			a.config.subTitle = &value
-			a.classSubTitle = &value
-		}
-	} else {
+	appApplyOwnerValue(owner, &a.config.subTitle, appSubTitleProvider.DOMSubTitle)
+	if a.config.subTitle != nil {
 		value := *a.config.subTitle
 		a.classSubTitle = &value
 	}
@@ -1024,18 +1037,8 @@ func (a *App) applyClassConfig(owner any) {
 			a.config.hasCSSPath = true
 		}
 	}
-	if a.config.css == nil {
-		if provider, ok := appOwnerProvider[appCSSProvider](owner); ok {
-			value := provider.DOMCSS()
-			a.config.css = &value
-		}
-	}
-	if a.config.defaultCSS == nil {
-		if provider, ok := appOwnerProvider[appDefaultCSSProvider](owner); ok {
-			value := provider.DOMDefaultCSS()
-			a.config.defaultCSS = &value
-		}
-	}
+	appApplyOwnerValue(owner, &a.config.css, appCSSProvider.DOMCSS)
+	appApplyOwnerValue(owner, &a.config.defaultCSS, appDefaultCSSProvider.DOMDefaultCSS)
 	if !a.config.hasBindings {
 		if provider, ok := appOwnerProvider[appBindingsProvider](owner); ok {
 			a.config.bindings = append([]txbinding.BindingType(nil), provider.DOMBindings()...)
@@ -1052,64 +1055,19 @@ func (a *App) applyClassConfig(owner any) {
 			a.config.modes = provider.DOMModes()
 		}
 	}
-	if a.config.enableCommandPalette == nil {
-		if provider, ok := appOwnerProvider[appEnableCommandPaletteProvider](owner); ok {
-			value := provider.DOMEnableCommandPalette()
-			a.config.enableCommandPalette = &value
-		}
-	}
+	appApplyOwnerValue(owner, &a.config.enableCommandPalette, appEnableCommandPaletteProvider.DOMEnableCommandPalette)
 	if a.config.enableCommandPalette != nil {
 		a.config.enableCommandPaletteValue = *a.config.enableCommandPalette
 	} else {
 		a.config.enableCommandPaletteValue = true
 	}
-	if a.config.commandPaletteBind == nil {
-		if provider, ok := appOwnerProvider[appCommandPaletteBindingProvider](owner); ok {
-			value := provider.DOMCommandPaletteBinding()
-			a.config.commandPaletteBind = &value
-		}
-	}
-	if a.config.commandPaletteDisp == nil {
-		if provider, ok := appOwnerProvider[appCommandPaletteDisplayProvider](owner); ok {
-			value := provider.DOMCommandPaletteDisplay()
-			a.config.commandPaletteDisp = &value
-		}
-	}
-	if a.config.notificationTimeout == nil {
-		if provider, ok := appOwnerProvider[appNotificationTimeoutProvider](owner); ok {
-			value := provider.DOMNotificationTimeout()
-			a.config.notificationTimeout = &value
-		}
-	}
-	if a.config.autoFocus == nil {
-		if provider, ok := appOwnerProvider[appAutoFocusProvider](owner); ok {
-			value := provider.DOMAutoFocus()
-			a.config.autoFocus = &value
-		}
-	}
-	if a.config.allowSelect == nil {
-		if provider, ok := appOwnerProvider[appAllowSelectProvider](owner); ok {
-			value := provider.DOMAllowSelect()
-			a.config.allowSelect = &value
-		}
-	}
-	if a.config.escapeToMinimize == nil {
-		if provider, ok := appOwnerProvider[appEscapeToMinimizePtrProvider](owner); ok {
-			if value := provider.DOMEscapeToMinimize(); value != nil {
-				copied := *value
-				a.config.escapeToMinimize = &copied
-			}
-		} else if provider, ok := appOwnerProvider[appEscapeToMinimizeProvider](owner); ok {
-			value := provider.DOMEscapeToMinimize()
-			a.config.escapeToMinimize = &value
-		}
-	}
-	if a.config.inlinePadding == nil {
-		if provider, ok := appOwnerProvider[appInlinePaddingProvider](owner); ok {
-			value := provider.DOMInlinePadding()
-			a.config.inlinePadding = &value
-		}
-	}
+	appApplyOwnerValue(owner, &a.config.commandPaletteBind, appCommandPaletteBindingProvider.DOMCommandPaletteBinding)
+	appApplyOwnerValue(owner, &a.config.commandPaletteDisp, appCommandPaletteDisplayProvider.DOMCommandPaletteDisplay)
+	appApplyOwnerValue(owner, &a.config.notificationTimeout, appNotificationTimeoutProvider.DOMNotificationTimeout)
+	appApplyOwnerValue(owner, &a.config.autoFocus, appAutoFocusProvider.DOMAutoFocus)
+	appApplyOwnerValue(owner, &a.config.allowSelect, appAllowSelectProvider.DOMAllowSelect)
+	appApplyEscapeToMinimize(owner, &a.config)
+	appApplyOwnerValue(owner, &a.config.inlinePadding, appInlinePaddingProvider.DOMInlinePadding)
 	if !a.config.hasCloseTimeout {
 		if provider, ok := appOwnerProvider[appCloseTimeoutProvider](owner); ok {
 			value := provider.DOMCloseTimeout()
@@ -1117,60 +1075,15 @@ func (a *App) applyClassConfig(owner any) {
 			a.config.hasCloseTimeout = true
 		}
 	}
-	if a.config.tooltipDelay == nil {
-		if provider, ok := appOwnerProvider[appTooltipDelayProvider](owner); ok {
-			value := provider.DOMTooltipDelay()
-			a.config.tooltipDelay = &value
-		}
-	}
-	if a.config.bindingGroupTitle == nil {
-		if provider, ok := appOwnerProvider[appBindingGroupTitleProvider](owner); ok {
-			value := provider.DOMBindingGroupTitle()
-			a.config.bindingGroupTitle = &value
-		}
-	}
-	if a.config.suspendedScreenClass == nil {
-		if provider, ok := appOwnerProvider[appSuspendedScreenClassProvider](owner); ok {
-			value := provider.DOMSuspendedScreenClass()
-			a.config.suspendedScreenClass = &value
-		}
-	}
-	if a.config.clickChainThreshold == nil {
-		if provider, ok := appOwnerProvider[appClickChainTimeThresholdProvider](owner); ok {
-			value := provider.DOMClickChainTimeThreshold()
-			a.config.clickChainThreshold = &value
-		}
-	}
-	if a.config.pauseGCOnScroll == nil {
-		if provider, ok := appOwnerProvider[appPauseGCOnScrollProvider](owner); ok {
-			value := provider.DOMPauseGCOnScroll()
-			a.config.pauseGCOnScroll = &value
-		}
-	}
-	if a.config.enableSelectAutoScr == nil {
-		if provider, ok := appOwnerProvider[appEnableSelectAutoScrollProvider](owner); ok {
-			value := provider.DOMEnableSelectAutoScroll()
-			a.config.enableSelectAutoScr = &value
-		}
-	}
-	if a.config.selectAutoScrollLine == nil {
-		if provider, ok := appOwnerProvider[appSelectAutoScrollLinesProvider](owner); ok {
-			value := provider.DOMSelectAutoScrollLines()
-			a.config.selectAutoScrollLine = &value
-		}
-	}
-	if a.config.selectAutoScrollSpd == nil {
-		if provider, ok := appOwnerProvider[appSelectAutoScrollSpeedProvider](owner); ok {
-			value := provider.DOMSelectAutoScrollSpeed()
-			a.config.selectAutoScrollSpd = &value
-		}
-	}
-	if a.config.allowInMaximizedView == nil {
-		if provider, ok := appOwnerProvider[appAllowInMaximizedViewProvider](owner); ok {
-			value := provider.DOMAllowInMaximizedView()
-			a.config.allowInMaximizedView = &value
-		}
-	}
+	appApplyOwnerValue(owner, &a.config.tooltipDelay, appTooltipDelayProvider.DOMTooltipDelay)
+	appApplyOwnerValue(owner, &a.config.bindingGroupTitle, appBindingGroupTitleProvider.DOMBindingGroupTitle)
+	appApplyOwnerValue(owner, &a.config.suspendedScreenClass, appSuspendedScreenClassProvider.DOMSuspendedScreenClass)
+	appApplyOwnerValue(owner, &a.config.clickChainThreshold, appClickChainTimeThresholdProvider.DOMClickChainTimeThreshold)
+	appApplyOwnerValue(owner, &a.config.pauseGCOnScroll, appPauseGCOnScrollProvider.DOMPauseGCOnScroll)
+	appApplyOwnerValue(owner, &a.config.enableSelectAutoScr, appEnableSelectAutoScrollProvider.DOMEnableSelectAutoScroll)
+	appApplyOwnerValue(owner, &a.config.selectAutoScrollLine, appSelectAutoScrollLinesProvider.DOMSelectAutoScrollLines)
+	appApplyOwnerValue(owner, &a.config.selectAutoScrollSpd, appSelectAutoScrollSpeedProvider.DOMSelectAutoScrollSpeed)
+	appApplyOwnerValue(owner, &a.config.allowInMaximizedView, appAllowInMaximizedViewProvider.DOMAllowInMaximizedView)
 	if !a.config.hasHorizontalBP {
 		a.config.horizontalBreakpoints, a.config.hasHorizontalBP = appOwnerHorizontalBreakpoints(owner)
 	}
@@ -1266,24 +1179,24 @@ func (a *App) bindReactives(owner any) {
 	bind(a.subTitleReactive, "sub_title")
 
 	a.appFocusReactive = txreactive.NewReactiveDescriptor(true)
-	a.appFocusReactive.PrivateWatch(func(focus bool) { a.watchAppFocus(focus) })
+	_ = a.appFocusReactive.PrivateWatch(func(focus bool) { a.watchAppFocus(focus) })
 	bind(a.appFocusReactive, "app_focus")
 
 	a.themeReactive = txreactive.NewReactiveDescriptor(DefaultTheme)
 	a.themeReactive.PrivateValidate(func(name string) string { return a.validateTheme(name) })
-	a.themeReactive.PrivateWatch(func(name string) { a.watchTheme(name) })
+	_ = a.themeReactive.PrivateWatch(func(name string) { a.watchTheme(name) })
 	bind(a.themeReactive, "theme")
 
 	a.ansiThemeDarkReactive = txreactive.NewReactiveDescriptor(txansi.Monokai)
-	a.ansiThemeDarkReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeDark(theme) })
+	_ = a.ansiThemeDarkReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeDark(theme) })
 	bind(a.ansiThemeDarkReactive, "ansi_theme_dark")
 
 	a.ansiThemeLightReactive = txreactive.NewReactiveDescriptor(txansi.Alabaster)
-	a.ansiThemeLightReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeLight(theme) })
+	_ = a.ansiThemeLightReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeLight(theme) })
 	bind(a.ansiThemeLightReactive, "ansi_theme_light")
 
 	a.ansiColorReactive = txreactive.NewReactiveDescriptor[*bool](nil)
-	a.ansiColorReactive.PrivateWatch(func(ansiColor *bool) { a.watchAnsiColor(ansiColor) })
+	_ = a.ansiColorReactive.PrivateWatch(func(ansiColor *bool) { a.watchAnsiColor(ansiColor) })
 	bind(a.ansiColorReactive, "ansi_color")
 }
 
@@ -1302,7 +1215,7 @@ func (a *App) SetTitle(value any) error {
 	case string:
 		text = typed
 	case nil:
-		text = "None"
+		text = appNoneLiteral
 	default:
 		text = fmt.Sprint(typed)
 	}
@@ -1330,7 +1243,7 @@ func (a *App) SetSubTitle(value any) error {
 	case string:
 		text = typed
 	case nil:
-		text = "None"
+		text = appNoneLiteral
 	default:
 		text = fmt.Sprint(typed)
 	}
@@ -1550,7 +1463,7 @@ func (a *App) validateThemeChecked(themeName string) error {
 
 // watchTheme applies a theme when the theme reactive changes (Python's
 // _watch_theme).
-func (a *App) watchTheme(themeName string) {
+func (a *App) watchTheme(_ string) {
 	apply := func() {
 		theme := a.CurrentTheme()
 		dark := theme.Dark
@@ -2082,7 +1995,7 @@ func (a *App) setScreenStack(stack []any) {
 // CurrentMode returns the name of the currently active mode.
 func (a *App) CurrentMode() string {
 	if a == nil {
-		return "_default"
+		return appDefaultModeName
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -2095,7 +2008,7 @@ func (a *App) GetScreenStack(mode ...string) ([]any, error) {
 	if a == nil {
 		return nil, NewDOMKeyError("No mode called ''")
 	}
-	current := ""
+	var current string
 	a.mu.Lock()
 	if len(mode) == 0 || mode[0] == "" {
 		current = a.currentMode
@@ -2428,7 +2341,7 @@ func callFromThread[R any](a *App, fn func() (R, error)) (R, error) {
 		return zero, errors.New("App is not running")
 	}
 	if loopID := a.loopGoroutine.Load(); currentGoroutineID() == loopID {
-		return zero, errors.New("The `call_from_thread` method must run in a different thread from the app")
+		return zero, errors.New("The `call_from_thread` method must run in a different thread from the app") //nolint:staticcheck // mirrors Python's error message
 	}
 	type callResult struct {
 		value R
@@ -2495,36 +2408,6 @@ func appAnyBool(value any) (bool, bool) {
 	return false, false
 }
 
-func appAnyInt(value any) (int, bool) {
-	switch typed := value.(type) {
-	case int:
-		return typed, true
-	case int8:
-		return int(typed), true
-	case int16:
-		return int(typed), true
-	case int32:
-		return int(typed), true
-	case int64:
-		return int(typed), true
-	case uint:
-		return int(typed), true
-	case uint8:
-		return int(typed), true
-	case uint16:
-		return int(typed), true
-	case uint32:
-		return int(typed), true
-	case uint64:
-		return int(typed), true
-	case float32:
-		return int(typed), true
-	case float64:
-		return int(typed), true
-	}
-	return 0, false
-}
-
 func appAnyFloat(value any) (float64, bool) {
 	switch typed := value.(type) {
 	case float64:
@@ -2555,27 +2438,28 @@ func appAnyFloat(value any) (float64, bool) {
 	return 0, false
 }
 
-// appAnySlice converts known slice types to []any.
-func appAnySlice(value any) ([]any, bool) {
+// appAnySlice converts known slice types to []any, returning nil for unknown
+// types.
+func appAnySlice(value any) []any {
 	switch typed := value.(type) {
 	case nil:
-		return nil, true
+		return nil
 	case []any:
-		return typed, true
+		return typed
 	case []string:
 		items := make([]any, len(typed))
 		for i, item := range typed {
 			items[i] = item
 		}
-		return items, true
+		return items
 	case []int:
 		items := make([]any, len(typed))
 		for i, item := range typed {
 			items[i] = item
 		}
-		return items, true
+		return items
 	default:
-		return nil, false
+		return nil
 	}
 }
 
@@ -3503,7 +3387,7 @@ func appScreenSize(screen any) (txgeom.Size, bool) {
 	return txgeom.Size{}, false
 }
 
-func appScreenCssPaths(screen any) []string {
+func appScreenCssPaths(screen any) []string { //nolint:revive // legacy name referenced by tests
 	if provider, ok := screen.(interface{ CSSPaths() []string }); ok {
 		return append([]string(nil), provider.CSSPaths()...)
 	}
@@ -3530,7 +3414,7 @@ func appScreenScopedCSS(screen any) bool {
 	return true
 }
 
-func appScreenCssTypeName(screen any) string {
+func appScreenCssTypeName(screen any) string { //nolint:revive // legacy name referenced by tests
 	if dn := domNodeOf(screen); dn != nil {
 		return dn.CSSTypeName()
 	}
@@ -3544,7 +3428,7 @@ func appScreenClassName(screen any) string {
 	return domClassName(reflect.TypeOf(screen))
 }
 
-func appScreenCssUpdateCount(screen any) int {
+func appScreenCssUpdateCount(screen any) int { //nolint:revive // legacy name referenced by tests
 	if provider, ok := screen.(interface{ CSSUpdateCount() int }); ok {
 		return provider.CSSUpdateCount()
 	}
@@ -3554,7 +3438,7 @@ func appScreenCssUpdateCount(screen any) int {
 	return -1
 }
 
-func appScreenSetCssUpdateCount(screen any, count int) {
+func appScreenSetCssUpdateCount(screen any, count int) { //nolint:revive // legacy name referenced by tests
 	if provider, ok := screen.(interface{ SetCSSUpdateCount(int) }); ok {
 		provider.SetCSSUpdateCount(count)
 		return
@@ -3564,7 +3448,7 @@ func appScreenSetCssUpdateCount(screen any, count int) {
 	}
 }
 
-func appScreenMarkCssUpdated(screen any, count int) {
+func appScreenMarkCssUpdated(screen any, count int) { //nolint:revive // legacy name referenced by tests
 	appScreenSetCssUpdateCount(screen, count)
 }
 
@@ -4064,7 +3948,7 @@ func appNormalizeComposeResult(result []any) ([]any, error) {
 
 // OnCompose handles the Compose event by composing and mounting the app's
 // widgets on the current screen (Python's App._on_compose).
-func (a *App) OnCompose(event *Compose) error {
+func (a *App) OnCompose(_ *Compose) error {
 	screen := a.Screen()
 	if screen == nil {
 		return nil
@@ -4234,6 +4118,44 @@ func appScreenIdentity(first, second any) bool {
 	return querySameNode(first, second)
 }
 
+// appResolveScreenFactory resolves a screen factory to a screen instance,
+// returning other values unchanged.
+func appResolveScreenFactory(candidate any, missingMessage string) (any, error) {
+	if reflect.ValueOf(candidate).Kind() != reflect.Func {
+		return candidate, nil
+	}
+	resolved, ok := appResolveFactory(candidate)
+	if !ok {
+		if err, isErr := resolved.(error); isErr && err != nil {
+			return nil, err
+		}
+		return nil, NewScreenError(missingMessage)
+	}
+	return resolved, nil
+}
+
+// appNamedScreen resolves an installed screen by name, caching the instance
+// produced by a factory.
+func (a *App) appNamedScreen(name string) (any, error) {
+	a.mu.Lock()
+	candidate, exists := a.installedScreens[name]
+	a.mu.Unlock()
+	if !exists {
+		return nil, NewDOMKeyError("No screen called " + txpycompat.StrRepr(name) + " installed")
+	}
+	if reflect.ValueOf(candidate).Kind() != reflect.Func {
+		return candidate, nil
+	}
+	resolved, err := appResolveScreenFactory(candidate, "screen factory returned no screen")
+	if err != nil {
+		return nil, err
+	}
+	a.mu.Lock()
+	a.installedScreens[name] = resolved
+	a.mu.Unlock()
+	return resolved, nil
+}
+
 // GetScreen gets an installed screen (Python's get_screen). screen may be a
 // screen instance or the name of an installed screen. Optional screenClass is
 // a reflect.Type which the screen must satisfy.
@@ -4243,38 +4165,17 @@ func (a *App) GetScreen(screen any, screenClass ...reflect.Type) (any, error) {
 	}
 	var nextScreen any
 	if name, ok := screen.(string); ok {
-		a.mu.Lock()
-		candidate, exists := a.installedScreens[name]
-		a.mu.Unlock()
-		if !exists {
-			return nil, NewDOMKeyError("No screen called " + txpycompat.StrRepr(name) + " installed")
+		resolved, err := a.appNamedScreen(name)
+		if err != nil {
+			return nil, err
 		}
-		nextScreen = candidate
-		if reflect.ValueOf(nextScreen).Kind() == reflect.Func {
-			resolved, ok := appResolveFactory(nextScreen)
-			if !ok {
-				if err, isErr := resolved.(error); isErr && err != nil {
-					return nil, err
-				}
-				return nil, NewScreenError("screen factory returned no screen")
-			}
-			nextScreen = resolved
-			a.mu.Lock()
-			a.installedScreens[name] = nextScreen
-			a.mu.Unlock()
-		}
+		nextScreen = resolved
 	} else {
-		nextScreen = screen
-		if reflect.ValueOf(nextScreen).Kind() == reflect.Func {
-			resolved, ok := appResolveFactory(nextScreen)
-			if !ok {
-				if err, isErr := resolved.(error); isErr && err != nil {
-					return nil, err
-				}
-				return nil, NewScreenError("screen factory returned no screen")
-			}
-			nextScreen = resolved
+		resolved, err := appResolveScreenFactory(screen, "screen factory returned no screen")
+		if err != nil {
+			return nil, err
 		}
+		nextScreen = resolved
 	}
 	if len(screenClass) > 0 && screenClass[0] != nil && !domNodeIsInstance(nextScreen, screenClass[0]) {
 		return nil, NewDOMTypeError(fmt.Sprintf("Expected a screen of type %s, got %T", domTypeName(screenClass[0]), nextScreen))
@@ -4353,6 +4254,35 @@ func (a *App) loadScreenCSS(screen any) error {
 	return nil
 }
 
+// resolveModeScreen resolves the screen configured for a MODES entry.
+func (a *App) resolveModeScreen(mode string, modeValue any) (any, *AwaitMount, error) {
+	if appIsScreenValue(modeValue) {
+		return nil, nil, NewDOMTypeError(fmt.Sprintf(
+			"MODES cannot contain instances, use a type instead (got instance for %s)", txpycompat.StrRepr(mode)),
+		)
+	}
+	newScreen, err := appResolveScreenFactory(modeValue, "mode screen factory returned no screen")
+	if err != nil {
+		return nil, nil, err
+	}
+	return a.getScreenInternal(newScreen)
+}
+
+// activateModeScreen loads the screen's CSS and resumes it.
+func (a *App) activateModeScreen(screen any) error {
+	if err := a.loadScreenCSS(screen); err != nil {
+		return err
+	}
+	a.mu.Lock()
+	cssUpdateCount := a.cssUpdateCount
+	a.mu.Unlock()
+	if appScreenCssUpdateCount(screen) != cssUpdateCount {
+		a.RefreshCSS()
+	}
+	appScreenPostMessage(screen, NewScreenResume())
+	return nil
+}
+
 // InitMode initializes a new screen stack mode (Python's _init_mode).
 func (a *App) InitMode(mode string) (*AwaitMount, error) {
 	a.beginDeferredStarts()
@@ -4369,39 +4299,16 @@ func (a *App) InitMode(mode string) (*AwaitMount, error) {
 	var screen any
 	var awaitMount *AwaitMount
 	if modeDefined {
-		if appIsScreenValue(modeValue) {
-			return nil, NewDOMTypeError(fmt.Sprintf(
-				"MODES cannot contain instances, use a type instead (got instance for %s)", txpycompat.StrRepr(mode)),
-			)
-		}
-		newScreen := modeValue
-		if reflect.ValueOf(newScreen).Kind() == reflect.Func {
-			resolved, ok := appResolveFactory(newScreen)
-			if !ok {
-				if err, isErr := resolved.(error); isErr && err != nil {
-					return nil, err
-				}
-				return nil, NewScreenError("mode screen factory returned no screen")
-			}
-			newScreen = resolved
-		}
-		resolved, await, err := a.getScreenInternal(newScreen)
+		resolved, await, err := a.resolveModeScreen(mode, modeValue)
 		if err != nil {
 			return nil, err
 		}
 		screen = resolved
 		awaitMount = await
 		stack = append(stack, screen)
-		if err := a.loadScreenCSS(screen); err != nil {
+		if err := a.activateModeScreen(screen); err != nil {
 			return nil, err
 		}
-		a.mu.Lock()
-		cssUpdateCount := a.cssUpdateCount
-		a.mu.Unlock()
-		if appScreenCssUpdateCount(screen) != cssUpdateCount {
-			a.RefreshCSS()
-		}
-		appScreenPostMessage(screen, NewScreenResume())
 	} else {
 		screen = a.GetDefaultScreen()
 		stack = append(stack, screen)
@@ -4485,7 +4392,7 @@ func (a *App) SwitchMode(mode string) (*AwaitMount, error) {
 
 // AddMode adds a mode and its base screen (Python's add_mode).
 func (a *App) AddMode(mode string, baseScreen any) error {
-	if mode == "_default" {
+	if mode == appDefaultModeName {
 		return NewInvalidModeError("Cannot use '_default' as a custom mode.")
 	}
 	a.mu.Lock()
@@ -4530,7 +4437,7 @@ func (a *App) RemoveMode(mode string) (*AwaitComplete, error) {
 	screens := append([]any(nil), stack...)
 	removeScreens := func() error {
 		for index := len(screens) - 1; index >= 0; index-- {
-			if _, err := a.replaceScreen(screens[index]); err != nil {
+			if err := a.replaceScreen(screens[index]); err != nil {
 				return err
 			}
 		}
@@ -4540,9 +4447,9 @@ func (a *App) RemoveMode(mode string) (*AwaitComplete, error) {
 }
 
 // replaceScreen handles a replaced screen (Python's _replace_screen).
-func (a *App) replaceScreen(screen any) (any, error) {
+func (a *App) replaceScreen(screen any) error {
 	if screen == nil {
-		return nil, nil
+		return nil
 	}
 	if current := a.Screen(); current != nil && current != screen {
 		appScreenRefresh(current, true, false)
@@ -4552,11 +4459,11 @@ func (a *App) replaceScreen(screen any) (any, error) {
 	if !a.IsScreenInstalled(screen) && !a.screenInAnyStack(screen) {
 		a.CaptureMouse(nil)
 		if err := a.removeScreen(screen); err != nil {
-			return screen, err
+			return err
 		}
 		a.SlogLogger().Info(fmt.Sprintf("%v REMOVED", screen))
 	}
-	return screen, nil
+	return nil
 }
 
 func (a *App) screenInAnyStack(screen any) bool {
@@ -4677,7 +4584,7 @@ func (a *App) PushScreenWait(screen any, mode ...string) (any, error) {
 	}
 	result, ok := <-future
 	if !ok {
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None when the screen dismisses without a result
 	}
 	if errResult, ok := result.(error); ok && errResult != nil {
 		return nil, errResult
@@ -4728,8 +4635,7 @@ func (a *App) SwitchScreen(screen any) (*AwaitComplete, error) {
 	}
 	doSwitch := func() error {
 		_ = awaitMount.Await()
-		_, err := a.replaceScreen(topScreen)
-		return err
+		return a.replaceScreen(topScreen)
 	}
 	return NewAwaitComplete(doSwitch).CallNext(&a.MessagePump), nil
 }
@@ -4810,8 +4716,7 @@ func (a *App) popScreenInternal() (*AwaitComplete, error) {
 	}
 	a.SlogLogger().Info(fmt.Sprintf("%v is active", current))
 	doPop := func() error {
-		_, err := a.replaceScreen(previousScreen)
-		return err
+		return a.replaceScreen(previousScreen)
 	}
 	return NewAwaitComplete(doPop).CallNext(&a.MessagePump), nil
 }
@@ -4878,7 +4783,7 @@ func (a *App) GetDefaultScreen() any {
 			return screen
 		}
 	}
-	return NewScreen(WithID("_default"))
+	return NewScreen(WithID(appDefaultModeName))
 }
 
 // ---------------------------------------------------------------------------
@@ -5047,13 +4952,13 @@ func (a *App) DOMBindings() []txbinding.BindingType {
 // App._PSEUDO_CLASSES).
 func (a *App) DOMPseudoClasses() map[string]func(*DOMNode) bool {
 	return map[string]func(*DOMNode) bool{
-		"focus":   func(*DOMNode) bool { return a.AppFocus() },
-		"blur":    func(*DOMNode) bool { return !a.AppFocus() },
-		"dark":    func(*DOMNode) bool { return a.CurrentTheme() != nil && a.CurrentTheme().Dark },
-		"light":   func(*DOMNode) bool { return a.CurrentTheme() != nil && !a.CurrentTheme().Dark },
-		"inline":  func(*DOMNode) bool { return a.IsInline() },
-		"ansi":    func(*DOMNode) bool { return a.NativeANSIColor() },
-		"nocolor": func(*DOMNode) bool { return a.NoColor() },
+		"focus":         func(*DOMNode) bool { return a.AppFocus() },
+		"blur":          func(*DOMNode) bool { return !a.AppFocus() },
+		"dark":          func(*DOMNode) bool { return a.CurrentTheme() != nil && a.CurrentTheme().Dark },
+		"light":         func(*DOMNode) bool { return a.CurrentTheme() != nil && !a.CurrentTheme().Dark },
+		appPseudoInline: func(*DOMNode) bool { return a.IsInline() },
+		"ansi":          func(*DOMNode) bool { return a.NativeANSIColor() },
+		"nocolor":       func(*DOMNode) bool { return a.NoColor() },
 	}
 }
 
@@ -5229,7 +5134,7 @@ func (a *App) DelayUpdate(delay ...float64) {
 		seconds = delay[0]
 	}
 	a.BeginBatch()
-	var endBatch = func() {
+	endBatch := func() {
 		a.EndBatch()
 		a.mu.Lock()
 		count := a.batchCount
@@ -5388,7 +5293,7 @@ func (a *App) SimulateKey(key string) {
 
 // OnExitApp handles ExitApp by stopping the message loop (Python's
 // _on_exit_app).
-func (a *App) OnExitApp(event *ExitApp) {
+func (a *App) OnExitApp(_ *ExitApp) {
 	a.BeginBatch()
 	a.queue.putSentinel()
 }
@@ -5404,7 +5309,7 @@ func (a *App) OnLayoutMessage(message *LayoutMessage) {
 }
 
 // OnIdle checks for a pending resize (Python's _on_idle).
-func (a *App) OnIdle(event *Idle) {
+func (a *App) OnIdle(_ *Idle) {
 	a.mu.Lock()
 	hasResize := a.resizeEvent != nil
 	hasTimer := a.resizeTimer != nil
@@ -5473,7 +5378,7 @@ func (a *App) CheckResize() {
 }
 
 // OnAppFocus handles AppFocus events (Python's _on_app_focus).
-func (a *App) OnAppFocus(event *AppFocus) {
+func (a *App) OnAppFocus(_ *AppFocus) {
 	_ = a.SetAppFocus(true)
 	if s := screenOf(a.Screen()); s != nil {
 		s.RefreshBindings()
@@ -5481,7 +5386,7 @@ func (a *App) OnAppFocus(event *AppFocus) {
 }
 
 // OnAppBlur handles AppBlur events (Python's _on_app_blur).
-func (a *App) OnAppBlur(event *AppBlur) {
+func (a *App) OnAppBlur(_ *AppBlur) {
 	_ = a.SetAppFocus(false)
 	if s := screenOf(a.Screen()); s != nil {
 		s.RefreshBindings()
@@ -5567,7 +5472,7 @@ func appReflectCall(fn reflect.Value, args []reflect.Value) (results []reflect.V
 }
 
 // OnTerminalSupportsSynchronizedOutput handles the terminal support message.
-func (a *App) OnTerminalSupportsSynchronizedOutput(message *TerminalSupportsSynchronizedOutput) {
+func (a *App) OnTerminalSupportsSynchronizedOutput(_ *TerminalSupportsSynchronizedOutput) {
 	a.SlogLogger().Info("SynchronizedOutput mode is supported")
 	if a.driver != nil && !a.driver.IsInline() {
 		a.syncAvailable.Store(true)
@@ -5585,7 +5490,7 @@ func (a *App) OnInBandWindowResize(message *InBandWindowResize) {
 }
 
 // OnSignalResume publishes the resume signal (Python's _resume_signal).
-func (a *App) OnSignalResume(event *DriverSignalResume) {
+func (a *App) OnSignalResume(_ *DriverSignalResume) {
 	a.ResumeSignal()
 }
 
@@ -6141,7 +6046,7 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 		}
 		destination = fmt.Sprint(typed[0])
 		actionName = fmt.Sprint(typed[1])
-		params, _ = appAnySlice(typed[2])
+		params = appAnySlice(typed[2])
 	default:
 		return nil, "", nil, txbinding.NewActionError(fmt.Sprintf("Invalid action: %v", action))
 	}
@@ -6156,7 +6061,7 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 		switch destination {
 		case "app":
 			target = a.outerSelf()
-		case "screen":
+		case appActionTargetScreen:
 			target = a.Screen()
 		case "focused":
 			target = a.Focused()
@@ -6299,13 +6204,7 @@ func appCallMethodWithParams(method reflect.Value, params []any) ([]reflect.Valu
 	methodType := method.Type()
 	errorType := reflect.TypeOf((*error)(nil)).Elem()
 	call := func(args []reflect.Value) ([]reflect.Value, error) {
-		var results []reflect.Value
-		var err error
-		if methodType.IsVariadic() {
-			results, err = appReflectCall(method, args)
-		} else {
-			results, err = appReflectCall(method, args)
-		}
+		results, err := appReflectCall(method, args)
 		if err != nil {
 			return nil, err
 		}
@@ -6391,7 +6290,7 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 			return false
 		}
 		actionName := fmt.Sprint(typed[0])
-		actionParams, _ := appAnySlice(typed[1])
+		actionParams := appAnySlice(typed[1])
 		parsed, err := txbinding.ParseAction(actionName)
 		if err != nil {
 			return false
@@ -6404,7 +6303,7 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 			return false
 		}
 		actionName := fmt.Sprint(typed[0])
-		actionParams, _ := appAnySlice(typed[1])
+		actionParams := appAnySlice(typed[1])
 		parsed, err := txbinding.ParseAction(actionName)
 		if err != nil {
 			return false
@@ -6462,88 +6361,111 @@ func (a *App) OnEvent(event MessageItem) error {
 		return a.MessagePump.OnEvent(event)
 	}
 	if MessageEmbeds(event, (*InputEvent)(nil)) && !event.IsForwarded() {
-		if key, ok := event.(*Key); ok {
-			if !a.AppFocus() {
-				_ = a.SetAppFocus(true)
-			}
-			screen := a.Screen()
-			if screen != nil {
-				if appScreenMaximized(screen) != nil && key.Key == "escape" && a.escapeToMinimizeEffective() {
-					appScreenMinimize(screen)
-					return nil
-				}
-				if a.Focused() != nil {
-					appScreenClearTooltip(screen)
-				}
-			}
-			if handled, err := a.CheckBindings(key.Key, true); err != nil {
-				a.HandleException(err)
-			} else if !handled {
-				forwardTarget := a.Focused()
-				if forwardTarget == nil {
-					forwardTarget = screen
-				}
-				appForwardEvent(forwardTarget, event)
-			}
-			return nil
-		}
-		if mouse := appMouseEventOf(event); mouse != nil {
-			if !a.AppFocus() {
-				_ = a.SetAppFocus(true)
-			}
-			a.mousePosition = txgeom.Offset{X: mouse.X, Y: mouse.Y}
-			a.mousePositionHighResolution = [2]float64{mouse.PointerScreenX, mouse.PointerScreenY}
-			if MessageEmbeds(event, (*MouseDown)(nil)) {
-				widget, _, err := a.GetWidgetAt(mouse.X, mouse.Y)
-				if err != nil {
-					a.mouseDownWidget = nil
-				} else {
-					a.mouseDownWidget = widget
-				}
-			}
-			screen := a.Screen()
-			appForwardEvent(screen, event)
-			if MessageEmbeds(event, (*MouseUp)(nil)) && a.mouseDownWidget != nil {
-				screenOffset := mouse.ScreenOffset()
-				mouseUpWidget, _, err := a.GetWidgetAt(screenOffset.X, screenOffset.Y)
-				if err == nil && appSameWidget(mouseUpWidget, a.mouseDownWidget) {
-					sameOffset := a.clickChainLastOffset != nil && *a.clickChainLastOffset == screenOffset
-					withinTime := a.clickChainLastTime != nil && mouse.Time-*a.clickChainLastTime <= a.ClickChainTimeThreshold()
-					if sameOffset && withinTime {
-						a.chainedClicks++
-					} else {
-						a.chainedClicks = 1
-					}
-					clickEvent := ClickFromEvent(a.mouseDownWidget, mouse, a.chainedClicks)
-					now := mouse.Time
-					offset := screenOffset
-					a.clickChainLastTime = &now
-					a.clickChainLastOffset = &offset
-					appForwardEvent(screen, clickEvent)
-				}
-			}
-			return nil
-		}
-		if paste, ok := event.(*Paste); ok {
-			target := a.Focused()
-			if target == nil {
-				target = a.Screen()
-			}
-			appForwardEvent(target, paste)
-			return nil
-		}
-		appForwardEvent(a.Screen(), event)
+		a.handleInputEvent(event)
 		return nil
 	}
 	if paste, ok := event.(*Paste); ok && !paste.IsForwarded() {
-		target := a.Focused()
-		if target == nil {
-			target = a.Screen()
-		}
-		appForwardEvent(target, paste)
+		a.forwardPaste(paste)
 		return nil
 	}
 	return a.MessagePump.OnEvent(event)
+}
+
+// handleInputEvent dispatches a non-forwarded input event.
+func (a *App) handleInputEvent(event MessageItem) {
+	if key, ok := event.(*Key); ok {
+		a.handleKeyEvent(key)
+		return
+	}
+	if mouse := appMouseEventOf(event); mouse != nil {
+		a.handleMouseEvent(event, mouse)
+		return
+	}
+	if paste, ok := event.(*Paste); ok {
+		a.forwardPaste(paste)
+		return
+	}
+	appForwardEvent(a.Screen(), event)
+}
+
+// handleKeyEvent handles a key press at the app level.
+func (a *App) handleKeyEvent(key *Key) {
+	if !a.AppFocus() {
+		_ = a.SetAppFocus(true)
+	}
+	screen := a.Screen()
+	if screen != nil {
+		if appScreenMaximized(screen) != nil && key.Key == string(txkeys.KeysEscape) && a.escapeToMinimizeEffective() {
+			appScreenMinimize(screen)
+			return
+		}
+		if a.Focused() != nil {
+			appScreenClearTooltip(screen)
+		}
+	}
+	if handled, err := a.CheckBindings(key.Key, true); err != nil {
+		a.HandleException(err)
+	} else if !handled {
+		forwardTarget := a.Focused()
+		if forwardTarget == nil {
+			forwardTarget = screen
+		}
+		appForwardEvent(forwardTarget, key)
+	}
+}
+
+// handleMouseEvent handles a mouse event and synthesizes chained clicks.
+func (a *App) handleMouseEvent(event MessageItem, mouse *MouseEvent) {
+	if !a.AppFocus() {
+		_ = a.SetAppFocus(true)
+	}
+	a.mousePosition = txgeom.Offset{X: mouse.X, Y: mouse.Y}
+	a.mousePositionHighResolution = [2]float64{mouse.PointerScreenX, mouse.PointerScreenY}
+	if MessageEmbeds(event, (*MouseDown)(nil)) {
+		widget, _, err := a.GetWidgetAt(mouse.X, mouse.Y)
+		if err != nil {
+			a.mouseDownWidget = nil
+		} else {
+			a.mouseDownWidget = widget
+		}
+	}
+	screen := a.Screen()
+	appForwardEvent(screen, event)
+	if MessageEmbeds(event, (*MouseUp)(nil)) && a.mouseDownWidget != nil {
+		a.handleMouseUp(screen, mouse)
+	}
+}
+
+// handleMouseUp synthesizes a click when the mouse is released on the widget
+// that received the matching mouse down.
+func (a *App) handleMouseUp(screen any, mouse *MouseEvent) {
+	screenOffset := mouse.ScreenOffset()
+	mouseUpWidget, _, err := a.GetWidgetAt(screenOffset.X, screenOffset.Y)
+	if err != nil || !appSameWidget(mouseUpWidget, a.mouseDownWidget) {
+		return
+	}
+	sameOffset := a.clickChainLastOffset != nil && *a.clickChainLastOffset == screenOffset
+	withinTime := a.clickChainLastTime != nil && mouse.Time-*a.clickChainLastTime <= a.ClickChainTimeThreshold()
+	if sameOffset && withinTime {
+		a.chainedClicks++
+	} else {
+		a.chainedClicks = 1
+	}
+	clickEvent := ClickFromEvent(a.mouseDownWidget, mouse, a.chainedClicks)
+	now := mouse.Time
+	offset := screenOffset
+	a.clickChainLastTime = &now
+	a.clickChainLastOffset = &offset
+	appForwardEvent(screen, clickEvent)
+}
+
+// forwardPaste forwards a paste event to the focused widget or active screen.
+func (a *App) forwardPaste(paste *Paste) {
+	target := a.Focused()
+	if target == nil {
+		target = a.Screen()
+	}
+	appForwardEvent(target, paste)
 }
 
 func appForwardEvent(target any, event any) {
@@ -6611,32 +6533,8 @@ func (a *App) GetSystemCommands(screen any) []SystemCommandEntry {
 			Title: "Keys", Help: "Show help for the focused widget and a summary of available keys", Callback: a.ActionShowHelpPanel,
 		})
 	}
-	if appScreenMaximized(screen) != nil {
-		var callback any = a.ActionMinimizeScreen
-		if base := appScreenBase(screen); base != nil {
-			callback = base.ActionMinimize
-		}
-		commands = append(commands, SystemCommandEntry{
-			Title: "Minimize", Help: "Minimize the widget and restore to normal size", Callback: callback,
-		})
-	} else if focused := appScreenFocused(screen); focused != nil {
-		allowMaximize := false
-		if w := widgetOf(focused); w != nil {
-			if hook, ok := domOverride[interface{ AllowMaximize() bool }](focused); ok {
-				allowMaximize = hook.AllowMaximize()
-			} else {
-				allowMaximize = w.AllowMaximize()
-			}
-		}
-		if allowMaximize {
-			var callback any = a.ActionMaximizeScreen
-			if base := appScreenBase(screen); base != nil {
-				callback = base.ActionMaximize
-			}
-			commands = append(commands, SystemCommandEntry{
-				Title: "Maximize", Help: "Maximize the focused widget", Callback: callback,
-			})
-		}
+	if entry, ok := a.systemCommandResize(screen); ok {
+		commands = append(commands, entry)
 	}
 	commands = append(commands, SystemCommandEntry{
 		Title: "Screenshot",
@@ -6648,6 +6546,44 @@ func (a *App) GetSystemCommands(screen any) []SystemCommandEntry {
 		},
 	})
 	return commands
+}
+
+// systemCommandResize returns the Minimize or Maximize system command for
+// the screen, if available.
+func (a *App) systemCommandResize(screen any) (SystemCommandEntry, bool) {
+	if appScreenMaximized(screen) != nil {
+		var callback any = a.ActionMinimizeScreen
+		if base := appScreenBase(screen); base != nil {
+			callback = base.ActionMinimize
+		}
+		return SystemCommandEntry{
+			Title: "Minimize", Help: "Minimize the widget and restore to normal size", Callback: callback,
+		}, true
+	}
+	focused := appScreenFocused(screen)
+	if focused == nil {
+		return SystemCommandEntry{}, false
+	}
+	w := widgetOf(focused)
+	if w == nil {
+		return SystemCommandEntry{}, false
+	}
+	var allowMaximize bool
+	if hook, ok := domOverride[interface{ AllowMaximize() bool }](focused); ok {
+		allowMaximize = hook.AllowMaximize()
+	} else {
+		allowMaximize = w.AllowMaximize()
+	}
+	if !allowMaximize {
+		return SystemCommandEntry{}, false
+	}
+	var callback any = a.ActionMaximizeScreen
+	if base := appScreenBase(screen); base != nil {
+		callback = base.ActionMaximize
+	}
+	return SystemCommandEntry{
+		Title: "Maximize", Help: "Maximize the focused widget", Callback: callback,
+	}, true
 }
 
 // ActionMinimizeScreen minimizes the current screen.
@@ -6738,14 +6674,17 @@ func (a *App) ActionFocus(widgetID string) error {
 	}
 	query, err := dn.Query("#" + widgetID)
 	if err != nil {
-		return nil
+		return err
 	}
 	node, err := query.First()
-	if err != nil {
+	if err == nil {
+		if appWidgetBase(node) != nil {
+			a.SetFocus(node)
+		}
 		return nil
 	}
-	if appWidgetBase(node) != nil {
-		a.SetFocus(node)
+	if _, isNoMatches := errors.AsType[*NoMatches](err); !isNoMatches {
+		return err
 	}
 	return nil
 }
@@ -6941,7 +6880,7 @@ func (a *App) ActionSimulateKey(key string) {
 // ActionSuspendProcess suspends the process into the background (Python's
 // action_suspend_process).
 func (a *App) ActionSuspendProcess() {
-	if runtime.GOOS != "windows" && a.driver != nil && a.driver.CanSuspend() {
+	if runtime.GOOS != appOSWindows && a.driver != nil && a.driver.CanSuspend() {
 		a.SuspendSignal()
 		platformSuspendProcess()
 	}
@@ -6993,24 +6932,7 @@ func (a *App) Notify(message string, args ...any) {
 	config := defaultNotifyConfig()
 	if len(args) > 0 {
 		if _, positional := args[0].(string); positional {
-			if len(args) > 0 {
-				config.title, _ = appAnyString(args[0])
-			}
-			if len(args) > 1 {
-				if value, ok := appAnyString(args[1]); ok {
-					config.severity = value
-				}
-			}
-			if len(args) > 2 {
-				if value, ok := appAnyFloat(args[2]); ok {
-					config.timeout = &value
-				}
-			}
-			if len(args) > 3 {
-				if value, ok := appAnyBool(args[3]); ok {
-					config.markup = value
-				}
-			}
+			applyNotifyPositional(&config, args)
 		} else {
 			for _, arg := range args {
 				if option, ok := arg.(NotifyOption); ok && option != nil {
@@ -7024,6 +6946,27 @@ func (a *App) Notify(message string, args ...any) {
 		severity = "information"
 	}
 	a.notifyInternal(message, config.title, severity, config.timeout, config.markup)
+}
+
+// applyNotifyPositional fills config from positional arguments: title,
+// severity, timeout and markup.
+func applyNotifyPositional(config *notifyConfig, args []any) {
+	config.title, _ = appAnyString(args[0])
+	if len(args) > 1 {
+		if value, ok := appAnyString(args[1]); ok {
+			config.severity = value
+		}
+	}
+	if len(args) > 2 {
+		if value, ok := appAnyFloat(args[2]); ok {
+			config.timeout = &value
+		}
+	}
+	if len(args) > 3 {
+		if value, ok := appAnyBool(args[3]); ok {
+			config.markup = value
+		}
+	}
 }
 
 func (a *App) notifyInternal(message string, title string, severity string, timeout *float64, markup bool) {
@@ -7219,7 +7162,7 @@ func (a *App) EndCapturePrint(target any) {
 }
 
 // Flush is called when captured stdout or stderr is flushed (Python's _flush).
-func (a *App) Flush(stderr ...bool) {
+func (a *App) Flush(_ ...bool) {
 	if a != nil && a.devtoolsRedirector != nil {
 		if flusher, ok := a.devtoolsRedirector.(interface{ Flush() }); ok {
 			flusher.Flush()
@@ -7327,17 +7270,17 @@ func appGuessMimeType(fileName string) string {
 	return strings.TrimSpace(guessed)
 }
 
-func appOpenDeliverySource(pathOrFile any, config deliverOptions) (io.Reader, *string, *string, error) {
+func appOpenDeliverySource(pathOrFile any, config deliverOptions) (io.Reader, *string, error) {
 	if path, ok := pathOrFile.(string); ok {
 		file, err := os.Open(path)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, fmt.Errorf("deliver: open %s: %w", path, err)
 		}
 		fileName := filepath.Base(path)
 		if config.saveFilename != nil && *config.saveFilename != "" {
 			fileName = *config.saveFilename
 		}
-		return file, &fileName, nil, nil
+		return file, &fileName, nil
 	}
 	if reader, ok := pathOrFile.(io.Reader); ok {
 		var fileName string
@@ -7350,15 +7293,15 @@ func appOpenDeliverySource(pathOrFile any, config deliverOptions) (io.Reader, *s
 		if fileName != "" {
 			namePtr = &fileName
 		}
-		return reader, namePtr, nil, nil
+		return reader, namePtr, nil
 	}
-	return nil, nil, nil, fmt.Errorf("deliver: unsupported source type %T", pathOrFile)
+	return nil, nil, fmt.Errorf("deliver: unsupported source type %T", pathOrFile)
 }
 
 // DeliverText delivers a text file to the user (Python's deliver_text).
 func (a *App) DeliverText(pathOrFile any, options ...DeliverOption) (string, error) {
 	config := parseDeliverOptions(options)
-	binary, fileName, _, err := appOpenDeliverySource(pathOrFile, config)
+	binary, fileName, err := appOpenDeliverySource(pathOrFile, config)
 	if err != nil {
 		return "", err
 	}
@@ -7382,7 +7325,7 @@ func (a *App) DeliverText(pathOrFile any, options ...DeliverOption) (string, err
 // DeliverBinary delivers a binary file to the user (Python's deliver_binary).
 func (a *App) DeliverBinary(pathOrFile any, options ...DeliverOption) (string, error) {
 	config := parseDeliverOptions(options)
-	binary, fileName, _, err := appOpenDeliverySource(pathOrFile, config)
+	binary, fileName, err := appOpenDeliverySource(pathOrFile, config)
 	if err != nil {
 		return "", err
 	}
@@ -7413,16 +7356,10 @@ func (a *App) deliverBinaryInternal(binary io.Reader, config deliverOptions, fil
 	if saveFilename == "" {
 		saveFilename = txpycompat.GenerateDatetimeFilename(a.Title(), "", "")
 	}
-	directory := ""
-	if config.saveDirectory != nil && *config.saveDirectory != "" {
-		directory = *config.saveDirectory
-	} else {
-		directory = appUserDownloadsPath()
-	}
 	deliveryKey := appUUIDHex()
 	options := DeliverBinaryOptions{
 		DeliveryKey: deliveryKey,
-		SavePath:    filepath.Join(directory, saveFilename),
+		SavePath:    filepath.Join(appDeliveryDirectory(config), saveFilename),
 		OpenMethod:  config.openMethod,
 		Encoding:    encoding,
 		MimeType:    mimeType,
@@ -7430,6 +7367,14 @@ func (a *App) deliverBinaryInternal(binary io.Reader, config deliverOptions, fil
 	}
 	driver.DeliverBinary(binary, options)
 	return deliveryKey, nil
+}
+
+// appDeliveryDirectory returns the directory where delivered files are saved.
+func appDeliveryDirectory(config deliverOptions) string {
+	if config.saveDirectory != nil && *config.saveDirectory != "" {
+		return *config.saveDirectory
+	}
+	return appUserDownloadsPath()
 }
 
 func appUserDownloadsPath() string {
@@ -7539,20 +7484,20 @@ func (a *App) exportScreenshotNow(title string, simplify bool, screen any) strin
 }
 
 // ExportText exports the current screen as plain text.
-func (a *App) ExportText(clear ...bool) string {
+func (a *App) ExportText(clearOutput ...bool) string {
 	if a == nil {
 		return ""
 	}
 	screen := a.Screen()
 	if screen == nil {
-		return a.exportTextNow(clear...)
+		return a.exportTextNow(clearOutput...)
 	}
 	var result string
-	appRunOnScreenPump(screen, func() { result = a.exportTextNow(clear...) })
+	appRunOnScreenPump(screen, func() { result = a.exportTextNow(clearOutput...) })
 	return result
 }
 
-func (a *App) exportTextNow(clear ...bool) string {
+func (a *App) exportTextNow(clearOutput ...bool) string {
 	screen := a.Screen()
 	size := a.Size()
 	width, height := size.Width, size.Height
@@ -7576,8 +7521,8 @@ func (a *App) exportTextNow(clear ...bool) string {
 		console.Print(renderable)
 	}
 	clearValue := true
-	if len(clear) > 0 {
-		clearValue = clear[0]
+	if len(clearOutput) > 0 {
+		clearValue = clearOutput[0]
 	}
 	return console.ExportText(rich.WithExportTextClear(clearValue), rich.WithExportTextStyles(false))
 }
@@ -7608,7 +7553,7 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 	if path != nil && *path != "" {
 		directory = *path
 	}
-	svgFilename := ""
+	var svgFilename string
 	if filename != nil && *filename != "" {
 		svgFilename = *filename
 	} else {
@@ -7616,8 +7561,8 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 	}
 	svgPath := appExpandUser(filepath.Join(directory, svgFilename))
 	svg := a.ExportScreenshot("", false)
-	if err := os.WriteFile(svgPath, []byte(svg), 0o644); err != nil {
-		return "", err
+	if err := os.WriteFile(svgPath, []byte(svg), 0o600); err != nil {
+		return "", fmt.Errorf("save screenshot: %w", err)
 	}
 	return svgPath, nil
 }
@@ -7625,7 +7570,7 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 // DeliverScreenshot delivers a screenshot of the app (Python's
 // deliver_screenshot).
 func (a *App) DeliverScreenshot(filename *string, path *string, timeFormat *string) (string, error) {
-	svgFilename := ""
+	var svgFilename string
 	if filename != nil && *filename != "" {
 		svgFilename = *filename
 	} else {
@@ -7758,12 +7703,8 @@ func (a *App) RunTest(fn func(*Pilot) error, options ...RunTestOption) error {
 	return a.runWithConfig(config, fn)
 }
 
-// runWithConfig starts the app message loop and, when pilotFn is non-nil,
-// runs pilotFn once the app is ready before shutting the app down.
-func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error {
-	a.runMu.Lock()
-	defer a.runMu.Unlock()
-
+// prepareRun resets the app state for a new run with config.
+func (a *App) prepareRun(config runConfig) {
 	a.mu.Lock()
 	a.runConfig = config
 	a.exit = false
@@ -7780,7 +7721,7 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 	a.shutdownOnce = sync.Once{}
 	a.currentMode = a.config.defaultModeValue
 	if a.currentMode == "" {
-		a.currentMode = "_default"
+		a.currentMode = appDefaultModeName
 	}
 	a.screenStacks = map[string][]any{a.currentMode: {}}
 	a.deferredStartMu.Lock()
@@ -7800,6 +7741,58 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 	} else {
 		a.SetMessageHook(nil)
 	}
+}
+
+// runPilot waits for the app to be ready and runs pilotFn on it.
+func (a *App) runPilot(pilotFn func(*Pilot) error, ready <-chan struct{}, done chan error) error {
+	select {
+	case <-ready:
+	case loopErr := <-done:
+		_ = loopErr
+	case <-a.exceptionEvent:
+	}
+	a.mu.Lock()
+	startupErr := a.exception
+	a.mu.Unlock()
+	if startupErr != nil {
+		// HandleException has already asked the loop to close (Panic calls
+		// CloseMessagesNoWait). Let the loop unwind before Shutdown marks
+		// the app as closing: callbacks queued on the screen pump by the
+		// startup sequence are skipped once the app is closing, which would
+		// stall the loop until the pump timeout.
+		select {
+		case loopErr := <-done:
+			_ = loopErr
+		case <-time.After(5 * time.Second):
+		}
+		a.Shutdown()
+		return startupErr
+	}
+	pilot := NewPilot(a)
+	var pilotErr error
+	if _, err := pilot.WaitForScreen(); err != nil {
+		pilotErr = err
+	} else {
+		pilotErr = pilotFn(pilot)
+	}
+	a.Shutdown()
+	loopErr := <-done
+	if pilotErr != nil {
+		return pilotErr
+	}
+	if err := a.Exception(); err != nil {
+		return err
+	}
+	return loopErr
+}
+
+// runWithConfig starts the app message loop and, when pilotFn is non-nil,
+// runs pilotFn once the app is ready before shutting the app down.
+func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error {
+	a.runMu.Lock()
+	defer a.runMu.Unlock()
+
+	a.prepareRun(config)
 
 	ready := make(chan struct{})
 	var readyOnce sync.Once
@@ -7821,47 +7814,11 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 		done <- err
 	}()
 
-	var pilotErr error
 	var autoPilotErr error
 	var autoPilotDone chan struct{}
 
 	if pilotFn != nil {
-		select {
-		case <-ready:
-		case <-done:
-		case <-a.exceptionEvent:
-		}
-		a.mu.Lock()
-		startupErr := a.exception
-		a.mu.Unlock()
-		if startupErr != nil {
-			// HandleException has already asked the loop to close (Panic calls
-			// CloseMessagesNoWait). Let the loop unwind before Shutdown marks
-			// the app as closing: callbacks queued on the screen pump by the
-			// startup sequence are skipped once the app is closing, which would
-			// stall the loop until the pump timeout.
-			select {
-			case <-done:
-			case <-time.After(5 * time.Second):
-			}
-			a.Shutdown()
-			return startupErr
-		}
-		pilot := NewPilot(a)
-		if _, err := pilot.WaitForScreen(); err != nil {
-			pilotErr = err
-		} else {
-			pilotErr = pilotFn(pilot)
-		}
-		a.Shutdown()
-		loopErr := <-done
-		if pilotErr != nil {
-			return pilotErr
-		}
-		if err := a.Exception(); err != nil {
-			return err
-		}
-		return loopErr
+		return a.runPilot(pilotFn, ready, done)
 	}
 
 	if config.autoPilot != nil || Press != "" {
@@ -7884,7 +7841,8 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 			}()
 			select {
 			case <-ready:
-			case <-done:
+			case loopErr := <-done:
+				_ = loopErr
 				return
 			case <-a.exceptionEvent:
 				return
@@ -8013,11 +7971,12 @@ func (a *App) buildDriver(config runConfig) DriverInterface {
 		WithDriverSizeValue(config.size),
 	}
 	var driver DriverInterface
-	if config.headless {
+	switch {
+	case config.headless:
 		driver = NewHeadlessDriver(a, options...)
-	} else if config.inline && runtime.GOOS != "windows" {
+	case config.inline && runtime.GOOS != appOSWindows:
 		driver = NewLinuxInlineDriver(a, options...)
-	} else {
+	default:
 		factory := a.driverFactory
 		if factory == nil {
 			factory = a.getDriverClass()
@@ -8313,11 +8272,9 @@ func (a *App) PressKeys(keys []string) error {
 // Pruning
 // ---------------------------------------------------------------------------
 
-// Prune prunes nodes from the DOM (Python's App._prune). parent is optional.
-func (a *App) Prune(nodes []any, parent ...any) *AwaitRemove {
-	if len(nodes) == 0 {
-		return NewAwaitRemove(nil, nil)
-	}
+// appPruneRegistry posts Prune messages and returns the registry keys of
+// every node being pruned.
+func appPruneRegistry(nodes []any) map[any]struct{} {
 	pruning := map[any]struct{}{}
 	for _, node := range nodes {
 		dn := domNodeOf(node)
@@ -8329,19 +8286,85 @@ func (a *App) Prune(nodes []any, parent ...any) *AwaitRemove {
 			pruning[appRegistryKey(child)] = struct{}{}
 		}
 	}
-	if dn := domNodeOf(nodes[0]); dn != nil {
-		if screen := dn.Screen(); screen != nil {
-			if focused := appScreenFocused(screen); focused != nil {
-				if _, ok := pruning[appRegistryKey(focused)]; ok {
-					avoiding := make([]any, 0, len(pruning))
-					for key := range pruning {
-						avoiding = append(avoiding, key)
-					}
-					appScreenResetFocus(screen, focused, avoiding)
-				}
-			}
+	return pruning
+}
+
+// appPruneResetFocus moves focus away from a focused widget that is being
+// pruned.
+func appPruneResetFocus(node any, pruning map[any]struct{}) {
+	dn := domNodeOf(node)
+	if dn == nil {
+		return
+	}
+	screen := dn.Screen()
+	if screen == nil {
+		return
+	}
+	focused := appScreenFocused(screen)
+	if focused == nil {
+		return
+	}
+	if _, ok := pruning[appRegistryKey(focused)]; !ok {
+		return
+	}
+	avoiding := make([]any, 0, len(pruning))
+	for key := range pruning {
+		avoiding = append(avoiding, key)
+	}
+	appScreenResetFocus(screen, focused, avoiding)
+}
+
+// appPruneRefreshParent refreshes the parent after pruning has completed.
+func (a *App) appPruneRefreshParent(parentNode any) {
+	if parentNode == nil {
+		return
+	}
+	pdn := domNodeOf(parentNode)
+	if pdn == nil {
+		return
+	}
+	if screen := pdn.Screen(); screen != nil && appScreenIsRunning(screen) {
+		a.updateMouseOver(screen)
+	}
+	if wd := appWidgetBase(parentNode); wd != nil {
+		wd.Refresh(WithDOMRefreshLayout(true))
+	} else {
+		if w := widgetOf(parentNode); w != nil {
+			w.Refresh(WithDOMRefreshLayout(true))
 		}
 	}
+}
+
+// appPruneTasks waits for each pruned node's task to finish.
+func appPruneTasks(nodes []any) []txreactive.Awaitable {
+	tasks := make([]txreactive.Awaitable, 0, len(nodes))
+	for _, node := range nodes {
+		dn := domNodeOf(node)
+		if dn == nil {
+			continue
+		}
+		task := dn.Task()
+		if task == nil {
+			continue
+		}
+		tasks = append(tasks, AwaitableFunc(func() error {
+			select {
+			case <-task:
+			case <-time.After(5 * time.Second):
+			}
+			return nil
+		}))
+	}
+	return tasks
+}
+
+// Prune prunes nodes from the DOM (Python's App._prune). parent is optional.
+func (a *App) Prune(nodes []any, parent ...any) *AwaitRemove {
+	if len(nodes) == 0 {
+		return NewAwaitRemove(nil, nil)
+	}
+	pruning := appPruneRegistry(nodes)
+	appPruneResetFocus(nodes[0], pruning)
 	for key := range pruning {
 		if dn := domNodeOf(key); dn != nil {
 			dn.SetPruning(true)
@@ -8352,41 +8375,10 @@ func (a *App) Prune(nodes []any, parent ...any) *AwaitRemove {
 		parentNode = parent[0]
 	}
 	postMount := func() error {
-		if parentNode == nil {
-			return nil
-		}
-		if pdn := domNodeOf(parentNode); pdn != nil {
-			if screen := pdn.Screen(); screen != nil && appScreenIsRunning(screen) {
-				a.updateMouseOver(screen)
-			}
-			if wd := appWidgetBase(parentNode); wd != nil {
-				wd.Refresh(WithDOMRefreshLayout(true))
-			} else {
-				if w := widgetOf(parentNode); w != nil {
-					w.Refresh(WithDOMRefreshLayout(true))
-				}
-			}
-		}
+		a.appPruneRefreshParent(parentNode)
 		return nil
 	}
-	tasks := make([]txreactive.Awaitable, 0, len(nodes))
-	for _, node := range nodes {
-		dn := domNodeOf(node)
-		if dn == nil {
-			continue
-		}
-		if task := dn.Task(); task != nil {
-			taskChannel := task
-			tasks = append(tasks, AwaitableFunc(func() error {
-				select {
-				case <-taskChannel:
-				case <-time.After(5 * time.Second):
-				}
-				return nil
-			}))
-		}
-	}
-	awaitComplete := NewAwaitRemove(tasks, postMount)
+	awaitComplete := NewAwaitRemove(appPruneTasks(nodes), postMount)
 	a.CallNextErr(awaitComplete.Call)
 	return awaitComplete
 }

@@ -10,6 +10,7 @@ package pycompat
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 )
 
@@ -100,7 +101,7 @@ func (q *Queue[T]) GetContext(ctx context.Context) (T, error) {
 	for {
 		if err := ctx.Err(); err != nil {
 			var zero T
-			return zero, err
+			return zero, fmt.Errorf("queue get cancelled: %w", err)
 		}
 		q.mu.Lock()
 		if value, ok := q.popLocked(); ok {
@@ -115,7 +116,10 @@ func (q *Queue[T]) GetContext(ctx context.Context) (T, error) {
 		select {
 		case <-ctx.Done():
 			var zero T
-			return zero, ctx.Err()
+			if err := ctx.Err(); err != nil {
+				return zero, fmt.Errorf("queue get cancelled: %w", err)
+			}
+			return zero, nil
 		case <-notify:
 		}
 	}

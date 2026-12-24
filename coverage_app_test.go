@@ -24,19 +24,6 @@ import (
 // Shared test helpers and types (prefixed "cva" to avoid collisions)
 // ---------------------------------------------------------------------------
 
-type cvaCommandSlice []any
-
-type cvaBindingSlice []BindingType
-
-type cvaBPStruct struct {
-	Minimum int
-	Class   string
-}
-
-type cvaBPOneField struct {
-	Only int
-}
-
 // cvaClassFieldsApp exercises the DOM* class-config resolution using typed
 // provider methods.
 type cvaClassFieldsApp struct {
@@ -269,23 +256,7 @@ func TestCoverageAppClassConfigFields(t *testing.T) {
 	}
 }
 
-type cvaCSSHolder struct {
-	BP       []any
-	BPScalar int
-	BPPtr    *[]any
-	BPAny    any
-	NilSlice []any
-}
-
-type cvaNamedMap map[string]any
-type cvaNamedStrMap map[string]string
-type cvaNamedSlice []string
-
-type cvaMapHolder struct {
-	Named cvaNamedMap
-}
-
-type cvaChecker struct{ state any }
+type cvaChecker struct{}
 type cvaBoolChecker struct{}
 type cvaPtrChecker struct{ state *bool }
 type cvaNoResultChecker struct{}
@@ -366,8 +337,8 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 	}
 
 	// appEventStyle
-	if style, ok := appEventStyle(NewMouseDown(nil, 1, 1, 0, 0, 0, false, false, false, nil, nil, &style)); !ok || style.Bold == nil || !*style.Bold {
-		t.Errorf("appEventStyle(MouseDown) = %v, %v", style, ok)
+	if evStyle, ok := appEventStyle(NewMouseDown(nil, 1, 1, 0, 0, 0, false, false, false, nil, nil, &style)); !ok || evStyle.Bold == nil || !*evStyle.Bold {
+		t.Errorf("appEventStyle(MouseDown) = %v, %v", evStyle, ok)
 	}
 	if _, ok := appEventStyle(NewKey("a", nil)); ok {
 		t.Error("appEventStyle(Key) ok = true")
@@ -380,11 +351,11 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 	styled := struct {
 		Style rich.Style
 	}{Style: rich.Style{Italic: &italic}}
-	if style, ok := appEventStyle(&styled); !ok || style.Italic == nil || !*style.Italic {
-		t.Errorf("appEventStyle(struct Style) = %v, %v", style, ok)
+	if evStyle, ok := appEventStyle(&styled); !ok || evStyle.Italic == nil || !*evStyle.Italic {
+		t.Errorf("appEventStyle(struct Style) = %v, %v", evStyle, ok)
 	}
-	if style, ok := appEventStyle(cvaStyleMethodEvent{}); !ok || style.Underline == nil || !*style.Underline {
-		t.Errorf("appEventStyle(Style method) = %v, %v", style, ok)
+	if evStyle, ok := appEventStyle(cvaStyleMethodEvent{}); !ok || evStyle.Underline == nil || !*evStyle.Underline {
+		t.Errorf("appEventStyle(Style method) = %v, %v", evStyle, ok)
 	}
 	if _, ok := appEventStyle(struct{ Style string }{"x"}); ok {
 		t.Error("appEventStyle(wrong Style field) ok = true")
@@ -405,12 +376,12 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 	// A void autopilot callback runs to completion.
 	var pilot *Pilot
 	called := false
-	pilotFn := func(*Pilot) error {
+	pilotFn := func(*Pilot) {
 		called = true
-		return nil
 	}
-	if err := pilotFn(pilot); err != nil || !called {
-		t.Errorf("autoPilot = %v, %v", err, called)
+	pilotFn(pilot)
+	if !called {
+		t.Errorf("autoPilot called = %v", called)
 	}
 	// CallFromThread propagates a panic as a *rich.PanicError.
 	app := cvaNewLiveApp()
@@ -420,10 +391,10 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 			done <- app.CallFromThread(func() { panic("boom") })
 		}()
 		select {
-		case err := <-done:
+		case callErr := <-done:
 			var panicErr *rich.PanicError
-			if !errors.As(err, &panicErr) {
-				return fmt.Errorf("CallFromThread panic error = %T (%w), want *rich.PanicError", err, err)
+			if !errors.As(callErr, &panicErr) {
+				return fmt.Errorf("CallFromThread panic error = %T (%w), want *rich.PanicError", callErr, callErr)
 			}
 			return nil
 		case <-time.After(2 * time.Second):
@@ -442,9 +413,9 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 			done <- app2.CallFromThreadE(func() error { return sentinel })
 		}()
 		select {
-		case err := <-done:
-			if !errors.Is(err, sentinel) {
-				return fmt.Errorf("CallFromThreadE error = %w, want sentinel", err)
+		case callErr := <-done:
+			if !errors.Is(callErr, sentinel) {
+				return fmt.Errorf("CallFromThreadE error = %w, want sentinel", callErr)
 			}
 			return nil
 		case <-time.After(2 * time.Second):
@@ -610,7 +581,7 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 		t.Errorf("parseActionTarget(default namespace) = %v, %v", target, err)
 	}
 	// Invalid parse.
-	if _, _, _, err := app.parseActionTarget("app.record(01)", nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget("app.record(01)", nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(invalid) expected error")
 	}
 	// ActionParseResult and pointer form.
@@ -624,7 +595,7 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 		t.Errorf("parseActionTarget(*ActionParseResult) = %v %q %v", target, name, err)
 	}
 	var nilParsed *ActionParseResult
-	if _, _, _, err := app.parseActionTarget(nilParsed, nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget(nilParsed, nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(nil *ActionParseResult) expected error")
 	}
 	// ActionTuple form.
@@ -633,14 +604,14 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 	if err != nil || target != app.outerSelf() || name != "record" || len(params) != 2 || params[1] != 2 {
 		t.Errorf("parseActionTarget(ActionTuple) = %v %q %#v %v", target, name, params, err)
 	}
-	if _, _, _, err := app.parseActionTarget(ActionTuple{"app", "record"}, nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget(ActionTuple{"app", "record"}, nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(short tuple) expected error")
 	}
-	if _, _, _, err := app.parseActionTarget(123, nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget(123, nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(int) expected error")
 	}
 	// Unknown namespace and namespaces map override.
-	if _, _, _, err := app.parseActionTarget("nope.action", nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget("nope.action", nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(unknown namespace) expected error")
 	}
 	override := &cvaChecker{}
@@ -649,10 +620,10 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 		t.Errorf("parseActionTarget(namespaces) = %v, %v", target, err)
 	}
 	// Unavailable targets.
-	if _, _, _, err := app.parseActionTarget("screen.action", nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget("screen.action", nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(screen without screen) expected error")
 	}
-	if _, _, _, err := app.parseActionTarget("focused.action", nil, nil); err == nil {
+	if _, _, _, parseErr := app.parseActionTarget("focused.action", nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(focused without focus) expected error")
 	}
 
@@ -1357,52 +1328,16 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 // Screen binding chain reflection and CheckBindings
 // ---------------------------------------------------------------------------
 
-type cvaChainExactScreen struct {
-	chain []ScreenBinding
-	modal []ScreenBinding
-}
-
-func (s *cvaChainExactScreen) BindingChain() []ScreenBinding      { return s.chain }
-func (s *cvaChainExactScreen) ModalBindingChain() []ScreenBinding { return s.modal }
-
-type cvaChainAnyScreen struct {
-	chain []any
-	modal []any
-}
-
-func (s *cvaChainAnyScreen) BindingChain() []any      { return s.chain }
-func (s *cvaChainAnyScreen) ModalBindingChain() []any { return s.modal }
-
-type cvaChainWrongScreen struct{}
-
-func (s *cvaChainWrongScreen) BindingChain() string { return "wrong" }
-
-type cvaChainNilScreen struct{}
-
-func (s *cvaChainNilScreen) BindingChain() []ScreenBinding { return nil }
-
-type cvaChainReflectScreen struct{}
-
-func (s *cvaChainReflectScreen) BindingChain() []*ScreenBinding { return nil }
-
-type cvaModalChainOnlyScreen struct {
-	modal []ScreenBinding
-}
-
-func (s *cvaModalChainOnlyScreen) ModalBindingChain() []ScreenBinding { return s.modal }
-
 // ---------------------------------------------------------------------------
 // Runtime event / lifecycle coverage tests (batch 3)
 // ---------------------------------------------------------------------------
 
 type cvaLiveWidget struct {
 	Widget
-	mu      sync.Mutex
-	keys    []string
-	clicks  []int
-	pastes  []string
-	mounts  int
-	unmount int
+	mu     sync.Mutex
+	keys   []string
+	clicks []int
+	pastes []string
 }
 
 func (w *cvaLiveWidget) Init(owner any, options ...WidgetOption) {
@@ -2092,8 +2027,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 			return fmt.Errorf("PushScreen(named): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		namedScreen, ok := app.Screen().(*Screen)
@@ -2105,8 +2040,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		waitScreen := NewScreen(WithID("wait-success"))
 		waitCh := make(chan cvaWaitOutcome, 1)
 		go func() {
-			value, err := app.PushScreenWait(waitScreen, "_default")
-			waitCh <- cvaWaitOutcome{value: value, err: err}
+			value, pushErr := app.PushScreenWait(waitScreen, "_default")
+			waitCh <- cvaWaitOutcome{value: value, err: pushErr}
 		}()
 		cvaWaitFor(t, "wait-success active", 2*time.Second, func() bool {
 			cur, ok := app.Screen().(*Screen)
@@ -2129,8 +2064,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		errScreen := NewScreen(WithID("wait-error"))
 		errCh := make(chan cvaWaitOutcome, 1)
 		go func() {
-			value, err := app.PushScreenWait(errScreen)
-			errCh <- cvaWaitOutcome{value: value, err: err}
+			value, pushErr := app.PushScreenWait(errScreen)
+			errCh <- cvaWaitOutcome{value: value, err: pushErr}
 		}()
 		cvaWaitFor(t, "wait-error active", 2*time.Second, func() bool {
 			cur, ok := app.Screen().(*Screen)
@@ -2173,8 +2108,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		})
 
 		// PopToScreen to the already active screen is a no-op.
-		if err := app.PopToScreen(namedScreen); err != nil {
-			return fmt.Errorf("PopToScreen(active): %w", err)
+		if popErr := app.PopToScreen(namedScreen); popErr != nil {
+			return fmt.Errorf("PopToScreen(active): %w", popErr)
 		}
 
 		// Push the same screen twice (second push hits the running screen path),
@@ -2185,8 +2120,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 			return fmt.Errorf("PushScreen(s1): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "s1 active", 2*time.Second, func() bool {
@@ -2197,39 +2132,39 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 			return fmt.Errorf("PushScreen(s1 again): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "s1 duplicated", 2*time.Second, func() bool {
 			return appSameWidget(app.Screen(), s1) && len(app.ScreenStack()) == 4
 		})
-		if err := app.PopToScreen(namedScreen); err != nil {
-			return fmt.Errorf("PopToScreen(named after duplicates): %w", err)
+		if popErr := app.PopToScreen(namedScreen); popErr != nil {
+			return fmt.Errorf("PopToScreen(named after duplicates): %w", popErr)
 		}
 		cvaWaitFor(t, "duplicates popped", 2*time.Second, func() bool {
 			return appSameWidget(app.Screen(), namedScreen) && len(app.ScreenStack()) == 2
 		})
 
 		// PopToScreen pops back to the original default screen.
-		if err := app.PopToScreen(original); err != nil {
-			return fmt.Errorf("PopToScreen(original): %w", err)
+		if popErr := app.PopToScreen(original); popErr != nil {
+			return fmt.Errorf("PopToScreen(original): %w", popErr)
 		}
 		cvaWaitFor(t, "stack popped to original", 2*time.Second, func() bool {
 			return appSameWidget(app.Screen(), original) && len(app.ScreenStack()) == 1
 		})
 
 		// SwitchScreen errors and same-current branch.
-		if _, err := app.SwitchScreen("missing"); err == nil {
+		if _, switchErr := app.SwitchScreen("missing"); switchErr == nil {
 			return errors.New("SwitchScreen(missing) expected error")
 		}
-		if _, err := app.SwitchScreen(123); err == nil {
+		if _, switchErr := app.SwitchScreen(123); switchErr == nil {
 			return errors.New("SwitchScreen(123) expected error")
 		}
-		if aw, err := app.SwitchScreen(original); err != nil || aw == nil {
-			return fmt.Errorf("SwitchScreen(same current) = %v, %w", aw, err)
-		} else if err := aw.Await(); err != nil {
-			return err
+		if aw, switchErr := app.SwitchScreen(original); switchErr != nil || aw == nil {
+			return fmt.Errorf("SwitchScreen(same current) = %v, %w", aw, switchErr)
+		} else if awaitErr := aw.Await(); awaitErr != nil {
+			return awaitErr
 		}
 
 		// SwitchScreen with an empty screen stack errors.
@@ -2248,7 +2183,7 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		// SwitchScreen propagates loadScreenCSS errors.
 		badCSS := NewScreen(WithID("bad-switch-css"))
 		badCSS.CSSPaths = []string{filepath.Join(t.TempDir(), "missing-switch.css")}
-		if _, err := app.SwitchScreen(badCSS); err == nil {
+		if _, switchErr := app.SwitchScreen(badCSS); switchErr == nil {
 			return errors.New("SwitchScreen(bad css) expected error")
 		}
 		// SwitchScreen popped the original before failing; restore the stack.
@@ -2305,40 +2240,40 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 			return fmt.Errorf("SwitchMode(alpha): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "alpha mode active", 2*time.Second, func() bool {
 			cur, ok := app.Screen().(*Screen)
 			return app.CurrentMode() == "alpha" && ok && cur != nil && cur.ID() == "alpha"
 		})
-		if sameAwait, err := app.SwitchMode("alpha"); err != nil || sameAwait == nil {
-			return fmt.Errorf("SwitchMode(alpha same) = %v, %w", sameAwait, err)
+		if sameAwait, sameErr := app.SwitchMode("alpha"); sameErr != nil || sameAwait == nil {
+			return fmt.Errorf("SwitchMode(alpha same) = %v, %w", sameAwait, sameErr)
 		}
 		await, err = app.SwitchMode("second")
 		if err != nil {
 			return fmt.Errorf("SwitchMode(second): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "second mode active", 2*time.Second, func() bool {
 			return app.CurrentMode() == "second"
 		})
-		if _, err := app.RemoveMode("second"); err == nil {
+		if _, removeErr := app.RemoveMode("second"); removeErr == nil {
 			return errors.New("RemoveMode(active second) expected error")
 		}
 
 		// Removing an inactive mode that has a screen stack removes its screens.
-		remove, err := app.RemoveMode("alpha")
-		if err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(alpha) = %v, %w", remove, err)
+		remove, removeErr := app.RemoveMode("alpha")
+		if removeErr != nil || remove == nil {
+			return fmt.Errorf("RemoveMode(alpha) = %v, %w", remove, removeErr)
 		}
-		if err := remove.Await(); err != nil {
-			return fmt.Errorf("RemoveMode(alpha).Await: %w", err)
+		if awaitErr := remove.Await(); awaitErr != nil {
+			return fmt.Errorf("RemoveMode(alpha).Await: %w", awaitErr)
 		}
 		app.mu.Lock()
 		_, alphaKnown := app.modes["alpha"]
@@ -2349,39 +2284,39 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 		}
 
 		// AddMode validation and operations.
-		if err := app.AddMode("_default", func() any { return NewScreen() }); err == nil {
+		if addErr := app.AddMode("_default", func() any { return NewScreen() }); addErr == nil {
 			return errors.New("AddMode(_default) expected error")
 		}
-		if err := app.AddMode("beta", NewScreen()); err == nil {
+		if addErr := app.AddMode("beta", NewScreen()); addErr == nil {
 			return errors.New("AddMode(instance) expected error")
 		}
-		if err := app.AddMode("beta", func() any { return NewScreen(WithID("beta")) }); err != nil {
-			return fmt.Errorf("AddMode(beta): %w", err)
+		if addErr := app.AddMode("beta", func() any { return NewScreen(WithID("beta")) }); addErr != nil {
+			return fmt.Errorf("AddMode(beta): %w", addErr)
 		}
-		if err := app.AddMode("beta", func() any { return NewScreen(WithID("beta2")) }); err == nil {
+		if addErr := app.AddMode("beta", func() any { return NewScreen(WithID("beta2")) }); addErr == nil {
 			return errors.New("AddMode duplicate expected error")
 		}
-		if remove, err := app.RemoveMode("beta"); err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(beta no stack) = %v, %w", remove, err)
-		} else if err := remove.Await(); err != nil {
-			return err
+		if remove, removeErr := app.RemoveMode("beta"); removeErr != nil || remove == nil {
+			return fmt.Errorf("RemoveMode(beta no stack) = %v, %w", remove, removeErr)
+		} else if awaitErr := remove.Await(); awaitErr != nil {
+			return awaitErr
 		}
 
 		// Re-add alpha and initialize its stack; InitMode returns early when a
 		// stack already exists.
-		if err := app.AddMode("alpha", func() any { return NewScreen(WithID("alpha-2")) }); err != nil {
-			return fmt.Errorf("re-AddMode(alpha): %w", err)
+		if addErr := app.AddMode("alpha", func() any { return NewScreen(WithID("alpha-2")) }); addErr != nil {
+			return fmt.Errorf("re-AddMode(alpha): %w", addErr)
 		}
-		if _, err := app.InitMode("alpha"); err != nil {
-			return fmt.Errorf("InitMode(alpha): %w", err)
+		if _, initErr := app.InitMode("alpha"); initErr != nil {
+			return fmt.Errorf("InitMode(alpha): %w", initErr)
 		}
-		if await, err := app.InitMode("alpha"); err != nil || await == nil {
-			return fmt.Errorf("InitMode(alpha existing) = %v, %w", await, err)
+		if await, initErr := app.InitMode("alpha"); initErr != nil || await == nil {
+			return fmt.Errorf("InitMode(alpha existing) = %v, %w", await, initErr)
 		}
-		if remove, err := app.RemoveMode("alpha"); err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(alpha re-added) = %v, %w", remove, err)
-		} else if err := remove.Await(); err != nil {
-			return err
+		if remove, removeErr := app.RemoveMode("alpha"); removeErr != nil || remove == nil {
+			return fmt.Errorf("RemoveMode(alpha re-added) = %v, %w", remove, removeErr)
+		} else if awaitErr := remove.Await(); awaitErr != nil {
+			return awaitErr
 		}
 
 		app.Exit(nil)
@@ -2474,21 +2409,16 @@ type cvaDelivery struct {
 
 type cvaCaptureDriver struct {
 	*HeadlessDriver
-	mu            sync.Mutex
-	writes        []string
-	deliveries    []cvaDelivery
-	openURLs      []string
-	suspends      int
-	resumes       int
-	noRestarts    int
-	closes        int
-	headless      bool
-	canSuspend    bool
-	connectErr    error
-	connected     bool
-	logs          []string
-	disconnects   int
-	disconnectErr error
+	mu         sync.Mutex
+	writes     []string
+	deliveries []cvaDelivery
+	openURLs   []string
+	suspends   int
+	resumes    int
+	noRestarts int
+	closes     int
+	headless   bool
+	canSuspend bool
 }
 
 func newCvaCaptureDriver(app *App) *cvaCaptureDriver {
@@ -2710,9 +2640,9 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	key, err := app.DeliverText(textPath)
-	if err != nil || key == "" {
-		t.Fatalf("DeliverText(path) = %q, %v", key, err)
+	deliveredKey, deliveredErr := app.DeliverText(textPath)
+	if deliveredErr != nil || deliveredKey == "" {
+		t.Fatalf("DeliverText(path) = %q, %v", deliveredKey, deliveredErr)
 	}
 	deliveries := driver.snapshotDeliveries()
 	if len(deliveries) != 1 {
@@ -2733,7 +2663,7 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 	}
 
 	saveDir := t.TempDir()
-	_, err = app.DeliverText(textPath,
+	_, deliveredErr = app.DeliverText(textPath,
 		WithDeliverSaveFilename("renamed.dat"),
 		WithDeliverSaveDirectory(saveDir),
 		WithDeliverEncoding("latin-1"),
@@ -2741,8 +2671,8 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 		WithDeliverName("note-name"),
 		WithDeliverOpenMethod("browser"),
 	)
-	if err != nil {
-		t.Fatalf("DeliverText(options): %v", err)
+	if deliveredErr != nil {
+		t.Fatalf("DeliverText(options): %v", deliveredErr)
 	}
 	last := driver.snapshotDeliveries()[1]
 	if last.options.SavePath != filepath.Join(saveDir, "renamed.dat") {
@@ -2848,9 +2778,9 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 	shotName := "shot.svg"
 	shotDir := t.TempDir()
 	before := len(driver.snapshotDeliveries())
-	key, err = app.DeliverScreenshot(&shotName, &shotDir, nil)
-	if err != nil || key == "" {
-		t.Fatalf("DeliverScreenshot = %q, %v", key, err)
+	deliveredKey, deliveredErr = app.DeliverScreenshot(&shotName, &shotDir, nil)
+	if deliveredErr != nil || deliveredKey == "" {
+		t.Fatalf("DeliverScreenshot = %q, %v", deliveredKey, deliveredErr)
 	}
 	last = driver.snapshotDeliveries()[before]
 	if last.options.SavePath != filepath.Join(shotDir, "shot.svg") {
@@ -2891,9 +2821,9 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 	}
 
 	// SaveScreenshot writes the SVG file directly.
-	writtenPath, err := app.SaveScreenshot(&shotName, &shotDir, nil)
-	if err != nil {
-		t.Fatalf("SaveScreenshot: %v", err)
+	writtenPath, saveErr := app.SaveScreenshot(&shotName, &shotDir, nil)
+	if saveErr != nil {
+		t.Fatalf("SaveScreenshot: %v", saveErr)
 	}
 	if writtenPath != filepath.Join(shotDir, shotName) {
 		t.Errorf("SaveScreenshot path = %q", writtenPath)
@@ -2924,7 +2854,6 @@ type cvaKeyApp struct {
 	bCalls   int
 	cCalls   int
 	eventArg bool
-	panicErr bool
 }
 
 func (a *cvaKeyApp) KeyA(event *Key) {
@@ -3496,8 +3425,8 @@ func TestCoverageAppRefreshRecomposeCSSRuntime(t *testing.T) {
 			return fmt.Errorf("PushScreen(second): %w", err)
 		}
 		if await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "second screen active", 2*time.Second, func() bool {
@@ -3506,8 +3435,8 @@ func TestCoverageAppRefreshRecomposeCSSRuntime(t *testing.T) {
 		app.RefreshCSS()
 		app.RefreshCSS(false)
 		if await := second.Dismiss(); await != nil {
-			if err := await.Await(); err != nil {
-				return err
+			if awaitErr := await.Await(); awaitErr != nil {
+				return awaitErr
 			}
 		}
 		cvaWaitFor(t, "back to original", 2*time.Second, func() bool {
@@ -4096,21 +4025,6 @@ func TestCoverageAppPressKeysPaths(t *testing.T) {
 // Batch 6: remaining option, reflection, mode, pump, action and screenshot edges
 // ---------------------------------------------------------------------------
 
-type cvaClassAnyTarget struct {
-	FnField     func()
-	StringField string
-	hiddenField string
-}
-
-func (o *cvaClassAnyTarget) ZeroArg() string           { return "zero" }
-func (o *cvaClassAnyTarget) TakesArg(int) string       { return "arg" }
-func (o *cvaClassAnyTarget) Variadic(...int) string    { return "var" }
-func (o *cvaClassAnyTarget) Panics() string            { panic("class any panic") }
-func (o *cvaClassAnyTarget) NoResult()                 {}
-func (o *cvaClassAnyTarget) ResultMany() (int, string) { return 7, "many" }
-
-type cvaPlainNonStruct int
-
 type cvaNonBaseScreen struct {
 	mu   sync.Mutex
 	post []any
@@ -4158,11 +4072,11 @@ func TestCoverageAppChildrenScreenStackAndModes(t *testing.T) {
 	if err != nil || len(stack) != 2 || !appSameWidget(stack[0], normal) {
 		t.Errorf("GetScreenStack() = %v, %v", stack, err)
 	}
-	if stack, err := app.GetScreenStack(""); err != nil || len(stack) != 2 {
-		t.Errorf("GetScreenStack(empty) = %v, %v", stack, err)
+	if filtered, getErr := app.GetScreenStack(""); getErr != nil || len(filtered) != 2 {
+		t.Errorf("GetScreenStack(empty) = %v, %v", filtered, getErr)
 	}
-	if stack, err := app.GetScreenStack("_default"); err != nil || len(stack) != 2 {
-		t.Errorf("GetScreenStack(explicit) = %v, %v", stack, err)
+	if filtered, getErr := app.GetScreenStack("_default"); getErr != nil || len(filtered) != 2 {
+		t.Errorf("GetScreenStack(explicit) = %v, %v", filtered, getErr)
 	}
 	stack[0] = "mutated"
 	if again, _ := app.GetScreenStack(); !appSameWidget(again[0], normal) {
@@ -4670,7 +4584,7 @@ func TestCoverageAppMiscQuickEdges(t *testing.T) {
 		t.Errorf("OnCompose(no screen) = %v", err)
 	}
 
-	factory := func() (error, string) { return nil, "factory-value" }
+	factory := func() (error, string) { return nil, "factory-value" } //nolint:staticcheck // deliberately exercises a factory returning (error, value), which appResolveFactory scans in order.
 	if got, ok := appResolveFactory(factory); !ok || got != "factory-value" {
 		t.Errorf("appResolveFactory(extra results) = %v, %v", got, ok)
 	}
@@ -5011,7 +4925,7 @@ func TestCoverageAppAwaitCompleteEdges(t *testing.T) {
 	if value, err := awaitCompleteAwait(func() (int, error) { return 0, boom }); !errors.Is(err, boom) || value != nil {
 		t.Errorf("awaitCompleteAwait(error pair) = %v, %v", value, err)
 	}
-	if value, err := awaitCompleteAwait(func() (*int, error) { return nil, nil }); value != nil || err != nil {
+	if value, err := awaitCompleteAwait(func() (*int, error) { return nil, nil }); value != nil || err != nil { //nolint:nilnil // exercises a nil pointer result with no error.
 		t.Errorf("awaitCompleteAwait(nil pair) = %v, %v", value, err)
 	}
 	if value, err := awaitCompleteAwait(func() (int, string) { return 5, "five" }); err != nil {
@@ -5473,10 +5387,10 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 	if _, err := evalActionLiteral("f(+)"); err == nil {
 		t.Error("evalActionLiteral(f(+)) expected error")
 	}
+	// The trailing-comma parser path succeeds, and literal_eval then rejects
+	// the call as a malformed node.
 	if _, err := evalActionLiteral("f(1,)"); err == nil {
-		// Parse succeeds; set() with a trailing comma is still accepted by
-		// Python literal_eval, while arbitrary calls are rejected. Either
-		// outcome covers the trailing-comma parser path.
+		t.Error("evalActionLiteral(f(1,)) expected error")
 	}
 	if _, err := evalActionLiteral("f(1"); err == nil {
 		t.Error("evalActionLiteral(unclosed call) expected error")

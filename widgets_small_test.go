@@ -1999,11 +1999,11 @@ func TestContentSwitcherAddContent(t *testing.T) {
 		if await == nil {
 			return errors.New("AddContent returned nil awaitable")
 		}
-		if err := await.Await(); err != nil {
-			return err
+		if awaitErr := await.Await(); awaitErr != nil {
+			return awaitErr
 		}
-		if err := pilot.WaitForIdle(); err != nil {
-			return err
+		if waitErr := pilot.WaitForIdle(); waitErr != nil {
+			return waitErr
 		}
 		if hidden.ID() != "w4" {
 			return fmt.Errorf("added widget ID = %q, want w4", hidden.ID())
@@ -2027,11 +2027,11 @@ func TestContentSwitcherAddContent(t *testing.T) {
 		if await == nil {
 			return errors.New("AddContent returned nil awaitable")
 		}
-		if err := await.Await(); err != nil {
-			return err
+		if awaitErr := await.Await(); awaitErr != nil {
+			return awaitErr
 		}
-		if err := pilot.WaitForIdle(); err != nil {
-			return err
+		if waitErr := pilot.WaitForIdle(); waitErr != nil {
+			return waitErr
 		}
 		if shown.ID() != "w5" {
 			return fmt.Errorf("added widget ID = %q, want w5", shown.ID())
@@ -2060,8 +2060,8 @@ func TestContentSwitcherAddContent(t *testing.T) {
 		if await == nil {
 			return errors.New("AddContent returned nil awaitable")
 		}
-		if err := await.Await(); err != nil {
-			return err
+		if awaitErr := await.Await(); awaitErr != nil {
+			return awaitErr
 		}
 		if existing.Display() {
 			return errors.New("added widget with existing ID should be hidden")
@@ -2210,8 +2210,8 @@ func TestKeyPanelComposeAndMount(t *testing.T) {
 	)
 	err := app.RunTest(func(pilot *Pilot) error {
 		app.SetFocus(keyWidget)
-		if err := pilot.Pause(); err != nil {
-			return err
+		if pauseErr := pilot.Pause(); pauseErr != nil {
+			return pauseErr
 		}
 		if mounted.mountScreen == nil {
 			return errors.New("mountScreen was not recorded on mount")
@@ -2245,8 +2245,8 @@ func TestKeyPanelComposeAndMount(t *testing.T) {
 		}
 		// Changing focus publishes a bindings update, which recomposes the panel.
 		app.SetFocus(secondKeyWidget)
-		if err := pilot.Pause(); err != nil {
-			return err
+		if pauseErr := pilot.Pause(); pauseErr != nil {
+			return pauseErr
 		}
 		if !wsWaitFor(func() bool {
 			found, err := mounted.QueryOne("BindingsTable")
@@ -2273,8 +2273,8 @@ func TestKeyPanelComposeAndMount(t *testing.T) {
 		WithAppAnsiColor(true),
 	)
 	err = ansiApp.RunTest(func(pilot *Pilot) error {
-		if err := pilot.WaitForIdle(); err != nil {
-			return err
+		if waitErr := pilot.WaitForIdle(); waitErr != nil {
+			return waitErr
 		}
 		if !ansiPanel.HasClass("-ansi-scrollbar") {
 			return fmt.Errorf("classes = %v, want -ansi-scrollbar", ansiPanel.Classes())
@@ -2362,7 +2362,7 @@ func TestWelcomeWidget(t *testing.T) {
 		if !ok {
 			return fmt.Errorf("#text = %T, want *Static", textChild)
 		}
-		if _, ok := textStatic.Content().(*rich.Markdown); !ok {
+		if _, isMarkdown := textStatic.Content().(*rich.Markdown); !isMarkdown {
 			return fmt.Errorf("#text content = %T, want *rich.Markdown", textStatic.Content())
 		}
 		closeButton, err := mounted.QueryOne("#close")

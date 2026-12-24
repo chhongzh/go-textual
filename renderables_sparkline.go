@@ -139,7 +139,7 @@ func (s *Sparkline[T]) sparklineHeight() int {
 }
 
 // Render implements [rich.Renderable]. It mirrors Sparkline.__rich_console__.
-func (s *Sparkline[T]) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (s *Sparkline[T]) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
 	width := s.sparklineWidth(options)
 	height := s.sparklineHeight()
 
@@ -214,12 +214,13 @@ func (s *Sparkline[T]) Render(console *rich.Console, options rich.ConsoleOptions
 
 			var bar string
 			withColor := false
-			if barIndex < currentBarPartLow {
+			switch {
+			case barIndex < currentBarPartLow:
 				bar = " "
-			} else if barIndex >= currentBarPartHigh {
+			case barIndex >= currentBarPartHigh:
 				bar = "█"
 				withColor = true
-			} else {
+			default:
 				bar = string(sparklineBarsRunes[barIndex%barLineSegments])
 				withColor = true
 			}
@@ -244,7 +245,7 @@ func (s *Sparkline[T]) Render(console *rich.Console, options rich.ConsoleOptions
 }
 
 // Measure implements [rich.Measurable]. It mirrors Sparkline.__rich_measure__.
-func (s *Sparkline[T]) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
+func (s *Sparkline[T]) Measure(_ *rich.Console, options rich.ConsoleOptions) rich.Measurement {
 	return rich.Measurement{
 		Minimum: s.sparklineWidth(options),
 		Maximum: s.sparklineHeight(),

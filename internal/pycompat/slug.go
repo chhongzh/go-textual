@@ -78,8 +78,7 @@ func slugIsCased(r rune) bool {
 // slugIsCaseIgnorable approximates the Unicode Case_Ignorable property used
 // by Python's context-sensitive lowercase mapping of Greek capital sigma.
 func slugIsCaseIgnorable(r rune) bool {
-	switch {
-	case unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf, unicode.Lm, unicode.Sk):
+	if unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf, unicode.Lm, unicode.Sk) {
 		return true
 	}
 	switch r {

@@ -8,6 +8,13 @@ package cssconstants
 //
 //	if _, ok := ValidDisplay[value]; ok { ... }
 
+// CSS keyword values shared by several validation sets.
+const (
+	valueNone  = "none"
+	valueLeft  = "left"
+	valueRight = "right"
+)
+
 // ValidVisibility is the set of valid values for the visibility property
 // (Python's VALID_VISIBILITY).
 var ValidVisibility = map[string]struct{}{
@@ -18,40 +25,40 @@ var ValidVisibility = map[string]struct{}{
 // ValidDisplay is the set of valid values for the display property (Python's
 // VALID_DISPLAY).
 var ValidDisplay = map[string]struct{}{
-	"block": {},
-	"none":  {},
+	"block":   {},
+	valueNone: {},
 }
 
 // ValidBorder is the set of valid border types (Python's VALID_BORDER).
 var ValidBorder = map[string]struct{}{
-	"ascii":  {},
-	"blank":  {},
-	"dashed": {},
-	"double": {},
-	"heavy":  {},
-	"hidden": {},
-	"hkey":   {},
-	"inner":  {},
-	"none":   {},
-	"outer":  {},
-	"panel":  {},
-	"round":  {},
-	"solid":  {},
-	"tall":   {},
-	"tab":    {},
-	"thick":  {},
-	"block":  {},
-	"vkey":   {},
-	"wide":   {},
+	"ascii":   {},
+	"blank":   {},
+	"dashed":  {},
+	"double":  {},
+	"heavy":   {},
+	"hidden":  {},
+	"hkey":    {},
+	"inner":   {},
+	valueNone: {},
+	"outer":   {},
+	"panel":   {},
+	"round":   {},
+	"solid":   {},
+	"tall":    {},
+	"tab":     {},
+	"thick":   {},
+	"block":   {},
+	"vkey":    {},
+	"wide":    {},
 }
 
 // ValidEdge is the set of valid dock edges (Python's VALID_EDGE).
 var ValidEdge = map[string]struct{}{
-	"top":    {},
-	"right":  {},
-	"bottom": {},
-	"left":   {},
-	"none":   {},
+	"top":      {},
+	valueRight: {},
+	"bottom":   {},
+	valueLeft:  {},
+	valueNone:  {},
 }
 
 // ValidLayout is the set of valid layout names (Python's VALID_LAYOUT).
@@ -79,9 +86,9 @@ var ValidOverflow = map[string]struct{}{
 // ValidAlignHorizontal is the set of valid horizontal alignment values
 // (Python's VALID_ALIGN_HORIZONTAL).
 var ValidAlignHorizontal = map[string]struct{}{
-	"left":   {},
-	"center": {},
-	"right":  {},
+	valueLeft:  {},
+	"center":   {},
+	valueRight: {},
 }
 
 // ValidAlignVertical is the set of valid vertical alignment values (Python's
@@ -101,12 +108,12 @@ var ValidPosition = map[string]struct{}{
 // ValidTextAlign is the set of valid text-align values (Python's
 // VALID_TEXT_ALIGN).
 var ValidTextAlign = map[string]struct{}{
-	"start":   {},
-	"end":     {},
-	"left":    {},
-	"right":   {},
-	"center":  {},
-	"justify": {},
+	"start":    {},
+	"end":      {},
+	valueLeft:  {},
+	valueRight: {},
+	"center":   {},
+	"justify":  {},
 }
 
 // ValidScrollbarGutter is the set of valid scrollbar-gutter values (Python's
@@ -125,7 +132,7 @@ var ValidStyleFlags = map[string]struct{}{
 	"dim":       {},
 	"i":         {},
 	"italic":    {},
-	"none":      {},
+	valueNone:   {},
 	"not":       {},
 	"o":         {},
 	"overline":  {},
@@ -162,8 +169,8 @@ var ValidPseudoClasses = map[string]struct{}{
 
 // ValidOverlay is the set of valid overlay values (Python's VALID_OVERLAY).
 var ValidOverlay = map[string]struct{}{
-	"none":   {},
-	"screen": {},
+	valueNone: {},
+	"screen":  {},
 }
 
 // ValidConstrain is the set of valid constrain values (Python's
@@ -171,21 +178,21 @@ var ValidOverlay = map[string]struct{}{
 var ValidConstrain = map[string]struct{}{
 	"inflect": {},
 	"inside":  {},
-	"none":    {},
+	valueNone: {},
 }
 
 // ValidKeyline is the set of valid keyline types (Python's VALID_KEYLINE).
 var ValidKeyline = map[string]struct{}{
-	"none":   {},
-	"thin":   {},
-	"heavy":  {},
-	"double": {},
+	valueNone: {},
+	"thin":    {},
+	"heavy":   {},
+	"double":  {},
 }
 
 // ValidHatch is the set of valid hatch names (Python's VALID_HATCH).
 var ValidHatch = map[string]struct{}{
-	"left":       {},
-	"right":      {},
+	valueLeft:    {},
+	valueRight:   {},
 	"cross":      {},
 	"vertical":   {},
 	"horizontal": {},
@@ -257,8 +264,8 @@ var ValidPointer = map[string]struct{}{
 // Hatches maps hatch names to the character used to draw them (Python's
 // HATCHES).
 var Hatches = map[string]string{
-	"left":       "╲",
-	"right":      "╱",
+	valueLeft:    "╲",
+	valueRight:   "╱",
 	"cross":      "╳",
 	"horizontal": "─",
 	"vertical":   "│",

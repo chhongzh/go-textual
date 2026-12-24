@@ -139,6 +139,33 @@ func mdMapRange(start, end int) *[2]int {
 // Parser (markdown-it gfm-like subset)
 // ---------------------------------------------------------------------------
 
+// markdownTableName is the markdown-it "table" rule name and HTML table tag.
+const markdownTableName = "table"
+
+// markdownStrikethroughRule is the markdown-it "strikethrough" rule name.
+const markdownStrikethroughRule = "strikethrough"
+
+// markdownPresetDefault is the markdown-it "default" preset name.
+const markdownPresetDefault = "default"
+
+// Markdown-it token types used repeatedly.
+const (
+	markdownTokenInline        = "inline"
+	markdownTokenText          = "text"
+	markdownTokenLinkOpen      = "link_open"
+	markdownTokenParagraphOpen = "paragraph_open"
+)
+
+// Markdown table column alignments.
+const (
+	markdownAlignLeft   = "left"
+	markdownAlignRight  = "right"
+	markdownAlignCenter = "center"
+)
+
+// markdownLinkInfoAuto is the Info value of an autolink token.
+const markdownLinkInfoAuto = "auto"
+
 // MarkdownIt is a configurable Markdown parser producing MarkdownToken values.
 // It is the Go equivalent of the MarkdownIt instance used by textual's
 // Markdown widget (configured with the "gfm-like" preset).
@@ -159,7 +186,7 @@ func NewMarkdownIt(preset ...string) *MarkdownIt {
 	}
 	parser := &MarkdownIt{Preset: name}
 	switch name {
-	case "commonmark", "default", "zero":
+	case "commonmark", markdownPresetDefault, "zero":
 		parser.tables = false
 		parser.strikethrough = false
 	default:
@@ -176,9 +203,9 @@ func (m *MarkdownIt) Enable(rules ...string) *MarkdownIt {
 	}
 	for _, rule := range rules {
 		switch strings.ToLower(strings.TrimSpace(rule)) {
-		case "table":
+		case markdownTableName:
 			m.tables = true
-		case "strikethrough":
+		case markdownStrikethroughRule:
 			m.strikethrough = true
 		}
 	}
@@ -192,9 +219,9 @@ func (m *MarkdownIt) Disable(rules ...string) *MarkdownIt {
 	}
 	for _, rule := range rules {
 		switch strings.ToLower(strings.TrimSpace(rule)) {
-		case "table":
+		case markdownTableName:
 			m.tables = false
-		case "strikethrough":
+		case markdownStrikethroughRule:
 			m.strikethrough = false
 		}
 	}
@@ -225,7 +252,7 @@ func (m *MarkdownIt) Parse(markdown string) []*MarkdownToken {
 	}
 	tokens := mdParseBlocks(lines, 0, state)
 	for _, token := range tokens {
-		if token.Type == "inline" {
+		if token.Type == markdownTokenInline {
 			token.Children = mdParseInline(token.Content, state, false)
 		}
 	}
@@ -566,7 +593,7 @@ func mdParseATXHeading(lines []mdLine, start, level int) ([]*MarkdownToken, int,
 	lineMap := mdMapRange(lines[start].num, lines[start].num+1)
 	return []*MarkdownToken{
 		{Type: "heading_open", Tag: tag, Nesting: 1, Level: level, Markup: strings.Repeat("#", headingLevel), Map: lineMap},
-		{Type: "inline", Level: level + 1, Content: content, Map: lineMap, Children: []*MarkdownToken{}},
+		{Type: markdownTokenInline, Level: level + 1, Content: content, Map: lineMap, Children: []*MarkdownToken{}},
 		{Type: "heading_close", Tag: tag, Nesting: -1, Level: level, Markup: strings.Repeat("#", headingLevel)},
 	}, start + 1, true
 }
@@ -685,11 +712,12 @@ func mdParseListMarker(line string) (mdListMarker, bool) {
 	}
 	i := idx
 	ch := line[i]
-	if ch == '-' || ch == '+' || ch == '*' {
+	switch {
+	case ch == '-' || ch == '+' || ch == '*':
 		m.ordered = false
 		m.markerChar = ch
 		i++
-	} else if ch >= '0' && ch <= '9' {
+	case ch >= '0' && ch <= '9':
 		start := i
 		for i < len(line) && line[i] >= '0' && line[i] <= '9' && i-start < 10 {
 			i++
@@ -702,7 +730,7 @@ func mdParseListMarker(line string) (mdListMarker, bool) {
 		m.number = line[start:i]
 		m.markerChar = line[i]
 		i++
-	} else {
+	default:
 		return m, false
 	}
 	markerEnd := i
@@ -712,15 +740,19 @@ func mdParseListMarker(line string) (mdListMarker, bool) {
 	markerCol := indent + (markerEnd - idx)
 	col := markerCol
 	j := markerEnd
+	// Consume whitespace after the marker, expanding tabs to the next
+	// multiple of 4 columns.
+scanWhitespace:
 	for j < len(line) {
-		if line[j] == ' ' {
+		switch line[j] {
+		case ' ':
 			col++
 			j++
-		} else if line[j] == '\t' {
+		case '\t':
 			col += 4 - col%4
 			j++
-		} else {
-			break
+		default:
+			break scanWhitespace
 		}
 	}
 	spaces := col - markerCol
@@ -957,7 +989,7 @@ var mdHTMLBlockTags = map[string]struct{}{
 	"html": {}, "iframe": {}, "legend": {}, "li": {}, "link": {}, "main": {},
 	"menu": {}, "menuitem": {}, "nav": {}, "noframes": {}, "ol": {}, "optgroup": {},
 	"option": {}, "p": {}, "param": {}, "search": {}, "section": {}, "summary": {},
-	"table": {}, "tbody": {}, "td": {}, "tfoot": {}, "th": {}, "thead": {},
+	markdownTableName: {}, "tbody": {}, "td": {}, "tfoot": {}, "th": {}, "thead": {},
 	"title": {}, "tr": {}, "track": {}, "ul": {},
 }
 
@@ -996,10 +1028,7 @@ func mdHTMLBlockKind(line string, allowType7 bool) int {
 		return 5
 	}
 	// Type 6: block-level tag name.
-	rest := s[1:]
-	if strings.HasPrefix(rest, "/") {
-		rest = rest[1:]
-	}
+	rest := strings.TrimPrefix(s[1:], "/")
 	nameEnd := 0
 	for nameEnd < len(rest) && (mdIsASCIIAlnum(rest[nameEnd]) || rest[nameEnd] == '-') {
 		nameEnd++
@@ -1117,12 +1146,12 @@ func mdTableDelimiterAligns(line string) ([]string, bool) {
 		align := ""
 		if strings.HasSuffix(cell, ":") {
 			if strings.HasPrefix(cell, ":") {
-				align = "center"
+				align = markdownAlignCenter
 			} else {
-				align = "right"
+				align = markdownAlignRight
 			}
 		} else if strings.HasPrefix(cell, ":") {
-			align = "left"
+			align = markdownAlignLeft
 		}
 		aligns = append(aligns, align)
 	}
@@ -1153,7 +1182,7 @@ func mdTableHeaderCells(headerLine, delimiterLine string) ([]string, []string, b
 }
 
 // mdParseTable parses a GFM table starting at start.
-func mdParseTable(lines []mdLine, start, level int, st *mdParseState) ([]*MarkdownToken, int, bool) {
+func mdParseTable(lines []mdLine, start, level int, _ *mdParseState) ([]*MarkdownToken, int, bool) {
 	if start+1 >= len(lines) {
 		return nil, start, false
 	}
@@ -1164,7 +1193,7 @@ func mdParseTable(lines []mdLine, start, level int, st *mdParseState) ([]*Markdo
 	columnCount := len(columns)
 	headerNum := lines[start].num
 	headerLineMap := mdMapRange(headerNum, headerNum+1)
-	tableOpen := &MarkdownToken{Type: "table_open", Tag: "table", Nesting: 1, Level: level}
+	tableOpen := &MarkdownToken{Type: "table_open", Tag: markdownTableName, Nesting: 1, Level: level}
 	tokens := []*MarkdownToken{
 		tableOpen,
 		{Type: "thead_open", Tag: "thead", Nesting: 1, Level: level + 1, Map: headerLineMap},
@@ -1177,7 +1206,7 @@ func mdParseTable(lines []mdLine, start, level int, st *mdParseState) ([]*Markdo
 		}
 		tokens = append(tokens,
 			thOpen,
-			&MarkdownToken{Type: "inline", Level: level + 4, Content: strings.Trim(columns[i], " \t"), Map: headerLineMap, Children: []*MarkdownToken{}},
+			&MarkdownToken{Type: markdownTokenInline, Level: level + 4, Content: strings.Trim(columns[i], " \t"), Map: headerLineMap, Children: []*MarkdownToken{}},
 			&MarkdownToken{Type: "th_close", Tag: "th", Nesting: -1, Level: level + 3},
 		)
 	}
@@ -1223,7 +1252,7 @@ func mdParseTable(lines []mdLine, start, level int, st *mdParseState) ([]*Markdo
 			}
 			tokens = append(tokens,
 				tdOpen,
-				&MarkdownToken{Type: "inline", Level: level + 4, Content: strings.Trim(cell, " \t"), Map: rowMap, Children: []*MarkdownToken{}},
+				&MarkdownToken{Type: markdownTokenInline, Level: level + 4, Content: strings.Trim(cell, " \t"), Map: rowMap, Children: []*MarkdownToken{}},
 				&MarkdownToken{Type: "td_close", Tag: "td", Nesting: -1, Level: level + 3},
 			)
 		}
@@ -1235,7 +1264,7 @@ func mdParseTable(lines []mdLine, start, level int, st *mdParseState) ([]*Markdo
 		tbodyOpen.Map = mdMapRange(lines[start+2].num, endNum)
 		tokens = append(tokens, &MarkdownToken{Type: "tbody_close", Tag: "tbody", Nesting: -1, Level: level + 1})
 	}
-	tokens = append(tokens, &MarkdownToken{Type: "table_close", Tag: "table", Nesting: -1, Level: level})
+	tokens = append(tokens, &MarkdownToken{Type: "table_close", Tag: markdownTableName, Nesting: -1, Level: level})
 	tableOpen.Map = mdMapRange(headerNum, endNum)
 	return tokens, j, true
 }
@@ -1253,23 +1282,13 @@ func mdParseParagraph(lines []mdLine, start, level int, st *mdParseState) ([]*Ma
 			break
 		}
 		indent, idx := mdLineIndent(line)
-		if len(para) > 0 {
-			if indent <= 3 {
-				if h := mdSetextUnderline(line[idx:]); h > 0 {
-					headingLevel = h
-					setextLine = lines[i]
-					i++
-					break
-				}
-				if st.tables && i+1 < len(lines) {
-					if _, _, ok := mdTableHeaderCells(line, lines[i+1].text); ok {
-						break
-					}
-				}
+		if heading, setext, stop := mdParagraphStops(lines, i, indent, idx, len(para) > 0, st); stop {
+			if heading > 0 {
+				headingLevel = heading
+				setextLine = setext
+				i++
 			}
-			if mdParagraphInterrupts(line) {
-				break
-			}
+			break
 		}
 		para = append(para, mdLine{text: line, num: lines[i].num, hasLF: lines[i].hasLF})
 		i++
@@ -1277,7 +1296,7 @@ func mdParseParagraph(lines []mdLine, start, level int, st *mdParseState) ([]*Ma
 	if len(para) == 0 {
 		// Defensive fallback: consume the line to guarantee progress.
 		return []*MarkdownToken{{
-			Type: "paragraph_open", Tag: "p", Nesting: 1, Level: level,
+			Type: markdownTokenParagraphOpen, Tag: "p", Nesting: 1, Level: level,
 			Map: mdMapRange(lines[start].num, lines[start].num+1),
 		}}, start + 1
 	}
@@ -1296,7 +1315,7 @@ func mdParseParagraph(lines []mdLine, start, level int, st *mdParseState) ([]*Ma
 		inlineMap := mdMapRange(para[0].num, setextLine.num)
 		return []*MarkdownToken{
 			{Type: "heading_open", Tag: tag, Nesting: 1, Level: level, Markup: marker, Map: headingMap},
-			{Type: "inline", Level: level + 1, Content: content, Map: inlineMap, Children: []*MarkdownToken{}},
+			{Type: markdownTokenInline, Level: level + 1, Content: content, Map: inlineMap, Children: []*MarkdownToken{}},
 			{Type: "heading_close", Tag: tag, Nesting: -1, Level: level, Markup: marker},
 		}, i
 	}
@@ -1320,10 +1339,39 @@ func mdParseParagraph(lines []mdLine, start, level int, st *mdParseState) ([]*Ma
 	content := strings.TrimSpace(strings.Join(texts, "\n"))
 	paraMap := mdMapRange(para[0].num, para[len(para)-1].num+1)
 	return []*MarkdownToken{
-		{Type: "paragraph_open", Tag: "p", Nesting: 1, Level: level, Map: paraMap},
-		{Type: "inline", Level: level + 1, Content: content, Map: paraMap, Children: []*MarkdownToken{}},
+		{Type: markdownTokenParagraphOpen, Tag: "p", Nesting: 1, Level: level, Map: paraMap},
+		{Type: markdownTokenInline, Level: level + 1, Content: content, Map: paraMap, Children: []*MarkdownToken{}},
 		{Type: "paragraph_close", Tag: "p", Nesting: -1, Level: level},
 	}, i
+}
+
+// mdParagraphStops reports whether line stops the paragraph currently being
+// parsed. It returns the setext heading level and underline line when line is
+// a setext underline.
+func mdParagraphStops(lines []mdLine, i, indent, idx int, hasContent bool, st *mdParseState) (headingLevel int, setextLine mdLine, stop bool) {
+	if !hasContent {
+		return 0, mdLine{}, false
+	}
+	line := lines[i].text
+	if indent <= 3 {
+		if h := mdSetextUnderline(line[idx:]); h > 0 {
+			return h, lines[i], true
+		}
+		if mdStartsTable(lines, i, line, st) {
+			return 0, mdLine{}, true
+		}
+	}
+	return 0, mdLine{}, mdParagraphInterrupts(line)
+}
+
+// mdStartsTable reports whether line begins a table that interrupts a
+// paragraph.
+func mdStartsTable(lines []mdLine, i int, line string, st *mdParseState) bool {
+	if !st.tables || i+1 >= len(lines) {
+		return false
+	}
+	_, _, ok := mdTableHeaderCells(line, lines[i+1].text)
+	return ok
 }
 
 // ---------------------------------------------------------------------------
@@ -1367,7 +1415,7 @@ func mdBlockEndsWithParagraph(group []*MarkdownToken) bool {
 	}
 	base := group[0].Level
 	switch group[0].Type {
-	case "paragraph_open":
+	case markdownTokenParagraphOpen:
 		return true
 	case "bullet_list_open", "ordered_list_open":
 		inner := mdTopLevelGroups(group, base+2)
@@ -1652,8 +1700,8 @@ func mdIsASCIIPunct(c byte) bool {
 
 // mdIsPunct reports whether r is a punctuation character per CommonMark.
 func mdIsPunct(r rune) bool {
-	if r < 128 {
-		return mdIsASCIIPunct(byte(r))
+	if r >= 0 && r < utf8.RuneSelf {
+		return mdIsASCIIPunct(byte(r)) //nolint:gosec // r is bounded to ASCII.
 	}
 	return unicode.IsPunct(r) || unicode.IsSymbol(r)
 }
@@ -1692,7 +1740,7 @@ func (p *mdInlineParser) addText(text string) {
 	if text == "" {
 		return
 	}
-	p.nodes = append(p.nodes, &MarkdownToken{Type: "text", Content: text})
+	p.nodes = append(p.nodes, &MarkdownToken{Type: markdownTokenText, Content: text})
 }
 
 func (p *mdInlineParser) addToken(token *MarkdownToken) {
@@ -1702,159 +1750,198 @@ func (p *mdInlineParser) addToken(token *MarkdownToken) {
 func (p *mdInlineParser) parse() {
 	src := p.src
 	var buf strings.Builder
-	flush := func() {
-		if buf.Len() > 0 {
-			p.addText(buf.String())
-			buf.Reset()
-		}
-	}
 	i := 0
 	for i < len(src) {
 		c := src[i]
 		switch c {
 		case '\n':
-			flush()
-			p.handleNewline()
-			i++
-			for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
-				i++
-			}
+			i = p.parseNewline(src, i, &buf)
 		case '\\':
-			flush()
-			if i+1 < len(src) && src[i+1] == '\n' {
-				p.addToken(&MarkdownToken{Type: "hardbreak", Tag: "br"})
-				i += 2
-				for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
-					i++
-				}
-			} else if i+1 < len(src) && mdIsASCIIPunct(src[i+1]) {
-				buf.WriteByte(src[i+1])
-				i += 2
-			} else {
-				buf.WriteByte('\\')
-				i++
-			}
+			i = p.parseBackslash(src, i, &buf)
 		case '`':
-			flush()
-			end, content, ok := mdScanCodeSpan(src, i)
-			if ok {
-				p.addToken(&MarkdownToken{Type: "code_inline", Tag: "code", Content: content})
-				i = end
-			} else {
-				j := i
-				for j < len(src) && src[j] == '`' {
-					j++
-				}
-				buf.WriteString(src[i:j])
-				i = j
-			}
+			i = p.parseCodeSpan(src, i, &buf)
 		case '~':
-			if p.st != nil && p.st.strikethrough {
-				flush()
-				run := 0
-				for i+run < len(src) && src[i+run] == '~' {
-					run++
-				}
-				if run < 2 {
-					buf.WriteString(src[i : i+run])
-					i += run
-					continue
-				}
-				canOpen, canClose := mdScanDelims(src, i, run, true)
-				if run%2 == 1 {
-					// The odd tilde is left as text (markdown-it splits odd runs).
-					p.addText("~")
-				}
-				for k := 0; k < run/2; k++ {
-					if run%2 == 1 {
-						// markdown-it puts the lone "~" at the start of the run.
-					}
-					token := &MarkdownToken{Type: "text", Content: "~~"}
-					p.nodes = append(p.nodes, token)
-					p.delims = append(p.delims, mdDelimiter{
-						marker: '~', length: 0, token: len(p.nodes) - 1,
-						open: canOpen, close: canClose, end: -1,
-					})
-				}
-				i += run
-			} else {
-				buf.WriteByte('~')
-				i++
-			}
+			i = p.parseTilde(src, i, &buf)
 		case '*', '_':
-			flush()
-			run := 0
-			for i+run < len(src) && src[i+run] == c {
-				run++
-			}
-			canOpen, canClose := mdScanDelims(src, i, run, c == '*')
-			for k := 0; k < run; k++ {
-				token := &MarkdownToken{Type: "text", Content: string(c)}
-				p.nodes = append(p.nodes, token)
-				p.delims = append(p.delims, mdDelimiter{
-					marker: c, length: run, token: len(p.nodes) - 1,
-					open: canOpen, close: canClose, end: -1,
-				})
-			}
-			i += run
+			i = p.parseEmphasisDelims(src, i, c, &buf)
 		case '[':
-			if !p.inLink {
-				flush()
-				if end, ok := p.tryLink(i, false); ok {
-					i = end
-					continue
-				}
-			}
-			buf.WriteByte('[')
-			i++
+			i = p.parseBracket(src, i, &buf)
 		case '!':
-			if i+1 < len(src) && src[i+1] == '[' {
-				flush()
-				if end, ok := p.tryLink(i, true); ok {
-					i = end
-					continue
-				}
-			}
-			buf.WriteByte('!')
-			i++
+			i = p.parseBang(src, i, &buf)
 		case '<':
-			flush()
-			if end, tokens, ok := mdScanAutolink(src, i); ok {
-				p.nodes = append(p.nodes, tokens...)
-				i = end
-				continue
-			}
-			if content, end, ok := mdScanHTMLInline(src, i); ok {
-				p.addToken(&MarkdownToken{Type: "html_inline", Content: content})
-				i = end
-				continue
-			}
-			buf.WriteByte('<')
-			i++
+			i = p.parseLessThan(src, i, &buf)
 		case '&':
-			flush()
-			if decoded, end, ok := mdDecodeEntity(src, i); ok {
-				buf.WriteString(decoded)
-				i = end
-			} else {
-				buf.WriteByte('&')
-				i++
-			}
+			i = p.parseAmpersand(src, i, &buf)
 		default:
 			buf.WriteByte(c)
 			i++
 		}
 	}
-	flush()
+	p.flushText(&buf)
 	p.processEmphasis()
 	p.joinFragments()
+}
+
+// flushText emits any buffered text as a text token.
+func (p *mdInlineParser) flushText(buf *strings.Builder) {
+	if buf.Len() > 0 {
+		p.addText(buf.String())
+		buf.Reset()
+	}
+}
+
+// parseNewline handles a newline at i, skipping indentation on the next line.
+func (p *mdInlineParser) parseNewline(src string, i int, buf *strings.Builder) int {
+	p.flushText(buf)
+	p.handleNewline()
+	i++
+	for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
+		i++
+	}
+	return i
+}
+
+// parseBackslash handles a backslash escape at i.
+func (p *mdInlineParser) parseBackslash(src string, i int, buf *strings.Builder) int {
+	p.flushText(buf)
+	if i+1 < len(src) && src[i+1] == '\n' {
+		p.addToken(&MarkdownToken{Type: "hardbreak", Tag: "br"})
+		i += 2
+		for i < len(src) && (src[i] == ' ' || src[i] == '\t') {
+			i++
+		}
+		return i
+	}
+	if i+1 < len(src) && mdIsASCIIPunct(src[i+1]) {
+		buf.WriteByte(src[i+1])
+		return i + 2
+	}
+	buf.WriteByte('\\')
+	return i + 1
+}
+
+// parseCodeSpan handles a backtick run at i.
+func (p *mdInlineParser) parseCodeSpan(src string, i int, buf *strings.Builder) int {
+	p.flushText(buf)
+	end, content, ok := mdScanCodeSpan(src, i)
+	if ok {
+		p.addToken(&MarkdownToken{Type: "code_inline", Tag: "code", Content: content})
+		return end
+	}
+	j := i
+	for j < len(src) && src[j] == '`' {
+		j++
+	}
+	buf.WriteString(src[i:j])
+	return j
+}
+
+// parseTilde handles a tilde run at i.
+func (p *mdInlineParser) parseTilde(src string, i int, buf *strings.Builder) int {
+	if p.st == nil || !p.st.strikethrough {
+		buf.WriteByte('~')
+		return i + 1
+	}
+	p.flushText(buf)
+	run := 0
+	for i+run < len(src) && src[i+run] == '~' {
+		run++
+	}
+	if run < 2 {
+		buf.WriteString(src[i : i+run])
+		return i + run
+	}
+	canOpen, canClose := mdScanDelims(src, i, run, true)
+	if run%2 == 1 {
+		// The odd tilde is left as text (markdown-it splits odd runs).
+		p.addText("~")
+	}
+	// markdown-it puts the lone "~" at the start of the run.
+	for k := 0; k < run/2; k++ {
+		token := &MarkdownToken{Type: markdownTokenText, Content: "~~"}
+		p.nodes = append(p.nodes, token)
+		p.delims = append(p.delims, mdDelimiter{
+			marker: '~', length: 0, token: len(p.nodes) - 1,
+			open: canOpen, close: canClose, end: -1,
+		})
+	}
+	return i + run
+}
+
+// parseEmphasisDelims handles an emphasis delimiter run of c at i.
+func (p *mdInlineParser) parseEmphasisDelims(src string, i int, c byte, buf *strings.Builder) int {
+	p.flushText(buf)
+	run := 0
+	for i+run < len(src) && src[i+run] == c {
+		run++
+	}
+	canOpen, canClose := mdScanDelims(src, i, run, c == '*')
+	for k := 0; k < run; k++ {
+		token := &MarkdownToken{Type: markdownTokenText, Content: string(c)}
+		p.nodes = append(p.nodes, token)
+		p.delims = append(p.delims, mdDelimiter{
+			marker: c, length: run, token: len(p.nodes) - 1,
+			open: canOpen, close: canClose, end: -1,
+		})
+	}
+	return i + run
+}
+
+// parseBracket handles a '[' at i.
+func (p *mdInlineParser) parseBracket(_ string, i int, buf *strings.Builder) int {
+	if !p.inLink {
+		p.flushText(buf)
+		if end, ok := p.tryLink(i, false); ok {
+			return end
+		}
+	}
+	buf.WriteByte('[')
+	return i + 1
+}
+
+// parseBang handles a '!' at i.
+func (p *mdInlineParser) parseBang(src string, i int, buf *strings.Builder) int {
+	if i+1 < len(src) && src[i+1] == '[' {
+		p.flushText(buf)
+		if end, ok := p.tryLink(i, true); ok {
+			return end
+		}
+	}
+	buf.WriteByte('!')
+	return i + 1
+}
+
+// parseLessThan handles a '<' at i (autolinks and inline HTML).
+func (p *mdInlineParser) parseLessThan(src string, i int, buf *strings.Builder) int {
+	p.flushText(buf)
+	if end, tokens, ok := mdScanAutolink(src, i); ok {
+		p.nodes = append(p.nodes, tokens...)
+		return end
+	}
+	if content, end, ok := mdScanHTMLInline(src, i); ok {
+		p.addToken(&MarkdownToken{Type: "html_inline", Content: content})
+		return end
+	}
+	buf.WriteByte('<')
+	return i + 1
+}
+
+// parseAmpersand handles an '&' at i (HTML entities).
+func (p *mdInlineParser) parseAmpersand(src string, i int, buf *strings.Builder) int {
+	p.flushText(buf)
+	if decoded, end, ok := mdDecodeEntity(src, i); ok {
+		buf.WriteString(decoded)
+		return end
+	}
+	buf.WriteByte('&')
+	return i + 1
 }
 
 func (p *mdInlineParser) handleNewline() {
 	hard := false
 	if n := len(p.nodes); n > 0 {
 		last := p.nodes[n-1]
-		if last.Type == "text" && strings.HasSuffix(last.Content, " ") {
+		if last.Type == markdownTokenText && strings.HasSuffix(last.Content, " ") {
 			trimmed := strings.TrimRight(last.Content, " ")
 			spaces := len(last.Content) - len(trimmed)
 			last.Content = trimmed
@@ -1889,16 +1976,17 @@ func (p *mdInlineParser) tryLink(openIdx int, image bool) (int, bool) {
 	labelRaw := src[labelStart:closeIdx]
 	after := closeIdx + 1
 	var href, title string
-	hasTitle := false
-	end := 0
+	var hasTitle bool
+	var end int
 
-	if after < len(src) && src[after] == '(' {
+	switch {
+	case after < len(src) && src[after] == '(':
 		h, t, ht, targetEnd, ok := mdParseInlineLinkTarget(src, after)
 		if !ok {
 			return 0, false
 		}
 		href, title, hasTitle, end = h, t, ht, targetEnd
-	} else if after < len(src) && src[after] == '[' {
+	case after < len(src) && src[after] == '[':
 		// Full or collapsed reference link.
 		j := after + 1
 		for j < len(src) {
@@ -1930,7 +2018,7 @@ func (p *mdInlineParser) tryLink(openIdx int, image bool) (int, bool) {
 		}
 		href, title, hasTitle = def.href, def.title, def.title != ""
 		end = j + 1
-	} else {
+	default:
 		// Shortcut reference link.
 		if p.st == nil {
 			return 0, false
@@ -1964,7 +2052,7 @@ func (p *mdInlineParser) tryLink(openIdx int, image bool) (int, bool) {
 	if hasTitle {
 		attrs["title"] = title
 	}
-	p.addToken(&MarkdownToken{Type: "link_open", Tag: "a", Nesting: 1, Attrs: attrs})
+	p.addToken(&MarkdownToken{Type: markdownTokenLinkOpen, Tag: "a", Nesting: 1, Attrs: attrs})
 	p.nodes = append(p.nodes, children...)
 	p.addToken(&MarkdownToken{Type: "link_close", Tag: "a", Nesting: -1})
 	return end, true
@@ -1976,7 +2064,7 @@ func mdInlineContainsLink(text string, st *mdParseState) bool {
 		return false
 	}
 	for _, token := range mdParseInline(text, st, false) {
-		if token.Type == "link_open" {
+		if token.Type == markdownTokenLinkOpen {
 			return true
 		}
 	}
@@ -2005,9 +2093,10 @@ func mdFindMatchingBracket(src string, openIdx int) int {
 			i += run
 			continue
 		}
-		if c == '[' {
+		switch c {
+		case '[':
 			depth++
-		} else if c == ']' {
+		case ']':
 			depth--
 			if depth == 0 {
 				return i
@@ -2083,98 +2172,108 @@ func mdScanDelims(src string, start, run int, canSplitWord bool) (canOpen, canCl
 	isNextPunct := mdIsPunct(nextChar)
 	isLastSpace := unicode.IsSpace(lastChar)
 	isNextSpace := unicode.IsSpace(nextChar)
-	leftFlanking := !(isNextSpace || (isNextPunct && !(isLastSpace || isLastPunct)))
-	rightFlanking := !(isLastSpace || (isLastPunct && !(isNextSpace || isNextPunct)))
+	leftFlanking := !isNextSpace && (!isNextPunct || isLastSpace || isLastPunct)
+	rightFlanking := !isLastSpace && (!isLastPunct || isNextSpace || isNextPunct)
 	canOpen = leftFlanking && (canSplitWord || !rightFlanking || isLastPunct)
 	canClose = rightFlanking && (canSplitWord || !leftFlanking || isNextPunct)
 	return canOpen, canClose
 }
 
-// mdParseInlineLinkTarget parses "(dest 'title')" at pos.
-func mdParseInlineLinkTarget(src string, pos int) (href, title string, hasTitle bool, end int, ok bool) {
-	i := pos + 1
-	skipSpace := func(i int) int {
-		for i < len(src) && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n') {
-			i++
-		}
-		return i
+// mdSkipLinkSpace skips spaces, tabs and newlines in an inline link target.
+func mdSkipLinkSpace(src string, i int) int {
+	for i < len(src) && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n') {
+		i++
 	}
-	i = skipSpace(i)
-	if i < len(src) && src[i] == ')' {
-		return "", "", false, i + 1, true
-	}
-	dest := ""
-	if i < len(src) && src[i] == '<' {
-		start := i + 1
-		j := start
-		for j < len(src) {
-			if src[j] == '\\' && j+1 < len(src) {
+	return i
+}
+
+// mdScanAngleLinkDestination scans a "<...>" link destination starting at i
+// (the '<'), returning the raw destination and the index just after the '>'.
+func mdScanAngleLinkDestination(src string, i int) (string, int, bool) {
+	start := i + 1
+	j := start
+	for j < len(src) {
+		switch src[j] {
+		case '\\':
+			if j+1 < len(src) {
 				j += 2
 				continue
 			}
-			if src[j] == '\n' || src[j] == '<' {
-				return "", "", false, 0, false
-			}
-			if src[j] == '>' {
+		case '\n', '<':
+			return "", 0, false
+		case '>':
+			return src[start:j], j + 1, true
+		}
+		j++
+	}
+	return "", 0, false
+}
+
+// mdScanLinkDestination scans a link destination in an inline link target
+// starting at i. It returns the raw destination, the index just after it and
+// whether it is valid.
+func mdScanLinkDestination(src string, i int) (dest string, next int, ok bool) {
+	if i < len(src) && src[i] == '<' {
+		return mdScanAngleLinkDestination(src, i)
+	}
+	start := i
+	depth := 0
+	for i < len(src) {
+		c := src[i]
+		if c == '\\' && i+1 < len(src) {
+			if src[i+1] == ' ' {
 				break
 			}
-			j++
+			i += 2
+			continue
 		}
-		if j >= len(src) {
-			return "", "", false, 0, false
+		if c <= 0x20 || c == 0x7f {
+			break
 		}
-		dest = src[start:j]
-		i = j + 1
-	} else {
-		start := i
-		depth := 0
-		for i < len(src) {
-			c := src[i]
-			if c == '\\' && i+1 < len(src) {
-				if src[i+1] == ' ' {
-					break
-				}
-				i += 2
-				continue
-			}
-			if c <= 0x20 || c == 0x7f {
-				break
-			}
-			if c == '(' {
-				depth++
-				if depth > 32 {
-					return "", "", false, 0, false
-				}
-				i++
-				continue
-			}
-			if c == ')' {
-				if depth == 0 {
-					break
-				}
-				depth--
-				i++
-				continue
+		if c == '(' {
+			depth++
+			if depth > 32 {
+				return "", 0, false
 			}
 			i++
+			continue
 		}
-		if depth != 0 {
-			return "", "", false, 0, false
+		if c == ')' {
+			if depth == 0 {
+				break
+			}
+			depth--
+			i++
+			continue
 		}
-		dest = src[start:i]
+		i++
+	}
+	if depth != 0 {
+		return "", 0, false
+	}
+	return src[start:i], i, true
+}
+
+// mdParseInlineLinkTarget parses "(dest 'title')" at pos.
+func mdParseInlineLinkTarget(src string, pos int) (href, title string, hasTitle bool, end int, ok bool) {
+	i := mdSkipLinkSpace(src, pos+1)
+	if i < len(src) && src[i] == ')' {
+		return "", "", false, i + 1, true
+	}
+	dest, i, ok := mdScanLinkDestination(src, i)
+	if !ok {
+		return "", "", false, 0, false
 	}
 	wsStart := i
-	i = skipSpace(i)
-	hasWS := i > wsStart
-	if i < len(src) && hasWS && (src[i] == '\'' || src[i] == '"' || src[i] == '(') {
+	i = mdSkipLinkSpace(src, i)
+	if i < len(src) && i > wsStart && (src[i] == '\'' || src[i] == '"' || src[i] == '(') {
 		parsedTitle, after, okTitle := mdParseLinkTitle(src[i:])
 		if !okTitle {
 			return "", "", false, 0, false
 		}
 		title = parsedTitle
 		hasTitle = true
-		i = len(src) - len(after)
-		i = skipSpace(i)
+		i = mdSkipLinkSpace(src, len(src)-len(after))
 	}
 	if i >= len(src) || src[i] != ')' {
 		return "", "", false, 0, false
@@ -2286,16 +2385,16 @@ func mdScanAutolink(src string, pos int) (int, []*MarkdownToken, bool) {
 	if mdURIAutolinkRE.MatchString(inner) && !strings.Contains(inner, "\n") {
 		href := mdNormalizeLink(inner)
 		return j + 1, []*MarkdownToken{
-			{Type: "link_open", Tag: "a", Nesting: 1, Info: "auto", Attrs: map[string]any{"href": href}},
-			{Type: "text", Content: inner},
-			{Type: "link_close", Tag: "a", Nesting: -1, Info: "auto"},
+			{Type: markdownTokenLinkOpen, Tag: "a", Nesting: 1, Info: markdownLinkInfoAuto, Attrs: map[string]any{"href": href}},
+			{Type: markdownTokenText, Content: inner},
+			{Type: "link_close", Tag: "a", Nesting: -1, Info: markdownLinkInfoAuto},
 		}, true
 	}
 	if mdEmailAutolinkRE.MatchString(inner) {
 		return j + 1, []*MarkdownToken{
-			{Type: "link_open", Tag: "a", Nesting: 1, Info: "auto", Attrs: map[string]any{"href": "mailto:" + inner}},
-			{Type: "text", Content: inner},
-			{Type: "link_close", Tag: "a", Nesting: -1, Info: "auto"},
+			{Type: markdownTokenLinkOpen, Tag: "a", Nesting: 1, Info: markdownLinkInfoAuto, Attrs: map[string]any{"href": "mailto:" + inner}},
+			{Type: markdownTokenText, Content: inner},
+			{Type: "link_close", Tag: "a", Nesting: -1, Info: markdownLinkInfoAuto},
 		}, true
 	}
 	return 0, nil, false
@@ -2309,21 +2408,7 @@ func mdHTMLTagAt(s string, pos int) (int, bool) {
 	}
 	i := pos + 1
 	if i < len(s) && s[i] == '/' {
-		i++
-		if i >= len(s) || !mdIsASCIILetter(s[i]) {
-			return 0, false
-		}
-		i++
-		for i < len(s) && (mdIsASCIIAlnum(s[i]) || s[i] == '-') {
-			i++
-		}
-		for i < len(s) && mdIsHTMLSpace(s[i]) {
-			i++
-		}
-		if i < len(s) && s[i] == '>' {
-			return i + 1, true
-		}
-		return 0, false
+		return mdHTMLClosingTagAt(s, i)
 	}
 	if i >= len(s) || !mdIsASCIILetter(s[i]) {
 		return 0, false
@@ -2332,6 +2417,32 @@ func mdHTMLTagAt(s string, pos int) (int, bool) {
 	for i < len(s) && (mdIsASCIIAlnum(s[i]) || s[i] == '-') {
 		i++
 	}
+	return mdHTMLTagAttributesEnd(s, i)
+}
+
+// mdHTMLClosingTagAt scans the remainder of a closing HTML tag, starting at
+// the slash character.
+func mdHTMLClosingTagAt(s string, i int) (int, bool) {
+	i++
+	if i >= len(s) || !mdIsASCIILetter(s[i]) {
+		return 0, false
+	}
+	i++
+	for i < len(s) && (mdIsASCIIAlnum(s[i]) || s[i] == '-') {
+		i++
+	}
+	for i < len(s) && mdIsHTMLSpace(s[i]) {
+		i++
+	}
+	if i < len(s) && s[i] == '>' {
+		return i + 1, true
+	}
+	return 0, false
+}
+
+// mdHTMLTagAttributesEnd scans the attributes of an opening HTML tag starting
+// at i, returning the index just after the tag.
+func mdHTMLTagAttributesEnd(s string, i int) (int, bool) {
 	for {
 		ws := 0
 		for i < len(s) && mdIsHTMLSpace(s[i]) {
@@ -2350,48 +2461,67 @@ func mdHTMLTagAt(s string, pos int) (int, bool) {
 		if ws == 0 {
 			return 0, false
 		}
-		if !(mdIsASCIILetter(s[i]) || s[i] == '_' || s[i] == ':') {
+		if !mdIsHTMLAttrNameStart(s[i]) {
 			return 0, false
 		}
 		i++
-		for i < len(s) && (mdIsASCIIAlnum(s[i]) || s[i] == '_' || s[i] == '.' || s[i] == ':' || s[i] == '-') {
+		for i < len(s) && mdIsHTMLAttrNameChar(s[i]) {
 			i++
 		}
-		k := i
-		for k < len(s) && mdIsHTMLSpace(s[k]) {
-			k++
-		}
-		if k < len(s) && s[k] == '=' {
-			k++
-			for k < len(s) && mdIsHTMLSpace(s[k]) {
-				k++
-			}
-			if k >= len(s) {
-				return 0, false
-			}
-			if s[k] == '"' || s[k] == '\'' {
-				quote := s[k]
-				k++
-				for k < len(s) && s[k] != quote {
-					k++
-				}
-				if k >= len(s) {
-					return 0, false
-				}
-				k++
-			} else {
-				start := k
-				for k < len(s) && !mdIsHTMLSpace(s[k]) && s[k] != '"' && s[k] != '\'' &&
-					s[k] != '=' && s[k] != '<' && s[k] != '>' && s[k] != '`' {
-					k++
-				}
-				if k == start {
-					return 0, false
-				}
-			}
-			i = k
+		var ok bool
+		if i, ok = mdHTMLAttrValueEnd(s, i); !ok {
+			return 0, false
 		}
 	}
+}
+
+// mdIsHTMLAttrNameStart reports whether c may start an HTML attribute name.
+func mdIsHTMLAttrNameStart(c byte) bool {
+	return mdIsASCIILetter(c) || c == '_' || c == ':'
+}
+
+// mdIsHTMLAttrNameChar reports whether c may continue an HTML attribute name.
+func mdIsHTMLAttrNameChar(c byte) bool {
+	return mdIsASCIIAlnum(c) || c == '_' || c == '.' || c == ':' || c == '-'
+}
+
+// mdHTMLAttrValueEnd skips an optional "= value" after an attribute name at i,
+// returning the index after the attribute value (or i when there is none).
+func mdHTMLAttrValueEnd(s string, i int) (int, bool) {
+	k := i
+	for k < len(s) && mdIsHTMLSpace(s[k]) {
+		k++
+	}
+	if k >= len(s) || s[k] != '=' {
+		return i, true
+	}
+	k++
+	for k < len(s) && mdIsHTMLSpace(s[k]) {
+		k++
+	}
+	if k >= len(s) {
+		return 0, false
+	}
+	if s[k] == '"' || s[k] == '\'' {
+		quote := s[k]
+		k++
+		for k < len(s) && s[k] != quote {
+			k++
+		}
+		if k >= len(s) {
+			return 0, false
+		}
+		return k + 1, true
+	}
+	start := k
+	for k < len(s) && !mdIsHTMLSpace(s[k]) && s[k] != '"' && s[k] != '\'' &&
+		s[k] != '=' && s[k] != '<' && s[k] != '>' && s[k] != '`' {
+		k++
+	}
+	if k == start {
+		return 0, false
+	}
+	return k, true
 }
 
 // mdScanHTMLInline scans an inline HTML tag or comment at pos ('<').
@@ -2515,34 +2645,38 @@ func mdDecodeEntity(src string, pos int) (string, int, bool) {
 		return "", 0, false
 	}
 	if body[0] == '#' {
-		var code int64
-		var err error
-		digits := body[1:]
-		if strings.HasPrefix(digits, "x") || strings.HasPrefix(digits, "X") {
-			digits = digits[1:]
-			if len(digits) == 0 || len(digits) > 6 {
-				return "", 0, false
-			}
-			code, err = strconv.ParseInt(digits, 16, 64)
-		} else {
-			if len(digits) == 0 || len(digits) > 7 {
-				return "", 0, false
-			}
-			code, err = strconv.ParseInt(digits, 10, 64)
-		}
-		if err != nil {
-			return "", 0, false
-		}
-		if code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF) {
-			return "\uFFFD", semi + 1, true
-		}
-		return string(rune(code)), semi + 1, true
+		return mdDecodeNumericEntity(body, semi+1)
 	}
 	value, ok := mdNamedEntities[body]
 	if !ok {
 		return "", 0, false
 	}
 	return value, semi + 1, true
+}
+
+// mdDecodeNumericEntity decodes a numeric character reference body such as
+// "#123" or "#x1F", returning the replacement text, the index after the
+// entity and whether the reference is syntactically valid.
+func mdDecodeNumericEntity(body string, next int) (string, int, bool) {
+	digits := body[1:]
+	base := 10
+	maxDigits := 7
+	if strings.HasPrefix(digits, "x") || strings.HasPrefix(digits, "X") {
+		digits = digits[1:]
+		base = 16
+		maxDigits = 6
+	}
+	if len(digits) == 0 || len(digits) > maxDigits {
+		return "", 0, false
+	}
+	code, err := strconv.ParseInt(digits, base, 64)
+	if err != nil {
+		return "", 0, false
+	}
+	if code == 0 || code > 0x10FFFF || (code >= 0xD800 && code <= 0xDFFF) {
+		return "\uFFFD", next, true
+	}
+	return string(rune(code)), next, true //nolint:gosec // code is bounded to valid Unicode scalar values.
 }
 
 // processEmphasis matches emphasis delimiters and rewrites tokens (a port of
@@ -2617,7 +2751,7 @@ func (p *mdInlineParser) processEmphasis() {
 		closeToken.Content = ""
 		if endDelim.token-1 >= 0 {
 			prev := p.nodes[endDelim.token-1]
-			if prev.Type == "text" && prev.Content == "~" {
+			if prev.Type == markdownTokenText && prev.Content == "~" {
 				loneMarkers = append(loneMarkers, endDelim.token-1)
 			}
 		}
@@ -2718,11 +2852,11 @@ func (p *mdInlineParser) joinFragments() {
 		if tokens[curr].Nesting > 0 {
 			level++
 		}
-		if tokens[curr].Type == "text" && curr+1 < maximum && tokens[curr+1].Type == "text" {
+		if tokens[curr].Type == markdownTokenText && curr+1 < maximum && tokens[curr+1].Type == markdownTokenText {
 			var builder strings.Builder
 			builder.WriteString(tokens[curr].Content)
 			curr++
-			for curr < maximum && tokens[curr].Type == "text" {
+			for curr < maximum && tokens[curr].Type == markdownTokenText {
 				builder.WriteString(tokens[curr].Content)
 				curr++
 			}
@@ -3126,7 +3260,7 @@ func (b *MarkdownBlock) OnCompose(event *Compose) {
 	}
 	resumeTimer := markdownPauseScreenUpdateTimer(b.Screen())
 	markdownMutationLock.Lock()
-	b.Widget.ComposeInternal()
+	b.ComposeInternal()
 	markdownMutationLock.Unlock()
 	markdownFlushCallbacks(b)
 	resumeTimer()
@@ -3186,7 +3320,7 @@ func (b *MarkdownBlock) Compose() []any {
 // SetContent sets the block's content (Python's MarkdownBlock.set_content).
 func (b *MarkdownBlock) SetContent(content *Content) {
 	b._content = content
-	_ = b.Static.Update(content)
+	_ = b.Update(content)
 }
 
 // UpdateFromBlock updates this block from another block, removing this block
@@ -3255,7 +3389,7 @@ func (b *MarkdownBlock) TokenToContent(token *MarkdownToken) *Content {
 	for _, child := range token.Children {
 		childType := child.Type
 		switch {
-		case childType == "text":
+		case childType == markdownTokenText:
 			addContent(mdCollapseWhitespace(child.Content))
 		case childType == "hardbreak":
 			addContent("\n")
@@ -3271,7 +3405,7 @@ func (b *MarkdownBlock) TokenToContent(token *MarkdownToken) *Content {
 			addStyle(".strong")
 		case childType == "s_open":
 			addStyle(".s")
-		case childType == "link_open":
+		case childType == markdownTokenLinkOpen:
 			href := child.AttrString("href")
 			addStyle(StyleFromMeta(map[string]any{"@click": "link(" + pyRepr(href) + ")"}))
 		case childType == "image":
@@ -3535,35 +3669,34 @@ const markdownFenceDefaultCSS = `
     }
     `
 
-func markdownRegisterWidgetClass(prototype any, css string, componentClasses []string, canFocusChildren *bool) {
+func markdownRegisterWidgetClass(prototype any, css string, componentClasses []string) {
 	value := css
 	RegisterWidgetClass(prototype, WidgetClassConfig{
 		DefaultCSS:       &value,
 		ComponentClasses: componentClasses,
-		CanFocusChildren: canFocusChildren,
 	})
 }
 
 func init() {
-	markdownRegisterWidgetClass(&MarkdownBlock{}, markdownBlockDefaultCSS, []string{"em", "strong", "s", "code_inline"}, nil)
-	markdownRegisterWidgetClass(&MarkdownHeader{}, markdownHeaderDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH1{}, markdownH1DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH2{}, markdownH2DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH3{}, markdownH3DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH4{}, markdownH4DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH5{}, markdownH5DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownH6{}, markdownH6DefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownHorizontalRule{}, markdownHorizontalRuleDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownParagraph{}, markdownParagraphDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownBlockQuote{}, markdownBlockQuoteDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownList{}, markdownListDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownBulletList{}, markdownBulletListDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownOrderedList{}, markdownOrderedListDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownTableContent{}, markdownTableContentDefaultCSS, []string{"markdown-table--header", "markdown-table--lines"}, nil)
-	markdownRegisterWidgetClass(&MarkdownTable{}, markdownTableDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownBullet{}, markdownBulletDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownListItem{}, markdownListItemDefaultCSS, nil, nil)
-	markdownRegisterWidgetClass(&MarkdownFence{}, markdownFenceDefaultCSS, nil, nil)
+	markdownRegisterWidgetClass(&MarkdownBlock{}, markdownBlockDefaultCSS, []string{"em", "strong", "s", "code_inline"})
+	markdownRegisterWidgetClass(&MarkdownHeader{}, markdownHeaderDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH1{}, markdownH1DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH2{}, markdownH2DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH3{}, markdownH3DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH4{}, markdownH4DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH5{}, markdownH5DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownH6{}, markdownH6DefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownHorizontalRule{}, markdownHorizontalRuleDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownParagraph{}, markdownParagraphDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownBlockQuote{}, markdownBlockQuoteDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownList{}, markdownListDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownBulletList{}, markdownBulletListDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownOrderedList{}, markdownOrderedListDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownTableContent{}, markdownTableContentDefaultCSS, []string{"markdown-table--header", "markdown-table--lines"})
+	markdownRegisterWidgetClass(&MarkdownTable{}, markdownTableDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownBullet{}, markdownBulletDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownListItem{}, markdownListItemDefaultCSS, nil)
+	markdownRegisterWidgetClass(&MarkdownFence{}, markdownFenceDefaultCSS, nil)
 }
 
 // MarkdownHeader is the base class for a Markdown header.
@@ -3604,13 +3737,13 @@ func (h *MarkdownH1) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH1 creates a MarkdownH1.
 func NewMarkdownH1(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH1 {
 	header := &MarkdownH1{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3628,13 +3761,13 @@ func (h *MarkdownH2) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH2 creates a MarkdownH2.
 func NewMarkdownH2(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH2 {
 	header := &MarkdownH2{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3652,13 +3785,13 @@ func (h *MarkdownH3) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH3 creates a MarkdownH3.
 func NewMarkdownH3(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH3 {
 	header := &MarkdownH3{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3676,13 +3809,13 @@ func (h *MarkdownH4) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH4 creates a MarkdownH4.
 func NewMarkdownH4(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH4 {
 	header := &MarkdownH4{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3700,13 +3833,13 @@ func (h *MarkdownH5) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH5 creates a MarkdownH5.
 func NewMarkdownH5(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH5 {
 	header := &MarkdownH5{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3724,13 +3857,13 @@ func (h *MarkdownH6) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = h
 	}
-	markdownInitBlock(owner, &h.MarkdownHeader.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &h.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownH6 creates a MarkdownH6.
 func NewMarkdownH6(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownH6 {
 	header := &MarkdownH6{}
-	markdownInitBlock(header, &header.MarkdownHeader.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(header, &header.MarkdownBlock, markdown, token, options)
 	return header
 }
 
@@ -3847,13 +3980,13 @@ func (l *MarkdownBulletList) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = l
 	}
-	markdownInitBlock(owner, &l.MarkdownList.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &l.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownBulletList creates a MarkdownBulletList.
 func NewMarkdownBulletList(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownBulletList {
 	list := &MarkdownBulletList{}
-	markdownInitBlock(list, &list.MarkdownList.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(list, &list.MarkdownBlock, markdown, token, options)
 	return list
 }
 
@@ -3894,13 +4027,13 @@ func (l *MarkdownOrderedList) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = l
 	}
-	markdownInitBlock(owner, &l.MarkdownList.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &l.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownOrderedList creates a MarkdownOrderedList.
 func NewMarkdownOrderedList(markdown *Markdown, token *MarkdownToken, options ...any) *MarkdownOrderedList {
 	list := &MarkdownOrderedList{}
-	markdownInitBlock(list, &list.MarkdownList.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(list, &list.MarkdownBlock, markdown, token, options)
 	return list
 }
 
@@ -4150,7 +4283,7 @@ func (mc *MarkdownTableContent) OnCompose(event *Compose) {
 	}
 	resumeTimer := markdownPauseScreenUpdateTimer(mc.Screen())
 	markdownMutationLock.Lock()
-	mc.Widget.ComposeInternal()
+	mc.ComposeInternal()
 	markdownMutationLock.Unlock()
 	markdownFlushCallbacks(mc)
 	resumeTimer()
@@ -4158,7 +4291,7 @@ func (mc *MarkdownTableContent) OnCompose(event *Compose) {
 
 // OnMount sets the number of grid columns (Python's
 // MarkdownTableContent.on_mount).
-func (mc *MarkdownTableContent) OnMount(event *Mount) {
+func (mc *MarkdownTableContent) OnMount(_ *Mount) {
 	if styles := mc.Styles(); styles != nil {
 		_ = styles.SetGridSizeColumns(len(mc.headers))
 	}
@@ -4495,14 +4628,14 @@ func (x *MarkdownOrderedListItem) Init(owner any, options ...WidgetOption) {
 		owner = x
 	}
 	x.Bullet = ""
-	markdownInitBlock(owner, &x.MarkdownListItem.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &x.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownOrderedListItem creates a MarkdownOrderedListItem.
 func NewMarkdownOrderedListItem(markdown *Markdown, token *MarkdownToken, bullet string, options ...any) *MarkdownOrderedListItem {
 	item := &MarkdownOrderedListItem{}
 	item.Bullet = bullet
-	markdownInitBlock(item, &item.MarkdownListItem.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(item, &item.MarkdownBlock, markdown, token, options)
 	return item
 }
 
@@ -4518,14 +4651,14 @@ func (x *MarkdownUnorderedListItem) Init(owner any, options ...WidgetOption) {
 		owner = x
 	}
 	x.Bullet = ""
-	markdownInitBlock(owner, &x.MarkdownListItem.MarkdownBlock, nil, nil, widgetOptionsAny(options))
+	markdownInitBlock(owner, &x.MarkdownBlock, nil, nil, widgetOptionsAny(options))
 }
 
 // NewMarkdownUnorderedListItem creates a MarkdownUnorderedListItem.
 func NewMarkdownUnorderedListItem(markdown *Markdown, token *MarkdownToken, bullet string, options ...any) *MarkdownUnorderedListItem {
 	item := &MarkdownUnorderedListItem{}
 	item.Bullet = bullet
-	markdownInitBlock(item, &item.MarkdownListItem.MarkdownBlock, markdown, token, options)
+	markdownInitBlock(item, &item.MarkdownBlock, markdown, token, options)
 	return item
 }
 
@@ -4716,7 +4849,7 @@ func (s *MarkdownStream) Write(markdownFragment string) error {
 	s.mu.Lock()
 	if s.stopped {
 		s.mu.Unlock()
-		return errors.New("Can't write to the stream after it has stopped.")
+		return errors.New("Can't write to the stream after it has stopped.") //nolint:revive,staticcheck // preserves Python's error message.
 	}
 	if markdownFragment == "" {
 		s.mu.Unlock()
@@ -4757,7 +4890,7 @@ func (s *MarkdownStream) flushPending() {
 	s.pending = nil
 	s.mu.Unlock()
 	if s.MarkdownWidget != nil {
-		s.MarkdownWidget.Append(text).Await()
+		_ = s.MarkdownWidget.Append(text).Await()
 	}
 }
 
@@ -4882,37 +5015,37 @@ type MarkdownBlockFactory func(markdown *Markdown, token *MarkdownToken, args ..
 // MarkdownBlocks maps block names to widget factories (Python's
 // Markdown.BLOCKS).
 var MarkdownBlocks = map[string]MarkdownBlockFactory{
-	"h1": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h1": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH1(markdown, token)
 	},
-	"h2": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h2": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH2(markdown, token)
 	},
-	"h3": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h3": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH3(markdown, token)
 	},
-	"h4": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h4": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH4(markdown, token)
 	},
-	"h5": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h5": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH5(markdown, token)
 	},
-	"h6": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"h6": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownH6(markdown, token)
 	},
-	"hr": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"hr": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownHorizontalRule(markdown, token)
 	},
-	"paragraph_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	markdownTokenParagraphOpen: func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownParagraph(markdown, token)
 	},
-	"blockquote_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"blockquote_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownBlockQuote(markdown, token)
 	},
-	"bullet_list_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"bullet_list_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownBulletList(markdown, token)
 	},
-	"ordered_list_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"ordered_list_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownOrderedList(markdown, token)
 	},
 	"list_item_ordered_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
@@ -4929,22 +5062,22 @@ var MarkdownBlocks = map[string]MarkdownBlockFactory{
 		}
 		return NewMarkdownUnorderedListItem(markdown, token, bullet)
 	},
-	"table_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"table_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTable(markdown, token)
 	},
-	"tbody_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"tbody_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTBody(markdown, token)
 	},
-	"thead_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"thead_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTHead(markdown, token)
 	},
-	"tr_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"tr_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTR(markdown, token)
 	},
-	"th_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"th_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTH(markdown, token)
 	},
-	"td_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
+	"td_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTD(markdown, token)
 	},
 	"fence": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
@@ -5192,14 +5325,14 @@ func (m *Markdown) callBullets() []string {
 }
 
 // OnMount loads the initial markdown (Python's Markdown._on_mount).
-func (m *Markdown) OnMount(event *Mount) {
+func (m *Markdown) OnMount(_ *Mount) {
 	initial := m.initialMarkdown
 	m.initialMarkdown = nil
 	text := ""
 	if initial != nil {
 		text = *initial
 	}
-	m.Update(text).Await()
+	_ = m.Update(text).Await()
 	if initial == nil {
 		message := NewMarkdownTableOfContentsUpdated(m, m.TableOfContents())
 		message.SetSender(&m.MessagePump)
@@ -5305,13 +5438,13 @@ func (m *Markdown) Load(path string) error {
 	} else {
 		data, err := os.ReadFile(cleanPath)
 		if err != nil {
-			return err
+			return fmt.Errorf("reading markdown file %q: %w", cleanPath, err)
 		}
 		text = string(data)
 		text = strings.ReplaceAll(text, "\r\n", "\n")
 		text = strings.ReplaceAll(text, "\r", "\n")
 	}
-	m.Update(text).Await()
+	_ = m.Update(text).Await()
 	if anchor != "" {
 		m.GoToAnchor(anchor)
 	}
@@ -5320,7 +5453,7 @@ func (m *Markdown) Load(path string) error {
 
 // UnhandledToken processes an unhandled token (Python's unhandled_token).
 // Override this in an embedded Markdown type to add custom blocks.
-func (m *Markdown) UnhandledToken(token *MarkdownToken) any { return nil }
+func (m *Markdown) UnhandledToken(_ *MarkdownToken) any { return nil }
 
 func (m *Markdown) callUnhandledToken(token *MarkdownToken) any {
 	if override, ok := m.outerSelf().(interface{ UnhandledToken(*MarkdownToken) any }); ok {
@@ -5367,94 +5500,113 @@ func (m *Markdown) parseMarkdown(tokens []*MarkdownToken) []any {
 		if token == nil {
 			continue
 		}
-		tokenType := token.Type
-		switch {
-		case tokenType == "heading_open":
+		kind := token.Type
+		switch kind {
+		case "heading_open":
 			pushNamed(token.Tag, token)
-		case tokenType == "hr":
+		case "hr":
 			if factory := m.callGetBlockClass("hr"); factory != nil {
 				output = append(output, factory(m, token))
 			}
-		case tokenType == "paragraph_open":
-			pushNamed("paragraph_open", token)
-		case tokenType == "blockquote_open":
-			pushNamed("blockquote_open", token)
-		case tokenType == "bullet_list_open":
-			pushNamed("bullet_list_open", token)
-		case tokenType == "ordered_list_open":
-			pushNamed("ordered_list_open", token)
-		case tokenType == "list_item_open":
-			if token.Info != "" {
-				if factory := m.callGetBlockClass("list_item_ordered_open"); factory != nil {
-					push(factory(m, token, token.Info))
-				}
-			} else {
-				itemCount := 0
-				for _, entry := range stack {
-					if domNodeOf(entry).HasCSSTypeName("MarkdownUnorderedListItem") {
-						itemCount++
-					}
-				}
-				bullets := m.callBullets()
-				if len(bullets) == 0 {
-					bullets = MarkdownBullets
-				}
-				if factory := m.callGetBlockClass("list_item_unordered_open"); factory != nil {
-					push(factory(m, token, bullets[itemCount%len(bullets)]))
-				}
-			}
-		case tokenType == "table_open":
-			pushNamed("table_open", token)
-		case tokenType == "tbody_open":
-			pushNamed("tbody_open", token)
-		case tokenType == "thead_open":
-			pushNamed("thead_open", token)
-		case tokenType == "tr_open":
-			pushNamed("tr_open", token)
-		case tokenType == "th_open":
-			pushNamed("th_open", token)
-		case tokenType == "td_open":
-			pushNamed("td_open", token)
-		case strings.HasSuffix(tokenType, "_close"):
-			if len(stack) == 0 {
-				continue
-			}
-			blockWidget := stack[len(stack)-1]
-			stack = stack[:len(stack)-1]
-			if token.Type == "heading_close" {
-				if block := markdownBlockOf(blockWidget); block != nil {
-					plain := ""
-					if block._content != nil {
-						plain = block._content.Plain()
-					}
-					id := fmt.Sprintf("heading-%s-%d", txpycompat.SlugForTCSSID(plain), markdownBlockIDCounter.Add(1))
-					if dn := domNodeOf(blockWidget); dn != nil {
-						_ = dn.SetID(id)
-					}
-				}
-			}
-			appendBlock(blockWidget)
-		case tokenType == "inline":
-			if len(stack) > 0 {
-				if block := markdownBlockOf(stack[len(stack)-1]); block != nil {
-					block.BuildFromToken(token)
-				}
-			}
-		case tokenType == "fence" || tokenType == "code_block":
-			factory := m.callGetBlockClass(tokenType)
+		case "list_item_open":
+			m.pushListItem(stack, push, token)
+		case markdownTokenInline:
+			m.buildInlineToken(stack, token)
+		case "fence", "code_block":
+			factory := m.callGetBlockClass(kind)
 			if factory == nil {
 				continue
 			}
 			code := strings.TrimRightFunc(token.Content, unicode.IsSpace)
 			appendBlock(factory(m, token, code))
 		default:
-			external := m.callUnhandledToken(token)
-			if external != nil {
-				appendBlock(external)
+			switch {
+			case markdownIsOpeningBlock(kind):
+				pushNamed(kind, token)
+			case strings.HasSuffix(kind, "_close"):
+				markdownCloseBlock(&stack, appendBlock, token)
+			default:
+				if external := m.callUnhandledToken(token); external != nil {
+					appendBlock(external)
+				}
 			}
 		}
 	}
 	return output
+}
+
+// markdownIsOpeningBlock reports whether tokenType is one of the opening block
+// token types whose block class name matches the token type.
+func markdownIsOpeningBlock(tokenType string) bool {
+	switch tokenType {
+	case markdownTokenParagraphOpen, "blockquote_open", "bullet_list_open", "ordered_list_open",
+		"table_open", "tbody_open", "thead_open", "tr_open", "th_open", "td_open":
+		return true
+	}
+	return false
+}
+
+// pushListItem pushes the block widget for a list item token onto the stack.
+func (m *Markdown) pushListItem(stack []any, push func(any), token *MarkdownToken) {
+	if token.Info != "" {
+		if factory := m.callGetBlockClass("list_item_ordered_open"); factory != nil {
+			push(factory(m, token, token.Info))
+		}
+		return
+	}
+	itemCount := 0
+	for _, entry := range stack {
+		if domNodeOf(entry).HasCSSTypeName("MarkdownUnorderedListItem") {
+			itemCount++
+		}
+	}
+	bullets := m.callBullets()
+	if len(bullets) == 0 {
+		bullets = MarkdownBullets
+	}
+	if factory := m.callGetBlockClass("list_item_unordered_open"); factory != nil {
+		push(factory(m, token, bullets[itemCount%len(bullets)]))
+	}
+}
+
+// buildInlineToken builds the current block from an inline token.
+func (m *Markdown) buildInlineToken(stack []any, token *MarkdownToken) {
+	if len(stack) == 0 {
+		return
+	}
+	if block := markdownBlockOf(stack[len(stack)-1]); block != nil {
+		block.BuildFromToken(token)
+	}
+}
+
+// markdownCloseBlock pops the current block for a closing token, assigns
+// heading IDs and appends the block to its parent or the output.
+func markdownCloseBlock(stack *[]any, appendBlock func(any), token *MarkdownToken) {
+	if len(*stack) == 0 {
+		return
+	}
+	blockWidget := (*stack)[len(*stack)-1]
+	*stack = (*stack)[:len(*stack)-1]
+	if token.Type == "heading_close" {
+		markdownAssignHeadingID(blockWidget)
+	}
+	appendBlock(blockWidget)
+}
+
+// markdownAssignHeadingID sets the generated ID on a heading block widget.
+func markdownAssignHeadingID(blockWidget any) {
+	block := markdownBlockOf(blockWidget)
+	if block == nil {
+		return
+	}
+	plain := ""
+	if block._content != nil {
+		plain = block._content.Plain()
+	}
+	id := fmt.Sprintf("heading-%s-%d", txpycompat.SlugForTCSSID(plain), markdownBlockIDCounter.Add(1))
+	if dn := domNodeOf(blockWidget); dn != nil {
+		_ = dn.SetID(id)
+	}
 }
 
 // BuildFromSource builds blocks from markdown source (Python's
@@ -5809,7 +5961,7 @@ func markdownFlushCallbacks(root any) {
 	}
 	for _, node := range dn.WalkChildren(true, false) {
 		if nd := domNodeOf(node); nd != nil {
-			nd.MessagePump.flushNextCallbacks()
+			nd.flushNextCallbacks()
 		}
 	}
 }
@@ -5867,7 +6019,7 @@ func (m *Markdown) Update(markdown string) *AwaitComplete {
 		batch := make([]any, 0, batchSize)
 		removed := false
 		m.lock.Acquire()
-		defer m.lock.Release()
+		defer func() { _ = m.lock.Release() }()
 		tokens := parser.Parse(markdown)
 		blocks := m.parseMarkdown(tokens)
 		var firstErr error
@@ -5919,7 +6071,7 @@ func (m *Markdown) Update(markdown string) *AwaitComplete {
 func (m *Markdown) Append(markdown string) *AwaitComplete {
 	parser := m.makeParser()
 	m.stateMu.Lock()
-	m.markdown = m.markdown + markdown
+	m.markdown += markdown
 	full := m.markdown
 	sliceStart := m.lastParsedLine
 	m.stateMu.Unlock()
@@ -5931,7 +6083,7 @@ func (m *Markdown) Append(markdown string) *AwaitComplete {
 
 	return markdownRunOnScreenPump(m.Screen(), func() error {
 		m.lock.Acquire()
-		defer m.lock.Release()
+		defer func() { _ = m.lock.Release() }()
 		tokens := parser.Parse(updatedSource)
 		existingBlocks := make([]any, 0)
 		for _, child := range m.Children() {
@@ -6041,7 +6193,7 @@ func (t *MarkdownTableOfContents) Init(owner any, options ...WidgetOption) {
 	t.Widget.Init(owner, options...)
 	host := widgetReactiveHost(owner, &t.Widget)
 	t.tableOfContentsReactive = txreactive.NewReactiveDescriptor[TableOfContentsType](nil)
-	t.tableOfContentsReactive.Watch(func(oldValue, value TableOfContentsType) {
+	_ = t.tableOfContentsReactive.Watch(func(_, value TableOfContentsType) {
 		if override, ok := t.outerSelf().(interface {
 			WatchTableOfContents(TableOfContentsType)
 		}); ok {
@@ -6064,7 +6216,7 @@ func NewMarkdownTableOfContents(markdown *Markdown, options ...any) *MarkdownTab
 	}
 	toc.Widget.Init(toc, widgetOptions...)
 	toc.tableOfContentsReactive = txreactive.NewReactiveDescriptor[TableOfContentsType](nil)
-	toc.tableOfContentsReactive.Watch(func(oldValue, value TableOfContentsType) {
+	_ = toc.tableOfContentsReactive.Watch(func(_, value TableOfContentsType) {
 		if override, ok := toc.outerSelf().(interface {
 			WatchTableOfContents(TableOfContentsType)
 		}); ok {

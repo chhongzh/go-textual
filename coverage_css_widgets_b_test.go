@@ -1482,8 +1482,8 @@ func TestCoverageTransitionsFractionalAlignHatchProperties(t *testing.T) {
 		{"number", 5, true},
 	}
 	for _, tc := range hatchCases {
-		fresh := NewStyles()
-		err := hatch.Set(fresh, tc.value)
+		hatchStyles := NewStyles()
+		err := hatch.Set(hatchStyles, tc.value)
 		if (err != nil) != tc.wantErr {
 			t.Errorf("hatch Set(%s) err = %v, wantErr %v", tc.name, err, tc.wantErr)
 		}

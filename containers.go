@@ -2,6 +2,7 @@ package textual
 
 import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
@@ -69,14 +70,14 @@ func (s *ScrollableContainer) DOMAllowMaximize() bool { return false }
 // DOMBindings returns the keyboard bindings for scrollable containers.
 func (s *ScrollableContainer) DOMBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
-		txbinding.Binding{Key: "up", Action: "scroll_up", Description: "Scroll Up", Show: false},
-		txbinding.Binding{Key: "down", Action: "scroll_down", Description: "Scroll Down", Show: false},
-		txbinding.Binding{Key: "left", Action: "scroll_left", Description: "Scroll Left", Show: false},
-		txbinding.Binding{Key: "right", Action: "scroll_right", Description: "Scroll Right", Show: false},
-		txbinding.Binding{Key: "home", Action: "scroll_home", Description: "Scroll Home", Show: false},
-		txbinding.Binding{Key: "end", Action: "scroll_end", Description: "Scroll End", Show: false},
-		txbinding.Binding{Key: "pageup", Action: "page_up", Description: "Page Up", Show: false},
-		txbinding.Binding{Key: "pagedown", Action: "page_down", Description: "Page Down", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysUp), Action: "scroll_up", Description: "Scroll Up", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysDown), Action: "scroll_down", Description: "Scroll Down", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysLeft), Action: "scroll_left", Description: "Scroll Left", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysRight), Action: "scroll_right", Description: "Scroll Right", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysHome), Action: "scroll_home", Description: "Scroll Home", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysEnd), Action: "scroll_end", Description: "Scroll End", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysPageUp), Action: "page_up", Description: "Page Up", Show: false},
+		txbinding.Binding{Key: string(txkeys.KeysPageDown), Action: "page_down", Description: "Page Down", Show: false},
 		txbinding.Binding{Key: "ctrl+pageup", Action: "page_left", Description: "Page Left", Show: false},
 		txbinding.Binding{Key: "ctrl+pagedown", Action: "page_right", Description: "Page Right", Show: false},
 	}

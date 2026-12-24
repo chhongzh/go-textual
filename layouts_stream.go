@@ -35,7 +35,7 @@ func NewStreamLayout() *StreamLayout {
 
 // Arrange arranges children using the stream layout (Python's
 // StreamLayout.arrange).
-func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error) {
+func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, _ bool) (ArrangeResult, error) {
 	layoutWidgetPreLayout(parent, l)
 	if len(children) == 0 {
 		return []WidgetPlacement{}, nil
@@ -144,13 +144,13 @@ func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, gre
 
 // GetContentWidth gets the optimal content width by arranging children
 // (Python's StreamLayout.get_content_width).
-func (l *StreamLayout) GetContentWidth(widget any, container txgeom.Size, viewport txgeom.Size) (int, error) {
+func (l *StreamLayout) GetContentWidth(widget any, _ txgeom.Size, _ txgeom.Size) (int, error) {
 	return layoutWidgetScrollableContentRegion(widget).Width, nil
 }
 
 // GetContentHeight gets the content height (Python's
 // StreamLayout.get_content_height).
-func (l *StreamLayout) GetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error) {
+func (l *StreamLayout) GetContentHeight(widget any, _ txgeom.Size, _ txgeom.Size, width int) (int, error) {
 	if len(layoutWidgetNodes(widget)) == 0 {
 		return 0, nil
 	}

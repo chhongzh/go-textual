@@ -30,7 +30,7 @@ type EdgeType string
 // EdgeType values.
 const (
 	EdgeTypeEmpty  EdgeType = ""
-	EdgeTypeAscii  EdgeType = "ascii"
+	EdgeTypeAscii  EdgeType = "ascii" //nolint:revive // legacy exported name
 	EdgeTypeNone   EdgeType = "none"
 	EdgeTypeHidden EdgeType = "hidden"
 	EdgeTypeBlank  EdgeType = "blank"

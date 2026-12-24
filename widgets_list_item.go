@@ -92,7 +92,7 @@ func (i *ListItem) initListItem(owner any, options ...any) {
 	i.Widget.Init(owner, widgetOptions...)
 
 	i.highlightedReactive = txreactive.NewReactive(false)
-	i.highlightedReactive.Watch(func(value bool) { i.dispatchWatchHighlighted(value) })
+	_ = i.highlightedReactive.Watch(func(value bool) { i.dispatchWatchHighlighted(value) })
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = i.highlightedReactive.Bind(host, "highlighted")
 	}
@@ -210,7 +210,7 @@ func (i *ListItem) OnCompose(event *Compose) {
 
 // OnClick posts a child-clicked message to the parent ListView (Python's
 // _on_click).
-func (i *ListItem) OnClick(event *Click) {
+func (i *ListItem) OnClick(_ *Click) {
 	i.PostMessage(NewListItemChildClicked(i))
 }
 

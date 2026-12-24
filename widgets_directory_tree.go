@@ -217,14 +217,14 @@ func (d *DirectoryTree) initDirectoryTree(owner any, path string, options []any)
 	}
 	// Inspect WidgetOption values for "disabled" so that InitTree's trailing
 	// WithDisabled(default false) does not overwrite an explicit true.
-	widgetConfig := widgetConfig{}
+	widgetCfg := widgetConfig{}
 	for _, option := range options {
 		if widgetOption, ok := option.(WidgetOption); ok && widgetOption != nil {
-			widgetOption(&widgetConfig)
+			widgetOption(&widgetCfg)
 		}
 	}
 	treeOptions := append([]any(nil), options...)
-	if widgetConfig.disabled {
+	if widgetCfg.disabled {
 		treeOptions = append(treeOptions, WithTreeDisabled(true))
 	}
 
@@ -241,7 +241,7 @@ func (d *DirectoryTree) bindDirectoryTreeReactives() {
 	d.pathReactive.Validate(func(value string) string {
 		return d.dispatchValidatePath(value)
 	})
-	d.pathReactive.Watch(func(oldValue, value string) {
+	_ = d.pathReactive.Watch(func(_, value string) {
 		d.dispatchWatchPath(value)
 	})
 	_ = d.pathReactive.Bind(d, "path")
@@ -341,7 +341,7 @@ func (d *DirectoryTree) watchPathNow() {
 }
 
 // OnMount loads the root directory (Python's initial path watcher).
-func (d *DirectoryTree) OnMount(event *Mount) {
+func (d *DirectoryTree) OnMount(_ *Mount) {
 	d.watchPathNow()
 	if d.CursorNode() == nil {
 		_ = d.SetCursorLine(0)
@@ -692,7 +692,7 @@ func (d *DirectoryTree) RenderLabel(node *TreeNode, baseStyle, style rich.Style)
 		return nodeLabel
 	}
 
-	prefix := ""
+	var prefix string
 	prefixStyle := baseStyle
 	if node.allowExpand {
 		if node.expanded {

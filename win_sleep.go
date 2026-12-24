@@ -49,7 +49,7 @@ func WinSleepContext(ctx context.Context, secs float64) error {
 		ctx = context.Background()
 	}
 	if err := ctx.Err(); err != nil {
-		return err
+		return err //nolint:wrapcheck // returns ctx.Err() directly like Python's cancellation error
 	}
 	// Subtract a millisecond to account for overhead.
 	sleepFor := secs - 0.001
@@ -68,7 +68,7 @@ func WinSleepContext(ctx context.Context, secs float64) error {
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():
-		return ctx.Err()
+		return ctx.Err() //nolint:wrapcheck // returns ctx.Err() directly like Python's cancellation error
 	case <-timer.C:
 		return nil
 	}

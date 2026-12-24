@@ -579,10 +579,10 @@ func TestHelpRenderables(t *testing.T) {
 func TestStylesBuilderDeclarations(t *testing.T) {
 	withRealStylesBuilder(t)
 
-	color := func(r, g, b int, alpha ...float64) string { return sheetColorS(r, g, b, alpha...) }
-	scalar := func(value float64, unit, percent Unit) string { return sheetScalarS(value, unit, percent) }
-	spacing := func(top, right, bottom, left int) string { return sheetSpacingS(top, right, bottom, left) }
-	edge := func(edgeType EdgeType, c string) string { return sheetEdgeS(edgeType, c) }
+	color := sheetColorS
+	scalar := sheetScalarS
+	spacing := sheetSpacingS
+	edge := sheetEdgeS
 
 	cases := []struct {
 		name      string
@@ -1748,11 +1748,11 @@ func mustParseSelectorSets(t *testing.T, selector string) []SelectorSet {
 	return sets
 }
 
-func mustParseStylesheet(t *testing.T, css string, options ...AddSourceOption) *Stylesheet {
+func mustParseStylesheet(t *testing.T, css string) *Stylesheet {
 	t.Helper()
 	withRealStylesBuilder(t)
 	stylesheet := NewStylesheet()
-	stylesheet.AddSource(css, options...)
+	stylesheet.AddSource(css)
 	if err := stylesheet.Parse(); err != nil {
 		t.Fatalf("Stylesheet.Parse() error: %v", err)
 	}
@@ -1865,8 +1865,9 @@ func TestStylesheetSourceManagement(t *testing.T) {
 	if err != nil || len(rulesMap) != 0 {
 		t.Fatalf("RulesMap() = (%v, %v)", rulesMap, err)
 	}
-	if css, err := stylesheet.CSS(); err != nil || css != "" {
-		t.Fatalf("CSS() = (%q, %v)", css, err)
+	cssText, err := stylesheet.CSS()
+	if err != nil || cssText != "" {
+		t.Fatalf("CSS() = (%q, %v)", cssText, err)
 	}
 
 	location := CSSLocation{Path: "a.tcss"}
@@ -2073,7 +2074,7 @@ func TestStylesheetReadFiles(t *testing.T) {
 
 	// ReadAll preserves file order.
 	stylesheet2 := NewStylesheet()
-	if err := stylesheet2.ReadAll(firstPath, secondPath); err != nil {
+	if err = stylesheet2.ReadAll(firstPath, secondPath); err != nil {
 		t.Fatalf("ReadAll error: %v", err)
 	}
 	rules, err = stylesheet2.Rules()
@@ -2205,7 +2206,7 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 	recovery := NewStylesheet()
 	recovery.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad.tcss"}))
 	recovery.AddSource("* { color: red; }", WithSourceReadFrom(CSSLocation{Path: "good.tcss"}))
-	if err := recovery.Parse(); err == nil {
+	if err = recovery.Parse(); err == nil {
 		t.Fatal("first recovery parse should fail")
 	}
 	rules, err = recovery.Rules()
@@ -3156,7 +3157,7 @@ func TestDOMQueryFirstLastOnlyOne(t *testing.T) {
 		t.Errorf("Last(typed) = (%v, %v)", lastTyped, err)
 	}
 
-	if _, err := query.OnlyOne(); err == nil {
+	if _, err = query.OnlyOne(); err == nil {
 		t.Errorf("OnlyOne with multiple matches should fail")
 	} else {
 		var tooMany *TooManyMatches
@@ -3460,8 +3461,8 @@ func TestDOMQueryClassFieldFallback(t *testing.T) {
 	if _, ok := node.Classes["b"]; ok {
 		t.Errorf("class b not removed: %v", node.Classes)
 	}
-	if !queryCallStringMethod(node, "AddClass", []string{"x"}) {
-		// No methods on qFieldClassNode, expected.
+	if queryCallStringMethod(node, "AddClass", []string{"x"}) {
+		t.Errorf("queryCallStringMethod unexpectedly found AddClass on qFieldClassNode")
 	}
 	queryMutateClasses(node, "toggle", false, []string{"a", "d"})
 	if _, ok := node.Classes["a"]; ok {
@@ -3980,7 +3981,7 @@ func TestDOMQueryWalkChildrenFallbacks(t *testing.T) {
 	a.children = []*qWalkListNode{c}
 
 	deep := newQuery(t, root, WithQueryFilter("*"))
-	var deepIDs []string
+	deepIDs := make([]string, 0, len(deep.Nodes()))
 	for _, node := range deep.Nodes() {
 		deepIDs = append(deepIDs, node.(*qWalkListNode).id)
 	}
@@ -3988,7 +3989,7 @@ func TestDOMQueryWalkChildrenFallbacks(t *testing.T) {
 		t.Errorf("walk deep ids = %v, want [a c b]", deepIDs)
 	}
 	shallow := newQuery(t, root, WithQueryDeep(false), WithQueryFilter("*"))
-	var shallowIDs []string
+	shallowIDs := make([]string, 0, len(shallow.Nodes()))
 	for _, node := range shallow.Nodes() {
 		shallowIDs = append(shallowIDs, node.(*qWalkListNode).id)
 	}
@@ -4007,7 +4008,7 @@ func TestDOMQueryWalkChildrenFallbacks(t *testing.T) {
 	iterRoot.children = []*qWalkIterNode{iterA, iterB}
 	iterA.children = []*qWalkIterNode{iterC}
 	iterQuery := newQuery(t, iterRoot, WithQueryFilter("*"))
-	var iterIDs []string
+	iterIDs := make([]string, 0, len(iterQuery.Nodes()))
 	for _, node := range iterQuery.Nodes() {
 		iterIDs = append(iterIDs, node.(*qWalkIterNode).id)
 	}
@@ -4023,7 +4024,7 @@ func TestDOMQueryWalkChildrenFallbacks(t *testing.T) {
 	reflectRoot.children = []*qChildrenReflectNode{reflectA, reflectB}
 	reflectA.children = []*qChildrenReflectNode{reflectC}
 	reflectQuery := newQuery(t, reflectRoot, WithQueryFilter("*"))
-	var reflectIDs []string
+	reflectIDs := make([]string, 0, len(reflectQuery.Nodes()))
 	for _, node := range reflectQuery.Nodes() {
 		reflectIDs = append(reflectIDs, node.(*qChildrenReflectNode).id)
 	}

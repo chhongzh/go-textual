@@ -318,7 +318,7 @@ func (k *FooterKey) initFooterKey(owner any, key, keyDisplay, description, actio
 	}
 
 	k.compactReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
-	k.compactReactive.PrivateWatch(func(value bool) {
+	_ = k.compactReactive.PrivateWatch(func(value bool) {
 		k.dispatchWatchCompact(value)
 	})
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
@@ -602,7 +602,7 @@ func (f *Footer) initFooter(owner any, options ...any) {
 	f.Widget.Init(owner, widgetOptions...)
 
 	f.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveToggleClass("-compact"))
-	f.compactReactive.PrivateWatch(func(compact bool) {
+	_ = f.compactReactive.PrivateWatch(func(compact bool) {
 		f.dispatchCompactChanged(compact)
 	})
 	f.bindingsReadyReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveRepaint(false))
@@ -776,6 +776,12 @@ type footerBindingEntry struct {
 	tooltip string
 }
 
+// footerActionGroup groups consecutive actions that share a binding group.
+type footerActionGroup struct {
+	actions [][]footerBindingEntry
+	group   *txbinding.BindingGroup
+}
+
 // footerActiveBindingsMap returns the screen's active bindings map, or nil.
 func footerActiveBindingsMap(screen any) map[string]txbinding.ActiveBinding {
 	if screen == nil {
@@ -829,31 +835,8 @@ func footerOrderedActiveBindings(screen any) []txbinding.ActiveBinding {
 	return result
 }
 
-// footerBindingsSignal returns the screen's BindingsUpdatedSignal, or nil.
-func footerBindingsSignal(screen any) *txreactive.Signal[any] {
-	if screen == nil {
-		return nil
-	}
-	if provider, ok := screen.(interface {
-		BindingsUpdatedSignal() *txreactive.Signal[any]
-	}); ok {
-		return provider.BindingsUpdatedSignal()
-	}
-	if base := screenOf(screen); base != nil {
-		return base.BindingsUpdatedSignal
-	}
-	return nil
-}
-
-// Compose composes the footer keys from the screen's active bindings (Python's
-// Footer.compose).
-func (f *Footer) Compose() []any {
-	if !f.BindingsReady() {
-		return nil
-	}
-	screen := f.Screen()
-	app := f.App()
-	activeBindings := footerActiveBindingsMap(screen)
+// footerShowBindings returns the displayed bindings of screen in order.
+func footerShowBindings(screen any) []footerBindingEntry {
 	ordered := footerOrderedActiveBindings(screen)
 	bindings := make([]footerBindingEntry, 0, len(ordered))
 	for _, active := range ordered {
@@ -866,9 +849,12 @@ func (f *Footer) Compose() []any {
 			})
 		}
 	}
+	return bindings
+}
 
-	// Group bindings by action, preserving insertion order (Python's
-	// defaultdict(list)).
+// footerGroupBindings groups bindings by action, preserving insertion order
+// (Python's defaultdict(list)).
+func footerGroupBindings(bindings []footerBindingEntry) ([]string, map[string][]footerBindingEntry) {
 	actionOrder := make([]string, 0, len(bindings))
 	actionToBindings := make(map[string][]footerBindingEntry, len(bindings))
 	for _, entry := range bindings {
@@ -878,18 +864,13 @@ func (f *Footer) Compose() []any {
 		}
 		actionToBindings[action] = append(actionToBindings[action], entry)
 	}
+	return actionOrder, actionToBindings
+}
 
-	if f.Styles() != nil {
-		_ = f.Styles().SetGridSizeColumns(len(actionToBindings))
-	}
-
-	// Group consecutive actions by binding group (Python's itertools.groupby
-	// over the per-action binding lists).
-	type actionGroup struct {
-		actions [][]footerBindingEntry
-		group   *txbinding.BindingGroup
-	}
-	actionGroups := make([]actionGroup, 0, len(actionOrder))
+// footerMergeActionGroups groups consecutive actions by binding group
+// (Python's itertools.groupby over the per-action binding lists).
+func footerMergeActionGroups(actionOrder []string, actionToBindings map[string][]footerBindingEntry) []footerActionGroup {
+	actionGroups := make([]footerActionGroup, 0, len(actionOrder))
 	for _, action := range actionOrder {
 		entries := actionToBindings[action]
 		group := entries[0].binding.Group
@@ -906,99 +887,151 @@ func (f *Footer) Compose() []any {
 			}
 		}
 		if !merged {
-			actionGroups = append(actionGroups, actionGroup{actions: [][]footerBindingEntry{entries}, group: group})
+			actionGroups = append(actionGroups, footerActionGroup{actions: [][]footerBindingEntry{entries}, group: group})
 		}
 	}
+	return actionGroups
+}
+
+// footerEntryKeyOptions builds the FooterKey options for a binding entry.
+func footerEntryKeyOptions(enabled bool, tooltip string, grouped bool) []any {
+	keyOptions := make([]any, 0, 2)
+	if grouped {
+		keyOptions = append(keyOptions, WithClasses("-grouped"))
+	}
+	if !enabled {
+		keyOptions = append(keyOptions, WithFooterKeyDisabled(true))
+	}
+	if tooltip != "" {
+		keyOptions = append(keyOptions, WithFooterKeyTooltip(tooltip))
+	}
+	return keyOptions
+}
+
+// footerBindingsSignal returns the screen's BindingsUpdatedSignal, or nil.
+func footerBindingsSignal(screen any) *txreactive.Signal[any] {
+	if screen == nil {
+		return nil
+	}
+	if provider, ok := screen.(interface {
+		BindingsUpdatedSignal() *txreactive.Signal[any]
+	}); ok {
+		return provider.BindingsUpdatedSignal()
+	}
+	if base := screenOf(screen); base != nil {
+		return base.BindingsUpdatedSignal
+	}
+	return nil
+}
+
+// footerGroupedKeyGroup builds a KeyGroup for a multi-action binding group
+// (Python's key_group) and its label child.
+func (f *Footer) footerGroupedKeyGroup(app any, group *txbinding.BindingGroup, multiBindings [][]footerBindingEntry) []any {
+	groupOptions := make([]any, 0, 1)
+	if group.Compact {
+		groupOptions = append(groupOptions, WithClasses("-compact"))
+	}
+	keyGroup := NewKeyGroup(groupOptions...)
+	groupChildren := make([]any, 0, len(multiBindings))
+	for _, actionEntries := range multiBindings {
+		entry := actionEntries[0]
+		binding := entry.binding
+		tooltip := entry.tooltip
+		if tooltip == "" {
+			tooltip = binding.Description
+		}
+		key := NewFooterKey(
+			binding.Key,
+			widgetAppGetKeyDisplay(app, binding),
+			"",
+			binding.Action,
+			footerEntryKeyOptions(entry.enabled, tooltip, true)...,
+		)
+		_ = key.SetCompact(f.Compact())
+		groupChildren = append(groupChildren, key)
+	}
+	return []any{ComposeWith(keyGroup, groupChildren...), NewFooterLabel(group.Description)}
+}
+
+// footerPlainKeys builds the FooterKey children for actions without a shared
+// group.
+func (f *Footer) footerPlainKeys(app any, multiBindings [][]footerBindingEntry) []any {
+	children := make([]any, 0, len(multiBindings))
+	for _, actionEntries := range multiBindings {
+		entry := actionEntries[0]
+		binding := entry.binding
+		key := NewFooterKey(
+			binding.Key,
+			widgetAppGetKeyDisplay(app, binding),
+			binding.Description,
+			binding.Action,
+			footerEntryKeyOptions(entry.enabled, entry.tooltip, false)...,
+		)
+		_ = key.SetCompact(f.Compact())
+		children = append(children, key)
+	}
+	return children
+}
+
+// footerCommandPaletteChildren builds the command palette FooterKey child, if
+// the command palette is enabled and has a binding.
+func (f *Footer) footerCommandPaletteChildren(app any, activeBindings map[string]txbinding.ActiveBinding) []any {
+	if !f.ShowCommandPalette() || !widgetAppCommandPaletteEnabled(app) {
+		return nil
+	}
+	active, ok := activeBindings[widgetAppCommandPaletteBinding(app)]
+	if !ok {
+		return nil
+	}
+	binding := active.Binding
+	tooltip := binding.Tooltip
+	if tooltip == "" {
+		tooltip = binding.Description
+	}
+	keyOptions := make([]any, 0, 3)
+	keyOptions = append(keyOptions, WithClasses("-command-palette"))
+	keyOptions = append(keyOptions, footerEntryKeyOptions(active.Enabled, tooltip, false)...)
+	// Python does not data_bind compact for the command palette key;
+	// its compact reactive keeps its default (True). Initialize it before
+	// mounting so the -compact class is applied before the first render.
+	key := NewFooterKey(
+		binding.Key,
+		widgetAppGetKeyDisplay(app, binding),
+		binding.Description,
+		binding.Action,
+		keyOptions...,
+	)
+	_ = key.SetCompact(true)
+	return []any{key}
+}
+
+// Compose composes the footer keys from the screen's active bindings (Python's
+// Footer.compose).
+func (f *Footer) Compose() []any {
+	if !f.BindingsReady() {
+		return nil
+	}
+	screen := f.Screen()
+	app := f.App()
+	activeBindings := footerActiveBindingsMap(screen)
+	bindings := footerShowBindings(screen)
+	actionOrder, actionToBindings := footerGroupBindings(bindings)
+	if f.Styles() != nil {
+		_ = f.Styles().SetGridSizeColumns(len(actionToBindings))
+	}
+	actionGroups := footerMergeActionGroups(actionOrder, actionToBindings)
 
 	children := make([]any, 0)
 	for _, actionGroup := range actionGroups {
 		group := actionGroup.group
 		multiBindings := actionGroup.actions
 		if group != nil && len(multiBindings) > 1 {
-			groupOptions := make([]any, 0, 1)
-			if group.Compact {
-				groupOptions = append(groupOptions, WithClasses("-compact"))
-			}
-			keyGroup := NewKeyGroup(groupOptions...)
-			groupChildren := make([]any, 0, len(multiBindings))
-			for _, actionEntries := range multiBindings {
-				entry := actionEntries[0]
-				binding := entry.binding
-				tooltip := entry.tooltip
-				if tooltip == "" {
-					tooltip = binding.Description
-				}
-				keyOptions := []any{WithClasses("-grouped")}
-				if !entry.enabled {
-					keyOptions = append(keyOptions, WithFooterKeyDisabled(true))
-				}
-				if tooltip != "" {
-					keyOptions = append(keyOptions, WithFooterKeyTooltip(tooltip))
-				}
-				key := NewFooterKey(
-					binding.Key,
-					widgetAppGetKeyDisplay(app, binding),
-					"",
-					binding.Action,
-					keyOptions...,
-				)
-				_ = key.SetCompact(f.Compact())
-				groupChildren = append(groupChildren, key)
-			}
-			children = append(children, ComposeWith(keyGroup, groupChildren...))
-			children = append(children, NewFooterLabel(group.Description))
+			children = append(children, f.footerGroupedKeyGroup(app, group, multiBindings)...)
 		} else {
-			for _, actionEntries := range multiBindings {
-				entry := actionEntries[0]
-				binding := entry.binding
-				keyOptions := make([]any, 0, 2)
-				if !entry.enabled {
-					keyOptions = append(keyOptions, WithFooterKeyDisabled(true))
-				}
-				if entry.tooltip != "" {
-					keyOptions = append(keyOptions, WithFooterKeyTooltip(entry.tooltip))
-				}
-				key := NewFooterKey(
-					binding.Key,
-					widgetAppGetKeyDisplay(app, binding),
-					binding.Description,
-					binding.Action,
-					keyOptions...,
-				)
-				_ = key.SetCompact(f.Compact())
-				children = append(children, key)
-			}
+			children = append(children, f.footerPlainKeys(app, multiBindings)...)
 		}
 	}
-
-	if f.ShowCommandPalette() && widgetAppCommandPaletteEnabled(app) {
-		if active, ok := activeBindings[widgetAppCommandPaletteBinding(app)]; ok {
-			binding := active.Binding
-			tooltip := binding.Tooltip
-			if tooltip == "" {
-				tooltip = binding.Description
-			}
-			keyOptions := []any{WithClasses("-command-palette")}
-			if !active.Enabled {
-				keyOptions = append(keyOptions, WithFooterKeyDisabled(true))
-			}
-			if tooltip != "" {
-				keyOptions = append(keyOptions, WithFooterKeyTooltip(tooltip))
-			}
-			// Python does not data_bind compact for the command palette key;
-			// its compact reactive keeps its default (True). Initialize it before
-			// mounting so the -compact class is applied before the first render.
-			key := NewFooterKey(
-				binding.Key,
-				widgetAppGetKeyDisplay(app, binding),
-				binding.Description,
-				binding.Action,
-				keyOptions...,
-			)
-			_ = key.SetCompact(true)
-			children = append(children, key)
-		}
-	}
+	children = append(children, f.footerCommandPaletteChildren(app, activeBindings)...)
 	return children
 }
 
@@ -1104,7 +1137,7 @@ func (f *Footer) OnMouseScrollUp(event *MouseScrollUp) {
 
 // OnMount subscribes to the screen's bindings_updated_signal (Python's
 // Footer.on_mount).
-func (f *Footer) OnMount(event *Mount) {
+func (f *Footer) OnMount(_ *Mount) {
 	f.mountScreen = f.Screen()
 	if f.mountScreen == nil {
 		return
@@ -1137,7 +1170,7 @@ func (f *Footer) OnMount(event *Mount) {
 
 // OnUnmount unsubscribes from the screen's bindings_updated_signal (Python's
 // Footer.on_unmount).
-func (f *Footer) OnUnmount(event *Unmount) {
+func (f *Footer) OnUnmount(_ *Unmount) {
 	screen := f.Screen()
 	if screen == nil {
 		screen = f.mountScreen

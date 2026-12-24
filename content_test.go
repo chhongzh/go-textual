@@ -60,32 +60,6 @@ func contentTestKey(content *Content) string {
 	return fmt.Sprintf("%s|%s|%d", content.Plain(), strings.Join(contentTestSpansKey(content.Spans()), ","), content.CellLength())
 }
 
-func contentTestSpans(t *testing.T, items ...string) []Span {
-	// Each item is "start:end:style" where style may be prefixed with "S:" to
-	// denote a Style definition (otherwise it is a string style).
-	t.Helper()
-	spans := make([]Span, 0, len(items))
-	for _, item := range items {
-		parts := strings.SplitN(item, ":", 3)
-		if len(parts) != 3 {
-			t.Fatalf("bad span spec %q", item)
-		}
-		var start, end int
-		if _, err := fmt.Sscanf(parts[0], "%d", &start); err != nil {
-			t.Fatalf("bad span start %q: %v", item, err)
-		}
-		if _, err := fmt.Sscanf(parts[1], "%d", &end); err != nil {
-			t.Fatalf("bad span end %q: %v", item, err)
-		}
-		var style StyleOrString = parts[2]
-		if strings.HasPrefix(parts[2], "S:") {
-			style = contentTestStyle(t, parts[2][2:])
-		}
-		spans = append(spans, Span{Start: start, End: end, Style: style})
-	}
-	return spans
-}
-
 // ---------------------------------------------------------------------------
 // Ports of upstream tests (ref/textual/tests/test_content.py)
 // ---------------------------------------------------------------------------
@@ -345,7 +319,7 @@ func TestContentFromMarkup(t *testing.T) {
 	if err != nil || same != content {
 		t.Errorf("from_markup(Content) should return the same content (err=%v)", err)
 	}
-	if _, err := ContentFromMarkup(content, map[string]any{"x": 1}); err == nil {
+	if _, callErr := ContentFromMarkup(content, map[string]any{"x": 1}); callErr == nil {
 		t.Error("expected error for variables with Content")
 	}
 	// Template variables.
@@ -1116,10 +1090,10 @@ func TestContentHighlightRegex(t *testing.T) {
 	if !contentSpansEqual(limited.Spans(), expected[:2]) {
 		t.Errorf("limited spans = %v", limited.Spans())
 	}
-	if _, err := content.HighlightRegex("[invalid", "red"); err == nil {
+	if _, callErr := content.HighlightRegex("[invalid", "red"); callErr == nil {
 		t.Error("expected error for invalid regex")
 	}
-	if _, err := content.HighlightRegex(42, "red"); err == nil {
+	if _, callErr := content.HighlightRegex(42, "red"); callErr == nil {
 		t.Error("expected error for invalid pattern type")
 	}
 	// Unicode offsets are rune based.
@@ -1702,11 +1676,12 @@ func contentOracleMakeContent(t *testing.T, spec map[string]any) *Content {
 			end := contentOracleInt(items[1])
 			styleSpec := items[2].(string)
 			var style StyleOrString
-			if strings.HasPrefix(styleSpec, "S:") {
+			switch {
+			case strings.HasPrefix(styleSpec, "S:"):
 				style = contentTestStyle(t, styleSpec[2:])
-			} else if strings.HasPrefix(styleSpec, "s:") {
+			case strings.HasPrefix(styleSpec, "s:"):
 				style = styleSpec[2:]
-			} else {
+			default:
 				style = styleSpec
 			}
 			spans = append(spans, Span{Start: start, End: end, Style: style})
@@ -2292,9 +2267,8 @@ func TestContentOptionsExtended(t *testing.T) {
 }
 
 type contentTestApp struct {
-	console    *rich.Console
-	theme      *rich.TerminalTheme
-	consoleVal bool
+	console *rich.Console
+	theme   *rich.TerminalTheme
 }
 
 func (a *contentTestApp) Console() *rich.Console { return a.console }
@@ -2334,10 +2308,10 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	}
 
 	// Invalid Rich markup returns an error.
-	if _, err := ContentFromRichText("[/bold]"); err == nil {
+	if _, callErr := ContentFromRichText("[/bold]"); callErr == nil {
 		t.Error("expected error for invalid rich markup")
 	}
-	if _, err := ContentFromRichText(42); err == nil {
+	if _, callErr := ContentFromRichText(42); callErr == nil {
 		t.Error("expected error for unsupported type")
 	}
 
@@ -2369,8 +2343,8 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	}
 	baseRichPtr := rich.NewText("hi")
 	baseRichPtr.SetStyle(&rich.Style{Italic: &italic})
-	if _, err := ContentFromRichText(baseRichPtr); err != nil {
-		t.Errorf("base *Style: %v", err)
+	if _, callErr := ContentFromRichText(baseRichPtr); callErr != nil {
+		t.Errorf("base *Style: %v", callErr)
 	}
 
 	// Span style as a rich Style (not a string).

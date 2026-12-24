@@ -190,7 +190,7 @@ func TestVisualize(t *testing.T) {
 
 	// Invalid markup returns an error (an unclosed tag is literal text, but a
 	// mismatched closing tag is an error).
-	if _, err := Visualize(widget, "[/red]"); err == nil {
+	if _, visErr := Visualize(widget, "[/red]"); visErr == nil {
 		t.Error("expected error for invalid markup")
 	}
 
@@ -218,7 +218,7 @@ func TestVisualize(t *testing.T) {
 	if !ok || richVisual.Widget() != widget {
 		t.Fatalf("Visualize(renderable) = %T", visual)
 	}
-	if _, ok := richVisual.Renderable().(*visualTestRenderable); !ok {
+	if _, isRenderable := richVisual.Renderable().(*visualTestRenderable); !isRenderable {
 		t.Errorf("RichVisual renderable = %T", richVisual.Renderable())
 	}
 
@@ -240,7 +240,7 @@ func TestVisualize(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Visualize(renderable result): %v", err)
 	}
-	if _, ok := visual.(*RichVisual); !ok {
+	if _, isRichVisual := visual.(*RichVisual); !isRichVisual {
 		t.Errorf("Visualize(renderable result) = %T", visual)
 	}
 
@@ -413,8 +413,8 @@ func TestPadding(t *testing.T) {
 	}
 
 	// Too narrow for the horizontal padding.
-	if strips := padding.RenderStrips(2, nil, NullStyle, RenderOptions{}); len(strips) != 0 {
-		t.Errorf("narrow padding produced %d strips", len(strips))
+	if narrowStrips := padding.RenderStrips(2, nil, NullStyle, RenderOptions{}); len(narrowStrips) != 0 {
+		t.Errorf("narrow padding produced %d strips", len(narrowStrips))
 	}
 
 	// Zero spacing leaves the inner strips untouched.
@@ -726,9 +726,7 @@ func TestVisualToStripsAlternateWidgetShapes(t *testing.T) {
 }
 
 // visualTestStringStyleWidget has a GetStyle that only accepts strings.
-type visualTestStringStyleWidget struct {
-	styles *RenderStyles
-}
+type visualTestStringStyleWidget struct{}
 
 func (w *visualTestStringStyleWidget) GetStyle(style string) Style {
 	resolved, err := ParseStyle(style)
@@ -762,15 +760,7 @@ type visualTestIsSelectingScreen struct{}
 
 func (s *visualTestIsSelectingScreen) IsSelecting() bool { return true }
 
-type visualTestUnderscoreScreen struct {
-	_selecting bool
-}
-
-type visualTestAnyStyleWidget struct {
-	linkStyle any
-}
-
-func (w *visualTestAnyStyleWidget) LinkStyle() any { return w.linkStyle }
+type visualTestUnderscoreScreen struct{}
 
 type visualTestAppHost struct {
 	console *rich.Console
@@ -1017,8 +1007,8 @@ func TestVisualizeVariants(t *testing.T) {
 	}
 
 	// Visualize() returning a non-renderable value yields nil.
-	if visual, err := Visualize(widget, &visualTestVisualizeRenderable{}); visual != nil || err != nil {
-		t.Errorf("Visualize(non-renderable) = %v, %v", visual, err)
+	if nilVisual, nilErr := Visualize(widget, &visualTestVisualizeRenderable{}); nilVisual != nil || nilErr != nil {
+		t.Errorf("Visualize(non-renderable) = %v, %v", nilVisual, nilErr)
 	}
 
 	// RichCast renderable is cast before wrapping.
@@ -1123,10 +1113,6 @@ type visualTestAnySelectionWidget struct {
 
 func (w *visualTestAnySelectionWidget) TextSelection() any { return w.result }
 
-type visualTestBadSelectionWidget struct{}
-
-func (w *visualTestBadSelectionWidget) TextSelection(int) *Selection { return nil }
-
 type visualTestAnyStylesWidget struct{ styles any }
 
 func (w *visualTestAnyStylesWidget) Styles() any { return w.styles }
@@ -1153,23 +1139,6 @@ func (w *visualTestReflectionAppWidget) App() any {
 }
 
 type visualTestNoMethodsWidget struct{}
-
-type visualTestArgMethodWidget struct{}
-
-func (w *visualTestArgMethodWidget) Styles(int) *RenderStyles { return nil }
-
-type visualTestTwoOutWidget struct{}
-
-func (w *visualTestTwoOutWidget) Styles() (int, int) { return 0, 0 }
-
-type visualTestNilSafeMethod struct{}
-
-func (w *visualTestNilSafeMethod) Styles() any { return nil }
-
-type visualTestNonBoolAttrWidget struct {
-	AutoLinks   string
-	IsContainer string
-}
 
 type visualTestTextualizeNoReturn struct{}
 
@@ -1198,8 +1167,6 @@ func (s *visualTestAnyStylesScreen) GetComponentStyles(names ...string) any {
 type visualTestAnyStylesScreenWidget struct{ screen *visualTestAnyStylesScreen }
 
 func (w *visualTestAnyStylesScreenWidget) Screen() any { return w.screen }
-
-type visualTestBadScreenWidget struct{}
 
 type visualTestNoGetComponentStylesScreen struct{}
 

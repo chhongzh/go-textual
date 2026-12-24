@@ -80,26 +80,8 @@ func ComputeWrapOffsets(
 
 	breakPositions := make([]int, 0)
 	cellOffset := 0
-
 	tabSectionIndex := 0
-	cumulativeWidth := 0
-	cumulativeWidths := make([]int, 0)
-	for index, tabSection := range tabSections {
-		last := index == len(tabSections)-1
-		// Add 1 since the \t character is stripped by get_tab_widths.
-		extra := 0
-		if tabSection.Width != 0 {
-			extra = 1
-		}
-		sectionCodepointLength := utf8.RuneCountInString(tabSection.Text) + extra
-		for count := 0; count < sectionCodepointLength; count++ {
-			cumulativeWidths = append(cumulativeWidths, cumulativeWidth)
-		}
-		cumulativeWidth += tabSection.Width
-		if last {
-			cumulativeWidths = append(cumulativeWidths, cumulativeWidth)
-		}
-	}
+	cumulativeWidths := wrapCumulativeWidths(tabSections)
 
 	for chunk := range Chunks(text) {
 		start, end, chunkText := chunk.Start, chunk.End, chunk.Text
@@ -118,51 +100,10 @@ func ComputeWrapOffsets(
 		}
 		// Not enough space remaining for this word on the current line.
 		if chunkWidth > width {
-			// The word doesn't fit on any line, so we must fold it.
 			if fold {
-				lines := [][]rune{{}}
-				totalWidth := 0
-				for _, character := range []rune(chunkText) {
-					var cellWidth int
-					if character == '\t' {
-						// Tab characters have dynamic width, so look it up.
-						if tabSectionIndex < len(tabSections) {
-							cellWidth = tabSections[tabSectionIndex].Width
-						}
-						tabSectionIndex++
-					} else {
-						cellWidth = rich.GetCharacterCellSize(character)
-					}
-					if totalWidth+cellWidth > width {
-						lines = append(lines, []rune{character})
-						totalWidth = cellWidth
-					} else {
-						lines[len(lines)-1] = append(lines[len(lines)-1], character)
-						totalWidth += cellWidth
-					}
-				}
-				foldedWord := make([]string, len(lines))
-				for index, line := range lines {
-					foldedWord[index] = string(line)
-				}
-				for index, line := range foldedWord {
-					last := index == len(foldedWord)-1
-					if start != 0 {
-						breakPositions = append(breakPositions, start)
-					}
-					if last {
-						// Since CellLen ignores tabs, we need to check the width
-						// of the tabs in this line. The width of tabs within the
-						// line is computed by taking the difference between the
-						// cumulative width of tabs up to the end of the line and
-						// the cumulative width of tabs up to the start of the
-						// line.
-						lineTabWidths := cumulativeWidths[start+utf8.RuneCountInString(line)] - cumulativeWidths[start]
-						cellOffset = txcells.CellLen(line) + lineTabWidths
-					} else {
-						start += utf8.RuneCountInString(line)
-					}
-				}
+				breakPositions, cellOffset, tabSectionIndex = wrapFoldChunk(
+					chunkText, start, width, tabSections, tabSectionIndex, cumulativeWidths, breakPositions,
+				)
 			} else {
 				// Folding isn't allowed, so crop the word.
 				if start != 0 {
@@ -179,4 +120,88 @@ func ComputeWrapOffsets(
 	}
 
 	return breakPositions
+}
+
+// wrapCumulativeWidths maps each code point offset in text to the cumulative
+// tab width before it.
+func wrapCumulativeWidths(tabSections []txcells.TabSection) []int {
+	cumulativeWidth := 0
+	cumulativeWidths := make([]int, 0)
+	for index, tabSection := range tabSections {
+		last := index == len(tabSections)-1
+		// Add 1 since the \t character is stripped by get_tab_widths.
+		extra := 0
+		if tabSection.Width != 0 {
+			extra = 1
+		}
+		sectionCodepointLength := utf8.RuneCountInString(tabSection.Text) + extra
+		for range sectionCodepointLength {
+			cumulativeWidths = append(cumulativeWidths, cumulativeWidth)
+		}
+		cumulativeWidth += tabSection.Width
+		if last {
+			cumulativeWidths = append(cumulativeWidths, cumulativeWidth)
+		}
+	}
+	return cumulativeWidths
+}
+
+// wrapFoldChunk folds a chunk too wide for any line into multiple lines,
+// appending the resulting break positions. It returns the updated break
+// positions, cell offset, and tab section index.
+func wrapFoldChunk(
+	chunkText string,
+	start int,
+	width int,
+	tabSections []txcells.TabSection,
+	tabSectionIndex int,
+	cumulativeWidths []int,
+	breakPositions []int,
+) ([]int, int, int) {
+	// The word doesn't fit on any line, so we must fold it.
+	lines := [][]rune{{}}
+	totalWidth := 0
+	for _, character := range chunkText {
+		var cellWidth int
+		if character == '\t' {
+			// Tab characters have dynamic width, so look it up.
+			if tabSectionIndex < len(tabSections) {
+				cellWidth = tabSections[tabSectionIndex].Width
+			}
+			tabSectionIndex++
+		} else {
+			cellWidth = rich.GetCharacterCellSize(character)
+		}
+		if totalWidth+cellWidth > width {
+			lines = append(lines, []rune{character})
+			totalWidth = cellWidth
+		} else {
+			lines[len(lines)-1] = append(lines[len(lines)-1], character)
+			totalWidth += cellWidth
+		}
+	}
+	foldedWord := make([]string, len(lines))
+	for index, line := range lines {
+		foldedWord[index] = string(line)
+	}
+	cellOffset := 0
+	for index, line := range foldedWord {
+		last := index == len(foldedWord)-1
+		if start != 0 {
+			breakPositions = append(breakPositions, start)
+		}
+		if last {
+			// Since CellLen ignores tabs, we need to check the width
+			// of the tabs in this line. The width of tabs within the
+			// line is computed by taking the difference between the
+			// cumulative width of tabs up to the end of the line and
+			// the cumulative width of tabs up to the start of the
+			// line.
+			lineTabWidths := cumulativeWidths[start+utf8.RuneCountInString(line)] - cumulativeWidths[start]
+			cellOffset = txcells.CellLen(line) + lineTabWidths
+		} else {
+			start += utf8.RuneCountInString(line)
+		}
+	}
+	return breakPositions, cellOffset, tabSectionIndex
 }

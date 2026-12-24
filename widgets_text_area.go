@@ -727,13 +727,16 @@ func (d *Document) ReplaceRange(start, end Location, text string) EditResult {
 		beforeSelection = taRuneSlice(lines[topRow], 0, topColumn)
 	}
 
-	destinationColumn := 0
+	destinationColumn := taRuneLen(beforeSelection)
 	if len(insertLines) > 0 {
+		if len(insertLines) == 1 {
+			destinationColumn += taRuneLen(insertLines[0])
+		} else {
+			destinationColumn = taRuneLen(insertLines[len(insertLines)-1])
+		}
 		insertLines[0] = beforeSelection + insertLines[0]
-		destinationColumn = taRuneLen(insertLines[len(insertLines)-1])
 		insertLines[len(insertLines)-1] = insertLines[len(insertLines)-1] + afterSelection
 	} else {
-		destinationColumn = taRuneLen(beforeSelection)
 		insertLines = []string{beforeSelection + afterSelection}
 	}
 
@@ -845,13 +848,13 @@ func (d *Document) At(index int) string {
 // QuerySyntaxTree queries the tree-sitter syntax tree; the default
 // implementation always returns an empty map (Python's
 // DocumentBase.query_syntax_tree).
-func (d *Document) QuerySyntaxTree(query any, startPoint, endPoint *Location) map[string][]SyntaxNode {
+func (d *Document) QuerySyntaxTree(_ any, _, _ *Location) map[string][]SyntaxNode {
 	return map[string][]SyntaxNode{}
 }
 
 // PrepareQuery returns nil for a plain Document (Python's
 // DocumentBase.prepare_query).
-func (d *Document) PrepareQuery(query string) any { return nil }
+func (d *Document) PrepareQuery(_ string) any { return nil }
 
 // ---------------------------------------------------------------------------
 // SyntaxAwareDocument
@@ -884,12 +887,12 @@ func NewSyntaxAwareDocument(text string, language any) (*SyntaxAwareDocument, er
 
 // PrepareQuery prepares a tree-sitter query. Because no tree-sitter binding is
 // available in this port, it returns nil.
-func (d *SyntaxAwareDocument) PrepareQuery(query string) any { return nil }
+func (d *SyntaxAwareDocument) PrepareQuery(_ string) any { return nil }
 
 // QuerySyntaxTree queries the tree-sitter syntax tree (Python's
 // SyntaxAwareDocument.query_syntax_tree). Without a tree-sitter binding it
 // returns an empty map.
-func (d *SyntaxAwareDocument) QuerySyntaxTree(query any, startPoint, endPoint *Location) map[string][]SyntaxNode {
+func (d *SyntaxAwareDocument) QuerySyntaxTree(_ any, _, _ *Location) map[string][]SyntaxNode {
 	return map[string][]SyntaxNode{}
 }
 
@@ -1128,7 +1131,7 @@ func (h *EditHistory) Record(edit *Edit) error {
 
 // PopUndo pops the latest batch from the undo stack and returns it, placing it
 // on the redo stack (Python's EditHistory._pop_undo).
-func (h *EditHistory) PopUndo() editHistoryBatch {
+func (h *EditHistory) PopUndo() []*Edit {
 	if len(h.undoStack) == 0 {
 		return nil
 	}
@@ -1141,7 +1144,7 @@ func (h *EditHistory) PopUndo() editHistoryBatch {
 // PopRedo pops the latest batch from the redo stack and returns it, placing it
 // back on the undo stack with a forced checkpoint (Python's
 // EditHistory._pop_redo).
-func (h *EditHistory) PopRedo() editHistoryBatch {
+func (h *EditHistory) PopRedo() []*Edit {
 	if len(h.redoStack) == 0 {
 		return nil
 	}
@@ -1179,13 +1182,13 @@ func (h *EditHistory) Checkpoint() {
 
 // UndoStack returns a copy of the undo stack, with references to the original
 // Edits (Python's EditHistory.undo_stack).
-func (h *EditHistory) UndoStack() []editHistoryBatch {
+func (h *EditHistory) UndoStack() [][]*Edit {
 	return append([]editHistoryBatch(nil), h.undoStack...)
 }
 
 // RedoStack returns a copy of the redo stack, with references to the original
 // Edits (Python's EditHistory.redo_stack).
-func (h *EditHistory) RedoStack() []editHistoryBatch {
+func (h *EditHistory) RedoStack() [][]*Edit {
 	return append([]editHistoryBatch(nil), h.redoStack...)
 }
 
@@ -1233,14 +1236,15 @@ func (w *WrappedDocument) Wrap(width int, tabWidth ...int) {
 	}
 
 	// We're starting wrapping from scratch.
-	newWrapOffsets := make([][]int, 0)
+	documentLines := w.Document.Lines()
+	newWrapOffsets := make([][]int, 0, len(documentLines))
 	offsetToLineInfo := make([][2]int, 0)
-	lineIndexToOffsets := make([][]int, 0)
-	lineTabWidths := make([][]int, 0)
+	lineIndexToOffsets := make([][]int, 0, len(documentLines))
+	lineTabWidths := make([][]int, 0, len(documentLines))
 
 	currentOffset := 0
 	tw := w.tabWidth
-	for lineIndex, line := range w.Document.Lines() {
+	for lineIndex, line := range documentLines {
 		tabSections := txcells.GetTabWidths(line, tw)
 		wrapOffsets := make([]int, 0)
 		if width != 0 {
@@ -1323,10 +1327,10 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 	// Get the new range of the edit from top to bottom.
 	newLines := taStringSlice(w.Document.Lines(), topLineIndex, newBottomLineIndex+1)
 
-	newWrapOffsets := make([][]int, 0)
-	newLineIndexToOffsets := make([][]int, 0)
+	newWrapOffsets := make([][]int, 0, len(newLines))
+	newLineIndexToOffsets := make([][]int, 0, len(newLines))
 	newOffsetToLineInfo := make([][2]int, 0)
-	newTabWidths := make([][]int, 0)
+	newTabWidths := make([][]int, 0, len(newLines))
 
 	width := w.width
 	tabWidth := w.tabWidth
@@ -1932,20 +1936,26 @@ func TextAreaComponentClasses() []string {
 	}
 }
 
+// TextArea cursor movement actions.
+const (
+	textAreaActionCursorUp   = "cursor_up"
+	textAreaActionCursorDown = "cursor_down"
+)
+
 // TextAreaBindings returns the BINDINGS of TextArea.
 func TextAreaBindings() []txbinding.BindingType {
 	return []txbinding.BindingType{
 		// Cursor movement
-		txbinding.Binding{Key: "up", Action: "cursor_up", Description: "Cursor up", Show: false},
-		txbinding.Binding{Key: "down", Action: "cursor_down", Description: "Cursor down", Show: false},
-		txbinding.Binding{Key: "left", Action: "cursor_left", Description: "Cursor left", Show: false},
-		txbinding.Binding{Key: "right", Action: "cursor_right", Description: "Cursor right", Show: false},
+		txbinding.Binding{Key: "up", Action: textAreaActionCursorUp, Description: "Cursor up", Show: false},
+		txbinding.Binding{Key: "down", Action: textAreaActionCursorDown, Description: "Cursor down", Show: false},
+		txbinding.Binding{Key: keyNameLeft, Action: "cursor_left", Description: "Cursor left", Show: false},
+		txbinding.Binding{Key: keyNameRight, Action: "cursor_right", Description: "Cursor right", Show: false},
 		txbinding.Binding{Key: "ctrl+left", Action: "cursor_word_left", Description: "Cursor word left", Show: false},
 		txbinding.Binding{Key: "ctrl+right", Action: "cursor_word_right", Description: "Cursor word right", Show: false},
 		txbinding.Binding{Key: "home,ctrl+a", Action: "cursor_line_start", Description: "Cursor line start", Show: false},
 		txbinding.Binding{Key: "end,ctrl+e", Action: "cursor_line_end", Description: "Cursor line end", Show: false},
-		txbinding.Binding{Key: "pageup", Action: "cursor_page_up", Description: "Cursor page up", Show: false},
-		txbinding.Binding{Key: "pagedown", Action: "cursor_page_down", Description: "Cursor page down", Show: false},
+		txbinding.Binding{Key: keyNamePageUp, Action: "cursor_page_up", Description: "Cursor page up", Show: false},
+		txbinding.Binding{Key: keyNamePageDown, Action: "cursor_page_down", Description: "Cursor page down", Show: false},
 		// Making selections (generally holding the shift key and moving cursor)
 		txbinding.Binding{Key: "ctrl+shift+left", Action: "cursor_word_left(True)", Description: "Cursor left word select", Show: false},
 		txbinding.Binding{Key: "ctrl+shift+right", Action: "cursor_word_right(True)", Description: "Cursor right word select", Show: false},
@@ -2376,7 +2386,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	// Bind reactive attributes to the outer widget (mirroring the class-level
 	// Reactive descriptors of TextArea).
 	t.languageReactive = txreactive.NewReactive[string]("", txreactive.WithReactiveAlwaysUpdate(true), txreactive.WithReactiveInit(false))
-	t.languageReactive.Watch(func(_, language string) {
+	_ = t.languageReactive.Watch(func(_, language string) {
 		if o, ok := t.outerSelf().(interface{ WatchLanguage(string) }); ok {
 			o.WatchLanguage(language)
 		}
@@ -2384,7 +2394,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.languageReactive, "language")
 
 	t.themeReactive = txreactive.NewReactive[string]("css", txreactive.WithReactiveAlwaysUpdate(true), txreactive.WithReactiveInit(false))
-	t.themeReactive.Watch(func(_, theme string) {
+	_ = t.themeReactive.Watch(func(_, theme string) {
 		if o, ok := t.outerSelf().(interface{ WatchTheme(string) }); ok {
 			o.WatchTheme(theme)
 		}
@@ -2395,7 +2405,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.selectionReactive.PrivateValidate(func(selection TextAreaSelection) TextAreaSelection {
 		return t.dispatchValidateSelection(selection)
 	})
-	t.selectionReactive.Watch(func(previous, selection TextAreaSelection) {
+	_ = t.selectionReactive.Watch(func(previous, selection TextAreaSelection) {
 		if o, ok := t.outerSelf().(interface {
 			WatchSelection(TextAreaSelection, TextAreaSelection)
 		}); ok {
@@ -2405,7 +2415,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.selectionReactive, "selection")
 
 	t.showLineNumbersReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
-	t.showLineNumbersReactive.Watch(func(_, _ bool) {
+	_ = t.showLineNumbersReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchShowLineNumbers() }); ok {
 			o.WatchShowLineNumbers()
 		}
@@ -2413,7 +2423,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.showLineNumbersReactive, "show_line_numbers")
 
 	t.lineNumberStartReactive = txreactive.NewReactive(1, txreactive.WithReactiveInit(false))
-	t.lineNumberStartReactive.Watch(func(_, _ int) {
+	_ = t.lineNumberStartReactive.Watch(func(_, _ int) {
 		if o, ok := t.outerSelf().(interface{ WatchLineNumberStart() }); ok {
 			o.WatchLineNumberStart()
 		}
@@ -2421,7 +2431,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.lineNumberStartReactive, "line_number_start")
 
 	t.indentWidthReactive = txreactive.NewReactive(4, txreactive.WithReactiveInit(false))
-	t.indentWidthReactive.Watch(func(_, _ int) {
+	_ = t.indentWidthReactive.Watch(func(_, _ int) {
 		if o, ok := t.outerSelf().(interface{ WatchIndentWidth() }); ok {
 			o.WatchIndentWidth()
 		}
@@ -2432,7 +2442,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.matchCursorBracketReactive, "match_cursor_bracket")
 
 	t.cursorBlinkReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
-	t.cursorBlinkReactive.Watch(func(_, blink bool) {
+	_ = t.cursorBlinkReactive.Watch(func(_, blink bool) {
 		if o, ok := t.outerSelf().(interface{ WatchCursorBlink(bool) }); ok {
 			o.WatchCursorBlink(blink)
 		}
@@ -2440,7 +2450,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.cursorBlinkReactive, "cursor_blink")
 
 	t.softWrapReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
-	t.softWrapReactive.Watch(func(_, _ bool) {
+	_ = t.softWrapReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchSoftWrap() }); ok {
 			o.WatchSoftWrap()
 		}
@@ -2448,7 +2458,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.softWrapReactive, "soft_wrap")
 
 	t.readOnlyReactive = txreactive.NewReactive(false)
-	t.readOnlyReactive.Watch(func(_, readOnly bool) {
+	_ = t.readOnlyReactive.Watch(func(_, readOnly bool) {
 		if o, ok := t.outerSelf().(interface{ WatchReadOnly(bool) }); ok {
 			o.WatchReadOnly(readOnly)
 		}
@@ -2465,7 +2475,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.mustBindReactive(host, t.highlightCursorLineReactive, "highlight_cursor_line")
 
 	t.cursorVisibleReactive = txreactive.NewReactive(false, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveInit(false))
-	t.cursorVisibleReactive.Watch(func(_, _ bool) {
+	_ = t.cursorVisibleReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchCursorVisible() }); ok {
 			o.WatchCursorVisible()
 		}
@@ -2915,30 +2925,7 @@ func (t *TextArea) setDocument(text string, language string) {
 	t.highlightQuery = nil
 	var document DocumentBase
 	if TreeSitter && language != "" {
-		var highlightQuery string
-		var documentLanguage any
-		if registered, ok := t.languages[language]; ok {
-			// User-registered languages take priority.
-			highlightQuery = registered.HighlightQuery
-			documentLanguage = registered.Language
-			if documentLanguage == nil {
-				documentLanguage = GetLanguage(language)
-			}
-		} else {
-			// No user-registered language, so attempt to use a built-in language.
-			highlightQuery = t.getBuiltinHighlightQuery(language)
-			documentLanguage = GetLanguage(language)
-		}
-		if documentLanguage == nil {
-			panic(NewLanguageDoesNotExistError(language))
-		}
-		syntaxDocument, err := NewSyntaxAwareDocument(text, documentLanguage)
-		if err != nil {
-			document = NewDocument(text)
-		} else {
-			document = syntaxDocument
-			t.highlightQuery = syntaxDocument.PrepareQuery(highlightQuery)
-		}
+		document = t.createSyntaxDocument(text, language)
 	} else {
 		// Either tree-sitter is unavailable, or no language was supplied: use
 		// a plain-text document.
@@ -2952,6 +2939,37 @@ func (t *TextArea) setDocument(text string, language string) {
 	t.buildHighlightMap()
 	t.moveCursor(Location{}, false, false, true)
 	t.rewrapAndRefreshVirtualSize()
+}
+
+// createSyntaxDocument creates a syntax-aware document for language, falling
+// back to a plain document when tree-sitter is unavailable.
+func (t *TextArea) createSyntaxDocument(text, language string) DocumentBase {
+	highlightQuery, documentLanguage := t.resolveLanguageQuery(language)
+	if documentLanguage == nil {
+		panic(NewLanguageDoesNotExistError(language))
+	}
+	syntaxDocument, err := NewSyntaxAwareDocument(text, documentLanguage)
+	if err != nil {
+		return NewDocument(text)
+	}
+	t.highlightQuery = syntaxDocument.PrepareQuery(highlightQuery)
+	return syntaxDocument
+}
+
+// resolveLanguageQuery returns the highlight query and tree-sitter language
+// for language.
+func (t *TextArea) resolveLanguageQuery(language string) (highlightQuery string, documentLanguage any) {
+	if registered, ok := t.languages[language]; ok {
+		// User-registered languages take priority.
+		highlightQuery = registered.HighlightQuery
+		documentLanguage = registered.Language
+		if documentLanguage == nil {
+			documentLanguage = GetLanguage(language)
+		}
+		return highlightQuery, documentLanguage
+	}
+	// No user-registered language, so attempt to use a built-in language.
+	return t.getBuiltinHighlightQuery(language), GetLanguage(language)
 }
 
 // WatchLanguage rebuilds the document when the language changes (Python's
@@ -3354,27 +3372,8 @@ func taStyleTruthy(style *rich.Style) bool {
 func (t *TextArea) RenderLine(y int) *txrender.Strip {
 	t.lockRender()
 	defer t.unlockRender()
-	if t.Text() == "" && t.placeholderTruthy() {
-		placeholderContent, err := ContentFromText(t.Placeholder())
-		if err != nil {
-			panic(err)
-		}
-		placeholderLines := placeholderContent.Wrap(t.ContentSize().Width)
-		if y >= 0 && y < len(placeholderLines) {
-			style := t.GetVisualStyle(TextAreaPlaceholderComponent)
-			content := placeholderLines[y].Stylize(style)
-			if t.drawCursor() && y == 0 {
-				theme := t.themeObject
-				var cursorStyle *rich.Style
-				if theme != nil {
-					cursorStyle = theme.CursorStyle
-				}
-				if taStyleTruthy(cursorStyle) {
-					content = content.Stylize(StyleFromRichStyle(*cursorStyle), 0, 1)
-				}
-			}
-			return txrender.NewStrip(content.RenderSegments(t.VisualStyle(), ""), content.CellLength())
-		}
+	if line, ok := t.placeholderLine(y); ok {
+		return line
 	}
 
 	scrollX, scrollY := t.ScrollOffset().X, t.ScrollOffset().Y
@@ -3393,6 +3392,38 @@ func (t *TextArea) RenderLine(y int) *txrender.Strip {
 	t.lineCache.Set(cacheKey, line)
 	t.lineCacheMu.Unlock()
 	return line
+}
+
+// placeholderLine renders the placeholder line at y when the text is empty and
+// a placeholder is set. It reports whether a placeholder line was rendered.
+func (t *TextArea) placeholderLine(y int) (*txrender.Strip, bool) {
+	if t.Text() != "" || !t.placeholderTruthy() {
+		return nil, false
+	}
+	placeholderContent, err := ContentFromText(t.Placeholder())
+	if err != nil {
+		panic(err)
+	}
+	placeholderLines := placeholderContent.Wrap(t.ContentSize().Width)
+	if y < 0 || y >= len(placeholderLines) {
+		return nil, false
+	}
+	style := t.GetVisualStyle(TextAreaPlaceholderComponent)
+	content := t.stylizePlaceholderCursor(placeholderLines[y].Stylize(style), y)
+	return txrender.NewStrip(content.RenderSegments(t.VisualStyle(), ""), content.CellLength()), true
+}
+
+// stylizePlaceholderCursor applies the cursor style to the placeholder's
+// cursor cell when the cursor is drawn on the first line.
+func (t *TextArea) stylizePlaceholderCursor(content *Content, y int) *Content {
+	if !t.drawCursor() || y != 0 {
+		return content
+	}
+	theme := t.themeObject
+	if theme == nil || !taStyleTruthy(theme.CursorStyle) {
+		return content
+	}
+	return content.Stylize(StyleFromRichStyle(*theme.CursorStyle), 0, 1)
 }
 
 // lineCacheKey builds the render_line cache key (Python's cache_key tuple).
@@ -3486,155 +3517,29 @@ func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 		cursorLineStyle = theme.CursorLineStyle
 	}
 	hasCursor := t.hasCursor()
-
 	if hasCursor && taStyleTruthy(cursorLineStyle) && cursorRow == lineIndex {
 		line.Stylize(*cursorLineStyle)
 	}
 
 	// Selection styling.
-	if start != end && selectionTopRow <= lineIndex && lineIndex <= selectionBottomRow {
-		// If this row intersects with the selection range.
-		var selectionStyle *rich.Style
-		if theme != nil {
-			selectionStyle = theme.SelectionStyle
-		}
-		cursorRow = end.Row
-		if taStyleTruthy(selectionStyle) {
-			if lineCharacterCount == 0 && lineIndex != cursorRow {
-				// A simple highlight to show empty lines are included in the selection.
-				line.SetPlain("▌")
-				line.Stylize(rich.NewStyle(rich.WithColor(selectionStyle.Bgcolor)))
-			} else if lineIndex == selectionTopRow && selectionTopRow == selectionBottomRow {
-				// Selection within a single line.
-				line.Stylize(*selectionStyle, selectionTopColumn, selectionBottomColumn)
-			} else if lineIndex == selectionTopRow {
-				// Selection spanning multiple lines.
-				line.Stylize(*selectionStyle, selectionTopColumn, lineCharacterCount)
-			} else if lineIndex == selectionBottomRow {
-				line.Stylize(*selectionStyle, 0, selectionBottomColumn)
-			} else {
-				line.Stylize(*selectionStyle, 0, lineCharacterCount)
-			}
-		}
-	}
+	applySelectionStyle(line, theme, start, end, lineIndex,
+		selectionTopRow, selectionTopColumn, selectionBottomRow, selectionBottomColumn, lineCharacterCount)
 
 	// Syntax highlights.
-	if len(t.highlights) > 0 && theme != nil {
-		lineBytes := []byte(line.Plain())
-		byteToCodepoint := buildByteToCodepointDict(lineBytes)
-		lineHighlights := t.highlights[lineIndex]
-		for _, highlight := range lineHighlights {
-			nodeStyle, ok := theme.SyntaxStyles[highlight.Name]
-			if !ok {
-				continue
-			}
-			startCodepoint := 0
-			if codepoint, ok := byteToCodepoint[highlight.Start]; ok {
-				startCodepoint = codepoint
-			}
-			if highlight.End != nil && *highlight.End != 0 {
-				if endCodepoint, ok := byteToCodepoint[*highlight.End]; ok {
-					line.Stylize(nodeStyle, startCodepoint, endCodepoint)
-				} else {
-					line.Stylize(nodeStyle, startCodepoint)
-				}
-			} else {
-				line.Stylize(nodeStyle, startCodepoint)
-			}
-		}
-	}
+	t.applySyntaxHighlights(line, theme, lineIndex)
 
 	// Highlight the cursor.
-	matchingBracket := t.matchingBracketLocation
-	matchCursorBracket := t.MatchCursorBracket()
-	drawMatchedBrackets := hasCursor && matchCursorBracket && matchingBracket != nil && start == end
-
-	if cursorRow == lineIndex {
-		drawCursor := t.drawCursor()
-		if drawMatchedBrackets {
-			var matchingBracketStyle *rich.Style
-			if theme != nil {
-				matchingBracketStyle = theme.BracketMatchingStyle
-			}
-			if taStyleTruthy(matchingBracketStyle) {
-				line.Stylize(*matchingBracketStyle, cursorColumn, cursorColumn+1)
-			}
-		}
-
-		if t.Suggestion() != "" && (t.HasFocus() || !t.HideSuggestionOnBlur()) {
-			suggestionStyle := taComponentRichStyle(t, []string{TextAreaSuggestionComponent}, false)
-			line = rich.TextAssemble([]any{
-				line.GetItemSlice(0, cursorColumn),
-				rich.TextPart{Text: t.Suggestion(), Style: suggestionStyle},
-				line.GetItemSlice(cursorColumn, line.Len()),
-			})
-		}
-
-		if drawCursor {
-			var cursorStyle *rich.Style
-			if theme != nil {
-				cursorStyle = theme.CursorStyle
-			}
-			if taStyleTruthy(cursorStyle) {
-				line.Stylize(*cursorStyle, cursorColumn, cursorColumn+1)
-			}
-		}
-	}
-
-	// Highlight the partner opening/closing bracket.
-	if drawMatchedBrackets && theme != nil {
-		bracketMatchRow, bracketMatchColumn := matchingBracket.Row, matchingBracket.Column
-		if bracketMatchRow == lineIndex && taStyleTruthy(theme.BracketMatchingStyle) {
-			line.Stylize(*theme.BracketMatchingStyle, bracketMatchColumn, bracketMatchColumn+1)
-		}
-	}
+	line = t.applyCursorHighlights(line, theme, lineIndex, cursorRow, cursorColumn, hasCursor, start == end)
 
 	// Build the gutter text for this line.
 	gutterWidth := t.GutterWidth()
-	var gutterSegments []rich.Segment
-	if t.ShowLineNumbers() {
-		var gutterStyle *rich.Style
-		if cursorRow == lineIndex && highlightCursorLine {
-			if theme != nil {
-				gutterStyle = theme.CursorLineGutterStyle
-			}
-		} else if theme != nil {
-			gutterStyle = theme.GutterStyle
-		}
-		gutterWidthNoMargin := gutterWidth - 2
-		gutterContent := ""
-		if sectionOffset == 0 {
-			gutterContent = strconv.Itoa(lineIndex + t.LineNumberStart())
-		}
-		gutterText := fmt.Sprintf("%*s  ", gutterWidthNoMargin, gutterContent)
-		gutterSegments = []rich.Segment{{Text: gutterText, Style: gutterStyle}}
-	}
+	gutterSegments := t.gutterSegmentsForLine(theme, lineIndex, sectionOffset, gutterWidth, cursorRow, highlightCursorLine)
 
-	wrapOffsets := wrappedDocument.GetOffsets(lineIndex)
-	if len(wrapOffsets) > 0 {
-		sections := line.Divide(wrapOffsets...)
-		line = sections.GetItem(sectionOffset)
-		lineTabWidths := wrappedDocument.GetTabWidths(lineIndex)
-		line.SetEnd("")
+	line = t.wrapRenderedLine(line, wrappedDocument, lineIndex, sectionOffset)
 
-		// Count the tabs before this section.
-		tabsBefore := 0
-		for sectionIndex := 0; sectionIndex < sectionOffset; sectionIndex++ {
-			tabsBefore += strings.Count(sections.GetItem(sectionIndex).Plain(), "\t")
-		}
-		// Count the tabs in this section.
-		tabsWithin := strings.Count(line.Plain(), "\t")
-		sectionTabWidths := taIntSlice(lineTabWidths, tabsBefore, tabsBefore+tabsWithin)
-		line = txcells.ExpandTextTabsFromWidths(line, sectionTabWidths)
-	} else {
-		line.ExpandTabs(t.IndentWidth())
-	}
-
-	baseWidth := 0
+	baseWidth := max(virtualWidth, t.Region().Width)
 	if t.SoftWrap() {
 		baseWidth = t.ScrollableContentRegion().Width
-	} else {
-		baseWidth = max(virtualWidth, t.Region().Width)
 	}
 	targetWidth := baseWidth - t.GutterWidth()
 
@@ -3654,15 +3559,232 @@ func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 	}
 
 	textStrip = textStrip.ExtendCellLength(targetWidth, lineStylePtr)
-	var strip *txrender.Strip
 	if len(gutterSegments) > 0 {
 		gutterStrip := txrender.NewStrip(gutterSegments, gutterWidth)
-		strip = txrender.JoinStrips([]*txrender.Strip{gutterStrip, textStrip})
-	} else {
-		strip = textStrip
+		strip := txrender.JoinStrips([]*txrender.Strip{gutterStrip, textStrip})
+		return strip.ApplyStyle(baseStyle)
 	}
+	return textStrip.ApplyStyle(baseStyle)
+}
 
-	return strip.ApplyStyle(baseStyle)
+// applySelectionStyle applies the selection highlight to line when it
+// intersects the selection range.
+func applySelectionStyle(
+	line *rich.Text,
+	theme *TextAreaTheme,
+	start, end Location,
+	lineIndex int,
+	selectionTopRow, selectionTopColumn int,
+	selectionBottomRow, selectionBottomColumn int,
+	lineCharacterCount int,
+) {
+	if start == end || lineIndex < selectionTopRow || lineIndex > selectionBottomRow {
+		return
+	}
+	selectionStyle := taThemeSelectionStyle(theme)
+	if !taStyleTruthy(selectionStyle) {
+		return
+	}
+	applySelectionRange(line, selectionStyle, lineIndex, end.Row, lineCharacterCount,
+		selectionTopRow, selectionTopColumn, selectionBottomRow, selectionBottomColumn)
+}
+
+// taThemeSelectionStyle returns theme.SelectionStyle, if any.
+func taThemeSelectionStyle(theme *TextAreaTheme) *rich.Style {
+	if theme == nil {
+		return nil
+	}
+	return theme.SelectionStyle
+}
+
+// applySelectionRange highlights line according to where it falls in the
+// selection.
+func applySelectionRange(
+	line *rich.Text,
+	selectionStyle *rich.Style,
+	lineIndex, cursorRow, lineCharacterCount int,
+	selectionTopRow, selectionTopColumn int,
+	selectionBottomRow, selectionBottomColumn int,
+) {
+	switch {
+	case lineCharacterCount == 0 && lineIndex != cursorRow:
+		// A simple highlight to show empty lines are included in the selection.
+		line.SetPlain("▌")
+		line.Stylize(rich.NewStyle(rich.WithColor(selectionStyle.Bgcolor)))
+	case lineIndex == selectionTopRow && selectionTopRow == selectionBottomRow:
+		// Selection within a single line.
+		line.Stylize(*selectionStyle, selectionTopColumn, selectionBottomColumn)
+	case lineIndex == selectionTopRow:
+		// Selection spanning multiple lines.
+		line.Stylize(*selectionStyle, selectionTopColumn, lineCharacterCount)
+	case lineIndex == selectionBottomRow:
+		line.Stylize(*selectionStyle, 0, selectionBottomColumn)
+	default:
+		line.Stylize(*selectionStyle, 0, lineCharacterCount)
+	}
+}
+
+// applySyntaxHighlights applies tree-sitter syntax highlights to line.
+func (t *TextArea) applySyntaxHighlights(line *rich.Text, theme *TextAreaTheme, lineIndex int) {
+	if len(t.highlights) == 0 || theme == nil {
+		return
+	}
+	lineBytes := []byte(line.Plain())
+	byteToCodepoint := buildByteToCodepointDict(lineBytes)
+	lineHighlights := t.highlights[lineIndex]
+	for _, highlight := range lineHighlights {
+		nodeStyle, ok := theme.SyntaxStyles[highlight.Name]
+		if !ok {
+			continue
+		}
+		startCodepoint := byteToCodepoint[highlight.Start]
+		endCodepoint, hasEnd := syntaxHighlightEndCodepoint(byteToCodepoint, highlight)
+		if hasEnd {
+			line.Stylize(nodeStyle, startCodepoint, endCodepoint)
+		} else {
+			line.Stylize(nodeStyle, startCodepoint)
+		}
+	}
+}
+
+// syntaxHighlightEndCodepoint resolves the end code point of highlight.
+func syntaxHighlightEndCodepoint(byteToCodepoint map[int]int, highlight TextAreaHighlight) (int, bool) {
+	if highlight.End == nil || *highlight.End == 0 {
+		return 0, false
+	}
+	codepoint, ok := byteToCodepoint[*highlight.End]
+	return codepoint, ok
+}
+
+// applyCursorHighlights applies bracket, suggestion and cursor highlighting
+// for the line. It returns the (possibly rebuilt) line.
+func (t *TextArea) applyCursorHighlights(
+	line *rich.Text,
+	theme *TextAreaTheme,
+	lineIndex, cursorRow, cursorColumn int,
+	hasCursor, selectionEmpty bool,
+) *rich.Text {
+	matchingBracket := t.matchingBracketLocation
+	drawMatchedBrackets := hasCursor && t.MatchCursorBracket() && matchingBracket != nil && selectionEmpty
+	if cursorRow == lineIndex {
+		applyCursorBracketHighlight(line, theme, cursorColumn, drawMatchedBrackets)
+		line = t.applyCursorSuggestion(line, cursorColumn)
+		t.applyCursorStyle(line, theme, cursorColumn)
+	}
+	applyPartnerBracketHighlight(line, theme, lineIndex, matchingBracket, drawMatchedBrackets)
+	return line
+}
+
+// applyCursorBracketHighlight highlights the bracket under the cursor.
+func applyCursorBracketHighlight(line *rich.Text, theme *TextAreaTheme, cursorColumn int, drawMatchedBrackets bool) {
+	if !drawMatchedBrackets {
+		return
+	}
+	var matchingBracketStyle *rich.Style
+	if theme != nil {
+		matchingBracketStyle = theme.BracketMatchingStyle
+	}
+	if taStyleTruthy(matchingBracketStyle) {
+		line.Stylize(*matchingBracketStyle, cursorColumn, cursorColumn+1)
+	}
+}
+
+// applyCursorSuggestion inserts the suggestion at the cursor position.
+func (t *TextArea) applyCursorSuggestion(line *rich.Text, cursorColumn int) *rich.Text {
+	if t.Suggestion() == "" || (!t.HasFocus() && t.HideSuggestionOnBlur()) {
+		return line
+	}
+	suggestionStyle := taComponentRichStyle(t, []string{TextAreaSuggestionComponent}, false)
+	return rich.TextAssemble([]any{
+		line.GetItemSlice(0, cursorColumn),
+		rich.TextPart{Text: t.Suggestion(), Style: suggestionStyle},
+		line.GetItemSlice(cursorColumn, line.Len()),
+	})
+}
+
+// applyCursorStyle styles the cursor cell.
+func (t *TextArea) applyCursorStyle(line *rich.Text, theme *TextAreaTheme, cursorColumn int) {
+	if !t.drawCursor() {
+		return
+	}
+	var cursorStyle *rich.Style
+	if theme != nil {
+		cursorStyle = theme.CursorStyle
+	}
+	if taStyleTruthy(cursorStyle) {
+		line.Stylize(*cursorStyle, cursorColumn, cursorColumn+1)
+	}
+}
+
+// applyPartnerBracketHighlight highlights the matching bracket when it is on
+// the same line.
+func applyPartnerBracketHighlight(
+	line *rich.Text,
+	theme *TextAreaTheme,
+	lineIndex int,
+	matchingBracket *Location,
+	drawMatchedBrackets bool,
+) {
+	if !drawMatchedBrackets || theme == nil || matchingBracket == nil {
+		return
+	}
+	if matchingBracket.Row == lineIndex && taStyleTruthy(theme.BracketMatchingStyle) {
+		line.Stylize(*theme.BracketMatchingStyle, matchingBracket.Column, matchingBracket.Column+1)
+	}
+}
+
+// gutterSegmentsForLine builds the gutter text for this line.
+func (t *TextArea) gutterSegmentsForLine(
+	theme *TextAreaTheme,
+	lineIndex, sectionOffset, gutterWidth, cursorRow int,
+	highlightCursorLine bool,
+) []rich.Segment {
+	if !t.ShowLineNumbers() {
+		return nil
+	}
+	gutterStyle := taGutterStyle(theme, cursorRow == lineIndex && highlightCursorLine)
+	gutterWidthNoMargin := gutterWidth - 2
+	gutterContent := ""
+	if sectionOffset == 0 {
+		gutterContent = strconv.Itoa(lineIndex + t.LineNumberStart())
+	}
+	gutterText := fmt.Sprintf("%*s  ", gutterWidthNoMargin, gutterContent)
+	return []rich.Segment{{Text: gutterText, Style: gutterStyle}}
+}
+
+// taGutterStyle returns the gutter style for the given line.
+func taGutterStyle(theme *TextAreaTheme, cursorLine bool) *rich.Style {
+	if theme == nil {
+		return nil
+	}
+	if cursorLine {
+		return theme.CursorLineGutterStyle
+	}
+	return theme.GutterStyle
+}
+
+// wrapRenderedLine splits line into wrapped sections and expands tabs in the
+// selected section.
+func (t *TextArea) wrapRenderedLine(line *rich.Text, wrappedDocument *WrappedDocument, lineIndex, sectionOffset int) *rich.Text {
+	wrapOffsets := wrappedDocument.GetOffsets(lineIndex)
+	if len(wrapOffsets) == 0 {
+		line.ExpandTabs(t.IndentWidth())
+		return line
+	}
+	sections := line.Divide(wrapOffsets...)
+	line = sections.GetItem(sectionOffset)
+	lineTabWidths := wrappedDocument.GetTabWidths(lineIndex)
+	line.SetEnd("")
+
+	// Count the tabs before this section.
+	tabsBefore := 0
+	for sectionIndex := 0; sectionIndex < sectionOffset; sectionIndex++ {
+		tabsBefore += strings.Count(sections.GetItem(sectionIndex).Plain(), "\t")
+	}
+	// Count the tabs in this section.
+	tabsWithin := strings.Count(line.Plain(), "\t")
+	sectionTabWidths := taIntSlice(lineTabWidths, tabsBefore, tabsBefore+tabsWithin)
+	return txcells.ExpandTextTabsFromWidths(line, sectionTabWidths)
 }
 
 // taIntSlice implements Python's sequence[start:stop] slice semantics for
@@ -3846,23 +3968,12 @@ func (t *TextArea) OnKey(event *Key) {
 	}
 
 	key := event.Key
-	insertValues := map[string]string{"enter": "\n"}
+	insertValues := map[string]string{keyNameEnter: "\n"}
 	if t.TabBehavior == TabBehaviorIndent {
-		if key == "escape" {
-			event.Stop()
-			event.PreventDefault()
-			if screen := t.Screen(); screen != nil {
-				if focuser, ok := screen.(interface{ FocusNext(...any) any }); ok {
-					_ = focuser.FocusNext()
-				}
-			}
+		if t.handleIndentKey(event, key) {
 			return
 		}
-		if t.IndentType == IndentTypeTabs {
-			insertValues["tab"] = "\t"
-		} else {
-			insertValues["tab"] = strings.Repeat(" ", t.findColumnsToNextTabStop())
-		}
+		insertValues["tab"] = t.tabInsertText()
 	}
 
 	_, isInsertValue := insertValues[key]
@@ -3876,6 +3987,30 @@ func (t *TextArea) OnKey(event *Key) {
 		selection := t.Selection()
 		t.replaceViaKeyboard(insert, selection.Start, selection.End)
 	}
+}
+
+// handleIndentKey handles Escape when TabBehavior is TabBehaviorIndent,
+// returning true when the key was consumed.
+func (t *TextArea) handleIndentKey(event *Key, key string) bool {
+	if key != keyNameEscape {
+		return false
+	}
+	event.Stop()
+	event.PreventDefault()
+	if screen := t.Screen(); screen != nil {
+		if focuser, ok := screen.(interface{ FocusNext(...any) any }); ok {
+			_ = focuser.FocusNext()
+		}
+	}
+	return true
+}
+
+// tabInsertText returns the text inserted for the Tab key.
+func (t *TextArea) tabInsertText() string {
+	if t.IndentType == IndentTypeTabs {
+		return "\t"
+	}
+	return strings.Repeat(" ", t.findColumnsToNextTabStop())
 }
 
 // findColumnsToNextTabStop gets the number of cells to the next tab stop from
@@ -3903,7 +4038,7 @@ func (t *TextArea) GetTargetDocumentLocation(event MouseEvent) Location {
 
 // OnMount subscribes to the screen's text selection signal and starts the
 // cursor blink timer (Python's _on_mount).
-func (t *TextArea) OnMount(event *Mount) {
+func (t *TextArea) OnMount(_ *Mount) {
 	if screen := t.Screen(); screen != nil {
 		if signal := inputTextSelectionSignal(screen); signal != nil {
 			if node, ok := t.outerSelf().(txreactive.SignalNode); ok {
@@ -4016,13 +4151,13 @@ func (t *TextArea) endMouseSelection() {
 
 // OnMouseUp finalizes the selection that has been made using the mouse
 // (Python's _on_mouse_up).
-func (t *TextArea) OnMouseUp(event *MouseUp) {
+func (t *TextArea) OnMouseUp(_ *MouseUp) {
 	t.endMouseSelection()
 }
 
 // OnHide finalizes a mouse selection when the widget is hidden (Python's
 // _on_hide).
-func (t *TextArea) OnHide(event *Hide) {
+func (t *TextArea) OnHide(_ *Hide) {
 	t.endMouseSelection()
 }
 
@@ -4866,11 +5001,12 @@ func (t *TextArea) ActionDeleteWordRight() {
 
 	currentRowLength := taRuneLen(t.Document.At(cursorRow))
 	var toLocation Location
-	if matchEnd >= 0 {
+	switch {
+	case matchEnd >= 0:
 		toLocation = Location{Row: cursorRow, Column: cursorColumn + matchEnd}
-	} else if cursorRow < t.Document.LineCount()-1 && cursorColumn == currentRowLength {
+	case cursorRow < t.Document.LineCount()-1 && cursorColumn == currentRowLength:
 		toLocation = Location{Row: cursorRow + 1, Column: 0}
-	} else {
+	default:
 		toLocation = Location{Row: cursorRow, Column: currentRowLength}
 	}
 
@@ -4885,43 +5021,64 @@ func (t *TextArea) ActionDeleteWordRight() {
 // searchFrom (Python's find_matching_bracket). It returns nil when the
 // character is not a bracket or no match is found.
 func (t *TextArea) FindMatchingBracket(bracket string, searchFrom Location) *Location {
-	var matchLocation *Location
-	bracketStack := make([]string, 0)
 	if _, isOpening := textAreaOpeningBrackets[bracket]; isOpening {
 		// Search forwards for a closing bracket.
-		t.yieldCharacterLocations(searchFrom, func(candidate string, location Location) bool {
-			if _, ok := textAreaOpeningBrackets[candidate]; ok {
-				bracketStack = append(bracketStack, candidate)
-			} else if _, ok := textAreaClosingBrackets[candidate]; ok {
-				if len(bracketStack) > 0 && bracketStack[len(bracketStack)-1] == textAreaClosingBrackets[candidate] {
-					bracketStack = bracketStack[:len(bracketStack)-1]
-					if len(bracketStack) == 0 {
-						found := location
-						matchLocation = &found
-						return false
-					}
-				}
-			}
-			return true
-		})
-	} else if _, isClosing := textAreaClosingBrackets[bracket]; isClosing {
-		// Search backwards for an opening bracket.
-		t.yieldCharacterLocationsReverse(searchFrom, func(candidate string, location Location) bool {
-			if _, ok := textAreaClosingBrackets[candidate]; ok {
-				bracketStack = append(bracketStack, candidate)
-			} else if _, ok := textAreaOpeningBrackets[candidate]; ok {
-				if len(bracketStack) > 0 && bracketStack[len(bracketStack)-1] == textAreaOpeningBrackets[candidate] {
-					bracketStack = bracketStack[:len(bracketStack)-1]
-					if len(bracketStack) == 0 {
-						found := location
-						matchLocation = &found
-						return false
-					}
-				}
-			}
-			return true
-		})
+		return t.findMatchingBracketForward(searchFrom)
 	}
+	if _, isClosing := textAreaClosingBrackets[bracket]; isClosing {
+		// Search backwards for an opening bracket.
+		return t.findMatchingBracketBackward(searchFrom)
+	}
+	return nil
+}
+
+// findMatchingBracketForward searches forwards from searchFrom for the
+// closing bracket matching an opening bracket.
+func (t *TextArea) findMatchingBracketForward(searchFrom Location) *Location {
+	var matchLocation *Location
+	bracketStack := make([]string, 0)
+	t.yieldCharacterLocations(searchFrom, func(candidate string, location Location) bool {
+		if _, ok := textAreaOpeningBrackets[candidate]; ok {
+			bracketStack = append(bracketStack, candidate)
+			return true
+		}
+		expectedOpening, ok := textAreaClosingBrackets[candidate]
+		if !ok || len(bracketStack) == 0 || bracketStack[len(bracketStack)-1] != expectedOpening {
+			return true
+		}
+		bracketStack = bracketStack[:len(bracketStack)-1]
+		if len(bracketStack) == 0 {
+			found := location
+			matchLocation = &found
+			return false
+		}
+		return true
+	})
+	return matchLocation
+}
+
+// findMatchingBracketBackward searches backwards from searchFrom for the
+// opening bracket matching a closing bracket.
+func (t *TextArea) findMatchingBracketBackward(searchFrom Location) *Location {
+	var matchLocation *Location
+	bracketStack := make([]string, 0)
+	t.yieldCharacterLocationsReverse(searchFrom, func(candidate string, location Location) bool {
+		if _, ok := textAreaClosingBrackets[candidate]; ok {
+			bracketStack = append(bracketStack, candidate)
+			return true
+		}
+		expectedClosing, ok := textAreaOpeningBrackets[candidate]
+		if !ok || len(bracketStack) == 0 || bracketStack[len(bracketStack)-1] != expectedClosing {
+			return true
+		}
+		bracketStack = bracketStack[:len(bracketStack)-1]
+		if len(bracketStack) == 0 {
+			found := location
+			matchLocation = &found
+			return false
+		}
+		return true
+	})
 	return matchLocation
 }
 

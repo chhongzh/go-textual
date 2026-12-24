@@ -14,6 +14,7 @@ import (
 // Test helpers
 // ---------------------------------------------------------------------------
 
+//nolint:unparam // timeout is part of the shared test helper; callers always use 2s
 func waitFor(t *testing.T, timeout time.Duration, condition func() bool, description string) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -193,7 +194,9 @@ type lowerCaseHost struct {
 }
 
 // onKey is unexported and therefore not discoverable via reflection.
-func (h *lowerCaseHost) onKey(event *Key) { h.calls++ }
+//
+//nolint:unused // present to verify reflection ignores unexported handlers
+func (h *lowerCaseHost) onKey(_ *Key) { h.calls++ }
 
 type panicHost struct {
 	MessagePump
@@ -765,8 +768,8 @@ func (n *treeNode) OnQuiet(event *Quiet) {
 	n.rec.add(n.name + ":quiet")
 }
 
-func newTree(rec *logRecorder, domRoot bool) (root, middle, leaf *treeNode) {
-	root = newTreeNode("root", nil, rec)
+func newTree(rec *logRecorder, domRoot bool) (middle, leaf *treeNode) {
+	root := newTreeNode("root", nil, rec)
 	root.Pump().SetDOMRoot(domRoot)
 	middle = newTreeNode("middle", root.Pump(), rec)
 	leaf = newTreeNode("leaf", middle.Pump(), rec)
@@ -775,7 +778,7 @@ func newTree(rec *logRecorder, domRoot bool) (root, middle, leaf *treeNode) {
 
 func TestBubblingToAncestors(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	leaf.Pump().DispatchMessage(NewKey("a", nil))
 	drainPump(t, middle.Pump())
 	drainPump(t, middle.Parent()) // root
@@ -787,7 +790,7 @@ func TestBubblingToAncestors(t *testing.T) {
 
 func TestBubblingStop(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	leaf.onKey = func(event *Key) { event.Stop() }
 	leaf.Pump().DispatchMessage(NewKey("a", nil))
 	if middle.Pump().MessageQueueSize() != 0 {
@@ -800,7 +803,7 @@ func TestBubblingStop(t *testing.T) {
 
 func TestBubblingPreventDefaultIsResetForParent(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	leaf.onKey = func(event *Key) { event.PreventDefault() }
 	leaf.Pump().DispatchMessage(NewKey("a", nil))
 	drainPump(t, middle.Pump())
@@ -813,7 +816,7 @@ func TestBubblingPreventDefaultIsResetForParent(t *testing.T) {
 
 func TestBubblingSenderIsParentStopsAfterParent(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	middle.onTrigger = func() {
 		key := NewKey("from-trigger", nil)
 		if key.Sender() != middle.Pump() {
@@ -840,7 +843,7 @@ func TestBubblingSenderIsParentStopsAfterParent(t *testing.T) {
 func TestBubblingRespectsBubbleFlagAndAttachment(t *testing.T) {
 	// bubble=false events do not bubble.
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	leaf.Pump().DispatchMessage(NewMouseCapture(Offset{}))
 	if middle.Pump().MessageQueueSize() != 0 {
 		t.Error("MouseCapture should not bubble")
@@ -857,7 +860,7 @@ func TestBubblingRespectsBubbleFlagAndAttachment(t *testing.T) {
 
 	// A bubble=true message on an un-attached tree does not bubble.
 	rec2 := &logRecorder{}
-	_, middle2, leaf2 := newTree(rec2, false)
+	middle2, leaf2 := newTree(rec2, false)
 	leaf2.Pump().DispatchMessage(NewKey("a", nil))
 	if middle2.Pump().MessageQueueSize() != 0 {
 		t.Error("detached tree should not bubble")
@@ -868,7 +871,7 @@ func TestBubblingRespectsBubbleFlagAndAttachment(t *testing.T) {
 
 	// Closed parent is not active.
 	rec3 := &logRecorder{}
-	_, middle3, leaf3 := newTree(rec3, true)
+	middle3, leaf3 := newTree(rec3, true)
 	middle3.Pump().SetClosed(true)
 	leaf3.Pump().DispatchMessage(NewKey("a", nil))
 	if middle3.Pump().MessageQueueSize() != 0 {
@@ -878,7 +881,7 @@ func TestBubblingRespectsBubbleFlagAndAttachment(t *testing.T) {
 
 func TestBubblingRespectsDisabledParentMessages(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	middle.Pump().DisableMessages((*Key)(nil))
 	leaf.Pump().DispatchMessage(NewKey("a", nil))
 	if middle.Pump().MessageQueueSize() != 0 {
@@ -891,7 +894,7 @@ func TestBubblingRespectsDisabledParentMessages(t *testing.T) {
 
 func TestBubblingCarriesParentPreventedTypes(t *testing.T) {
 	rec := &logRecorder{}
-	_, middle, leaf := newTree(rec, true)
+	middle, leaf := newTree(rec, true)
 	restore := middle.Pump().Prevent((*Key)(nil))
 	key := NewKey("a", nil)
 	leaf.Pump().DispatchMessage(key)
@@ -1635,10 +1638,9 @@ func TestCallNextCallbackErrorDoesNotStopPump(t *testing.T) {
 
 type idleHost struct {
 	MessagePump
-	mu      sync.Mutex
-	ticks   int
-	err     error
-	returns int
+	mu    sync.Mutex
+	ticks int
+	err   error
 }
 
 func (h *idleHost) OnIdle(event *Idle) error {
@@ -1978,7 +1980,6 @@ func TestOwnerPreProcessOverride(t *testing.T) {
 func TestHandleExceptionOverrides(t *testing.T) {
 	type exceptionHost struct {
 		MessagePump
-		errs []error
 	}
 	host := &exceptionHost{}
 	host.Init(host, nil)
@@ -1991,7 +1992,6 @@ func TestHandleExceptionOverrides(t *testing.T) {
 	// Owner method takes precedence over AppHost and hooks.
 	type overridingHost struct {
 		MessagePump
-		errs []error
 	}
 	override := &overridingHost{}
 	override.Init(override, nil)
@@ -2619,7 +2619,6 @@ type ownerMethodsHost struct {
 	MessagePump
 	rec      *logRecorder
 	reject   bool
-	preProc  bool
 	postM    bool
 	loopExit bool
 }

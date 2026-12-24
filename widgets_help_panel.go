@@ -140,7 +140,7 @@ func (h *HelpPanel) Compose() []any {
 
 // OnMount subscribes to focus changes and refreshes the help (Python's
 // HelpPanel.on_mount, which watches the screen's focused reactive).
-func (h *HelpPanel) OnMount(event *Mount) {
+func (h *HelpPanel) OnMount(_ *Mount) {
 	screen := h.Screen()
 	if screen == nil {
 		return
@@ -290,27 +290,44 @@ func (h *HelpPanel) UpdateHelp(focusedWidget any) {
 		return
 	}
 	helpPanelSetShowHelp(h, focusedWidget != nil)
-	if focusedWidget != nil {
-		help := ""
-		if focused := widgetOf(focusedWidget); focused != nil {
-			for _, node := range focused.AncestorsWithSelf() {
-				if widget := widgetOf(node); widget != nil {
-					if text := widget.Help(); text != "" {
-						help = text
-						break
-					}
-				}
-			}
-		}
-		if help == "" {
-			helpPanelSetShowHelp(h, false)
-		}
-		if found, err := h.QueryOne("Markdown"); err == nil && found != nil {
-			if updater, ok := domOuterOf(domNodeOf(found)).(interface{ Update(string) *AwaitComplete }); ok {
-				_ = updater.Update(textwrapDedent(
-					strings.TrimRightFunc(help, unicode.IsSpace),
-				)).Await()
+	if focusedWidget == nil {
+		return
+	}
+	help := helpPanelWidgetHelp(focusedWidget)
+	if help == "" {
+		helpPanelSetShowHelp(h, false)
+	}
+	h.updateHelpMarkdown(help)
+}
+
+// helpPanelWidgetHelp returns the help text of the focused widget or its
+// nearest ancestor with help text.
+func helpPanelWidgetHelp(focusedWidget any) string {
+	focused := widgetOf(focusedWidget)
+	if focused == nil {
+		return ""
+	}
+	for _, node := range focused.AncestorsWithSelf() {
+		if widget := widgetOf(node); widget != nil {
+			if text := widget.Help(); text != "" {
+				return text
 			}
 		}
 	}
+	return ""
+}
+
+// updateHelpMarkdown renders help into the panel's Markdown child.
+func (h *HelpPanel) updateHelpMarkdown(help string) {
+	found, err := h.QueryOne("Markdown")
+	if err != nil || found == nil {
+		return
+	}
+	updater, ok := domOuterOf(domNodeOf(found)).(interface{ Update(string) *AwaitComplete })
+	if !ok {
+		return
+	}
+	_ = updater.Update(textwrapDedent(
+		strings.TrimRightFunc(help, unicode.IsSpace),
+	)).Await()
 }

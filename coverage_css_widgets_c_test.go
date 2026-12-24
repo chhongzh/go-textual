@@ -159,7 +159,8 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	if nilStyles.Equal(nil) {
 		t.Error("nil styles Equal(nil) = true")
 	}
-	if nilStyles.Equal(nilStyles) {
+	self := nilStyles
+	if nilStyles.Equal(self) {
 		t.Error("nil styles Equal(itself) = true")
 	}
 
@@ -434,7 +435,7 @@ func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 	if r.Base() == nil || r.Inline() == nil {
 		t.Error("NewRenderStyles nil defaults are nil")
 	}
-	if got := r.CSSLines(); got != nil && len(got) != 0 {
+	if got := r.CSSLines(); len(got) != 0 {
 		t.Errorf("empty render CSSLines = %v", got)
 	}
 	if r.RichStyle().IsNull() == false {
@@ -586,8 +587,6 @@ type ccwThemeFieldSetter struct {
 type ccwThemeNamedStruct struct{ Name string }
 
 type ccwThemeUnknownStruct struct{ Other int }
-
-type ccwThemePtrStruct struct{ Name string }
 
 type ccwNoThemeSetter struct{}
 

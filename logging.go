@@ -20,7 +20,7 @@ import (
 // TextualHandler is a slog.Handler for Textual apps. Records are forwarded to
 // the active app's slog logger when one is present in the context, and written
 // to stderr or stdout otherwise.
-type TextualHandler struct {
+type TextualHandler struct { //nolint:revive // name mirrors Python's textual.logging.TextualHandler
 	// Stderr logs to stderr when there is no active app.
 	Stderr bool
 	// Stdout logs to stdout when there is no active app.

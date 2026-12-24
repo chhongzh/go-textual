@@ -183,19 +183,6 @@ func commandTestProviderFactory(screen any, matchStyle *Style) Provider {
 	return newCommandTestProvider(screen, matchStyle)
 }
 
-// commandTestMessage is a generic message for handler tests.
-type commandTestMessage struct {
-	Message
-	Value  string
-	Option any
-}
-
-func newCommandTestMessage(handlerName string, value string, option any) *commandTestMessage {
-	message := &commandTestMessage{Value: value, Option: option}
-	InitMessage(message, MessageWithHandlerName(handlerName))
-	return message
-}
-
 // collectHits drains a Hits sequence into a slice.
 func collectHits(sequence Hits) []CommandHit {
 	var hits []CommandHit
@@ -1947,10 +1934,10 @@ func TestCommandPaletteCompose(t *testing.T) {
 	if len(results.Children) != 2 {
 		t.Fatalf("results children = %d, want 2", len(results.Children))
 	}
-	if _, ok := results.Children[0].(*CommandList); !ok {
+	if _, ok = results.Children[0].(*CommandList); !ok {
 		t.Errorf("first results child = %T, want *CommandList", results.Children[0])
 	}
-	if _, ok := results.Children[1].(*LoadingIndicator); !ok {
+	if _, ok = results.Children[1].(*LoadingIndicator); !ok {
 		t.Errorf("second results child = %T, want *LoadingIndicator", results.Children[1])
 	}
 
@@ -2125,7 +2112,7 @@ func TestCommandPaletteProviderClassesFromAppAndScreen(t *testing.T) {
 	}
 
 	// Screen-level commands are included (Python: App.COMMANDS + Screen.COMMANDS).
-	screen.Commands = []any{ProviderFactory(NewSystemCommandsProviderFactory())}
+	screen.Commands = []any{NewSystemCommandsProviderFactory()}
 	if got := palette.ProviderClasses(); len(got) != 2 {
 		t.Errorf("ProviderClasses() app+screen len = %d, want 2", len(got))
 	}
@@ -2585,16 +2572,16 @@ func TestCommandPalettePilotOpenFilterSelect(t *testing.T) {
 		if err != nil {
 			return fmt.Errorf("CommandList: %w", err)
 		}
-		if _, err := palette.QueryOne("SearchIcon"); err != nil {
+		if _, err = palette.QueryOne("SearchIcon"); err != nil {
 			return fmt.Errorf("SearchIcon: %w", err)
 		}
-		if _, err := palette.QueryOne("LoadingIndicator"); err != nil {
+		if _, err = palette.QueryOne("LoadingIndicator"); err != nil {
 			return fmt.Errorf("LoadingIndicator: %w", err)
 		}
-		if _, err := palette.QueryOne("#--input"); err != nil {
+		if _, err = palette.QueryOne("#--input"); err != nil {
 			return fmt.Errorf("#--input: %w", err)
 		}
-		if _, err := palette.QueryOne("#--results"); err != nil {
+		if _, err = palette.QueryOne("#--results"); err != nil {
 			return fmt.Errorf("#--results: %w", err)
 		}
 		if input.Placeholder() != CommandPaletteDefaultPlaceholder {
@@ -2622,7 +2609,7 @@ func TestCommandPalettePilotOpenFilterSelect(t *testing.T) {
 		}
 
 		// Type a filter: only Beta should match.
-		if err := pilot.Press("b", "e"); err != nil {
+		if err = pilot.Press("b", "e"); err != nil {
 			return err
 		}
 		if !commandWaitFor(3*time.Second, func() bool {

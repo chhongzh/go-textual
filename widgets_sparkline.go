@@ -73,13 +73,13 @@ func sparklineWidgetMax(values []float64) float64 {
 func sparklineWidgetParseColor(value any) (*txcolor.Color, error) {
 	switch typed := value.(type) {
 	case nil:
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None for no color.
 	case txcolor.Color:
 		copied := typed
 		return &copied, nil
 	case *txcolor.Color:
 		if typed == nil {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python returning None for a nil color.
 		}
 		copied := *typed
 		return &copied, nil

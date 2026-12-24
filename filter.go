@@ -48,10 +48,10 @@ func filterColorFromRich(richColor *rich.Color) txcolor.Color {
 	if richColor.HasTriplet {
 		r, g, b = int(richColor.Triplet.Red), int(richColor.Triplet.Green), int(richColor.Triplet.Blue)
 	}
-	switch richColor.Type {
-	case rich.ColorTypeDefault:
+	if richColor.Type == rich.ColorTypeDefault {
 		return txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
-	case rich.ColorTypeStandard:
+	}
+	if richColor.Type == rich.ColorTypeStandard {
 		return txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
 	}
 	triplet := richColor.GetTruecolor(nil, true)
@@ -104,7 +104,7 @@ func NewMonochrome(enabled ...bool) *Monochrome {
 //
 // Segments without a style are passed through unchanged (Python raises an
 // AttributeError in this case).
-func (m *Monochrome) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
+func (m *Monochrome) Apply(segments []rich.Segment, _ txcolor.Color) []rich.Segment {
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if segment.Style == nil {
@@ -133,7 +133,7 @@ func NewNoColor(enabled ...bool) *NoColor {
 }
 
 // Apply transforms a list of segments (Python's NoColor.apply).
-func (n *NoColor) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
+func (n *NoColor) Apply(segments []rich.Segment, _ txcolor.Color) []rich.Segment {
 	defaultColors := NoColorDefaultColors
 	result := make([]rich.Segment, 0, len(segments))
 	for _, segment := range segments {

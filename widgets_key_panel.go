@@ -526,7 +526,7 @@ func keyPanelCallAfterRefresh(screen any, run func()) {
 
 // OnMount subscribes to the screen's bindings_updated_signal (Python's
 // KeyPanel.on_mount).
-func (k *KeyPanel) OnMount(event *Mount) {
+func (k *KeyPanel) OnMount(_ *Mount) {
 	k.mountScreen = k.Screen()
 	if k.mountScreen != nil {
 		if signal := keyPanelBindingsSignal(k.mountScreen); signal != nil {
@@ -559,7 +559,7 @@ func (k *KeyPanel) OnMount(event *Mount) {
 
 // OnUnmount unsubscribes from the screen's bindings_updated_signal (Python's
 // KeyPanel.on_unmount).
-func (k *KeyPanel) OnUnmount(event *Unmount) {
+func (k *KeyPanel) OnUnmount(_ *Unmount) {
 	screen := k.Screen()
 	if screen == nil {
 		screen = k.mountScreen

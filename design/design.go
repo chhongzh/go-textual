@@ -24,14 +24,29 @@ const (
 	DefaultLightBackground = "#efefef"
 )
 
+const (
+	// colorSystemPrimaryBackground is the primary background color name.
+	colorSystemPrimaryBackground = "primary-background"
+	// colorSystemSecondaryBackground is the secondary background color name.
+	colorSystemSecondaryBackground = "secondary-background"
+	// colorSystemANSIDefault is the CSS value for the terminal default color.
+	colorSystemANSIDefault = "ansi_default"
+	// colorSystemTransparent is the CSS value for a transparent color.
+	colorSystemTransparent = "transparent"
+	// colorSystemANSIBlack is the CSS value for ANSI black.
+	colorSystemANSIBlack = "ansi_black"
+	// colorSystemANSICyan is the CSS value for ANSI cyan.
+	colorSystemANSICyan = "ansi_cyan"
+)
+
 // ColorSystemColorNames are the names of the base colors of a ColorSystem
 // (Python's ColorSystem.COLOR_NAMES).
 var ColorSystemColorNames = []string{
 	"primary",
 	"secondary",
 	"background",
-	"primary-background",
-	"secondary-background",
+	colorSystemPrimaryBackground,
+	colorSystemSecondaryBackground,
 	"surface",
 	"panel",
 	"boost",
@@ -45,6 +60,8 @@ var ColorSystemColorNames = []string{
 // UI.
 //
 // Primary is the main theme color; Secondary is a second theme color.
+//
+//nolint:revive // legacy exported name
 type DesignColorSystem struct {
 	// Primary is the main theme color. It is always set when constructed with
 	// NewColorSystem.
@@ -179,7 +196,7 @@ func WithColorSystemANSI(ansi bool) ColorSystemOption {
 
 func parseOptionalColor(text *string) (*txcolor.Color, error) {
 	if text == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // an omitted optional color is represented by nil
 	}
 	color, err := txcolor.ParseColor(*text)
 	if err != nil {
@@ -319,11 +336,11 @@ func (c *DesignColorSystem) generateANSI() map[string]string {
 	success := colorSystemOr(c.Success, secondary)
 	accent := colorSystemOr(c.Accent, primary)
 
-	background := "ansi_default"
+	background := colorSystemANSIDefault
 	if c.Background != nil {
 		background = c.Background.Hex()
 	}
-	foreground := "ansi_default"
+	foreground := colorSystemANSIDefault
 	if c.Foreground != nil {
 		foreground = c.Foreground.Hex()
 	}
@@ -337,11 +354,11 @@ func (c *DesignColorSystem) generateANSI() map[string]string {
 		"accent":                          accent.Hex(),
 		"background":                      background,
 		"foreground":                      foreground,
-		"primary-background":              background,
-		"secondary-background":            background,
-		"boost":                           "transparent",
-		"surface":                         "transparent",
-		"text":                            "ansi_default",
+		colorSystemPrimaryBackground:      background,
+		colorSystemSecondaryBackground:    background,
+		"boost":                           colorSystemTransparent,
+		"surface":                         colorSystemTransparent,
+		"text":                            colorSystemANSIDefault,
 		"text-muted":                      "ansi_default 50%",
 		"text-disabled":                   "ansi_default 50%",
 		"text-primary":                    primary.Hex(),
@@ -350,7 +367,7 @@ func (c *DesignColorSystem) generateANSI() map[string]string {
 		"text-error":                      errorColor.Hex(),
 		"text-success":                    success.Hex(),
 		"text-accent":                     accent.Hex(),
-		"panel":                           "transparent",
+		"panel":                           colorSystemTransparent,
 		"primary-muted":                   primary.Hex() + " 50%",
 		"secondary-muted":                 secondary.Hex() + " 50%",
 		"warning-muted":                   warning.Hex() + " 50%",
@@ -359,71 +376,71 @@ func (c *DesignColorSystem) generateANSI() map[string]string {
 		"accent-muted":                    accent.Hex() + " 50%",
 		"foreground-muted":                "ansi_default 50%",
 		"background-muted":                "ansi_default 50%",
-		"block-cursor-foreground":         "ansi_default",
+		"block-cursor-foreground":         colorSystemANSIDefault,
 		"block-cursor-background":         "ansi_magenta",
 		"block-cursor-text-style":         "bold",
-		"block-cursor-blurred-foreground": "ansi_default",
-		"block-cursor-blurred-background": "ansi_default",
+		"block-cursor-blurred-foreground": colorSystemANSIDefault,
+		"block-cursor-blurred-background": colorSystemANSIDefault,
 		"block-cursor-blurred-text-style": "none",
-		"block-hover-background":          "ansi_default",
+		"block-hover-background":          colorSystemANSIDefault,
 		"border":                          "ansi_magenta",
-		"border-blurred":                  "ansi_black",
-		"surface-actrive":                 "transparent",
+		"border-blurred":                  colorSystemANSIBlack,
+		"surface-actrive":                 colorSystemTransparent,
 		"scrollbar":                       "ansi_blue",
 		"scrollbar-hover":                 "ansi_blue",
 		"scrollbar-active":                "ansi_bright_blue",
-		"scrollbar-background":            "ansi_black",
-		"scrollbar-corner-color":          "ansi_default",
-		"scrollbar-background-hover":      "ansi_black",
-		"scrollbar-background-active":     "ansi_black",
+		"scrollbar-background":            colorSystemANSIBlack,
+		"scrollbar-corner-color":          colorSystemANSIDefault,
+		"scrollbar-background-hover":      colorSystemANSIBlack,
+		"scrollbar-background-active":     colorSystemANSIBlack,
 		"link-style":                      "underline",
-		"link-background":                 "transparent",
+		"link-background":                 colorSystemTransparent,
 		"link-background-hover":           "ansi_bright_blue",
 		"link-color":                      "ansi_blue",
 		"link-color-hover":                "ansi_bright_white",
 		"link-style-hover":                "not underline",
-		"footer-foreground":               "ansi_default",
-		"footer-background":               "ansi_default",
+		"footer-foreground":               colorSystemANSIDefault,
+		"footer-background":               colorSystemANSIDefault,
 		"footer-key-foreground":           "ansi_magenta",
-		"footer-key-background":           "transparent",
-		"footer-description-foreground":   "ansi_default",
-		"footer-description-background":   "ansi_default",
-		"footer-item-background":          "ansi_default",
-		"input-cursor-background":         "ansi_default",
-		"input-cursor-foreground":         "ansi_default",
+		"footer-key-background":           colorSystemTransparent,
+		"footer-description-foreground":   colorSystemANSIDefault,
+		"footer-description-background":   colorSystemANSIDefault,
+		"footer-item-background":          colorSystemANSIDefault,
+		"input-cursor-background":         colorSystemANSIDefault,
+		"input-cursor-foreground":         colorSystemANSIDefault,
 		"input-cursor-text-style":         "reverse",
-		"input-selection-background":      "ansi_cyan",
-		"input-selection-foreground":      "ansi_default",
+		"input-selection-background":      colorSystemANSICyan,
+		"input-selection-foreground":      colorSystemANSIDefault,
 		"markdown-h1-color":               "ansi_magenta",
-		"markdown-h1-background":          "transparent",
+		"markdown-h1-background":          colorSystemTransparent,
 		"markdown-h1-text-style":          "bold",
 		"markdown-h2-color":               "ansi_bright_blue",
-		"markdown-h2-background":          "transparent",
+		"markdown-h2-background":          colorSystemTransparent,
 		"markdown-h2-text-style":          "underline",
 		"markdown-h3-color":               "ansi_blue",
-		"markdown-h3-background":          "transparent",
+		"markdown-h3-background":          colorSystemTransparent,
 		"markdown-h3-text-style":          "none",
-		"markdown-h4-color":               "ansi_cyan",
-		"markdown-h4-background":          "transparent",
+		"markdown-h4-color":               colorSystemANSICyan,
+		"markdown-h4-background":          colorSystemTransparent,
 		"markdown-h4-text-style":          "bold",
-		"markdown-h5-color":               "ansi_cyan",
-		"markdown-h5-background":          "transparent",
+		"markdown-h5-color":               colorSystemANSICyan,
+		"markdown-h5-background":          colorSystemTransparent,
 		"markdown-h5-text-style":          "none",
-		"markdown-h6-color":               "ansi_cyan",
-		"markdown-h6-background":          "transparent",
+		"markdown-h6-color":               colorSystemANSICyan,
+		"markdown-h6-background":          colorSystemTransparent,
 		"markdown-h6-text-style":          "underline",
-		"button-foreground":               "ansi_default",
-		"button-color-foreground":         "ansi_default",
+		"button-foreground":               colorSystemANSIDefault,
+		"button-color-foreground":         colorSystemANSIDefault,
 		"button-focus-text-style":         "b reverse",
-		"screen-selection-background":     "ansi_cyan",
-		"screen-selection-foreground":     "ansi_black",
+		"screen-selection-background":     colorSystemANSICyan,
+		"screen-selection-foreground":     colorSystemANSIBlack,
 	}
 
 	shadeColors := []string{
 		"primary",
 		"secondary",
-		"primary-background",
-		"secondary-background",
+		colorSystemPrimaryBackground,
+		colorSystemSecondaryBackground,
 		"background",
 		"foreground",
 		"panel",
@@ -446,11 +463,17 @@ func (c *DesignColorSystem) generateANSI() map[string]string {
 	return colors
 }
 
-// colorSystemLuminosityRange yields (shade suffix, luminosity delta) pairs from
+// colorSystemShade is a single shade suffix and its luminosity delta.
+type colorSystemShade struct {
+	suffix string
+	delta  float64
+}
+
+// colorSystemLuminosityRange yields shade suffixes and luminosity deltas from
 // darken to lighten (Python's luminosity_range).
-func colorSystemLuminosityRange(spread float64) [][2]any {
+func colorSystemLuminosityRange(spread float64) []colorSystemShade {
 	step := spread / 2
-	ranges := make([][2]any, 0, 2*NumberOfShades+1)
+	ranges := make([]colorSystemShade, 0, 2*NumberOfShades+1)
 	for n := -NumberOfShades; n <= NumberOfShades; n++ {
 		var label string
 		switch {
@@ -461,31 +484,109 @@ func colorSystemLuminosityRange(spread float64) [][2]any {
 		}
 		suffix := label
 		if n != 0 {
-			sign := "-"
 			abs := n
 			if n < 0 {
 				abs = -n
 			}
-			suffix = label + sign + fmt.Sprint(abs)
+			suffix = label + "-" + fmt.Sprint(abs)
 		}
-		ranges = append(ranges, [2]any{suffix, float64(n) * step})
+		ranges = append(ranges, colorSystemShade{suffix: suffix, delta: float64(n) * step})
 	}
 	return ranges
 }
 
-func (c *DesignColorSystem) generate() map[string]string {
-	get := c.GetOrDefault
+// colorSystemBase holds the six named colors derived from a DesignColorSystem.
+type colorSystemBase struct {
+	primary   txcolor.Color
+	secondary txcolor.Color
+	warning   txcolor.Color
+	error     txcolor.Color
+	success   txcolor.Color
+	accent    txcolor.Color
+}
+
+// baseColors derives the named base colors, falling back to primary and
+// secondary exactly like Python's ColorSystem.__init__.
+func (c *DesignColorSystem) baseColors() *colorSystemBase {
 	primary := c.colorSystemPrimary()
 	secondary := colorSystemOr(c.Secondary, primary)
-	warning := colorSystemOr(c.Warning, primary)
-	errorColor := colorSystemOr(c.Error, secondary)
-	success := colorSystemOr(c.Success, secondary)
-	accent := colorSystemOr(c.Accent, primary)
+	return &colorSystemBase{
+		primary:   primary,
+		secondary: secondary,
+		warning:   colorSystemOr(c.Warning, primary),
+		error:     colorSystemOr(c.Error, secondary),
+		success:   colorSystemOr(c.Success, secondary),
+		accent:    colorSystemOr(c.Accent, primary),
+	}
+}
 
-	dark := c.Dark
-	luminositySpread := c.LuminositySpread
+// colorSystemState carries the derived colors used while assembling the
+// generated color map.
+type colorSystemState struct {
+	background       txcolor.Color
+	surface          txcolor.Color
+	foreground       txcolor.Color
+	panel            txcolor.Color
+	boost            txcolor.Color
+	dark             bool
+	luminositySpread float64
+	base             *colorSystemBase
+}
 
+// namedColor pairs a generated color name with its value.
+type namedColor struct {
+	name  string
+	color txcolor.Color
+}
+
+func (c *DesignColorSystem) generate() map[string]string {
+	get := c.GetOrDefault
 	colors := map[string]string{}
+
+	state := c.generateBaseState(colors)
+	base := state.base
+
+	if !state.foreground.ANSI.Set {
+		colors["text"] = get("text", "auto 87%")
+		colors["text-muted"] = get("text-muted", "auto 60%")
+		colors["text-disabled"] = get("text-disabled", "auto 38%")
+	} else {
+		colors["text"] = colorSystemANSIDefault
+		colors["text-muted"] = colorSystemANSIDefault
+		colors["text-disabled"] = colorSystemANSIDefault
+	}
+
+	colors["primary-muted"] = get("primary-muted", base.primary.Blend(state.background, 0.7).Hex())
+	colors["secondary-muted"] = get("secondary-muted", base.secondary.Blend(state.background, 0.7).Hex())
+	colors["accent-muted"] = get("accent-muted", base.accent.Blend(state.background, 0.7).Hex())
+	colors["warning-muted"] = get("warning-muted", base.warning.Blend(state.background, 0.7).Hex())
+	colors["error-muted"] = get("error-muted", base.error.Blend(state.background, 0.7).Hex())
+	colors["success-muted"] = get("success-muted", base.success.Blend(state.background, 0.7).Hex())
+
+	colors["foreground-muted"] = get("foreground-muted", state.foreground.WithAlpha(0.6).Hex())
+	colors["foreground-disabled"] = get("foreground-disabled", state.foreground.WithAlpha(0.38).Hex())
+
+	c.generateChromeColors(colors, state)
+	c.generateMarkdownColors(colors, state)
+
+	colors["button-foreground"] = get("button-foreground", state.foreground.Hex())
+	colors["button-color-foreground"] = get("button-color-foreground", colors["text"])
+	colors["button-focus-text-style"] = get("button-focus-text-style", "b reverse")
+
+	colors["ansi-background"] = colorSystemTransparent
+	colors["ansi-foreground"] = colorSystemTransparent
+
+	colors["screen-selection-background"] = get("screen-selection-background", base.primary.WithAlpha(0.5).Hex())
+	colors["screen-selection-foreground"] = get("screen-selection-foreground", colorSystemTransparent)
+
+	return colors
+}
+
+// generateBaseState populates colors with the text and shade entries and
+// returns the derived colors used by the remaining generation steps.
+func (c *DesignColorSystem) generateBaseState(colors map[string]string) *colorSystemState {
+	base := c.baseColors()
+	dark := c.Dark
 
 	var background, surface txcolor.Color
 	if dark {
@@ -501,193 +602,192 @@ func (c *DesignColorSystem) generate() map[string]string {
 		foreground = *c.Foreground
 	}
 
-	boost := txcolor.Transparent
-	var panel txcolor.Color
-	if background.ANSI.Set {
-		colors["text-primary"] = primary.Hex()
-		colors["text-secondary"] = secondary.Hex()
-		colors["text-warning"] = warning.Hex()
-		colors["text-error"] = errorColor.Hex()
-		colors["text-success"] = success.Hex()
-		colors["text-accent"] = accent.Hex()
-		panel = txcolor.Transparent
-		if c.Panel != nil {
-			panel = *c.Panel
-		}
-	} else {
-		contrastText := background.GetContrastText(1.0)
-		colors["text-primary"] = contrastText.Tint(primary.WithAlpha(0.66)).Hex()
-		colors["text-secondary"] = contrastText.Tint(secondary.WithAlpha(0.66)).Hex()
-		colors["text-warning"] = contrastText.Tint(warning.WithAlpha(0.66)).Hex()
-		colors["text-error"] = contrastText.Tint(errorColor.WithAlpha(0.66)).Hex()
-		colors["text-success"] = contrastText.Tint(success.WithAlpha(0.66)).Hex()
-		colors["text-accent"] = contrastText.Tint(accent.WithAlpha(0.66)).Hex()
-		if c.Panel == nil {
-			panel = surface.Blend(primary, 0.1, 1)
-			if dark {
-				if c.Boost != nil {
-					boost = *c.Boost
-				} else {
-					boost = contrastText.WithAlpha(0.04)
-				}
-				panel = panel.Add(boost)
-			}
-		} else {
-			panel = *c.Panel
-		}
+	panel, boost := c.generatePanelColors(colors, background, surface, dark, base)
+	state := &colorSystemState{
+		background:       background,
+		surface:          surface,
+		foreground:       foreground,
+		panel:            panel,
+		boost:            boost,
+		dark:             dark,
+		luminositySpread: c.LuminositySpread,
+		base:             base,
 	}
+	c.generateShadeColors(colors, state)
+	return state
+}
 
-	type namedColor struct {
-		name  string
-		color txcolor.Color
+// generatePanelColors sets the text-* colors and computes the panel and boost
+// colors for the given background.
+func (c *DesignColorSystem) generatePanelColors(
+	colors map[string]string,
+	background, surface txcolor.Color,
+	dark bool,
+	base *colorSystemBase,
+) (panel, boost txcolor.Color) {
+	if background.ANSI.Set {
+		colors["text-primary"] = base.primary.Hex()
+		colors["text-secondary"] = base.secondary.Hex()
+		colors["text-warning"] = base.warning.Hex()
+		colors["text-error"] = base.error.Hex()
+		colors["text-success"] = base.success.Hex()
+		colors["text-accent"] = base.accent.Hex()
+		if c.Panel != nil {
+			return *c.Panel, txcolor.Transparent
+		}
+		return txcolor.Transparent, txcolor.Transparent
 	}
+	contrastText := background.GetContrastText(1.0)
+	colors["text-primary"] = contrastText.Tint(base.primary.WithAlpha(0.66)).Hex()
+	colors["text-secondary"] = contrastText.Tint(base.secondary.WithAlpha(0.66)).Hex()
+	colors["text-warning"] = contrastText.Tint(base.warning.WithAlpha(0.66)).Hex()
+	colors["text-error"] = contrastText.Tint(base.error.WithAlpha(0.66)).Hex()
+	colors["text-success"] = contrastText.Tint(base.success.WithAlpha(0.66)).Hex()
+	colors["text-accent"] = contrastText.Tint(base.accent.WithAlpha(0.66)).Hex()
+	if c.Panel != nil {
+		return *c.Panel, txcolor.Transparent
+	}
+	panel = surface.Blend(base.primary, 0.1, 1)
+	if dark {
+		if c.Boost != nil {
+			boost = *c.Boost
+		} else {
+			boost = contrastText.WithAlpha(0.04)
+		}
+		panel = panel.Add(boost)
+	}
+	return panel, boost
+}
+
+// generateShadeColors fills the base colors and their lighten/darken shades.
+func (c *DesignColorSystem) generateShadeColors(colors map[string]string, state *colorSystemState) {
+	get := c.GetOrDefault
+	base := state.base
 	baseColors := []namedColor{
-		{"primary", primary},
-		{"secondary", secondary},
-		{"primary-background", primary},
-		{"secondary-background", secondary},
-		{"background", background},
-		{"foreground", foreground},
-		{"panel", panel},
-		{"boost", boost},
-		{"surface", surface},
-		{"warning", warning},
-		{"error", errorColor},
-		{"success", success},
-		{"accent", accent},
+		{"primary", base.primary},
+		{"secondary", base.secondary},
+		{colorSystemPrimaryBackground, base.primary},
+		{colorSystemSecondaryBackground, base.secondary},
+		{"background", state.background},
+		{"foreground", state.foreground},
+		{"panel", state.panel},
+		{"boost", state.boost},
+		{"surface", state.surface},
+		{"warning", base.warning},
+		{"error", base.error},
+		{"success", base.success},
+		{"accent", base.accent},
 	}
 	darkShades := map[string]bool{
-		"primary-background":   true,
-		"secondary-background": true,
+		colorSystemPrimaryBackground:   true,
+		colorSystemSecondaryBackground: true,
 	}
-	shadeRange := colorSystemLuminosityRange(luminositySpread)
+	shadeRange := colorSystemLuminosityRange(state.luminositySpread)
 	for _, named := range baseColors {
-		isDarkShade := dark && darkShades[named.name]
-		spread := luminositySpread
-		for _, entry := range shadeRange {
-			shadeName := entry[0].(string)
-			luminosityDelta := entry[1].(float64)
-			key := named.name + shadeName
+		isDarkShade := state.dark && darkShades[named.name]
+		for _, shade := range shadeRange {
+			key := named.name + shade.suffix
 			switch {
 			case named.color.ANSI.Set:
 				colors[key] = named.color.Hex()
 			case isDarkShade:
-				darkBackground := background.Blend(named.color, 0.15, 1.0)
+				darkBackground := state.background.Blend(named.color, 0.15, 1.0)
 				if _, ok := c.Variables[key]; !ok {
-					shadeColor := darkBackground.Blend(txcolor.White, spread+luminosityDelta, 1.0).Clamped()
+					shadeColor := darkBackground.Blend(txcolor.White, state.luminositySpread+shade.delta, 1.0).Clamped()
 					colors[key] = shadeColor.Hex()
 				} else {
 					colors[key] = c.Variables[key]
 				}
 			default:
-				colors[key] = get(key, named.color.Lighten(luminosityDelta).Hex())
+				colors[key] = get(key, named.color.Lighten(shade.delta).Hex())
 			}
 		}
 	}
+}
 
-	if !foreground.ANSI.Set {
-		colors["text"] = get("text", "auto 87%")
-		colors["text-muted"] = get("text-muted", "auto 60%")
-		colors["text-disabled"] = get("text-disabled", "auto 38%")
-	} else {
-		colors["text"] = "ansi_default"
-		colors["text-muted"] = "ansi_default"
-		colors["text-disabled"] = "ansi_default"
-	}
-
-	colors["primary-muted"] = get("primary-muted", primary.Blend(background, 0.7).Hex())
-	colors["secondary-muted"] = get("secondary-muted", secondary.Blend(background, 0.7).Hex())
-	colors["accent-muted"] = get("accent-muted", accent.Blend(background, 0.7).Hex())
-	colors["warning-muted"] = get("warning-muted", warning.Blend(background, 0.7).Hex())
-	colors["error-muted"] = get("error-muted", errorColor.Blend(background, 0.7).Hex())
-	colors["success-muted"] = get("success-muted", success.Blend(background, 0.7).Hex())
-
-	colors["foreground-muted"] = get("foreground-muted", foreground.WithAlpha(0.6).Hex())
-	colors["foreground-disabled"] = get("foreground-disabled", foreground.WithAlpha(0.38).Hex())
+// generateChromeColors sets the block cursor, border, scrollbar, link, footer,
+// and input colors.
+func (c *DesignColorSystem) generateChromeColors(colors map[string]string, state *colorSystemState) {
+	get := c.GetOrDefault
+	base := state.base
 
 	colors["block-cursor-foreground"] = get("block-cursor-foreground", colors["text"])
-	colors["block-cursor-background"] = get("block-cursor-background", primary.Hex())
+	colors["block-cursor-background"] = get("block-cursor-background", base.primary.Hex())
 	colors["block-cursor-text-style"] = get("block-cursor-text-style", "bold")
-	colors["block-cursor-blurred-foreground"] = get("block-cursor-blurred-foreground", foreground.Hex())
-	colors["block-cursor-blurred-background"] = get("block-cursor-blurred-background", primary.WithAlpha(0.3).Hex())
+	colors["block-cursor-blurred-foreground"] = get("block-cursor-blurred-foreground", state.foreground.Hex())
+	colors["block-cursor-blurred-background"] = get("block-cursor-blurred-background", base.primary.WithAlpha(0.3).Hex())
 	colors["block-cursor-blurred-text-style"] = get("block-cursor-blurred-text-style", "none")
-	colors["block-hover-background"] = get("block-hover-background", boost.WithAlpha(0.1).Hex())
+	colors["block-hover-background"] = get("block-hover-background", state.boost.WithAlpha(0.1).Hex())
 
-	colors["border"] = get("border", primary.Hex())
-	colors["border-blurred"] = get("border-blurred", surface.Darken(0.025).Hex())
+	colors["border"] = get("border", base.primary.Hex())
+	colors["border-blurred"] = get("border-blurred", state.surface.Darken(0.025).Hex())
 
-	colors["surface-active"] = get("surface-active", surface.Lighten(c.LuminositySpread/2.5).Hex())
+	colors["surface-active"] = get("surface-active", state.surface.Lighten(c.LuminositySpread/2.5).Hex())
 
 	colors["scrollbar"] = get("scrollbar",
-		colorSystemMustParse(colors["background-darken-1"]).Add(primary.WithAlpha(0.4)).Hex())
+		colorSystemMustParse(colors["background-darken-1"]).Add(base.primary.WithAlpha(0.4)).Hex())
 	colors["scrollbar-hover"] = get("scrollbar-hover",
-		colorSystemMustParse(colors["background-darken-1"]).Add(primary.WithAlpha(0.5)).Hex())
-	colors["scrollbar-active"] = get("scrollbar-active", primary.Hex())
+		colorSystemMustParse(colors["background-darken-1"]).Add(base.primary.WithAlpha(0.5)).Hex())
+	colors["scrollbar-active"] = get("scrollbar-active", base.primary.Hex())
 	colors["scrollbar-background"] = get("scrollbar-background", colors["background-darken-1"])
 	colors["scrollbar-corner-color"] = get("scrollbar-corner-color", colors["scrollbar-background"])
 	colors["scrollbar-background-hover"] = get("scrollbar-background-hover", colors["scrollbar-background"])
 	colors["scrollbar-background-active"] = get("scrollbar-background-active", colors["scrollbar-background"])
 
 	colors["link-background"] = get("link-background", "initial")
-	colors["link-background-hover"] = get("link-background-hover", primary.Hex())
+	colors["link-background-hover"] = get("link-background-hover", base.primary.Hex())
 	colors["link-color"] = get("link-color", colors["text"])
 	colors["link-style"] = get("link-style", "underline")
 	colors["link-color-hover"] = get("link-color-hover", colors["text"])
 	colors["link-style-hover"] = get("link-style-hover", "bold not underline")
 
-	colors["footer-foreground"] = get("footer-foreground", foreground.Hex())
-	colors["footer-background"] = get("footer-background", panel.Hex())
+	colors["footer-foreground"] = get("footer-foreground", state.foreground.Hex())
+	colors["footer-background"] = get("footer-background", state.panel.Hex())
 
-	colors["footer-key-foreground"] = get("footer-key-foreground", accent.Hex())
-	colors["footer-key-background"] = get("footer-key-background", "transparent")
+	colors["footer-key-foreground"] = get("footer-key-foreground", base.accent.Hex())
+	colors["footer-key-background"] = get("footer-key-background", colorSystemTransparent)
 
-	colors["footer-description-foreground"] = get("footer-description-foreground", foreground.Hex())
-	colors["footer-description-background"] = get("footer-description-background", "transparent")
+	colors["footer-description-foreground"] = get("footer-description-foreground", state.foreground.Hex())
+	colors["footer-description-background"] = get("footer-description-background", colorSystemTransparent)
 
-	colors["footer-item-background"] = get("footer-item-background", "transparent")
+	colors["footer-item-background"] = get("footer-item-background", colorSystemTransparent)
 
-	colors["input-cursor-background"] = get("input-cursor-background", foreground.Hex())
-	colors["input-cursor-foreground"] = get("input-cursor-foreground", background.Hex())
+	colors["input-cursor-background"] = get("input-cursor-background", state.foreground.Hex())
+	colors["input-cursor-foreground"] = get("input-cursor-foreground", state.background.Hex())
 	colors["input-cursor-text-style"] = get("input-cursor-text-style", "none")
 	colors["input-selection-background"] = get("input-selection-background",
 		colorSystemMustParse(colors["primary-lighten-1"]).WithAlpha(0.4).Hex())
-	colors["input-selection-foreground"] = get("input-selection-foreground", foreground.Hex())
+	colors["input-selection-foreground"] = get("input-selection-foreground", state.foreground.Hex())
+}
 
-	colors["markdown-h1-color"] = get("markdown-h1-color", primary.Hex())
-	colors["markdown-h1-background"] = get("markdown-h1-background", "transparent")
+// generateMarkdownColors sets the markdown heading colors.
+func (c *DesignColorSystem) generateMarkdownColors(colors map[string]string, state *colorSystemState) {
+	get := c.GetOrDefault
+	base := state.base
+
+	colors["markdown-h1-color"] = get("markdown-h1-color", base.primary.Hex())
+	colors["markdown-h1-background"] = get("markdown-h1-background", colorSystemTransparent)
 	colors["markdown-h1-text-style"] = get("markdown-h1-text-style", "bold")
 
-	colors["markdown-h2-color"] = get("markdown-h2-color", primary.Hex())
-	colors["markdown-h2-background"] = get("markdown-h2-background", "transparent")
+	colors["markdown-h2-color"] = get("markdown-h2-color", base.primary.Hex())
+	colors["markdown-h2-background"] = get("markdown-h2-background", colorSystemTransparent)
 	colors["markdown-h2-text-style"] = get("markdown-h2-text-style", "underline")
 
-	colors["markdown-h3-color"] = get("markdown-h3-color", primary.Hex())
-	colors["markdown-h3-background"] = get("markdown-h3-background", "transparent")
+	colors["markdown-h3-color"] = get("markdown-h3-color", base.primary.Hex())
+	colors["markdown-h3-background"] = get("markdown-h3-background", colorSystemTransparent)
 	colors["markdown-h3-text-style"] = get("markdown-h3-text-style", "bold")
 
-	colors["markdown-h4-color"] = get("markdown-h4-color", foreground.Hex())
-	colors["markdown-h4-background"] = get("markdown-h4-background", "transparent")
+	colors["markdown-h4-color"] = get("markdown-h4-color", state.foreground.Hex())
+	colors["markdown-h4-background"] = get("markdown-h4-background", colorSystemTransparent)
 	colors["markdown-h4-text-style"] = get("markdown-h4-text-style", "bold underline")
 
-	colors["markdown-h5-color"] = get("markdown-h5-color", foreground.Hex())
-	colors["markdown-h5-background"] = get("markdown-h5-background", "transparent")
+	colors["markdown-h5-color"] = get("markdown-h5-color", state.foreground.Hex())
+	colors["markdown-h5-background"] = get("markdown-h5-background", colorSystemTransparent)
 	colors["markdown-h5-text-style"] = get("markdown-h5-text-style", "bold")
 
 	colors["markdown-h6-color"] = get("markdown-h6-color", colors["foreground-muted"])
-	colors["markdown-h6-background"] = get("markdown-h6-background", "transparent")
+	colors["markdown-h6-background"] = get("markdown-h6-background", colorSystemTransparent)
 	colors["markdown-h6-text-style"] = get("markdown-h6-text-style", "bold")
-
-	colors["button-foreground"] = get("button-foreground", foreground.Hex())
-	colors["button-color-foreground"] = get("button-color-foreground", colors["text"])
-	colors["button-focus-text-style"] = get("button-focus-text-style", "b reverse")
-
-	colors["ansi-background"] = "transparent"
-	colors["ansi-foreground"] = "transparent"
-
-	colors["screen-selection-background"] = get("screen-selection-background", primary.WithAlpha(0.5).Hex())
-	colors["screen-selection-foreground"] = get("screen-selection-foreground", "transparent")
-
-	return colors
 }
 
 // ShowDesign generates a renderable to show color systems (Python's

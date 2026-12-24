@@ -216,7 +216,7 @@ func (d *Digits) Text() string { return d.text }
 func (d *Digits) Style() any { return d.style }
 
 // Render implements [rich.Renderable]. It mirrors Digits.__rich_console__.
-func (d *Digits) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (d *Digits) Render(console *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	console = renderablesConsole(console)
 	style := console.GetStyle(d.style)
 	return d.RenderStyle(style)
@@ -293,7 +293,7 @@ func (d *Digits) GetWidth() int {
 }
 
 // Measure implements [rich.Measurable]. It mirrors Digits.__rich_measure__.
-func (d *Digits) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
+func (d *Digits) Measure(_ *rich.Console, _ rich.ConsoleOptions) rich.Measurement {
 	width := DigitsGetWidth(d.text)
 	return rich.Measurement{Minimum: width, Maximum: width}
 }

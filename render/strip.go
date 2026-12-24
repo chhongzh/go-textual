@@ -67,7 +67,7 @@ func NewStripRenderable(strips []*Strip, width ...int) *StripRenderable {
 
 // Render implements rich.Renderable (Python's __rich_console__): each strip is
 // rendered followed by a new line segment.
-func (s *StripRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (s *StripRenderable) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if s == nil {
 		return nil
 	}
@@ -84,7 +84,7 @@ func (s *StripRenderable) Render(console *rich.Console, options rich.ConsoleOpti
 }
 
 // Measure implements rich.Measurable (Python's __rich_measure__).
-func (s *StripRenderable) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
+func (s *StripRenderable) Measure(_ *rich.Console, _ rich.ConsoleOptions) rich.Measurement {
 	if s == nil {
 		return rich.Measurement{}
 	}
@@ -733,9 +733,10 @@ func (s *Strip) Crop(start int, end ...int) *Strip {
 	}
 
 	var strip *Strip
-	if start >= cellLength {
+	switch {
+	case start >= cellLength:
 		strip = NewStrip(nil, 0)
-	} else if endValue >= cellLength {
+	case endValue >= cellLength:
 		// The end crop is the end of the segments, so we can collect all
 		// remaining segments.
 		if segment != nil && segment.Bool() {
@@ -743,7 +744,7 @@ func (s *Strip) Crop(start int, end ...int) *Strip {
 		}
 		outputSegments = append(outputSegments, segments[next:]...)
 		strip = NewStrip(outputSegments, cellLength-start)
-	} else {
+	default:
 		pos = start
 		for segment != nil {
 			endPos := pos + rich.CellLen(segment.Text)

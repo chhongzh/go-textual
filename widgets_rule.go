@@ -23,7 +23,7 @@ type LineStyle string
 
 // Rule line styles.
 const (
-	LineStyleAscii  LineStyle = "ascii"
+	LineStyleAscii  LineStyle = "ascii" //nolint:revive // established exported name
 	LineStyleBlank  LineStyle = "blank"
 	LineStyleDashed LineStyle = "dashed"
 	LineStyleDouble LineStyle = "double"
@@ -60,7 +60,7 @@ var ruleOrientationNames = []string{"horizontal", "vertical"}
 // ruleLineStyleNames is the sorted list of valid line styles used in error
 // messages (Python: friendly_list(_VALID_LINE_STYLES)).
 var ruleLineStyleNames = []string{
-	"ascii", "blank", "dashed", "double", "heavy", "hidden", "none", "solid", "thick",
+	string(LineStyleAscii), "blank", "dashed", "double", "heavy", "hidden", "none", "solid", "thick",
 }
 
 // ruleHorizontalLineChars is Python's _HORIZONTAL_LINE_CHARS.
@@ -154,7 +154,7 @@ func NewHorizontalRuleRenderable(character string, style rich.Style, width int) 
 }
 
 // Render implements rich.Renderable (Python's __rich_console__).
-func (h *HorizontalRuleRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (h *HorizontalRuleRenderable) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if h == nil {
 		return nil
 	}
@@ -182,7 +182,7 @@ func NewVerticalRuleRenderable(character string, style rich.Style, height int) *
 //
 // Python yields [segment, new_line] * height with the final new line removed;
 // an empty height yields no segments.
-func (v *VerticalRuleRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (v *VerticalRuleRenderable) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
 	if v == nil || v.Height <= 0 {
 		return nil
 	}
@@ -328,7 +328,7 @@ func (r *Rule) bindRuleReactives() {
 	r.orientationReactive.Validate(func(value RuleOrientation) RuleOrientation {
 		return r.ValidateOrientation(value)
 	})
-	r.orientationReactive.Watch(func(oldValue, newValue RuleOrientation) {
+	_ = r.orientationReactive.Watch(func(oldValue, newValue RuleOrientation) {
 		r.WatchOrientation(oldValue, newValue)
 	})
 	_ = r.orientationReactive.Bind(r, "orientation")
@@ -457,7 +457,7 @@ func (r *Rule) Render() any {
 
 // GetContentWidth returns the content width (Python's get_content_width): the
 // container width for horizontal rules, 1 for vertical rules.
-func (r *Rule) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (r *Rule) GetContentWidth(container txgeom.Size, _ txgeom.Size) int {
 	if r.Orientation() == RuleOrientationHorizontal {
 		return container.Width
 	}
@@ -466,7 +466,7 @@ func (r *Rule) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int 
 
 // GetContentHeight returns the content height (Python's get_content_height): 1
 // for horizontal rules, the container height for vertical rules.
-func (r *Rule) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (r *Rule) GetContentHeight(container txgeom.Size, _ txgeom.Size, _ int) int {
 	if r.Orientation() == RuleOrientationHorizontal {
 		return 1
 	}

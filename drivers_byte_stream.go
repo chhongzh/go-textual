@@ -51,13 +51,12 @@ type ByteStreamParser[T any] struct {
 	responses chan byteStreamReadResponse
 	done      chan struct{}
 
-	buffer    []byte
-	eof       bool
-	tokens    []T
-	awaiting  *byteStreamReadRequest
-	finished  bool
-	parseErr  error
-	remaining int
+	buffer   []byte
+	eof      bool
+	tokens   []T
+	awaiting *byteStreamReadRequest
+	finished bool
+	parseErr error
 }
 
 // NewByteStreamParser creates a ByteStreamParser and starts its parse routine.

@@ -18,6 +18,13 @@ import (
 // reusable WorkDecorator), which calls the method through a Worker created
 // with DOMNode.RunWorker.
 
+const (
+	workDefaultGroup = "default"
+	workNoneRepr     = "None"
+	workTrueRepr     = "True"
+	workFalseRepr    = "False"
+)
+
 // WorkerDeclarationError is an error in the declaration of a worker method
 // (Python's WorkerDeclarationError).
 type WorkerDeclarationError struct {
@@ -94,7 +101,7 @@ func WithWorkThread(thread bool) WorkOption {
 // group "default", exit_on_error true, exclusive false, description nil,
 // thread false.
 func DefaultWorkConfig() WorkConfig {
-	return WorkConfig{Group: "default", ExitOnError: true}
+	return WorkConfig{Group: workDefaultGroup, ExitOnError: true}
 }
 
 // IsAsyncWorkerMethod reports whether method is "async" in the sense of
@@ -156,14 +163,14 @@ func workMethodName(method any) string {
 func workArgRepr(arg any) string {
 	switch value := arg.(type) {
 	case nil:
-		return "None"
+		return workNoneRepr
 	case string:
 		return txpycompat.StrRepr(value)
 	case bool:
 		if value {
-			return "True"
+			return workTrueRepr
 		}
-		return "False"
+		return workFalseRepr
 	case []any:
 		parts := make([]string, len(value))
 		for index, item := range value {
@@ -211,7 +218,7 @@ func Work(node any, method any, args []any, options ...WorkOption) (*Worker, err
 		return nil, NewDOMError("work decorator requires a DOMNode")
 	}
 
-	description := ""
+	var description string
 	if config.Description != nil {
 		description = *config.Description
 	} else {
@@ -297,6 +304,29 @@ func buildWorkCallable(node any, method any, args []any) (any, error) {
 	}, nil
 }
 
+// workShouldPrependNode reports whether node should be prepended to args as
+// the receiver of an unbound method expression.
+func workShouldPrependNode(node any, funcType reflect.Type, args []any) bool {
+	numIn := funcType.NumIn()
+	if len(args)+1 != numIn || numIn < 1 {
+		return false
+	}
+	firstType := funcType.In(0)
+	nodeValue := reflect.ValueOf(node)
+	if !nodeValue.IsValid() || (!nodeValue.Type().AssignableTo(firstType) && !nodeValue.Type().ConvertibleTo(firstType)) {
+		return false
+	}
+	// Only prepend if the remaining args fit and the first arg doesn't
+	// itself look like the receiver.
+	if len(args) > 0 && args[0] != nil {
+		firstArgType := reflect.TypeOf(args[0])
+		if firstArgType.AssignableTo(firstType) && numIn > 1 && firstArgType.AssignableTo(funcType.In(1)) {
+			return false
+		}
+	}
+	return true
+}
+
 // workPrepareArgs prepares reflected arguments, prepending node when the
 // method is an unbound method expression.
 func workPrepareArgs(node any, funcType reflect.Type, args []any) ([]reflect.Value, error) {
@@ -304,25 +334,7 @@ func workPrepareArgs(node any, funcType reflect.Type, args []any) ([]reflect.Val
 		return nil, fmt.Errorf("variadic worker methods are not supported")
 	}
 	numIn := funcType.NumIn()
-	prependNode := false
-	if len(args)+1 == numIn && numIn >= 1 {
-		firstType := funcType.In(0)
-		nodeValue := reflect.ValueOf(node)
-		if nodeValue.IsValid() && (nodeValue.Type().AssignableTo(firstType) || nodeValue.Type().ConvertibleTo(firstType)) {
-			// Only prepend if the remaining args fit and the first arg doesn't
-			// itself look like the receiver.
-			firstArgMatches := false
-			if len(args) > 0 && args[0] != nil {
-				firstArgStream := reflect.TypeOf(args[0])
-				if firstArgStream.AssignableTo(firstType) && numIn > 1 && firstArgStream.AssignableTo(funcType.In(1)) {
-					firstArgMatches = true
-				}
-			}
-			if !firstArgMatches {
-				prependNode = true
-			}
-		}
-	}
+	prependNode := workShouldPrependNode(node, funcType, args)
 	if prependNode {
 		numIn--
 	}
@@ -377,21 +389,25 @@ func workInvoke(method reflect.Value, args []reflect.Value) (any, error) {
 	outputs := method.Call(args)
 	switch len(outputs) {
 	case 0:
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None for a value-less result.
 	case 1:
 		output := outputs[0]
 		if !output.IsValid() {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python returning None for a value-less result.
 		}
 		errorType := reflect.TypeOf((*error)(nil)).Elem()
 		if output.Type().Implements(errorType) {
 			if output.IsNil() {
-				return nil, nil
+				return nil, nil //nolint:nilnil // mirrors Python returning None for a nil error.
 			}
-			return nil, output.Interface().(error)
+			err, ok := output.Interface().(error)
+			if !ok {
+				return nil, fmt.Errorf("worker method returned %T, which does not implement error", output.Interface())
+			}
+			return nil, err
 		}
 		if output.Kind() == reflect.Interface && output.IsNil() {
-			return nil, nil
+			return nil, nil //nolint:nilnil // mirrors Python returning None for a nil result.
 		}
 		return output.Interface(), nil
 	case 2:
@@ -401,7 +417,9 @@ func workInvoke(method reflect.Value, args []reflect.Value) (any, error) {
 		}
 		var err error
 		if !outputs[1].IsNil() {
-			err = outputs[1].Interface().(error)
+			if asserted, ok := outputs[1].Interface().(error); ok {
+				err = asserted
+			}
 		}
 		if outputs[0].Kind() == reflect.Interface && outputs[0].IsNil() {
 			return nil, err

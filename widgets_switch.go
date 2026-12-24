@@ -190,8 +190,8 @@ func (s *Switch) initSwitch(owner any, config switchConfig, options []WidgetOpti
 
 	s.valueReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
 	s.sliderPositionReactive = txreactive.NewReactive(0.0)
-	s.valueReactive.Watch(func(value bool) { s.WatchValue(value) })
-	s.sliderPositionReactive.Watch(func(position float64) { s.WatchSliderPosition(position) })
+	_ = s.valueReactive.Watch(func(value bool) { s.WatchValue(value) })
+	_ = s.sliderPositionReactive.Watch(func(position float64) { s.WatchSliderPosition(position) })
 
 	_ = s.valueReactive.Bind(s, "value")
 	_ = s.sliderPositionReactive.Bind(s, "_slider_position")
@@ -338,11 +338,11 @@ func (s *Switch) Render() any {
 
 // GetContentWidth returns the content width of the switch (Python's
 // Switch.get_content_width).
-func (s *Switch) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int { return 4 }
+func (s *Switch) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int { return 4 }
 
 // GetContentHeight returns the content height of the switch (Python's
 // Switch.get_content_height).
-func (s *Switch) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (s *Switch) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return 1
 }
 

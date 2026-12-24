@@ -15,9 +15,9 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 	domTestMustAdd(t, root, alpha, beta, gamma)
 	domTestMustAdd(t, gamma, delta)
 
-	items, err := root.Query(".item")
-	if err != nil {
-		t.Fatalf("Query(.item): %v", err)
+	items, queryErr := root.Query(".item")
+	if queryErr != nil {
+		t.Fatalf("Query(.item): %v", queryErr)
 	}
 	if got, err := items.FirstAs[*DomTestNode](); err != nil || got != alpha {
 		t.Errorf("FirstAs() = (%v, %v), want alpha", got, err)
@@ -34,9 +34,9 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 		}
 	}
 
-	single, err := root.Query("#beta")
-	if err != nil {
-		t.Fatalf("Query(#beta): %v", err)
+	single, queryErr := root.Query("#beta")
+	if queryErr != nil {
+		t.Fatalf("Query(#beta): %v", queryErr)
 	}
 	if got, err := single.OnlyOneAs[*DomTestNode](); err != nil || got != beta {
 		t.Errorf("OnlyOneAs() = (%v, %v), want beta", got, err)
@@ -64,9 +64,9 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 	}
 
 	// Empty query errors.
-	empty, err := root.Query(".missing")
-	if err != nil {
-		t.Fatalf("Query(.missing): %v", err)
+	empty, queryErr := root.Query(".missing")
+	if queryErr != nil {
+		t.Fatalf("Query(.missing): %v", queryErr)
 	}
 	for name, accessor := range map[string]func() error{
 		"FirstAs":   func() error { _, err := empty.FirstAs[*DomTestNode](); return err },
@@ -98,9 +98,9 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 	if !reflect.DeepEqual(itemIDs, []string{"alpha", "beta"}) {
 		t.Errorf("ResultsAs[*DomTestNode] = %v, want [alpha beta]", itemIDs)
 	}
-	all, err := root.Query(nil)
-	if err != nil {
-		t.Fatalf("Query(nil): %v", err)
+	all, queryErr := root.Query(nil)
+	if queryErr != nil {
+		t.Fatalf("Query(nil): %v", queryErr)
 	}
 	var allIDs []string
 	for node := range all.AllAs[*DomTestNode]() {
@@ -204,16 +204,16 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 
 func TestQueryAsNilNode(t *testing.T) {
 	var target *DomTestNode
-	value, err := queryAs[*DomTestNode](nil, "node")
+	value, queryErr := queryAs[*DomTestNode](nil, "node")
 	if value != target {
 		t.Errorf("queryAs(nil) value = %v, want nil", value)
 	}
-	if err == nil {
+	if queryErr == nil {
 		t.Fatal("queryAs(nil) returned no error")
 	}
 	var wrongType *WrongType
-	if !errors.As(err, &wrongType) {
-		t.Errorf("queryAs(nil) error = %T, want *WrongType", err)
+	if !errors.As(queryErr, &wrongType) {
+		t.Errorf("queryAs(nil) error = %T, want *WrongType", queryErr)
 	}
 	if node := newDOMTestNode(WithDOMID("ok")); true {
 		value, err := queryAs[*DomTestNode](node, "node")

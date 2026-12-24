@@ -235,7 +235,7 @@ func (t *ToggleButton) initToggleButton(owner any, label any, options []any) {
 	}
 
 	t.valueReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
-	t.valueReactive.Watch(func(value bool) { t.WatchValue(value) })
+	_ = t.valueReactive.Watch(func(value bool) { t.WatchValue(value) })
 	t.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = t.valueReactive.Bind(t, "value")
 	_ = t.compactReactive.Bind(t, "compact")
@@ -371,7 +371,7 @@ func (t *ToggleButton) Render() any {
 
 // GetContentWidth returns the content width of the toggle button (Python's
 // ToggleButton.get_content_width).
-func (t *ToggleButton) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (t *ToggleButton) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	rules := t.Styles().GetRenderRules()
 	labelWidth := 0
 	if t.labelContent != nil && t.labelContent.Bool() {
@@ -386,7 +386,7 @@ func (t *ToggleButton) GetContentWidth(container txgeom.Size, viewport txgeom.Si
 
 // GetContentHeight returns the content height of the toggle button (Python's
 // ToggleButton.get_content_height).
-func (t *ToggleButton) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (t *ToggleButton) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return 1
 }
 
@@ -431,7 +431,7 @@ func (t *ToggleButton) ActionToggleButton() { t.Toggle() }
 
 // OnClick toggles the value of the widget when clicked with the mouse (Python's
 // _on_click).
-func (t *ToggleButton) OnClick(event *Click) {
+func (t *ToggleButton) OnClick(_ *Click) {
 	t.Toggle()
 }
 

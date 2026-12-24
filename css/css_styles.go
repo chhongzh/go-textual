@@ -48,9 +48,9 @@ type RulesMap map[string]any
 var RuleNames = []string{
 	"display",
 	"visibility",
-	"layout",
+	cssLayout,
 	"auto_color",
-	"color",
+	cssColor,
 	"background",
 	"text_style",
 	"background_tint",
@@ -58,7 +58,7 @@ var RuleNames = []string{
 	"text_opacity",
 	"padding",
 	"margin",
-	"offset",
+	cssOffset,
 	"position",
 	"border_top",
 	"border_right",
@@ -70,9 +70,9 @@ var RuleNames = []string{
 	"outline_right",
 	"outline_bottom",
 	"outline_left",
-	"keyline",
+	cssKeyline,
 	"box_sizing",
-	"width",
+	cssWidth,
 	"height",
 	"min_width",
 	"min_height",
@@ -153,17 +153,17 @@ var RuleNamesSet = RuleNameSet
 // AnimatableRules is the set of rules that may be animated (Python's
 // StylesBase.ANIMATABLE).
 var AnimatableRules = map[string]struct{}{
-	"offset":                      {},
+	cssOffset:                     {},
 	"padding":                     {},
 	"margin":                      {},
-	"width":                       {},
+	cssWidth:                      {},
 	"height":                      {},
 	"min_width":                   {},
 	"min_height":                  {},
 	"max_width":                   {},
 	"max_height":                  {},
 	"auto_color":                  {},
-	"color":                       {},
+	cssColor:                      {},
 	"background":                  {},
 	"background_tint":             {},
 	"opacity":                     {},
@@ -1623,7 +1623,7 @@ func (s *StylesBase) Gutter() txgeom.Spacing {
 // AutoDimensions reports whether width or height is set to "auto" (Python's
 // StylesBase.auto_dimensions).
 func (s *StylesBase) AutoDimensions() bool {
-	if s.HasRule("width") {
+	if s.HasRule(cssWidth) {
 		if width := s.Width(); width != nil && width.IsAuto() {
 			return true
 		}
@@ -1749,7 +1749,7 @@ func StyleRichColor(color txcolor.Color) *rich.Color {
 // styles only (Python's StylesBase.partial_rich_style).
 func (s *StylesBase) PartialRichStyle() rich.Style {
 	var style rich.Style
-	if s.HasRule("color") {
+	if s.HasRule(cssColor) {
 		color := s.Color()
 		if color.A > 0 {
 			style.Color = StyleRichColor(color)
@@ -1818,7 +1818,7 @@ func (s *StylesBase) TextualAnimation(
 	options ScalarAnimationOptions,
 ) (*ScalarAnimation, error) {
 	if s.Node == nil {
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None when not animatable
 	}
 
 	scalarStart := false
@@ -1827,7 +1827,7 @@ func (s *StylesBase) TextualAnimation(
 		scalarStart = true
 	}
 	if !scalarStart {
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None when not animatable
 	}
 
 	if number, ok := StyleAsNumber(value); ok {
@@ -1836,7 +1836,7 @@ func (s *StylesBase) TextualAnimation(
 	switch value.(type) {
 	case txcssscalar.Scalar, *txcssscalar.Scalar, txcssscalar.ScalarOffset, *txcssscalar.ScalarOffset:
 	default:
-		return nil, nil
+		return nil, nil //nolint:nilnil // mirrors Python returning None when not animatable
 	}
 
 	widget, ok := s.Node.(ScalarAnimationWidget)
@@ -1865,7 +1865,7 @@ func StyleRuleStringValue(value any) string {
 		return style
 	}
 	if value == nil {
-		return "None"
+		return cssPyNone
 	}
 	return StylePyStr(value)
 }
@@ -1883,7 +1883,7 @@ func StyleStyleStringValue(value any) string {
 			return style.String()
 		}
 	case nil:
-		return "None"
+		return cssPyNone
 	}
 	return StylePyStr(value)
 }
@@ -1904,20 +1904,20 @@ func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair 
 		return StyleAsEdgeStyle(value)
 	}
 
-	edgeNames := []string{"top", "right", "bottom", "left"}
+	edgeNames := []string{"top", cssRight, cssBottom, cssLeft}
 	has := map[string]bool{}
 	for _, edge := range edgeNames {
 		_, has[edge] = rules[name+"_"+edge]
 	}
-	if !has["top"] && !has["right"] && !has["bottom"] && !has["left"] {
+	if !has["top"] && !has[cssRight] && !has[cssBottom] && !has[cssLeft] {
 		return nil
 	}
 
-	if has["top"] && has["right"] && has["bottom"] && has["left"] {
+	if has["top"] && has[cssRight] && has[cssBottom] && has[cssLeft] {
 		top, okTop := edgeValue("top")
-		right, okRight := edgeValue("right")
-		bottom, okBottom := edgeValue("bottom")
-		left, okLeft := edgeValue("left")
+		right, okRight := edgeValue(cssRight)
+		bottom, okBottom := edgeValue(cssBottom)
+		left, okLeft := edgeValue(cssLeft)
 		if okTop && okRight && okBottom && okLeft && top == right && right == bottom && bottom == left {
 			return []styleCSSPair{{
 				name:  name,
@@ -1945,7 +1945,7 @@ func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair 
 
 func StyleScalarPtrString(scalar *txcssscalar.Scalar) string {
 	if scalar == nil {
-		return "None"
+		return cssPyNone
 	}
 	return scalar.String()
 }
@@ -1991,6 +1991,21 @@ func (s *StylesBase) CSSLines() []string {
 		return ok
 	}
 
+	s.appendCoreCSSLines(rules, hasRule, appendDeclaration)
+	s.appendScrollbarCSSLines(rules, hasRule, appendDeclaration)
+	s.appendBoxCSSLines(rules, hasRule, appendDeclaration)
+	s.appendAlignCSSLines(rules, hasRule, appendDeclaration)
+	s.appendGridCSSLines(rules, hasRule, appendDeclaration)
+	s.appendLinkCSSLines(rules, hasRule, appendDeclaration)
+	s.appendTextCSSLines(rules, hasRule, appendDeclaration)
+
+	sort.Strings(lines)
+	return lines
+}
+
+// appendCoreCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendCoreCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("display") {
 		appendDeclaration("display", StyleRuleStringValue(rules["display"]))
 	}
@@ -2019,9 +2034,9 @@ func (s *StylesBase) CSSLines() []string {
 		appendDeclaration(pair.name, pair.value)
 	}
 
-	if hasRule("offset") {
+	if hasRule(cssOffset) {
 		offset := s.Offset()
-		appendDeclaration("offset", offset.X.String()+" "+offset.Y.String())
+		appendDeclaration(cssOffset, offset.X.String()+" "+offset.Y.String())
 	}
 	if hasRule("position") {
 		appendDeclaration("position", StyleRuleStringValue(rules["position"]))
@@ -2038,14 +2053,14 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("layer") {
 		appendDeclaration("layer", s.Layer())
 	}
-	if hasRule("layout") {
-		if raw := rules["layout"]; raw != nil {
-			appendDeclaration("layout", StyleLayoutName(raw))
+	if hasRule(cssLayout) {
+		if raw := rules[cssLayout]; raw != nil {
+			appendDeclaration(cssLayout, StyleLayoutName(raw))
 		}
 	}
 
-	if hasRule("color") {
-		appendDeclaration("color", s.Color().Hex())
+	if hasRule(cssColor) {
+		appendDeclaration(cssColor, s.Color().Hex())
 	}
 	if hasRule("background") {
 		appendDeclaration("background", s.Background().Hex())
@@ -2066,7 +2081,11 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("overflow_y") {
 		appendDeclaration("overflow-y", StyleRuleStringValue(rules["overflow_y"]))
 	}
+}
 
+// appendScrollbarCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendScrollbarCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("scrollbar_color") {
 		appendDeclaration("scrollbar-color", s.ScrollbarColor().CSS())
 	}
@@ -2108,12 +2127,16 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("scrollbar_visibility") {
 		appendDeclaration("scrollbar-visibility", StyleRuleStringValue(rules["scrollbar_visibility"]))
 	}
+}
 
+// appendBoxCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendBoxCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("box_sizing") {
 		appendDeclaration("box-sizing", StyleRuleStringValue(rules["box_sizing"]))
 	}
-	if hasRule("width") {
-		appendDeclaration("width", StyleScalarPtrString(s.Width()))
+	if hasRule(cssWidth) {
+		appendDeclaration(cssWidth, StyleScalarPtrString(s.Width()))
 	}
 	if hasRule("height") {
 		appendDeclaration("height", StyleScalarPtrString(s.Height()))
@@ -2138,23 +2161,29 @@ func (s *StylesBase) CSSLines() []string {
 		}
 		appendDeclaration("transition", strings.Join(parts, ", "))
 	}
+}
 
-	if hasRule("align_horizontal") && hasRule("align_vertical") {
+// appendAlignCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendAlignCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
+	switch {
+	case hasRule("align_horizontal") && hasRule("align_vertical"):
 		appendDeclaration("align", StyleRuleStringValue(rules["align_horizontal"])+" "+StyleRuleStringValue(rules["align_vertical"]))
-	} else if hasRule("align_horizontal") {
+	case hasRule("align_horizontal"):
 		appendDeclaration("align-horizontal", StyleRuleStringValue(rules["align_horizontal"]))
-	} else if hasRule("align_vertical") {
+	case hasRule("align_vertical"):
 		appendDeclaration("align-vertical", StyleRuleStringValue(rules["align_vertical"]))
 	}
 
-	if hasRule("content_align_horizontal") && hasRule("content_align_vertical") {
+	switch {
+	case hasRule("content_align_horizontal") && hasRule("content_align_vertical"):
 		appendDeclaration(
 			"content-align",
 			StyleRuleStringValue(rules["content_align_horizontal"])+" "+StyleRuleStringValue(rules["content_align_vertical"]),
 		)
-	} else if hasRule("content_align_horizontal") {
+	case hasRule("content_align_horizontal"):
 		appendDeclaration("content-align-horizontal", StyleRuleStringValue(rules["content_align_horizontal"]))
-	} else if hasRule("content_align_vertical") {
+	case hasRule("content_align_vertical"):
 		appendDeclaration("content-align-vertical", StyleRuleStringValue(rules["content_align_vertical"]))
 	}
 
@@ -2174,7 +2203,11 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("text_opacity") {
 		appendDeclaration("text-opacity", StyleRuleStringValue(rules["text_opacity"]))
 	}
+}
 
+// appendGridCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendGridCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("grid_columns") {
 		appendDeclaration("grid-columns", styleJoinScalars(s.GridColumns()))
 	}
@@ -2199,7 +2232,11 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("column_span") {
 		appendDeclaration("column-span", StyleRuleStringValue(rules["column_span"]))
 	}
+}
 
+// appendLinkCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendLinkCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("link_color") {
 		appendDeclaration("link-color", s.LinkColor().CSS())
 	}
@@ -2245,7 +2282,8 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("overlay") {
 		appendDeclaration("overlay", StyleRuleStringValue(rules["overlay"]))
 	}
-	if hasRule("constrain_x") && hasRule("constrain_y") {
+	switch {
+	case hasRule("constrain_x") && hasRule("constrain_y"):
 		constrainX := StyleRuleStringValue(rules["constrain_x"])
 		constrainY := StyleRuleStringValue(rules["constrain_y"])
 		if constrainX == constrainY {
@@ -2253,16 +2291,16 @@ func (s *StylesBase) CSSLines() []string {
 		} else {
 			appendDeclaration("constrain", constrainX+" "+constrainY)
 		}
-	} else if hasRule("constrain_x") {
+	case hasRule("constrain_x"):
 		appendDeclaration("constrain-x", StyleRuleStringValue(rules["constrain_x"]))
-	} else if hasRule("constrain_y") {
+	case hasRule("constrain_y"):
 		appendDeclaration("constrain-y", StyleRuleStringValue(rules["constrain_y"]))
 	}
 
-	if hasRule("keyline") {
+	if hasRule(cssKeyline) {
 		keyline := s.Keyline()
 		if keyline.Edge != txcsstypes.EdgeTypeNone {
-			appendDeclaration("keyline", string(keyline.Edge)+", "+keyline.Color.CSS())
+			appendDeclaration(cssKeyline, string(keyline.Edge)+", "+keyline.Color.CSS())
 		}
 	}
 	if hasRule("hatch") {
@@ -2276,6 +2314,11 @@ func (s *StylesBase) CSSLines() []string {
 			}
 		}
 	}
+}
+
+// appendTextCSSLines appends the corresponding CSS declarations to the output of
+// StylesBase.CSSLines.
+func (s *StylesBase) appendTextCSSLines(rules RulesMap, hasRule func(string) bool, appendDeclaration func(string, string)) {
 	if hasRule("text_wrap") {
 		appendDeclaration("text-wrap", StyleRuleStringValue(rules["text_wrap"]))
 	}
@@ -2288,9 +2331,6 @@ func (s *StylesBase) CSSLines() []string {
 	if hasRule("line_pad") {
 		appendDeclaration("line-pad", StyleRuleStringValue(rules["line_pad"]))
 	}
-
-	sort.Strings(lines)
-	return lines
 }
 
 // CSS returns the CSS for the styles (Python's Styles.css). In render mode a
@@ -2631,6 +2671,8 @@ func StyleTransitionsEqualMap(transitions Transitions, other map[string]Transiti
 }
 
 // cssRulesEqual compares two rules maps like Python dict equality.
+//
+//nolint:revive // legacy exported name
 func CssRulesEqual(first, second RulesMap) bool {
 	if len(first) != len(second) {
 		return false

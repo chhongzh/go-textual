@@ -56,9 +56,7 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 	for _, layerName := range layerOrder {
 		widgets := layers[layerName]
 		// Partition widgets into split widgets and non-split widgets.
-		nonSplitWidgets, splitWidgets := txpycompat.Partition(func(w any) bool {
-			return layoutWidgetIsSplit(w)
-		}, widgets)
+		nonSplitWidgets, splitWidgets := txpycompat.Partition(layoutWidgetIsSplit, widgets)
 		var dockRegion txgeom.Region
 		if len(splitWidgets) > 0 {
 			splitPlacements, region, err := arrangeSplitWidgets(splitWidgets, size, viewport)
@@ -76,9 +74,7 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 		// Partition widgets into "layout" widgets (those that appear in the
 		// normal 'flow' of the document), and "dock" widgets which are
 		// positioned relative to an edge.
-		layoutWidgets, dockWidgets := txpycompat.Partition(func(w any) bool {
-			return layoutWidgetIsDocked(w)
-		}, nonSplitWidgets)
+		layoutWidgets, dockWidgets := txpycompat.Partition(layoutWidgetIsDocked, nonSplitWidgets)
 
 		// Arrange docked widgets.
 		var dockSpacing txgeom.Spacing
@@ -98,42 +94,11 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 
 		if len(layoutWidgets) > 0 {
 			// Arrange layout widgets (i.e. not docked).
-			layout := layoutWidgetLayout(widget)
-			arranged, err := layout.Arrange(widget, layoutWidgets, dockRegion.Size(), !optimal)
-			if err != nil {
-				return DockArrangeResult{}, err
-			}
-			layoutPlacements, err := layoutWidgetProcessLayout(widget, arranged)
+			layoutPlacements, err := arrangeLayoutWidgets(widget, layoutWidgets, dockRegion, styles, optimal)
 			if err != nil {
 				return DockArrangeResult{}, err
 			}
 			scrollSpacing = scrollSpacing.GrowMaximum(dockSpacing)
-			placementOffset := dockRegion.Offset()
-			// Perform any alignment of the widgets.
-			if styles != nil && (styles.AlignHorizontal() != txcsstypes.AlignHorizontalLeft || styles.AlignVertical() != txcsstypes.AlignVerticalTop) {
-				boundingRegion, err := WidgetPlacement{}.GetBounds(layoutPlacements)
-				if err != nil {
-					return DockArrangeResult{}, err
-				}
-				width, height := dockRegion.Width, dockRegion.Height
-				if styles.IsAutoWidth() {
-					width = 0
-				}
-				if styles.IsAutoHeight() {
-					height = 0
-				}
-				extrema := layoutWidgetExtrema(widget)
-				placementOffset = placementOffset.Add(
-					styles.AlignSize(boundingRegion.Size(), extrema.ApplyDimensions(width, height)).Clamped(),
-				)
-			}
-
-			if !placementOffset.IsZero() {
-				// Translate placements if required.
-				layoutPlacements = WidgetPlacement{}.Translate(layoutPlacements, placementOffset)
-			}
-
-			WidgetPlacement{}.ApplyAbsolute(layoutPlacements)
 			placements = append(placements, layoutPlacements...)
 		}
 	}
@@ -147,6 +112,45 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 		Widgets:       displaySet,
 		ScrollSpacing: scrollSpacing,
 	}, nil
+}
+
+// arrangeLayoutWidgets arranges the non-docked layout widgets and applies any
+// alignment of the resulting placements.
+func arrangeLayoutWidgets(widget any, layoutWidgets []any, dockRegion txgeom.Region, styles *txcss.RenderStyles, optimal bool) ([]WidgetPlacement, error) {
+	layout := layoutWidgetLayout(widget)
+	arranged, err := layout.Arrange(widget, layoutWidgets, dockRegion.Size(), !optimal)
+	if err != nil {
+		return nil, err
+	}
+	layoutPlacements, err := layoutWidgetProcessLayout(widget, arranged)
+	if err != nil {
+		return nil, err
+	}
+	placementOffset := dockRegion.Offset()
+	// Perform any alignment of the widgets.
+	if styles != nil && (styles.AlignHorizontal() != txcsstypes.AlignHorizontalLeft || styles.AlignVertical() != txcsstypes.AlignVerticalTop) {
+		boundingRegion, err := WidgetPlacement{}.GetBounds(layoutPlacements)
+		if err != nil {
+			return nil, err
+		}
+		width, height := dockRegion.Width, dockRegion.Height
+		if styles.IsAutoWidth() {
+			width = 0
+		}
+		if styles.IsAutoHeight() {
+			height = 0
+		}
+		extrema := layoutWidgetExtrema(widget)
+		placementOffset = placementOffset.Add(
+			styles.AlignSize(boundingRegion.Size(), extrema.ApplyDimensions(width, height)).Clamped(),
+		)
+	}
+	if !placementOffset.IsZero() {
+		// Translate placements if required.
+		layoutPlacements = WidgetPlacement{}.Translate(layoutPlacements, placementOffset)
+	}
+	WidgetPlacement{}.ApplyAbsolute(layoutPlacements)
+	return layoutPlacements, nil
 }
 
 // arrangeDockWidgets arranges widgets which are docked (Python's

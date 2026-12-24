@@ -106,27 +106,29 @@ func (v ImmutableSequenceView[T]) SliceStep(start int, stop int, step int) Immut
 			result = append(result, v.wrap[index])
 		}
 	} else {
-		if start < 0 {
-			start += length
-			if start < 0 {
-				start = -1
-			}
-		} else if start >= length {
-			start = length - 1
-		}
-		if stop < 0 {
-			stop += length
-			if stop < -1 {
-				stop = -1
-			}
-		} else if stop >= length {
-			stop = length - 1
-		}
+		start = normalizeReverseBound(start, length)
+		stop = normalizeReverseBound(stop, length)
 		for index := start; index > stop; index += step {
 			result = append(result, v.wrap[index])
 		}
 	}
 	return ImmutableSequenceView[T]{wrap: result}
+}
+
+// normalizeReverseBound normalizes a slice bound for a negative slice step,
+// matching Python's PySlice_AdjustIndices.
+func normalizeReverseBound(bound, length int) int {
+	if bound < 0 {
+		bound += length
+		if bound < -1 {
+			bound = -1
+		}
+		return bound
+	}
+	if bound >= length {
+		return length - 1
+	}
+	return bound
 }
 
 // All returns an iterator over the elements of the view (Python's __iter__).

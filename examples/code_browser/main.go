@@ -90,7 +90,7 @@ func (a *CodeBrowser) Compose() []any {
 
 // OnMount focuses the directory tree and subscribes to theme changes
 // (Python: on_mount).
-func (a *CodeBrowser) OnMount(event *textual.Mount) {
+func (a *CodeBrowser) OnMount(_ *textual.Mount) {
 	if node, err := a.QueryOne(textual.QueryTypeOf[*textual.DirectoryTree]()); err == nil {
 		if tree, ok := node.(*textual.DirectoryTree); ok {
 			tree.Focus()

@@ -233,7 +233,7 @@ func NewThemeList(options ...textual.WidgetOption) *ThemeList {
 
 // OnMount populates the list with the app's available themes (Python:
 // ThemeList.on_mount).
-func (t *ThemeList) OnMount(event *textual.Mount) {
+func (t *ThemeList) OnMount(_ *textual.Mount) {
 	available := map[string]*textual.Theme{}
 	if app, ok := t.App().(interface {
 		AvailableThemes() map[string]*textual.Theme
@@ -538,7 +538,7 @@ func (a *ChangingThemeApp) Compose() []any {
 
 // OnMount sets the light theme and selects some TextArea text (Python:
 // on_mount).
-func (a *ChangingThemeApp) OnMount(event *textual.Mount) {
+func (a *ChangingThemeApp) OnMount(_ *textual.Mount) {
 	_ = a.SetTheme("textual-light")
 
 	if node, err := a.QueryOne(textual.QueryTypeOf[*textual.TextArea]()); err == nil {

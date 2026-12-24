@@ -41,7 +41,7 @@ func (d *HeadlessDriver) getTerminalSize() txgeom.Size {
 func (d *HeadlessDriver) GetTerminalSize() txgeom.Size { return d.getTerminalSize() }
 
 // Write writes data to the output device. Nothing is written in headless mode.
-func (d *HeadlessDriver) Write(data string) {}
+func (d *HeadlessDriver) Write(_ string) {}
 
 // StartApplicationMode starts application mode: sends the first Resize event.
 func (d *HeadlessDriver) StartApplicationMode() {

@@ -257,7 +257,7 @@ func (l BaseLayout) Repr() string { return l.String() }
 
 // GetContentWidth gets the optimal content width by arranging children
 // (Python's Layout.get_content_width).
-func (BaseLayout) GetContentWidth(widget any, container txgeom.Size, viewport txgeom.Size) (int, error) {
+func (BaseLayout) GetContentWidth(widget any, container txgeom.Size, _ txgeom.Size) (int, error) {
 	if len(layoutWidgetNodes(widget)) == 0 {
 		return 0, nil
 	}
@@ -273,7 +273,7 @@ func (BaseLayout) GetContentWidth(widget any, container txgeom.Size, viewport tx
 }
 
 // GetContentHeight gets the content height (Python's Layout.get_content_height).
-func (BaseLayout) GetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error) {
+func (BaseLayout) GetContentHeight(widget any, container txgeom.Size, _ txgeom.Size, width int) (int, error) {
 	if len(layoutWidgetNodes(widget)) == 0 {
 		return 0, nil
 	}
@@ -558,6 +558,10 @@ func layoutWidgetShrink(widget any) bool {
 	return true
 }
 
+// layoutDefaultLayer is the layer name used when a widget does not specify
+// one (Python's "default" layer).
+const layoutDefaultLayer = "default"
+
 // layoutWidgetLayer returns widget.layer.
 func layoutWidgetLayer(widget any) string {
 	if w := widgetOf(widget); w != nil {
@@ -570,7 +574,7 @@ func layoutWidgetLayer(widget any) string {
 			return layer
 		}
 	}
-	return "default"
+	return layoutDefaultLayer
 }
 
 // layoutWidgetLayers returns widget.layers (the layer names from the parent).
@@ -585,7 +589,7 @@ func layoutWidgetLayers(widget any) []string {
 			return layers
 		}
 	}
-	return []string{"default"}
+	return []string{layoutDefaultLayer}
 }
 
 // layoutWidgetIsDocked returns widget.styles.is_docked.
@@ -1313,7 +1317,7 @@ func layoutWidgetRenderLine(widget any, y int) (*txrender.Strip, error) {
 	if w := widgetOf(widget); w != nil {
 		return w.RenderLine(y), nil
 	}
-	return nil, nil
+	return nil, nil //nolint:nilnil // mirrors Python returning None when no render line exists
 }
 
 // layoutWidgetRichStyle returns widget.rich_style.
@@ -1514,17 +1518,6 @@ func layoutWidgetGetLineFilters(widget any) []Filter {
 	return nil
 }
 
-// filterAdapter adapts a LineFilterApplier to the Filter interface.
-type filterAdapter struct {
-	applier txrender.LineFilterApplier
-}
-
-func (f filterAdapter) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
-	return f.applier.Apply(segments, background)
-}
-
-func (f filterAdapter) IsEnabled() bool { return true }
-
 // ---------------------------------------------------------------------------
 // Box model resolution (Widget._get_box_model fallback)
 // ---------------------------------------------------------------------------
@@ -1598,7 +1591,7 @@ func layoutResolveExtrema(styles *txcss.RenderStyles, container txgeom.Size, vie
 	}
 	resolve := func(scalar *txcssscalar.Scalar, fraction *big.Rat, gutter int) (*big.Rat, error) {
 		if scalar == nil {
-			return nil, nil
+			return nil, nil //nolint:nilnil // an unset Extrema scalar resolves to no bound
 		}
 		value, err := scalar.Resolve(container, viewport, fraction)
 		if err != nil {
@@ -1625,6 +1618,30 @@ func layoutResolveExtrema(styles *txcss.RenderStyles, container txgeom.Size, vie
 	return txrender.NewExtrema(minWidth, maxWidth, minHeight, maxHeight), nil
 }
 
+// defaultBoxModel holds the resolved inputs and intermediate results for the
+// fallback box model computation.
+type defaultBoxModel struct {
+	widget               any
+	styles               *txcss.RenderStyles
+	container            txgeom.Size
+	viewport             txgeom.Size
+	widthFraction        *big.Rat
+	heightFraction       *big.Rat
+	constrainWidth       bool
+	isBorderBox          bool
+	stylesWidth          *txcssscalar.Scalar
+	stylesHeight         *txcssscalar.Scalar
+	isAutoWidth          bool
+	isAutoHeight         bool
+	gutterWidth          int
+	gutterHeight         int
+	margin               txgeom.Spacing
+	containerMinusMargin txgeom.Size
+	contentContainer     txgeom.Size
+	contentMinusMargin   txgeom.Size
+	extrema              txrender.Extrema
+}
+
 // layoutDefaultBoxModel is a faithful port of Widget._get_box_model, used when
 // a widget does not provide its own implementation.
 func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
@@ -1640,131 +1657,165 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 		}
 		return txrender.NewBoxModel(width, height, txgeom.Spacing{}), nil
 	}
-	isBorderBox := styles.BoxSizing() == txcsstypes.BoxSizingBorderBox
-	gutter := styles.Gutter()
-	margin := styles.Margin()
-	gutterWidth, gutterHeight := gutter.Totals()
-
-	stylesWidth := styles.Width()
-	if !greedy && stylesWidth != nil && stylesWidth.IsFraction() {
-		auto := txcssscalar.NewScalar(1, txcssscalar.UnitAuto, txcssscalar.UnitWidth)
-		stylesWidth = &auto
+	box := &defaultBoxModel{
+		widget:         widget,
+		styles:         styles,
+		container:      container,
+		viewport:       viewport,
+		widthFraction:  widthFraction,
+		heightFraction: heightFraction,
+		constrainWidth: constrainWidth,
+		isBorderBox:    styles.BoxSizing() == txcsstypes.BoxSizingBorderBox,
+		margin:         styles.Margin(),
 	}
-	isAutoWidth := stylesWidth != nil && stylesWidth.IsAuto()
-	stylesHeight := styles.Height()
-	isAutoHeight := stylesHeight != nil && stylesHeight.IsAuto()
+	box.gutterWidth, box.gutterHeight = styles.Gutter().Totals()
+	box.stylesWidth = styles.Width()
+	if !greedy && box.stylesWidth != nil && box.stylesWidth.IsFraction() {
+		auto := txcssscalar.NewScalar(1, txcssscalar.UnitAuto, txcssscalar.UnitWidth)
+		box.stylesWidth = &auto
+	}
+	box.isAutoWidth = box.stylesWidth != nil && box.stylesWidth.IsAuto()
+	box.stylesHeight = styles.Height()
+	box.isAutoHeight = box.stylesHeight != nil && box.stylesHeight.IsAuto()
 
-	contentContainer := container.Sub(txgeom.Size{Width: gutterWidth, Height: gutterHeight})
+	box.contentContainer = container.Sub(txgeom.Size{Width: box.gutterWidth, Height: box.gutterHeight})
 	extrema, err := layoutResolveExtrema(styles, container, viewport, widthFraction, heightFraction)
 	if err != nil {
 		return txrender.BoxModel{}, err
 	}
+	box.extrema = extrema
 	layoutSetWidgetExtrema(widget, extrema)
 
-	marginSize := txgeom.Size{Width: margin.Width(), Height: margin.Height()}
-	containerMinusMargin := container.Sub(marginSize)
-	contentMinusMargin := contentContainer.Sub(marginSize)
+	marginSize := txgeom.Size{Width: box.margin.Width(), Height: box.margin.Height()}
+	box.containerMinusMargin = container.Sub(marginSize)
+	box.contentMinusMargin = box.contentContainer.Sub(marginSize)
 
-	var contentWidth *big.Rat
-	switch {
-	case stylesWidth == nil:
-		// No width specified, fill available space.
-		contentWidth = txcss.ResolveRatFromInt(contentContainer.Width - margin.Width())
-	case isAutoWidth:
-		width, err := layoutWidgetGetContentWidth(widget, contentMinusMargin, viewport)
-		if err != nil {
-			return txrender.BoxModel{}, err
-		}
-		contentWidth = txcss.ResolveRatFromInt(width)
-		if (styles.OverflowX() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
-			layoutWidgetShowVerticalScrollbar(widget) {
-			contentWidth.Add(contentWidth, txcss.ResolveRatFromInt(styles.ScrollbarSizeVertical()))
-		}
-		if contentWidth.Cmp(txcss.ResolveRatFromInt(contentContainer.Width)) < 0 && layoutWidgetHasRelativeChildrenWidth(widget) {
-			contentWidth = txcss.ResolveRatFromInt(contentContainer.Width)
-		}
-	default:
-		width, err := stylesWidth.Resolve(containerMinusMargin, viewport, widthFraction)
-		if err != nil {
-			return txrender.BoxModel{}, err
-		}
-		contentWidth = width
-		if isBorderBox {
-			contentWidth.Sub(contentWidth, txcss.ResolveRatFromInt(gutterWidth))
-		}
+	contentWidth, err := box.contentWidth()
+	if err != nil {
+		return txrender.BoxModel{}, err
 	}
+	contentWidth = box.clampWidth(contentWidth)
 
-	if extrema.MinWidth != nil {
-		if contentWidth.Cmp(extrema.MinWidth) < 0 {
-			contentWidth = txrender.RatClone(extrema.MinWidth)
+	contentHeight, err := box.contentHeight(contentWidth)
+	if err != nil {
+		return txrender.BoxModel{}, err
+	}
+	contentHeight = box.clampHeight(contentHeight)
+
+	modelWidth := new(big.Rat).Add(contentWidth, txcss.ResolveRatFromInt(box.gutterWidth))
+	modelHeight := new(big.Rat).Add(contentHeight, txcss.ResolveRatFromInt(box.gutterHeight))
+	return txrender.NewBoxModel(modelWidth, modelHeight, box.margin), nil
+}
+
+// contentWidth resolves the content width before extrema are applied.
+func (b *defaultBoxModel) contentWidth() (*big.Rat, error) {
+	switch {
+	case b.stylesWidth == nil:
+		// No width specified, fill available space.
+		return txcss.ResolveRatFromInt(b.contentContainer.Width - b.margin.Width()), nil
+	case b.isAutoWidth:
+		width, err := layoutWidgetGetContentWidth(b.widget, b.contentMinusMargin, b.viewport)
+		if err != nil {
+			return nil, err
+		}
+		contentWidth := txcss.ResolveRatFromInt(width)
+		if (b.styles.OverflowX() == txcsstypes.OverflowAuto && b.styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
+			layoutWidgetShowVerticalScrollbar(b.widget) {
+			contentWidth.Add(contentWidth, txcss.ResolveRatFromInt(b.styles.ScrollbarSizeVertical()))
+		}
+		if contentWidth.Cmp(txcss.ResolveRatFromInt(b.contentContainer.Width)) < 0 && layoutWidgetHasRelativeChildrenWidth(b.widget) {
+			return txcss.ResolveRatFromInt(b.contentContainer.Width), nil
+		}
+		return contentWidth, nil
+	default:
+		width, err := b.stylesWidth.Resolve(b.containerMinusMargin, b.viewport, b.widthFraction)
+		if err != nil {
+			return nil, err
+		}
+		if b.isBorderBox {
+			width.Sub(width, txcss.ResolveRatFromInt(b.gutterWidth))
+		}
+		return width, nil
+	}
+}
+
+// clampWidth applies extrema and the constrain-width limit to contentWidth.
+func (b *defaultBoxModel) clampWidth(contentWidth *big.Rat) *big.Rat {
+	if b.extrema.MinWidth != nil {
+		if contentWidth.Cmp(b.extrema.MinWidth) < 0 {
+			contentWidth = txrender.RatClone(b.extrema.MinWidth)
 		}
 		if contentWidth.Sign() < 0 {
 			contentWidth = new(big.Rat)
 		}
 	}
-	if extrema.MaxWidth != nil && (container.Width != 0 || layoutScalarIsCells(styles.MaxWidth()) || !layoutWidgetParentAutoWidth(widget)) {
-		if contentWidth.Cmp(extrema.MaxWidth) > 0 {
-			contentWidth = txrender.RatClone(extrema.MaxWidth)
+	if b.extrema.MaxWidth != nil && (b.container.Width != 0 || layoutScalarIsCells(b.styles.MaxWidth()) || !layoutWidgetParentAutoWidth(b.widget)) {
+		if contentWidth.Cmp(b.extrema.MaxWidth) > 0 {
+			contentWidth = txrender.RatClone(b.extrema.MaxWidth)
 		}
 	}
 	if contentWidth.Sign() < 0 {
 		contentWidth = new(big.Rat)
 	}
-	if constrainWidth {
-		maxWidth := txcss.ResolveRatFromInt(container.Width - gutterWidth)
+	if b.constrainWidth {
+		maxWidth := txcss.ResolveRatFromInt(b.container.Width - b.gutterWidth)
 		if contentWidth.Cmp(maxWidth) > 0 {
 			contentWidth = maxWidth
 		}
 	}
+	return contentWidth
+}
 
-	var contentHeight *big.Rat
+// contentHeight resolves the content height for the given content width.
+func (b *defaultBoxModel) contentHeight(contentWidth *big.Rat) (*big.Rat, error) {
 	switch {
-	case stylesHeight == nil:
-		contentHeight = txcss.ResolveRatFromInt(contentContainer.Height - margin.Height())
-	case isAutoHeight:
-		height, err := layoutWidgetGetContentHeight(widget, contentMinusMargin, viewport, txrender.RatTruncInt(contentWidth))
+	case b.stylesHeight == nil:
+		return txcss.ResolveRatFromInt(b.contentContainer.Height - b.margin.Height()), nil
+	case b.isAutoHeight:
+		height, err := layoutWidgetGetContentHeight(b.widget, b.contentMinusMargin, b.viewport, txrender.RatTruncInt(contentWidth))
 		if err != nil {
-			return txrender.BoxModel{}, err
+			return nil, err
 		}
-		contentHeight = txcss.ResolveRatFromInt(height)
-		if (styles.OverflowY() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
-			layoutWidgetShowHorizontalScrollbar(widget) {
-			contentHeight.Add(contentHeight, txcss.ResolveRatFromInt(styles.ScrollbarSizeHorizontal()))
+		contentHeight := txcss.ResolveRatFromInt(height)
+		if (b.styles.OverflowY() == txcsstypes.OverflowAuto && b.styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
+			layoutWidgetShowHorizontalScrollbar(b.widget) {
+			contentHeight.Add(contentHeight, txcss.ResolveRatFromInt(b.styles.ScrollbarSizeHorizontal()))
 		}
-		if contentHeight.Cmp(txcss.ResolveRatFromInt(contentContainer.Height)) < 0 && layoutWidgetHasRelativeChildrenHeight(widget) {
-			contentHeight = txcss.ResolveRatFromInt(contentContainer.Height)
+		if contentHeight.Cmp(txcss.ResolveRatFromInt(b.contentContainer.Height)) < 0 && layoutWidgetHasRelativeChildrenHeight(b.widget) {
+			return txcss.ResolveRatFromInt(b.contentContainer.Height), nil
 		}
+		return contentHeight, nil
 	default:
-		height, err := stylesHeight.Resolve(containerMinusMargin, viewport, heightFraction)
+		height, err := b.stylesHeight.Resolve(b.containerMinusMargin, b.viewport, b.heightFraction)
 		if err != nil {
-			return txrender.BoxModel{}, err
+			return nil, err
 		}
-		contentHeight = height
-		if isBorderBox {
-			contentHeight.Sub(contentHeight, txcss.ResolveRatFromInt(gutterHeight))
+		if b.isBorderBox {
+			height.Sub(height, txcss.ResolveRatFromInt(b.gutterHeight))
 		}
+		return height, nil
 	}
+}
 
-	if extrema.MinHeight != nil {
-		if contentHeight.Cmp(extrema.MinHeight) < 0 {
-			contentHeight = txrender.RatClone(extrema.MinHeight)
+// clampHeight applies extrema to contentHeight.
+func (b *defaultBoxModel) clampHeight(contentHeight *big.Rat) *big.Rat {
+	if b.extrema.MinHeight != nil {
+		if contentHeight.Cmp(b.extrema.MinHeight) < 0 {
+			contentHeight = txrender.RatClone(b.extrema.MinHeight)
 		}
 		if contentHeight.Sign() < 0 {
 			contentHeight = new(big.Rat)
 		}
 	}
-	if extrema.MaxHeight != nil && (container.Height != 0 || layoutScalarIsCells(styles.MaxHeight()) || !layoutWidgetParentAutoHeight(widget)) {
-		if contentHeight.Cmp(extrema.MaxHeight) > 0 {
-			contentHeight = txrender.RatClone(extrema.MaxHeight)
+	if b.extrema.MaxHeight != nil && (b.container.Height != 0 || layoutScalarIsCells(b.styles.MaxHeight()) || !layoutWidgetParentAutoHeight(b.widget)) {
+		if contentHeight.Cmp(b.extrema.MaxHeight) > 0 {
+			contentHeight = txrender.RatClone(b.extrema.MaxHeight)
 		}
 	}
 	if contentHeight.Sign() < 0 {
 		contentHeight = new(big.Rat)
 	}
-
-	modelWidth := new(big.Rat).Add(contentWidth, txcss.ResolveRatFromInt(gutterWidth))
-	modelHeight := new(big.Rat).Add(contentHeight, txcss.ResolveRatFromInt(gutterHeight))
-	return txrender.NewBoxModel(modelWidth, modelHeight, margin), nil
+	return contentHeight
 }
 
 // layoutScalarIsCells reports whether scalar is non-nil and uses the cells

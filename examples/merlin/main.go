@@ -132,7 +132,7 @@ func (t *TimerWidget) DOMCSSTypeName() string { return "Timer" }
 func (t *TimerWidget) DOMDefaultCSS() string { return timerDefaultCSS }
 
 // OnMount starts the timer on mount (Python: on_mount).
-func (t *TimerWidget) OnMount(event *textual.Mount) {
+func (t *TimerWidget) OnMount(_ *textual.Mount) {
 	_ = t.startTime.Set(monotonicSeconds())
 	t.SetInterval(1, t.Tick)
 	t.Tick()
@@ -249,9 +249,9 @@ func (a *MerlinApp) Compose() []any {
 }
 
 // OnMount randomizes the switches on startup (Python: on_mount).
-func (a *MerlinApp) OnMount(event *textual.Mount) {
+func (a *MerlinApp) OnMount(_ *textual.Mount) {
 	for switchNo := 1; switchNo <= 9; switchNo++ {
-		if rand.Intn(2) == 1 {
+		if rand.Intn(2) == 1 { //nolint:gosec // game switch randomization does not need cryptographic randomness.
 			if sw := a.switchWidget(switchNo); sw != nil {
 				sw.Toggle()
 			}

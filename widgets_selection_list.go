@@ -498,7 +498,7 @@ func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []Widget
 	m.highlightedReactive.Validate(func(value *int) *int {
 		return m.dispatchValidateHighlighted(value)
 	})
-	m.highlightedReactive.Watch(func(oldValue, value *int) {
+	_ = m.highlightedReactive.Watch(func(_, value *int) {
 		m.dispatchWatchHighlighted(value)
 	})
 	_ = m.highlightedReactive.Bind(&m.OptionList, "highlighted")
@@ -984,7 +984,7 @@ func (m *SelectionList) PreRemoveOption(option *Option, index int) {
 // OnMount enables message sending once the DOM is ready (Python's
 // SelectionList._on_mount). The base OptionList.OnMount also runs and updates
 // lines; a deferred update corrects the gutter-aware line cache.
-func (m *SelectionList) OnMount(event *Mount) {
+func (m *SelectionList) OnMount(_ *Mount) {
 	m.stateMu.Lock()
 	m.sendMessages = true
 	m.stateMu.Unlock()

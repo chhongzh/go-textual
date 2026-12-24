@@ -665,7 +665,7 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	host := inputReactiveHost(owner, i)
 
 	i.valueReactive = txreactive.NewReactive[string]("", txreactive.WithReactiveInit(false))
-	i.valueReactive.Watch(func(oldValue, value string) {
+	_ = i.valueReactive.Watch(func(oldValue, value string) {
 		inputDispatchWatchValue(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.valueReactive, "value")
@@ -674,13 +674,13 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	i.selectionReactive.Validate(func(selection InputSelection) InputSelection {
 		return i.dispatchValidateSelection(selection)
 	})
-	i.selectionReactive.Watch(func(oldValue, value InputSelection) {
+	_ = i.selectionReactive.Watch(func(oldValue, value InputSelection) {
 		inputDispatchWatchSelection(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.selectionReactive, "selection")
 
 	i.placeholderReactive = txreactive.NewReactive("")
-	i.placeholderReactive.Watch(func(oldValue, value string) {
+	_ = i.placeholderReactive.Watch(func(oldValue, value string) {
 		inputDispatchWatchPlaceholder(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.placeholderReactive, "placeholder")
@@ -695,7 +695,7 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	i.mustBindReactive(host, i.suggestionReactive, "suggestion")
 
 	i.cursorBlinkReactive = txreactive.NewReactive[bool](true, txreactive.WithReactiveInit(false))
-	i.cursorBlinkReactive.Watch(func(oldValue, value bool) {
+	_ = i.cursorBlinkReactive.Watch(func(oldValue, value bool) {
 		inputDispatchWatchCursorBlink(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.cursorBlinkReactive, "cursor_blink")
@@ -704,7 +704,7 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	i.mustBindReactive(host, i.compactReactive, "compact")
 
 	i.validEmptyReactive = txreactive.NewVar(false)
-	i.validEmptyReactive.Watch(func(oldValue, value bool) {
+	_ = i.validEmptyReactive.Watch(func(oldValue, value bool) {
 		inputDispatchWatchValidEmpty(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.validEmptyReactive, "valid_empty")
@@ -1060,7 +1060,7 @@ func (i *Input) Validate(value string) *txvalidation.ValidationResult {
 
 // CheckConsumeKey reports whether the widget may capture the given key
 // (Python's check_consume_key). Input captures printable characters.
-func (i *Input) CheckConsumeKey(key string, character *string) bool {
+func (i *Input) CheckConsumeKey(_ string, character *string) bool {
 	return character != nil && inputIsPrintable(*character)
 }
 
@@ -1237,7 +1237,7 @@ func (i *Input) WatchValue(value string) {
 
 // WatchSelection clears any screen selection, updates the terminal cursor
 // position and scrolls the cursor into view (Python's _watch_selection).
-func (i *Input) WatchSelection(selection InputSelection) {
+func (i *Input) WatchSelection(_ InputSelection) {
 	i.dispatchClearSelection()
 	i.dispatchSetCursorPosition(i.CursorScreenOffset())
 	if !i.initialValue {
@@ -1318,12 +1318,12 @@ func (i *Input) ContentWidth() int {
 }
 
 // GetContentWidth gets the width of the content (Python's get_content_width).
-func (i *Input) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
+func (i *Input) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	return i.ContentWidth()
 }
 
 // GetContentHeight gets the height of the content (Python's get_content_height).
-func (i *Input) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
+func (i *Input) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return 1
 }
 
@@ -1350,67 +1350,90 @@ func (i *Input) RenderLine(y int) *txrender.Strip {
 	console, consoleOptions := inputConsoleAndOptions(i.WidgetBase())
 	maxContentWidth := i.ScrollableContentRegion().Width
 	var strip *txrender.Strip
-
 	if i.Value() == "" {
-		placeholder := rich.NewText(i.Placeholder(),
-			rich.WithTextJustify(rich.JustifyLeft),
-			rich.WithTextEnd(""),
-		)
-		placeholder.Stylize(i.GetComponentRichStyle(InputPlaceholderComponent, rich.NullStyle()))
-		if i.HasFocus() {
-			cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
-			if i.CursorVisible() {
-				if placeholder.Len() == 0 {
-					placeholder = rich.NewText(" ", rich.WithTextEnd(""))
-				}
-				placeholder.Stylize(cursorStyle, 0, 1)
-			}
-		}
-		options := consoleOptions.UpdateWidth(maxContentWidth + 1)
-		strip = txrender.NewStrip(console.Render(placeholder, &options))
+		strip = i.renderPlaceholderLine(console, consoleOptions, maxContentWidth)
 	} else {
-		result := i.valueText()
-		value := i.Value()
-		valueLength := utf8.RuneCountInString(value)
-		suggestion := i.Suggestion()
-		suggestionRunes := []rune(suggestion)
-		showSuggestion := len(suggestionRunes) > valueLength && i.HasFocus()
-		if showSuggestion {
-			result.Append(rich.NewText(
-				string(suggestionRunes[valueLength:]),
-				rich.WithTextStyle(i.GetComponentRichStyle(InputSuggestionComponent, rich.NullStyle())),
-				rich.WithTextEnd(""),
-			))
-		}
-
-		if i.HasFocus() {
-			selection := i.Selection()
-			if !selection.IsEmpty() {
-				start, end := selection.Start, selection.End
-				if start > end {
-					start, end = end, start
-				}
-				result.StylizeBefore(i.GetComponentRichStyle(InputSelectionComponent, rich.NullStyle()), start, end)
-			}
-			if i.CursorVisible() {
-				cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
-				cursor := i.CursorPosition()
-				if !showSuggestion && i.CursorAtEnd() {
-					result.PadRight(1)
-				}
-				result.Stylize(cursorStyle, cursor, cursor+1)
-			}
-		}
-
-		options := consoleOptions.UpdateWidth(i.ContentWidth())
-		segments := console.Render(result, &options)
-		strip = txrender.NewStrip(segments)
-		scrollX := i.ScrollOffset().X
-		strip = strip.Crop(scrollX, scrollX+maxContentWidth+1)
-		strip = strip.ExtendCellLength(maxContentWidth + 1)
+		strip = i.renderValueLine(console, consoleOptions, maxContentWidth)
 	}
-
 	return strip.ApplyStyle(i.RichStyle())
+}
+
+// renderPlaceholderLine renders the placeholder, applying the focused cursor
+// style when the input is empty.
+func (i *Input) renderPlaceholderLine(
+	console *rich.Console,
+	consoleOptions rich.ConsoleOptions,
+	maxContentWidth int,
+) *txrender.Strip {
+	placeholder := rich.NewText(i.Placeholder(),
+		rich.WithTextJustify(rich.JustifyLeft),
+		rich.WithTextEnd(""),
+	)
+	placeholder.Stylize(i.GetComponentRichStyle(InputPlaceholderComponent, rich.NullStyle()))
+	if i.HasFocus() && i.CursorVisible() {
+		cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
+		if placeholder.Len() == 0 {
+			placeholder = rich.NewText(" ", rich.WithTextEnd(""))
+		}
+		placeholder.Stylize(cursorStyle, 0, 1)
+	}
+	options := consoleOptions.UpdateWidth(maxContentWidth + 1)
+	return txrender.NewStrip(console.Render(placeholder, &options))
+}
+
+// renderValueLine renders the input value, suggestion and cursor.
+func (i *Input) renderValueLine(
+	console *rich.Console,
+	consoleOptions rich.ConsoleOptions,
+	maxContentWidth int,
+) *txrender.Strip {
+	result := i.valueText()
+	value := i.Value()
+	valueLength := utf8.RuneCountInString(value)
+	suggestion := i.Suggestion()
+	suggestionRunes := []rune(suggestion)
+	showSuggestion := len(suggestionRunes) > valueLength && i.HasFocus()
+	if showSuggestion {
+		result.Append(rich.NewText(
+			string(suggestionRunes[valueLength:]),
+			rich.WithTextStyle(i.GetComponentRichStyle(InputSuggestionComponent, rich.NullStyle())),
+			rich.WithTextEnd(""),
+		))
+	}
+	i.stylizeValueCursor(result, showSuggestion)
+
+	options := consoleOptions.UpdateWidth(i.ContentWidth())
+	segments := console.Render(result, &options)
+	strip := txrender.NewStrip(segments)
+	scrollX := i.ScrollOffset().X
+	strip = strip.Crop(scrollX, scrollX+maxContentWidth+1)
+	strip = strip.ExtendCellLength(maxContentWidth + 1)
+	return strip
+}
+
+// stylizeValueCursor applies selection and cursor styles to the rendered value
+// when the input is focused.
+func (i *Input) stylizeValueCursor(result *rich.Text, showSuggestion bool) {
+	if !i.HasFocus() {
+		return
+	}
+	selection := i.Selection()
+	if !selection.IsEmpty() {
+		start, end := selection.Start, selection.End
+		if start > end {
+			start, end = end, start
+		}
+		result.StylizeBefore(i.GetComponentRichStyle(InputSelectionComponent, rich.NullStyle()), start, end)
+	}
+	if !i.CursorVisible() {
+		return
+	}
+	cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
+	cursor := i.CursorPosition()
+	if !showSuggestion && i.CursorAtEnd() {
+		result.PadRight(1)
+	}
+	result.Stylize(cursorStyle, cursor, cursor+1)
 }
 
 // ---------------------------------------------------------------------------
@@ -1449,7 +1472,7 @@ func (i *Input) pauseBlink(visible bool) {
 
 // OnMount subscribes to the screen's text selection signal and starts the
 // cursor blink timer (Python's _on_mount).
-func (i *Input) OnMount(event *Mount) {
+func (i *Input) OnMount(_ *Mount) {
 	if screen := i.Screen(); screen != nil {
 		if signal := inputTextSelectionSignal(screen); signal != nil {
 			if node, ok := i.outerSelf().(txreactive.SignalNode); ok {
@@ -1468,7 +1491,7 @@ func (i *Input) OnMount(event *Mount) {
 
 // OnBlur pauses the cursor blink, validates when configured and posts
 // InputBlurred (Python's _on_blur).
-func (i *Input) OnBlur(event *Blur) {
+func (i *Input) OnBlur(_ *Blur) {
 	i.pauseBlink(false)
 	var validationResult *txvalidation.ValidationResult
 	if i.ValidateOn[InputValidationOnBlur] {
@@ -1591,12 +1614,12 @@ func (i *Input) endSelecting() {
 }
 
 // OnMouseRelease ends mouse selection (Python's _on_mouse_release).
-func (i *Input) OnMouseRelease(event *MouseRelease) {
+func (i *Input) OnMouseRelease(_ *MouseRelease) {
 	i.endSelecting()
 }
 
 // OnMouseUp ends mouse selection (Python's _on_mouse_up).
-func (i *Input) OnMouseUp(event *MouseUp) {
+func (i *Input) OnMouseUp(_ *MouseUp) {
 	i.endSelecting()
 }
 

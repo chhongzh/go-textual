@@ -71,7 +71,7 @@ const CSSColor = CSSHexColor + `|` + CSSRGBColor + `|` + CSSHSLColor
 const CSSKeyValue = `[a-zA-Z_-][a-zA-Z0-9_-]*=[0-9a-zA-Z_\-\/]+`
 
 // CSSToken matches a bare token such as an identifier or colour name.
-const CSSToken = `[a-zA-Z_][a-zA-Z0-9_-]*`
+const CSSToken = `[a-zA-Z_][a-zA-Z0-9_-]*` //nolint:gosec // regex pattern, not a credential
 
 // CSSString matches a double quoted string.
 const CSSString = `\".*?\"`
@@ -125,19 +125,28 @@ func cssExpectTokens(groups ...[]ExpectToken) []ExpectToken {
 // Expect tables
 // ---------------------------------------------------------------------------
 
+// Token names shared by several expectations and state transitions.
+const (
+	tokenWhitespace        = "whitespace"
+	tokenCommentStart      = "comment_start"
+	tokenCommentLine       = "comment_line"
+	tokenDeclarationSetEnd = "declaration_set_end"
+	tokenDeclarationName   = "declaration_name"
+)
+
 // ExpectRootScope is the tokenizer's expectation at the root / highest level
 // of scope in the CSS file: selectors, comments, variable definitions, etc.
 var ExpectRootScope = NewExpect(
 	"selector or end of file",
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "comment_start", Regex: CSSCommentStart},
-	ExpectToken{Name: "comment_line", Regex: CSSCommentLine},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
+	ExpectToken{Name: tokenCommentStart, Regex: CSSCommentStart},
+	ExpectToken{Name: tokenCommentLine, Regex: CSSCommentLine},
 	ExpectToken{Name: "selector_start_id", Regex: `\#` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_class", Regex: `\.` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_universal", Regex: `\*`},
 	ExpectToken{Name: "selector_start", Regex: CSSSelectorTypeName},
 	ExpectToken{Name: "variable_name", Regex: CSSVariableRef + `:`},
-	ExpectToken{Name: "declaration_set_end", Regex: `\}`},
+	ExpectToken{Name: tokenDeclarationSetEnd, Regex: `\}`},
 ).ExpectEOF(true)
 
 // ExpectRootNested is the expectation for a selector or end of file inside a
@@ -145,16 +154,16 @@ var ExpectRootScope = NewExpect(
 // operator).
 var ExpectRootNested = NewExpect(
 	"selector or end of file",
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "comment_start", Regex: CSSCommentStart},
-	ExpectToken{Name: "comment_line", Regex: CSSCommentLine},
-	ExpectToken{Name: "declaration_name", Regex: CSSDeclarationName + `\:`},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
+	ExpectToken{Name: tokenCommentStart, Regex: CSSCommentStart},
+	ExpectToken{Name: tokenCommentLine, Regex: CSSCommentLine},
+	ExpectToken{Name: tokenDeclarationName, Regex: CSSDeclarationName + `\:`},
 	ExpectToken{Name: "selector_start_id", Regex: `\#` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_class", Regex: `\.` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_universal", Regex: `\*`},
 	ExpectToken{Name: "selector_start", Regex: CSSSelectorTypeName},
 	ExpectToken{Name: "variable_name", Regex: CSSVariableRef + `:`},
-	ExpectToken{Name: "declaration_set_end", Regex: `\}`},
+	ExpectToken{Name: tokenDeclarationSetEnd, Regex: `\}`},
 	ExpectToken{Name: "nested", Regex: `\&`},
 )
 
@@ -165,9 +174,9 @@ var ExpectVariableNameContinue = NewExpect(
 	cssExpectTokens(
 		[]ExpectToken{
 			{Name: "variable_value_end", Regex: `\n|;`},
-			{Name: "whitespace", Regex: `\s+`},
-			{Name: "comment_start", Regex: CSSCommentStart},
-			{Name: "comment_line", Regex: CSSCommentLine},
+			{Name: tokenWhitespace, Regex: `\s+`},
+			{Name: tokenCommentStart, Regex: CSSCommentStart},
+			{Name: tokenCommentLine, Regex: CSSCommentLine},
 		},
 		CSSDeclarationValues,
 	)...,
@@ -183,9 +192,9 @@ var ExpectCommentEnd = NewExpect(
 // ".my-class" we may find pseudo-classes, other selectors, combinators, etc.
 var ExpectSelectorContinue = NewExpect(
 	"selector or {",
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "comment_start", Regex: CSSCommentStart},
-	ExpectToken{Name: "comment_line", Regex: CSSCommentLine},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
+	ExpectToken{Name: tokenCommentStart, Regex: CSSCommentStart},
+	ExpectToken{Name: tokenCommentLine, Regex: CSSCommentLine},
 	ExpectToken{Name: "pseudo_class", Regex: `\:[a-zA-Z_-]+`},
 	ExpectToken{Name: "selector_id", Regex: `\#` + CSSIdentifier},
 	ExpectToken{Name: "selector_class", Regex: `\.` + CSSIdentifier},
@@ -194,7 +203,7 @@ var ExpectSelectorContinue = NewExpect(
 	ExpectToken{Name: "combinator_child", Regex: `>`},
 	ExpectToken{Name: "new_selector", Regex: `,`},
 	ExpectToken{Name: "declaration_set_start", Regex: `\{`},
-	ExpectToken{Name: "declaration_set_end", Regex: `\}`},
+	ExpectToken{Name: tokenDeclarationSetEnd, Regex: `\}`},
 	ExpectToken{Name: "nested", Regex: `\&`},
 ).ExpectEOF(true)
 
@@ -203,11 +212,11 @@ var ExpectSelectorContinue = NewExpect(
 var ExpectDeclaration = NewExpect(
 	"rule or selector",
 	ExpectToken{Name: "nested", Regex: `\&`},
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "comment_start", Regex: CSSCommentStart},
-	ExpectToken{Name: "comment_line", Regex: CSSCommentLine},
-	ExpectToken{Name: "declaration_name", Regex: CSSDeclarationName + `\:`},
-	ExpectToken{Name: "declaration_set_end", Regex: `\}`},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
+	ExpectToken{Name: tokenCommentStart, Regex: CSSCommentStart},
+	ExpectToken{Name: tokenCommentLine, Regex: CSSCommentLine},
+	ExpectToken{Name: tokenDeclarationName, Regex: CSSDeclarationName + `\:`},
+	ExpectToken{Name: tokenDeclarationSetEnd, Regex: `\}`},
 	ExpectToken{Name: "selector_start_id", Regex: `\#` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_class", Regex: `\.` + CSSIdentifier},
 	ExpectToken{Name: "selector_start_universal", Regex: `\*`},
@@ -218,11 +227,11 @@ var ExpectDeclaration = NewExpect(
 // tokenizing declarations on their own).
 var ExpectDeclarationSolo = NewExpect(
 	"rule declaration",
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
-	ExpectToken{Name: "comment_start", Regex: CSSCommentStart},
-	ExpectToken{Name: "comment_line", Regex: CSSCommentLine},
-	ExpectToken{Name: "declaration_name", Regex: CSSDeclarationName + `\:`},
-	ExpectToken{Name: "declaration_set_end", Regex: `\}`},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
+	ExpectToken{Name: tokenCommentStart, Regex: CSSCommentStart},
+	ExpectToken{Name: tokenCommentLine, Regex: CSSCommentLine},
+	ExpectToken{Name: tokenDeclarationName, Regex: CSSDeclarationName + `\:`},
+	ExpectToken{Name: tokenDeclarationSetEnd, Regex: `\}`},
 ).ExpectEOF(true)
 
 // ExpectDeclarationContent is the expectation for the value(s)/content of a
@@ -232,15 +241,15 @@ var ExpectDeclarationContent = NewExpect(
 	cssExpectTokens(
 		[]ExpectToken{
 			{Name: "declaration_end", Regex: `;`},
-			{Name: "whitespace", Regex: `\s+`},
-			{Name: "comment_start", Regex: CSSCommentStart},
-			{Name: "comment_line", Regex: CSSCommentLine},
+			{Name: tokenWhitespace, Regex: `\s+`},
+			{Name: tokenCommentStart, Regex: CSSCommentStart},
+			{Name: tokenCommentLine, Regex: CSSCommentLine},
 		},
 		CSSDeclarationValues,
 		[]ExpectToken{
 			{Name: "important", Regex: `\!important`},
 			{Name: "comma", Regex: `,`},
-			{Name: "declaration_set_end", Regex: `\}`},
+			{Name: tokenDeclarationSetEnd, Regex: `\}`},
 		},
 	)...,
 )
@@ -252,15 +261,15 @@ var ExpectDeclarationContentSolo = NewExpect(
 	cssExpectTokens(
 		[]ExpectToken{
 			{Name: "declaration_end", Regex: `;`},
-			{Name: "whitespace", Regex: `\s+`},
-			{Name: "comment_start", Regex: CSSCommentStart},
-			{Name: "comment_line", Regex: CSSCommentLine},
+			{Name: tokenWhitespace, Regex: `\s+`},
+			{Name: tokenCommentStart, Regex: CSSCommentStart},
+			{Name: tokenCommentLine, Regex: CSSCommentLine},
 		},
 		CSSDeclarationValues,
 		[]ExpectToken{
 			{Name: "important", Regex: `\!important`},
 			{Name: "comma", Regex: `,`},
-			{Name: "declaration_set_end", Regex: `\}`},
+			{Name: tokenDeclarationSetEnd, Regex: `\}`},
 		},
 	)...,
 ).ExpectEOF(true)
@@ -276,7 +285,7 @@ var ExpectStyleToken = NewExpect(
 	ExpectToken{Name: "color", Regex: CSSColor},
 	ExpectToken{Name: "token", Regex: CSSToken},
 	ExpectToken{Name: "variable_ref", Regex: CSSVariableRef},
-	ExpectToken{Name: "whitespace", Regex: `\s+`},
+	ExpectToken{Name: tokenWhitespace, Regex: `\s+`},
 ).ExpectEOF(true).ExpectSemicolon(false)
 
 // ---------------------------------------------------------------------------
@@ -296,7 +305,7 @@ type sliceTokenStream struct {
 	index  int
 }
 
-func NewSliceTokenStream(tokens []Token) *sliceTokenStream {
+func NewSliceTokenStream(tokens []Token) TokenStream {
 	return &sliceTokenStream{tokens: tokens}
 }
 
@@ -387,37 +396,35 @@ func (s *pushdownTokenStream) Next() (Token, bool, error) {
 	if s.done {
 		return Token{}, false, nil
 	}
-	for {
-		expect := s.state.CurrentExpect
-		if expect == nil {
-			expect = s.state.InitialExpect
-			s.state.CurrentExpect = expect
-		}
-		token, err := s.tokenizer.GetToken(expect)
-		if err != nil {
-			return Token{}, false, err
-		}
-		name := token.Name
-		if next, ok := s.state.StateMap[name]; ok {
-			s.state.CurrentExpect = next
-		} else if push, ok := s.state.StatePush[name]; ok {
-			s.state.CurrentExpect = push
-			s.stack = append(s.stack, expect)
-		} else if _, ok := s.state.StatePop[name]; ok {
-			if len(s.stack) > 0 {
-				s.state.CurrentExpect = s.stack[len(s.stack)-1]
-				s.stack = s.stack[:len(s.stack)-1]
-			} else {
-				s.state.CurrentExpect = s.state.InitialExpect
-				token.Name = "end_tag"
-				return token, true, nil
-			}
-		}
-		if name == "eof" {
-			s.done = true
-		}
-		return token, true, nil
+	expect := s.state.CurrentExpect
+	if expect == nil {
+		expect = s.state.InitialExpect
+		s.state.CurrentExpect = expect
 	}
+	token, err := s.tokenizer.GetToken(expect)
+	if err != nil {
+		return Token{}, false, err
+	}
+	name := token.Name
+	if next, ok := s.state.StateMap[name]; ok {
+		s.state.CurrentExpect = next
+	} else if push, ok := s.state.StatePush[name]; ok {
+		s.state.CurrentExpect = push
+		s.stack = append(s.stack, expect)
+	} else if _, ok := s.state.StatePop[name]; ok {
+		if len(s.stack) > 0 {
+			s.state.CurrentExpect = s.stack[len(s.stack)-1]
+			s.stack = s.stack[:len(s.stack)-1]
+		} else {
+			s.state.CurrentExpect = s.state.InitialExpect
+			token.Name = "end_tag"
+			return token, true, nil
+		}
+	}
+	if name == "eof" {
+		s.done = true
+	}
+	return token, true, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -448,9 +455,9 @@ func TcssStateMap() map[string]*Expect {
 		"selector_class":           ExpectSelectorContinue,
 		"selector_universal":       ExpectSelectorContinue,
 		"declaration_set_start":    ExpectDeclaration,
-		"declaration_name":         ExpectDeclarationContent,
+		tokenDeclarationName:       ExpectDeclarationContent,
 		"declaration_end":          ExpectDeclaration,
-		"declaration_set_end":      ExpectRootNested,
+		tokenDeclarationSetEnd:     ExpectRootNested,
 		"nested":                   ExpectSelectorContinue,
 	}
 }
@@ -493,8 +500,8 @@ func NewDeclarationTokenizerState() *DeclarationTokenizerState {
 	return &DeclarationTokenizerState{TCSSTokenizerState{
 		Expect: ExpectDeclarationSolo,
 		StateMap: map[string]*Expect{
-			"declaration_name": ExpectDeclarationContent,
-			"declaration_end":  ExpectDeclarationSolo,
+			tokenDeclarationName: ExpectDeclarationContent,
+			"declaration_end":    ExpectDeclarationSolo,
 		},
 	}}
 }
@@ -536,7 +543,7 @@ type tcssTokenStream struct {
 	done      bool
 }
 
-func NewTCSSTokenStream(state *TCSSTokenizerState, code string, readFrom txcsstypes.CSSLocation) *tcssTokenStream {
+func NewTCSSTokenStream(state *TCSSTokenizerState, code string, readFrom txcsstypes.CSSLocation) TokenStream {
 	initial := state.Expect
 	if initial == nil {
 		initial = ExpectRootScope
@@ -559,9 +566,9 @@ func (s *tcssTokenStream) Next() (Token, bool, error) {
 		}
 		name := token.Name
 		switch name {
-		case "comment_line":
+		case tokenCommentLine:
 			continue
-		case "comment_start":
+		case tokenCommentStart:
 			if _, err := s.tokenizer.SkipTo(ExpectCommentEnd); err != nil {
 				return Token{}, false, err
 			}
@@ -571,7 +578,7 @@ func (s *tcssTokenStream) Next() (Token, bool, error) {
 			return Token{}, false, nil
 		case "declaration_set_start":
 			s.nestLevel++
-		case "declaration_set_end":
+		case tokenDeclarationSetEnd:
 			s.nestLevel--
 			if s.nestLevel != 0 {
 				s.expect = ExpectDeclaration

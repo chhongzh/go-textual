@@ -461,7 +461,7 @@ func (l *Log) GetSelection(selection txselection.Selection) (string, string) {
 
 // SelectionUpdated clears the line cache when the selection changes (Python's
 // selection_updated).
-func (l *Log) SelectionUpdated(selection *txselection.Selection) {
+func (l *Log) SelectionUpdated(_ *txselection.Selection) {
 	if l.renderLineCache != nil {
 		l.renderLineCache.Clear()
 	}

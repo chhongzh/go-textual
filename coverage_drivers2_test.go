@@ -88,7 +88,7 @@ func TestCoverageDriversWindowsDriverLifecycle(t *testing.T) {
 	driver.StopApplicationMode()
 	driver.Close()
 	driver.Close()
-	if err := outFile.Close(); err != nil {
+	if err = outFile.Close(); err != nil {
 		t.Fatal(err)
 	}
 	data, err := os.ReadFile(outPath)
@@ -207,12 +207,12 @@ func TestCoverageDriversWin32Helpers(t *testing.T) {
 	}
 
 	// ReadConsoleInput: empty slice returns immediately.
-	if count, err := Win32ReadConsoleInput(uintptr(tmp.Fd()), nil); count != 0 || err != nil {
+	if count, err := Win32ReadConsoleInput(tmp.Fd(), nil); count != 0 || err != nil {
 		t.Errorf("ReadConsoleInput(nil) = %d, %v", count, err)
 	}
 	// Non-console handle fails.
 	records := make([]Win32InputRecord, 1)
-	if count, _ := Win32ReadConsoleInput(uintptr(tmp.Fd()), records); count != 0 {
+	if count, _ := Win32ReadConsoleInput(tmp.Fd(), records); count != 0 {
 		t.Errorf("ReadConsoleInput(non-console) count = %d, want 0", count)
 	}
 

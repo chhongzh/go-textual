@@ -1105,7 +1105,7 @@ func (p *MessagePump) peekMessage() (MessageItem, error) {
 	if p.pendingSet {
 		return p.pendingMessage, nil
 	}
-	return nil, nil
+	return nil, nil //nolint:nilnil // mirrors Python returning None when the queue is empty
 }
 
 // messageItemFromAny converts an arbitrary value to a MessageItem. The
@@ -1187,11 +1187,6 @@ func (p *MessagePump) PostMessage(message any) bool {
 	p.queue.put(item)
 	p.mu.Unlock()
 	return true
-}
-
-// postMessage is the internal alias used where Python uses _post_message.
-func (p *MessagePump) postMessage(message MessageItem) bool {
-	return p.PostMessage(message)
 }
 
 // ---------------------------------------------------------------------------
@@ -1326,22 +1321,8 @@ func (p *MessagePump) onMessage(message MessageItem) error {
 	// outermost type first. Calling PreventDefault from a handler stops the
 	// chain, matching Python's prevent_default behaviour.
 	if !base.noDefaultAction {
-		if handler, ok := builtinHandlerFor(message); ok {
-			for _, node := range p.handlerNodes() {
-				if base.noDefaultAction {
-					break
-				}
-				if !methodIsDeclared(node.typ, handler.methodName) {
-					continue
-				}
-				value, ok := nodeInterface(node)
-				if !ok {
-					continue
-				}
-				if _, err := handler.invoke(value, message); err != nil {
-					return err
-				}
-			}
+		if err := p.runBuiltinHandlers(message, base); err != nil {
+			return err
 		}
 	}
 
@@ -1359,7 +1340,33 @@ func (p *MessagePump) onMessage(message MessageItem) error {
 	return nil
 }
 
-// dispatchMessage dispatches a message received from the message queue.
+// runBuiltinHandlers invokes the built-in OnXxx handlers declared along the
+// owner's embedding chain, outermost type first. Calling PreventDefault from a
+// handler stops the chain, matching Python's prevent_default behaviour.
+func (p *MessagePump) runBuiltinHandlers(message MessageItem, base *Message) error {
+	handler, ok := builtinHandlerFor(message)
+	if !ok {
+		return nil
+	}
+	for _, node := range p.handlerNodes() {
+		if base.noDefaultAction {
+			break
+		}
+		if !methodIsDeclared(node.typ, handler.methodName) {
+			continue
+		}
+		value, nodeOK := nodeInterface(node)
+		if !nodeOK {
+			continue
+		}
+		if _, err := handler.invoke(value, message); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// DispatchMessage dispatches a message received from the message queue.
 // Python's MessagePump._dispatch_message.
 func (p *MessagePump) DispatchMessage(message any) error {
 	p.ensureInit()
@@ -1635,7 +1642,7 @@ func (p *MessagePump) OnTimer(event MessageItem) error {
 
 // OnCloseMessages is the default handler for the internal CloseMessages
 // message.
-func (p *MessagePump) OnCloseMessages(event MessageItem) error {
+func (p *MessagePump) OnCloseMessages(_ MessageItem) error {
 	p.CloseMessages(false)
 	return nil
 }
@@ -2022,7 +2029,7 @@ func (p *MessagePump) processMessagesLoop() error {
 			break
 		}
 	}
-	return nil
+	return nil //nolint:nilerr // dispatch errors are reported to handleException and the loop continues like Python
 }
 
 // CloseMessages closes the message queue and optionally waits for the queue to
@@ -2208,12 +2215,6 @@ func (p *MessagePump) addTimer(timer *Timer) {
 	p.mu.Unlock()
 }
 
-func (p *MessagePump) removeTimer(timer *Timer) {
-	p.mu.Lock()
-	delete(p.timers, timer)
-	p.mu.Unlock()
-}
-
 func (p *MessagePump) stopAllTimers() {
 	p.mu.Lock()
 	timers := make([]*Timer, 0, len(p.timers))
@@ -2349,20 +2350,14 @@ func buildTypeChain(owner any) []typeNode {
 			}
 			value = value.Elem()
 		}
-		if value.Type() == nil || seen[value.Type()] {
+		if seen[value.Type()] {
 			return
 		}
 		seen[value.Type()] = true
 		nodes = append(nodes, typeNode{typ: value.Type(), val: value})
 
-		elem := value
-		if elem.Kind() == reflect.Pointer {
-			if elem.IsNil() {
-				return
-			}
-			elem = elem.Elem()
-		}
-		if elem.Kind() != reflect.Struct {
+		elem, ok := embeddedStructValue(value)
+		if !ok {
 			return
 		}
 		for index := 0; index < elem.NumField(); index++ {
@@ -2370,40 +2365,57 @@ func buildTypeChain(owner any) []typeNode {
 			if !fieldInfo.Anonymous {
 				continue
 			}
-			fieldValue := elem.Field(index)
-			// Methods obtained through an unexported embedded field carry a
-			// read-only flag that makes reflect.Value.Call panic. Re-derive
-			// the field value via NewAt to clear the flag; the field is
-			// addressable because elem is addressable (buildTypeChain always
-			// works on a pointer).
-			if fieldValue.CanAddr() && !fieldValue.CanInterface() {
-				fieldValue = reflect.NewAt(fieldValue.Type(), unsafe.Pointer(fieldValue.UnsafeAddr())).Elem()
-			}
-			if fieldInfo.Type.Kind() == reflect.Interface {
-				if fieldValue.IsNil() {
-					continue
-				}
-				walk(fieldValue.Elem())
-				continue
-			}
-			if fieldInfo.Type.Kind() == reflect.Pointer {
-				if fieldValue.IsNil() {
-					continue
-				}
-				walk(fieldValue)
-				continue
-			}
-			if fieldValue.CanAddr() {
-				walk(fieldValue.Addr())
-			} else if fieldValue.CanInterface() {
-				addressable := reflect.New(fieldValue.Type())
-				addressable.Elem().Set(fieldValue)
-				walk(addressable)
-			}
+			walkEmbeddedField(elem.Field(index), fieldInfo.Type, walk)
 		}
 	}
 	walk(rv)
 	return nodes
+}
+
+// embeddedStructValue returns the struct value reached by dereferencing value
+// if it is a non-nil pointer, reporting false when there are no embedded
+// fields to walk.
+func embeddedStructValue(value reflect.Value) (reflect.Value, bool) {
+	elem := value
+	if elem.Kind() == reflect.Pointer {
+		if elem.IsNil() {
+			return reflect.Value{}, false
+		}
+		elem = elem.Elem()
+	}
+	if elem.Kind() != reflect.Struct {
+		return reflect.Value{}, false
+	}
+	return elem, true
+}
+
+// walkEmbeddedField visits an anonymous struct field through the embedding
+// hierarchy. Methods obtained through an unexported embedded field carry a
+// read-only flag that makes reflect.Value.Call panic. Re-derive the field
+// value via NewAt to clear the flag; the field is addressable because elem is
+// addressable (buildTypeChain always works on a pointer).
+func walkEmbeddedField(fieldValue reflect.Value, fieldType reflect.Type, walk func(reflect.Value)) {
+	if fieldValue.CanAddr() && !fieldValue.CanInterface() {
+		fieldValue = reflect.NewAt(fieldValue.Type(), unsafe.Pointer(fieldValue.UnsafeAddr())).Elem()
+	}
+	switch fieldType.Kind() {
+	case reflect.Interface:
+		if !fieldValue.IsNil() {
+			walk(fieldValue.Elem())
+		}
+	case reflect.Pointer:
+		if !fieldValue.IsNil() {
+			walk(fieldValue)
+		}
+	default:
+		if fieldValue.CanAddr() {
+			walk(fieldValue.Addr())
+		} else if fieldValue.CanInterface() {
+			addressable := reflect.New(fieldValue.Type())
+			addressable.Elem().Set(fieldValue)
+			walk(addressable)
+		}
+	}
 }
 
 // declaredMethodCache caches, per type, the set of methods that type declares
@@ -2419,7 +2431,9 @@ func declaredMethodSet(t reflect.Type) map[string]struct{} {
 		return nil
 	}
 	if cached, ok := declaredMethodCache.Load(t); ok {
-		return cached.(map[string]struct{})
+		if cachedSet, typeOK := cached.(map[string]struct{}); typeOK {
+			return cachedSet
+		}
 	}
 	set := make(map[string]struct{})
 	for _, candidate := range methodReceiverTypes(t) {
@@ -2432,7 +2446,10 @@ func declaredMethodSet(t reflect.Type) map[string]struct{} {
 		}
 	}
 	actual, _ := declaredMethodCache.LoadOrStore(t, set)
-	return actual.(map[string]struct{})
+	if cachedSet, ok := actual.(map[string]struct{}); ok {
+		return cachedSet
+	}
+	return set
 }
 
 // methodReceiverTypes returns the types whose method sets form t's method set:
