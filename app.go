@@ -3167,6 +3167,17 @@ func appRunOnScreenPump(screen any, fn func()) {
 		fn()
 		return
 	}
+	// During startup the initial screen's pump is gated inside
+	// Screen.PreProcess until App.OnMount runs; the gate is released later by
+	// this goroutine (the app pump) in runStartupSequence. A callback posted
+	// now cannot run until then, so waiting would only hit the 10s fallback
+	// and drop fn. The gated screen pump is idle, so run inline instead.
+	if app := appOf(pump.App()); app != nil &&
+		currentActiveMessagePump() == &app.MessagePump &&
+		app.startupScreenGated() && pump == screenPumpOf(app.Screen()) {
+		fn()
+		return
+	}
 	done := make(chan struct{})
 	var ran atomic.Bool
 	callback := func() {
