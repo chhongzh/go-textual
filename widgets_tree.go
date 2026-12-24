@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 )
 
@@ -1165,7 +1169,7 @@ type Tree struct {
 	updates          int
 	treeNodes        map[NodeID]*TreeNode
 	currentID        int
-	lineCache        *txpycompat.LRUCache[treeLineCacheKey, *Strip]
+	lineCache        *txpycompat.LRUCache[treeLineCacheKey, *txrender.Strip]
 	treeLinesCached  []treeLine
 	cursorNode       *TreeNode
 	pseudoClassState PseudoClasses
@@ -1231,7 +1235,7 @@ func (t *Tree) InitTree(owner any, label any, data any, options ...any) {
 	t.updates = 0
 	t.treeNodes = map[NodeID]*TreeNode{}
 	t.currentID = 0
-	t.lineCache = txpycompat.NewLRUCache[treeLineCacheKey, *Strip](1024)
+	t.lineCache = txpycompat.NewLRUCache[treeLineCacheKey, *txrender.Strip](1024)
 	t.treeLinesCached = nil
 	t.cursorNode = nil
 	t.pseudoClassState = PseudoClasses{}
@@ -1974,13 +1978,13 @@ func (t *Tree) OnIdle(event *Idle) {
 
 // RenderLines renders the tree into lines, refreshing the cached pseudo class
 // state (Python's Tree.render_lines).
-func (t *Tree) RenderLines(crop txgeom.Region) []*Strip {
+func (t *Tree) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	t.pseudoClassState = t.GetPseudoClassState()
 	return t.ScrollView.RenderLines(crop)
 }
 
 // RenderLine renders a single line of the tree (Python's Tree.render_line).
-func (t *Tree) RenderLine(y int) *Strip {
+func (t *Tree) RenderLine(y int) *txrender.Strip {
 	width := t.Size().Width
 	scrollOffset := t.ScrollOffset()
 	style := t.RichStyle()
@@ -2036,12 +2040,12 @@ func treePathUpdates(path []*TreeNode) string {
 // renderLine renders a single tree line within the cell range x1..x2, using a
 // cache keyed by line, hover state, width, update counters and pseudo class
 // state (Python's Tree._render_line).
-func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *Strip {
+func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
 	treeLines := t.treeLines()
 	width := t.Size().Width
 
 	if y >= len(treeLines) {
-		return StripBlank(width, baseStyle)
+		return txrender.StripBlank(width, baseStyle)
 	}
 
 	line := treeLines[y]
@@ -2155,8 +2159,8 @@ func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *Strip {
 		if width > padWidth {
 			padWidth = width
 		}
-		segments = LinePad(segments, 0, padWidth-guides.CellLen(), lineStyle)
-		strip = NewStrip(segments)
+		segments = txrender.LinePad(segments, 0, padWidth-guides.CellLen(), lineStyle)
+		strip = txrender.NewStrip(segments)
 		t.lineCache.Set(cacheKey, strip)
 	}
 

@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txcolor "github.com/chhongzh/go-textualize/color"
@@ -45,7 +45,7 @@ var canvasLineTypeIndex = map[CanvasLineType]int{
 // unknown value like Python's dictionary lookup (KeyError). An empty line
 // type is treated as "thin" so the zero value of the primitive structs is
 // useful.
-func canvasLineTypeValue(lineType CanvasLineType) int {
+func CanvasLineTypeValue(lineType CanvasLineType) int {
 	if lineType == "" {
 		lineType = CanvasLineThin
 	}
@@ -97,8 +97,8 @@ func (h HorizontalLine) Render(canvas *Canvas) {
 	if y < 0 || y > canvas.height-1 {
 		return
 	}
-	boxLine := canvas.box[y]
-	lineTypeIndex := canvasLineTypeValue(h.LineType)
+	boxLine := canvas.Box[y]
+	lineTypeIndex := CanvasLineTypeValue(h.LineType)
 
 	right := x + h.Length - 1
 	xLo, xHi := canvas.xBounds(x, x+h.Length)
@@ -116,7 +116,7 @@ func (h HorizontalLine) Render(canvas *Canvas) {
 		boxLine[boxX] = CombineQuads(canvasBoxGet(boxLine, boxX), lineQuad)
 	}
 
-	canvas.spans[y] = append(canvas.spans[y], canvasSpan{Start: x, End: x + h.Length, Color: h.Color})
+	canvas.Spans[y] = append(canvas.Spans[y], canvasSpan{Start: x, End: x + h.Length, Color: h.Color})
 }
 
 // VerticalLine is a vertical line primitive.
@@ -144,8 +144,8 @@ func (v VerticalLine) Render(canvas *Canvas) {
 	if x < 0 || x >= canvas.width {
 		return
 	}
-	lineTypeIndex := canvasLineTypeValue(v.LineType)
-	box := canvas.box
+	lineTypeIndex := CanvasLineTypeValue(v.LineType)
+	box := canvas.Box
 
 	yLo, yHi := canvas.yBounds(y, y+v.Length)
 	inRange := func(value int) bool { return value >= yLo && value < yHi }
@@ -165,7 +165,7 @@ func (v VerticalLine) Render(canvas *Canvas) {
 
 	span := canvasSpan{Start: x, End: x + 1, Color: v.Color}
 	for spanY := range canvas.YRange(y, y+v.Length) {
-		canvas.spans[spanY] = append(canvas.spans[spanY], span)
+		canvas.Spans[spanY] = append(canvas.Spans[spanY], span)
 	}
 }
 
@@ -215,9 +215,9 @@ func (r Rectangle) Render(canvas *Canvas) {
 type Canvas struct {
 	width  int
 	height int
-	lines  [][]rune
-	box    []map[int]Quad
-	spans  [][]canvasSpan
+	Lines  [][]rune
+	Box    []map[int]Quad
+	Spans  [][]canvasSpan
 }
 
 // NewCanvas creates a Canvas of the given width and height (in cells).
@@ -226,19 +226,19 @@ func NewCanvas(width, height int) *Canvas {
 	if allocHeight < 0 {
 		allocHeight = 0
 	}
-	blankLine := []rune(stripRepeatSpaces(width))
+	blankLine := []rune(StripRepeatSpaces(width))
 	canvas := &Canvas{
 		width:  width,
 		height: height,
-		lines:  make([][]rune, allocHeight),
-		box:    make([]map[int]Quad, allocHeight),
-		spans:  make([][]canvasSpan, allocHeight),
+		Lines:  make([][]rune, allocHeight),
+		Box:    make([]map[int]Quad, allocHeight),
+		Spans:  make([][]canvasSpan, allocHeight),
 	}
 	for row := 0; row < allocHeight; row++ {
 		line := make([]rune, len(blankLine))
 		copy(line, blankLine)
-		canvas.lines[row] = line
-		canvas.box[row] = make(map[int]Quad)
+		canvas.Lines[row] = line
+		canvas.Box[row] = make(map[int]Quad)
 	}
 	return canvas
 }
@@ -300,8 +300,8 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 		}
 	}
 
-	for rowIndex, boxRow := range c.box {
-		line := c.lines[rowIndex]
+	for rowIndex, boxRow := range c.Box {
+		line := c.Lines[rowIndex]
 		for offset, quad := range boxRow {
 			character, ok := BoxCharacters[quad]
 			if !ok {
@@ -319,12 +319,12 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 	width := c.width
 	color := txcolor.Transparent
 	if baseStyle.Bgcolor != nil {
-		color = stripColorFromRich(baseStyle.Bgcolor)
+		color = StripColorFromRich(baseStyle.Bgcolor)
 	}
 
-	strips := make([]*Strip, 0, len(c.spans))
-	for rowIndex, rawSpans := range c.spans {
-		line := c.lines[rowIndex]
+	strips := make([]*Strip, 0, len(c.Spans))
+	for rowIndex, rawSpans := range c.Spans {
+		line := c.Lines[rowIndex]
 		text := string(line)
 
 		if len(rawSpans) > 0 {
@@ -370,10 +370,10 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 							}
 						}
 					}
-					foreground := rich.StyleFromColor(stripRichColor(colors[styleIndex]))
+					foreground := rich.StyleFromColor(StripRichColor(colors[styleIndex]))
 					style := baseStyle.Add(&foreground)
 					segments = append(segments, rich.Segment{
-						Text:  canvasPySlice(text, point.offset, nextOffset),
+						Text:  CanvasPySlice(text, point.offset, nextOffset),
 						Style: &style,
 					})
 				}
@@ -390,7 +390,7 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 
 // canvasPySlice implements Python string slicing text[start:end] with
 // negative indices and clamping (no step).
-func canvasPySlice(text string, start, end int) string {
+func CanvasPySlice(text string, start, end int) string {
 	runes := []rune(text)
 	length := len(runes)
 	if start < 0 {

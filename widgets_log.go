@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -160,7 +164,7 @@ type Log struct {
 	lines           []string
 	width           int
 	updates         int
-	renderLineCache *txpycompat.LRUCache[int, *Strip]
+	renderLineCache *txpycompat.LRUCache[int, *txrender.Strip]
 	clearY          int
 }
 
@@ -204,7 +208,7 @@ func (l *Log) initLog(owner any, options ...any) {
 	l.Widget.Init(owner, widgetOptions...)
 	l.Highlight = config.highlight
 	l.lines = []string{}
-	l.renderLineCache = txpycompat.NewLRUCache[int, *Strip](1024)
+	l.renderLineCache = txpycompat.NewLRUCache[int, *txrender.Strip](1024)
 	l.Highlighter = rich.NewReprHighlighter()
 
 	l.maxLinesReactive = NewVar(widgetOptInt{})
@@ -369,7 +373,7 @@ func (l *Log) pruneMaxLines() {
 	}
 	// Lines have been removed, so the y values in the cache are out of sync.
 	// Calculate the shifted cache values, clear the cache, then restore them.
-	updatedCache := make(map[int]*Strip)
+	updatedCache := make(map[int]*txrender.Strip)
 	for _, y := range l.renderLineCache.Keys() {
 		if y > removeLines {
 			if strip, ok := l.renderLineCache.Get(y); ok {
@@ -508,16 +512,16 @@ func (l *Log) logConsole() *rich.Console {
 }
 
 // RenderLine renders a line of content (Python's render_line).
-func (l *Log) RenderLine(y int) *Strip {
+func (l *Log) RenderLine(y int) *txrender.Strip {
 	scroll := l.ScrollOffset()
 	return l.renderLineAt(scroll.Y+y, scroll.X, l.Size().Width)
 }
 
 // renderLineAt renders a line into a cropped strip (Python's _render_line).
-func (l *Log) renderLineAt(y, scrollX, width int) *Strip {
+func (l *Log) renderLineAt(y, scrollX, width int) *txrender.Strip {
 	richStyle := l.RichStyle()
 	if y < 0 || y >= len(l.lines) {
-		return StripBlank(width, richStyle)
+		return txrender.StripBlank(width, richStyle)
 	}
 	line := l.renderLineStrip(y, richStyle)
 	line = line.CropExtend(scrollX, scrollX+width, richStyle)
@@ -527,7 +531,7 @@ func (l *Log) renderLineAt(y, scrollX, width int) *Strip {
 
 // renderLineStrip renders a line into an uncropped Strip (Python's
 // _render_line_strip).
-func (l *Log) renderLineStrip(y int, richStyle rich.Style) *Strip {
+func (l *Log) renderLineStrip(y int, richStyle rich.Style) *txrender.Strip {
 	selection := l.TextSelection()
 	if selection == nil {
 		if cached, ok := l.renderLineCache.Get(y); ok {
@@ -535,7 +539,7 @@ func (l *Log) renderLineStrip(y int, richStyle rich.Style) *Strip {
 		}
 	}
 	if y < 0 || y >= len(l.lines) {
-		return StripBlank(l.Size().Width, richStyle)
+		return txrender.StripBlank(l.Size().Width, richStyle)
 	}
 
 	processed := LogProcessLine(l.lines[y])
@@ -556,7 +560,7 @@ func (l *Log) renderLineStrip(y int, richStyle rich.Style) *Strip {
 		}
 	}
 
-	line := NewStrip(lineText.RenderSegments(l.logConsole()), rich.CellLen(processed))
+	line := txrender.NewStrip(lineText.RenderSegments(l.logConsole()), rich.CellLen(processed))
 
 	if selection != nil {
 		l.renderLineCache.Set(y, line)

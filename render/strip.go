@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
@@ -68,7 +68,7 @@ type LineFilterApplier interface {
 // It mirrors textual.strip.StripRenderable and implements rich.Renderable and
 // rich.Measurable.
 type StripRenderable struct {
-	strips []*Strip
+	Strips []*Strip
 	width  *int
 }
 
@@ -77,7 +77,7 @@ type StripRenderable struct {
 // The optional width corresponds to Python's `width` argument; when omitted
 // the width is measured from the widest strip.
 func NewStripRenderable(strips []*Strip, width ...int) *StripRenderable {
-	renderable := &StripRenderable{strips: strips}
+	renderable := &StripRenderable{Strips: strips}
 	if len(width) > 0 {
 		w := width[0]
 		renderable.width = &w
@@ -91,12 +91,12 @@ func (s *StripRenderable) Render(console *rich.Console, options rich.ConsoleOpti
 	if s == nil {
 		return nil
 	}
-	total := len(s.strips)
-	for _, strip := range s.strips {
+	total := len(s.Strips)
+	for _, strip := range s.Strips {
 		total += strip.Len()
 	}
 	segments := make([]rich.Segment, 0, total)
-	for _, strip := range s.strips {
+	for _, strip := range s.Strips {
 		segments = append(segments, strip.Segments...)
 		segments = append(segments, rich.SegmentLine())
 	}
@@ -110,7 +110,7 @@ func (s *StripRenderable) Measure(console *rich.Console, options rich.ConsoleOpt
 	}
 	var width int
 	if s.width == nil {
-		for _, strip := range s.strips {
+		for _, strip := range s.Strips {
 			if cellLength := strip.CellLength(); cellLength > width {
 				width = cellLength
 			}
@@ -129,17 +129,17 @@ type Strip struct {
 	// Segments is the list of segments in the strip (Python's _segments).
 	Segments []rich.Segment
 
-	cellLength *int // nil means "not known yet" (Python's _cell_length is None)
+	CachedCellLength *int // nil means "not known yet" (Python's _cell_length is None)
 
 	divideCache     *txpycompat.FIFOCache[string, []*Strip]
 	cropCache       *txpycompat.FIFOCache[stripCropKey, *Strip]
 	styleCache      *txpycompat.FIFOCache[stripStyleKey, *Strip]
 	filterCache     *txpycompat.FIFOCache[stripFilterKey, *Strip]
-	lineLengthCache *txpycompat.FIFOCache[stripLengthKey, *Strip]
+	LineLengthCache *txpycompat.FIFOCache[stripLengthKey, *Strip]
 	cropExtendCache *txpycompat.FIFOCache[stripCropExtendKey, *Strip]
 	offsetsCache    *txpycompat.FIFOCache[stripOffsetKey, *Strip]
 
-	renderCache  *string
+	RenderCache  *string
 	linkIDs      map[string]struct{}
 	linkIDsSet   bool
 	cellCount    int
@@ -190,7 +190,7 @@ func NewStrip(segments []rich.Segment, cellLength ...int) *Strip {
 	copy(strip.Segments, segments)
 	if len(cellLength) > 0 {
 		cl := cellLength[0]
-		strip.cellLength = &cl
+		strip.CachedCellLength = &cl
 	}
 	return strip
 }
@@ -202,7 +202,7 @@ func newStripWithCellLength(segments []rich.Segment, cellLength *int) *Strip {
 	copy(strip.Segments, segments)
 	if cellLength != nil {
 		cl := *cellLength
-		strip.cellLength = &cl
+		strip.CachedCellLength = &cl
 	}
 	return strip
 }
@@ -261,7 +261,7 @@ func (s *Strip) LinkIDs() map[string]struct{} {
 // definition string.
 func BlankStrip(cellLength int, style ...any) *Strip {
 	segmentStyle := resolveStripStyle(style)
-	return NewStrip([]rich.Segment{{Text: stripRepeatSpaces(cellLength), Style: segmentStyle}}, cellLength)
+	return NewStrip([]rich.Segment{{Text: StripRepeatSpaces(cellLength), Style: segmentStyle}}, cellLength)
 }
 
 // NewBlankStrip is an alias for [BlankStrip].
@@ -317,7 +317,7 @@ func AlignStrips(
 	shapeHeight := len(lineLengths)
 
 	blankLines := func(count int) []*Strip {
-		blank := NewStrip([]rich.Segment{{Text: stripRepeatSpaces(width), Style: &style}}, width)
+		blank := NewStrip([]rich.Segment{{Text: StripRepeatSpaces(width), Style: &style}}, width)
 		result := make([]*Strip, count)
 		for index := range result {
 			result[index] = blank
@@ -415,11 +415,11 @@ func (s *Strip) IndexToCellPosition(index int) (int, error) {
 // CellLength returns the number of cells required to render this strip
 // (Python's Strip.cell_length). The result is cached.
 func (s *Strip) CellLength() int {
-	if s.cellLength == nil {
+	if s.CachedCellLength == nil {
 		cellLength := GetLineLength(s.Segments)
-		s.cellLength = &cellLength
+		s.CachedCellLength = &cellLength
 	}
-	return *s.cellLength
+	return *s.CachedCellLength
 }
 
 // JoinStrips joins a number of strips into one (Python's Strip.join
@@ -439,7 +439,7 @@ func JoinStrips(strips []*Strip) *Strip {
 	var cellLength *int
 	allKnown := true
 	for _, strip := range joinStrips {
-		if strip.cellLength == nil {
+		if strip.CachedCellLength == nil {
 			allKnown = false
 			break
 		}
@@ -447,8 +447,8 @@ func JoinStrips(strips []*Strip) *Strip {
 	if allKnown {
 		total := 0
 		for _, strip := range joinStrips {
-			if strip.cellLength != nil {
-				total += *strip.cellLength
+			if strip.CachedCellLength != nil {
+				total += *strip.CachedCellLength
 			}
 		}
 		cellLength = &total
@@ -458,7 +458,7 @@ func JoinStrips(strips []*Strip) *Strip {
 
 	allRendered := true
 	for _, strip := range joinStrips {
-		if strip.renderCache == nil {
+		if strip.RenderCache == nil {
 			allRendered = false
 			break
 		}
@@ -466,10 +466,10 @@ func JoinStrips(strips []*Strip) *Strip {
 	if allRendered {
 		var builder strings.Builder
 		for _, strip := range joinStrips {
-			builder.WriteString(*strip.renderCache)
+			builder.WriteString(*strip.RenderCache)
 		}
 		rendered := builder.String()
-		joinedStrip.renderCache = &rendered
+		joinedStrip.RenderCache = &rendered
 	}
 	return joinedStrip
 }
@@ -565,7 +565,7 @@ func (s *Strip) ExtendCellLength(cellLength int, style ...any) *Strip {
 		segments := make([]rich.Segment, len(s.Segments)+1)
 		copy(segments, s.Segments)
 		segments[len(s.Segments)] = rich.Segment{
-			Text:  stripRepeatSpaces(missingSpace),
+			Text:  StripRepeatSpaces(missingSpace),
 			Style: resolveStripStyle(style),
 		}
 		return NewStrip(segments, cellLength)
@@ -582,10 +582,10 @@ func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
 
 	stylePtr := resolveStripStyle(style)
 	cacheKey := stripLengthKey{cellLength: cellLength, style: stripStyleKeyOf(stylePtr)}
-	if s.lineLengthCache == nil {
-		s.lineLengthCache = txpycompat.NewFIFOCache[stripLengthKey, *Strip](4)
+	if s.LineLengthCache == nil {
+		s.LineLengthCache = txpycompat.NewFIFOCache[stripLengthKey, *Strip](4)
 	}
-	if cachedStrip, ok := s.lineLengthCache.Get(cacheKey); ok {
+	if cachedStrip, ok := s.LineLengthCache.Get(cacheKey); ok {
 		return cachedStrip
 	}
 
@@ -597,7 +597,7 @@ func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
 		newLine := make([]rich.Segment, len(s.Segments)+1)
 		copy(newLine, s.Segments)
 		newLine[len(s.Segments)] = rich.Segment{
-			Text:  stripRepeatSpaces(cellLength - currentCellLength),
+			Text:  StripRepeatSpaces(cellLength - currentCellLength),
 			Style: stylePtr,
 		}
 		strip = NewStrip(newLine, cellLength)
@@ -622,14 +622,14 @@ func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
 		strip = NewStrip(newLine, cellLength)
 	}
 
-	s.lineLengthCache.Set(cacheKey, strip)
+	s.LineLengthCache.Set(cacheKey, strip)
 	return strip
 }
 
 // Simplify returns a new strip with segments joined where they share a style
 // (Python's Strip.simplify).
 func (s *Strip) Simplify() *Strip {
-	return newStripWithCellLength(rich.Simplify(s.Segments), s.cellLength)
+	return newStripWithCellLength(rich.Simplify(s.Segments), s.CachedCellLength)
 }
 
 // DiscardMeta returns a new strip with all meta removed from segment styles
@@ -645,7 +645,7 @@ func (s *Strip) DiscardMeta() *Strip {
 		style.Meta = nil
 		segments[index] = rich.Segment{Text: segment.Text, Style: &style, Control: segment.Control}
 	}
-	return newStripWithCellLength(segments, s.cellLength)
+	return newStripWithCellLength(segments, s.CachedCellLength)
 }
 
 // ApplyFilter applies a line filter to all segments in the strip
@@ -658,7 +658,7 @@ func (s *Strip) ApplyFilter(filter LineFilterApplier, background txcolor.Color) 
 	if cachedStrip, ok := s.filterCache.Get(cacheKey); ok {
 		return cachedStrip
 	}
-	cachedStrip := newStripWithCellLength(filter.Apply(s.Segments, background), s.cellLength)
+	cachedStrip := newStripWithCellLength(filter.Apply(s.Segments, background), s.CachedCellLength)
 	s.filterCache.Set(cacheKey, cachedStrip)
 	return cachedStrip
 }
@@ -681,7 +681,7 @@ func (s *Strip) StyleLinks(linkID string, linkStyle rich.Style) *Strip {
 		}
 		segments[index] = rich.Segment{Text: text, Style: newStyle, Control: control}
 	}
-	return newStripWithCellLength(segments, s.cellLength)
+	return newStripWithCellLength(segments, s.CachedCellLength)
 }
 
 // CropExtend crops the strip between two points, extending the length if
@@ -866,7 +866,7 @@ func (s *Strip) ApplyMeta(meta map[string]any) *Strip {
 
 // applyLinkStyle applies a link style to segments with "@click" meta (Python's
 // Strip._apply_link_style).
-func (s *Strip) applyLinkStyle(linkStyle rich.Style) *Strip {
+func (s *Strip) ApplyLinkStyle(linkStyle rich.Style) *Strip {
 	segments := make([]rich.Segment, len(s.Segments))
 	for index, segment := range s.Segments {
 		text, style, control := segment.Text, segment.Style, segment.Control
@@ -884,13 +884,7 @@ func (s *Strip) applyLinkStyle(linkStyle rich.Style) *Strip {
 		}
 		segments[index] = rich.Segment{Text: text, Style: newStyle, Control: control}
 	}
-	return newStripWithCellLength(segments, s.cellLength)
-}
-
-// ApplyLinkStyle applies a link style to segments with "@click" meta
-// (Python's Strip._apply_link_style).
-func (s *Strip) ApplyLinkStyle(linkStyle rich.Style) *Strip {
-	return s.applyLinkStyle(linkStyle)
+	return newStripWithCellLength(segments, s.CachedCellLength)
 }
 
 // StripRenderAnsi renders ANSI codes for a given style (Python's
@@ -919,7 +913,7 @@ func StripRenderStyle(style rich.Style, text string, colorSystem rich.ColorSyste
 // Render renders the strip into terminal sequences (Python's Strip.render).
 // The result is cached.
 func (s *Strip) Render(console *rich.Console) string {
-	if s.renderCache == nil {
+	if s.RenderCache == nil {
 		colorSystem := rich.ColorSystemTruecolor
 		if console != nil {
 			// Python: console._color_system or ColorSystem.TRUECOLOR.
@@ -936,9 +930,9 @@ func (s *Strip) Render(console *rich.Console) string {
 			}
 		}
 		rendered := builder.String()
-		s.renderCache = &rendered
+		s.RenderCache = &rendered
 	}
-	return *s.renderCache
+	return *s.RenderCache
 }
 
 // CropPad crops the strip to cellLength and adds optional padding (Python's
@@ -955,11 +949,11 @@ func (s *Strip) CropPad(cellLength, left, right int, style rich.Style) *Strip {
 	}
 	segments := make([]rich.Segment, 0, len(strip.Segments)+2)
 	if left != 0 {
-		segments = append(segments, rich.Segment{Text: stripRepeatSpaces(left), Style: &style})
+		segments = append(segments, rich.Segment{Text: StripRepeatSpaces(left), Style: &style})
 	}
 	segments = append(segments, strip.Segments...)
 	if right != 0 {
-		segments = append(segments, rich.Segment{Text: stripRepeatSpaces(right), Style: &style})
+		segments = append(segments, rich.Segment{Text: StripRepeatSpaces(right), Style: &style})
 	}
 	return NewStrip(segments, cellLength+left+right)
 }
@@ -1026,8 +1020,8 @@ func (s *Strip) ApplyOffsets(x, y int) *Strip {
 		segments[index] = rich.Segment{Text: text, Style: newStyle}
 		x += utf8.RuneCountInString(text)
 	}
-	strip := newStripWithCellLength(segments, s.cellLength)
-	strip.renderCache = s.renderCache
+	strip := newStripWithCellLength(segments, s.CachedCellLength)
+	strip.RenderCache = s.RenderCache
 	s.offsetsCache.Set(cacheKey, strip)
 	return strip
 }

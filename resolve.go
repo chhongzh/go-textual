@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -383,7 +387,7 @@ func ResolveFractionUnit(
 // styles.
 type BoxModelProvider interface {
 	Styles() *RenderStyles
-	GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error)
+	GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error)
 }
 
 // ResolveBoxModelsConfig holds the keyword arguments of ResolveBoxModels.
@@ -425,7 +429,7 @@ func ResolveBoxModels(
 	viewport txgeom.Size,
 	margin txgeom.Size,
 	options ...ResolveBoxModelsOption,
-) ([]BoxModel, error) {
+) ([]txrender.BoxModel, error) {
 	config := DefaultResolveBoxModelsConfig()
 	for _, option := range options {
 		if option != nil {
@@ -460,7 +464,7 @@ func ResolveBoxModels(
 	}
 
 	// Fixed box models.
-	boxModels := make([]*BoxModel, count)
+	boxModels := make([]*txrender.BoxModel, count)
 	hasFraction := false
 	for index := 0; index < count; index++ {
 		dimension := dimensions[index]
@@ -488,7 +492,7 @@ func ResolveBoxModels(
 
 	if !hasFraction {
 		// No fr units, so we're done.
-		result := make([]BoxModel, count)
+		result := make([]txrender.BoxModel, count)
 		for index, boxModel := range boxModels {
 			if boxModel != nil {
 				result[index] = *boxModel
@@ -506,7 +510,7 @@ func ResolveBoxModels(
 				totalRemaining.Add(totalRemaining, boxModels[index].Width)
 			}
 		}
-		remaining := size.Width - ratTruncInt(totalRemaining) - marginWidth
+		remaining := size.Width - txrender.RatTruncInt(totalRemaining) - marginWidth
 		if remaining < 0 {
 			remaining = 0
 		}
@@ -540,7 +544,7 @@ func ResolveBoxModels(
 				totalRemaining.Add(totalRemaining, boxModels[index].Height)
 			}
 		}
-		remaining := size.Height - ratTruncInt(totalRemaining) - marginHeight
+		remaining := size.Height - txrender.RatTruncInt(totalRemaining) - marginHeight
 		if remaining < 0 {
 			remaining = 0
 		}
@@ -568,7 +572,7 @@ func ResolveBoxModels(
 		heightFraction = fractionUnit
 	}
 
-	result := make([]BoxModel, count)
+	result := make([]txrender.BoxModel, count)
 	for index := 0; index < count; index++ {
 		if boxModels[index] != nil {
 			result[index] = *boxModels[index]

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -1571,9 +1575,9 @@ func (c *Content) wrapAndFormat(config contentWrapConfig) []*formattedLine {
 
 // RenderStrips renders the Visual into a list of strips (Python's
 // Content.render_strips). Part of the Visual protocol.
-func (c *Content) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+func (c *Content) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
 	if width == 0 {
-		return []*Strip{}
+		return []*txrender.Strip{}
 	}
 	getRule := func(key, defaultValue string) string {
 		return contentRulesString(options.Rules, key, defaultValue)
@@ -1601,10 +1605,10 @@ func (c *Content) RenderStrips(width int, height *int, style Style, options Rend
 			lines = lines[:*height]
 		}
 	}
-	stripLines := make([]*Strip, 0, len(lines))
+	stripLines := make([]*txrender.Strip, 0, len(lines))
 	for _, line := range lines {
 		segments, cellLength := line.toStrip(style)
-		stripLines = append(stripLines, NewStrip(segments, cellLength))
+		stripLines = append(stripLines, txrender.NewStrip(segments, cellLength))
 	}
 	return stripLines
 }

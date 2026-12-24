@@ -1,4 +1,4 @@
-package textual
+package render
 
 // render.go is a faithful Go port of textual/render.py.
 

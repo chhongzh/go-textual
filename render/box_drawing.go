@@ -1,4 +1,4 @@
-package textual
+package render
 
 // box_drawing.go is a Go port of textual/_box_drawing.py.
 //

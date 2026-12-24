@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -75,16 +79,16 @@ func (b *Blank) GetHeight(rules RulesMap, width int) int {
 
 // RenderStrips renders the Visual into an iterable of strips. It mirrors
 // Blank.render_strips.
-func (b *Blank) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+func (b *Blank) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
 	lineCount := 1
 	if height != nil {
 		lineCount = *height
 	}
 	if lineCount <= 0 {
-		return []*Strip{}
+		return []*txrender.Strip{}
 	}
-	strip := BlankStrip(width, b.richStyle)
-	strips := make([]*Strip, lineCount)
+	strip := txrender.BlankStrip(width, b.richStyle)
+	strips := make([]*txrender.Strip, lineCount)
 	for index := range strips {
 		strips[index] = strip
 	}

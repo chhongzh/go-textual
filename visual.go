@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -208,7 +212,7 @@ type Visual interface {
 	// width is the width of the desired render, height the height of the
 	// desired render or nil for any height, style the base style to render on
 	// top of, and options additional render options.
-	RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip
+	RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip
 
 	// GetOptimalWidth gets the optimal width of the Visual to display its
 	// content. The exact definition of "optimal width" is dependent on the
@@ -266,7 +270,7 @@ func WithToStripsPostStyle(postStyle Style) ToStripsOption {
 // widget is the widget that produced the visual, visual the Visual instance,
 // width the desired width (in cells), height the desired height (in lines) or
 // nil for no limit, and style the visual style.
-func VisualToStrips(widget any, visual Visual, width int, height *int, style Style, opts ...ToStripsOption) []*Strip {
+func VisualToStrips(widget any, visual Visual, width int, height *int, style Style, opts ...ToStripsOption) []*txrender.Strip {
 	options := toStripsOptions{applySelection: true}
 	for _, opt := range opts {
 		if opt != nil {
@@ -297,7 +301,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 
 	if visualWidgetAutoLinks(widget) && !visualWidgetIsContainer(widget) && !visualWidgetSelecting(widget) {
 		linkStyle := visualWidgetLinkStyle(widget)
-		linked := make([]*Strip, len(strips))
+		linked := make([]*txrender.Strip, len(strips))
 		for index, strip := range strips {
 			if strip == nil {
 				continue
@@ -317,7 +321,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 	combined := style.Add(Style{Reverse: &reverseFalse})
 	richStyle := combined.RichStyle()
 	if options.pad {
-		padded := make([]*Strip, len(strips))
+		padded := make([]*txrender.Strip, len(strips))
 		for index, strip := range strips {
 			if strip == nil {
 				padded[index] = nil
@@ -329,7 +333,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 	}
 	horizontal, vertical := visualWidgetContentAlign(widget)
 	if horizontal != txcsstypes.AlignHorizontalLeft || vertical != txcsstypes.AlignVerticalTop {
-		strips = AlignStrips(strips, richStyle, width, &heightValue, horizontal, vertical)
+		strips = txrender.AlignStrips(strips, richStyle, width, &heightValue, horizontal, vertical)
 	}
 	return strips
 }
@@ -621,7 +625,7 @@ func (r *RichVisual) GetHeight(rules RulesMap, width int) int {
 
 // RenderStrips renders the Rich renderable into a list of strips (Python's
 // RichVisual.render_strips). Part of the Visual protocol.
-func (r *RichVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+func (r *RichVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
 	console := r.console()
 	consoleOptions := r.consoleOptions(console)
 	highlight := false
@@ -647,9 +651,9 @@ func (r *RichVisual) RenderStrips(width int, height *int, style Style, options R
 			lines = lines[:limit]
 		}
 	}
-	strips := make([]*Strip, len(lines))
+	strips := make([]*txrender.Strip, len(lines))
 	for index, line := range lines {
-		strips[index] = NewStrip(line)
+		strips[index] = txrender.NewStrip(line)
 	}
 	return strips
 }
@@ -738,12 +742,12 @@ func (p *Padding) GetHeight(rules RulesMap, width int) int {
 
 // RenderStrips renders the padded visual into a list of strips (Python's
 // Padding.render_strips). Part of the Visual protocol.
-func (p *Padding) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+func (p *Padding) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
 	padding := p.spacing
 	top, right, bottom, left := padding.Top, padding.Right, padding.Bottom, padding.Left
 	renderWidth := width - (left + right)
 	if renderWidth <= 0 {
-		return []*Strip{}
+		return []*txrender.Strip{}
 	}
 
 	var renderHeight *int
@@ -755,7 +759,7 @@ func (p *Padding) RenderStrips(width int, height *int, style Style, options Rend
 
 	if !padding.IsZero() {
 		richStyle := style.RichStyle()
-		cropped := make([]*Strip, len(strips))
+		cropped := make([]*txrender.Strip, len(strips))
 		for index, strip := range strips {
 			if strip == nil {
 				cropped[index] = nil
@@ -765,16 +769,16 @@ func (p *Padding) RenderStrips(width int, height *int, style Style, options Rend
 		}
 		strips = cropped
 		if top > 0 {
-			blank := BlankStrip(width, richStyle)
-			topPadding := make([]*Strip, top)
+			blank := txrender.BlankStrip(width, richStyle)
+			topPadding := make([]*txrender.Strip, top)
 			for index := range topPadding {
 				topPadding[index] = blank
 			}
 			strips = append(topPadding, strips...)
 		}
 		if bottom > 0 {
-			blank := BlankStrip(width, richStyle)
-			bottomPadding := make([]*Strip, bottom)
+			blank := txrender.BlankStrip(width, richStyle)
+			bottomPadding := make([]*txrender.Strip, bottom)
 			for index := range bottomPadding {
 				bottomPadding[index] = blank
 			}

@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
@@ -37,7 +37,7 @@ func NewExtrema(minWidth, maxWidth, minHeight, maxHeight *big.Rat) Extrema {
 }
 
 // ratClone returns a copy of a rational number (nil stays nil).
-func ratClone(value *big.Rat) *big.Rat {
+func RatClone(value *big.Rat) *big.Rat {
 	if value == nil {
 		return nil
 	}
@@ -49,15 +49,15 @@ func ratClone(value *big.Rat) *big.Rat {
 // The result is clamped between the minimum and maximum widths. The input is
 // not modified; a new rational is returned.
 func (e Extrema) ApplyWidth(width *big.Rat) *big.Rat {
-	result := ratClone(width)
+	result := RatClone(width)
 	if result == nil {
 		result = new(big.Rat)
 	}
 	if e.MinWidth != nil && result.Cmp(e.MinWidth) < 0 {
-		result = ratClone(e.MinWidth)
+		result = RatClone(e.MinWidth)
 	}
 	if e.MaxWidth != nil && result.Cmp(e.MaxWidth) > 0 {
-		result = ratClone(e.MaxWidth)
+		result = RatClone(e.MaxWidth)
 	}
 	return result
 }
@@ -66,15 +66,15 @@ func (e Extrema) ApplyWidth(width *big.Rat) *big.Rat {
 // Extrema.apply_height). The input is not modified; a new rational is
 // returned.
 func (e Extrema) ApplyHeight(height *big.Rat) *big.Rat {
-	result := ratClone(height)
+	result := RatClone(height)
 	if result == nil {
 		result = new(big.Rat)
 	}
 	if e.MinHeight != nil && result.Cmp(e.MinHeight) < 0 {
-		result = ratClone(e.MinHeight)
+		result = RatClone(e.MinHeight)
 	}
 	if e.MaxHeight != nil && result.Cmp(e.MaxHeight) > 0 {
-		result = ratClone(e.MaxHeight)
+		result = RatClone(e.MaxHeight)
 	}
 	return result
 }
@@ -87,14 +87,14 @@ func (e Extrema) ApplyDimensions(width, height int) txgeom.Size {
 	widthRat := e.ApplyWidth(big.NewRat(int64(width), 1))
 	heightRat := e.ApplyHeight(big.NewRat(int64(height), 1))
 	return txgeom.Size{
-		Width:  ratTruncInt(widthRat),
-		Height: ratTruncInt(heightRat),
+		Width:  RatTruncInt(widthRat),
+		Height: RatTruncInt(heightRat),
 	}
 }
 
 // ratTruncInt converts a rational to an int, truncating toward zero (Python's
 // int(Fraction)).
-func ratTruncInt(value *big.Rat) int {
+func RatTruncInt(value *big.Rat) int {
 	if value == nil {
 		return 0
 	}

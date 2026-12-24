@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -197,9 +201,9 @@ type RichLog struct {
 	markupReactive     *Reactive[bool]
 	autoScrollReactive *Reactive[bool]
 
-	lines           []*Strip
+	lines           []*txrender.Strip
 	startLine       int
-	lineCache       *txpycompat.LRUCache[richLogLineCacheKey, *Strip]
+	lineCache       *txpycompat.LRUCache[richLogLineCacheKey, *txrender.Strip]
 	deferredRenders []DeferredRender
 	widestLineWidth int
 	sizeKnown       bool
@@ -245,8 +249,8 @@ func (r *RichLog) initRichLog(owner any, options ...any) {
 	}
 	r.Widget.Init(owner, widgetOptions...)
 
-	r.lines = []*Strip{}
-	r.lineCache = txpycompat.NewLRUCache[richLogLineCacheKey, *Strip](1024)
+	r.lines = []*txrender.Strip{}
+	r.lineCache = txpycompat.NewLRUCache[richLogLineCacheKey, *txrender.Strip](1024)
 	r.deferredRenders = []DeferredRender{}
 	r.Highlighter = rich.NewReprHighlighter()
 
@@ -460,11 +464,11 @@ func (r *RichLog) GetContentWidth(container txgeom.Size, viewport txgeom.Size) i
 
 // Lines returns a copy of the lines currently in the log (Python's lines
 // attribute).
-func (r *RichLog) Lines() []*Strip {
+func (r *RichLog) Lines() []*txrender.Strip {
 	if r == nil {
 		return nil
 	}
-	return append([]*Strip(nil), r.lines...)
+	return append([]*txrender.Strip(nil), r.lines...)
 }
 
 // LineCount returns the number of lines in the log.
@@ -603,9 +607,9 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 		if renderWidth > r.widestLineWidth {
 			r.widestLineWidth = renderWidth
 		}
-		r.lines = append(r.lines, StripBlank(renderWidth))
+		r.lines = append(r.lines, txrender.StripBlank(renderWidth))
 	} else {
-		strips := StripsFromLines(lines)
+		strips := txrender.StripsFromLines(lines)
 		for index, strip := range strips {
 			strips[index] = strip.AdjustCellLength(renderWidth)
 		}
@@ -648,7 +652,7 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 
 // Clear clears the text log (Python's clear).
 func (r *RichLog) Clear() *RichLog {
-	r.lines = []*Strip{}
+	r.lines = []*txrender.Strip{}
 	r.lineCache.Clear()
 	r.startLine = 0
 	r.widestLineWidth = 0
@@ -663,17 +667,17 @@ func (r *RichLog) Clear() *RichLog {
 // ---------------------------------------------------------------------------
 
 // RenderLine renders a line of the log (Python's render_line).
-func (r *RichLog) RenderLine(y int) *Strip {
+func (r *RichLog) RenderLine(y int) *txrender.Strip {
 	scroll := r.ScrollOffset()
 	line := r.renderLineAt(scroll.Y+y, scroll.X, r.ScrollableContentRegion().Width)
 	return line.ApplyStyle(r.RichStyle())
 }
 
 // renderLineAt renders a cached cropped line (Python's _render_line).
-func (r *RichLog) renderLineAt(y, scrollX, width int) *Strip {
+func (r *RichLog) renderLineAt(y, scrollX, width int) *txrender.Strip {
 	richStyle := r.RichStyle()
 	if y < 0 || y >= len(r.lines) {
-		return StripBlank(width, richStyle)
+		return txrender.StripBlank(width, richStyle)
 	}
 	key := richLogLineCacheKey{
 		y:       y + r.startLine,

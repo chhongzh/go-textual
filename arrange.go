@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -184,8 +188,8 @@ func arrangeDockWidgets(dockWidgets []any, region txgeom.Region, viewport txgeom
 		if err != nil {
 			return nil, txgeom.Spacing{}, err
 		}
-		widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
-		widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
+		widgetWidth := txrender.RatTruncInt(boxModel.Width) + boxModel.Margin.Width()
+		widgetHeight := txrender.RatTruncInt(boxModel.Height) + boxModel.Margin.Height()
 
 		var dockRegion txgeom.Region
 		switch edge {
@@ -265,16 +269,16 @@ func arrangeSplitWidgets(splitWidgets []any, size txgeom.Size, viewport txgeom.S
 		var splitRegion txgeom.Region
 		switch split {
 		case txcsstypes.DockEdgeBottom:
-			widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
+			widgetHeight := txrender.RatTruncInt(boxModel.Height) + boxModel.Margin.Height()
 			viewRegion, splitRegion = viewRegion.SplitHorizontal(-widgetHeight)
 		case txcsstypes.DockEdgeTop:
-			widgetHeight := ratTruncInt(boxModel.Height) + boxModel.Margin.Height()
+			widgetHeight := txrender.RatTruncInt(boxModel.Height) + boxModel.Margin.Height()
 			splitRegion, viewRegion = viewRegion.SplitHorizontal(widgetHeight)
 		case txcsstypes.DockEdgeLeft:
-			widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
+			widgetWidth := txrender.RatTruncInt(boxModel.Width) + boxModel.Margin.Width()
 			splitRegion, viewRegion = viewRegion.SplitVertical(widgetWidth)
 		case txcsstypes.DockEdgeRight:
-			widgetWidth := ratTruncInt(boxModel.Width) + boxModel.Margin.Width()
+			widgetWidth := txrender.RatTruncInt(boxModel.Width) + boxModel.Margin.Width()
 			viewRegion, splitRegion = viewRegion.SplitVertical(-widgetWidth)
 		default:
 			return nil, txgeom.Region{}, fmt.Errorf("AssertionError: invalid value for split edge")

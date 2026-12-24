@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
 // widgets_masked_input.go is a faithful Go port of
 // textual/widgets/_masked_input.py (and the re-export shim
 // textual/widgets/masked_input.py).
@@ -908,9 +912,9 @@ func (m *MaskedInput) ValueText() *rich.Text {
 }
 
 // RenderLine renders a single line of the masked input (Python's render_line).
-func (m *MaskedInput) RenderLine(y int) *Strip {
+func (m *MaskedInput) RenderLine(y int) *txrender.Strip {
 	if y != 0 {
-		return StripBlank(m.Size().Width, m.RichStyle())
+		return txrender.StripBlank(m.Size().Width, m.RichStyle())
 	}
 
 	result := m.valueText()
@@ -957,7 +961,7 @@ func (m *MaskedInput) RenderLine(y int) *Strip {
 	}
 
 	scrollX := m.ScrollOffset().X
-	strip := NewStrip(segments).Crop(scrollX, scrollX+width)
+	strip := txrender.NewStrip(segments).Crop(scrollX, scrollX+width)
 	return strip.ApplyStyle(m.RichStyle())
 }
 

@@ -1,4 +1,4 @@
-package textual
+package render
 
 // pad.go is a faithful Go port of textual/pad.py.
 

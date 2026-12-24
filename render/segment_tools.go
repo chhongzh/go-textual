@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
@@ -28,7 +28,7 @@ import (
 // A width of zero or less produces an empty segment, matching Python's
 // `" " * width` semantics.
 func MakeBlank(width int, style rich.Style) rich.Segment {
-	return rich.Segment{Text: stripRepeatSpaces(width), Style: &style}
+	return rich.Segment{Text: StripRepeatSpaces(width), Style: &style}
 }
 
 // NoCellPositionForIndex is returned when a character index does not fall
@@ -369,7 +369,7 @@ func hatchRuneIsSpace(character rune) bool {
 }
 
 // stripRepeatSpaces returns n spaces, or "" when n <= 0 (Python's " " * n).
-func stripRepeatSpaces(n int) string {
+func StripRepeatSpaces(n int) string {
 	if n <= 0 {
 		return ""
 	}

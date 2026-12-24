@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -231,7 +235,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			if err != nil {
 				return 0, err
 			}
-			if value := ratTruncInt(resolved); value > width {
+			if value := txrender.RatTruncInt(resolved); value > width {
 				width = value
 			}
 		}
@@ -240,7 +244,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			if err != nil {
 				return 0, err
 			}
-			if value := ratTruncInt(resolved); value < width {
+			if value := txrender.RatTruncInt(resolved); value < width {
 				width = value
 			}
 		}
@@ -257,7 +261,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			if err != nil {
 				return 0, err
 			}
-			if value := ratTruncInt(resolved); value > height {
+			if value := txrender.RatTruncInt(resolved); value > height {
 				height = value
 			}
 		}
@@ -266,7 +270,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			if err != nil {
 				return 0, err
 			}
-			if value := ratTruncInt(resolved); value < height {
+			if value := txrender.RatTruncInt(resolved); value < height {
 				height = value
 			}
 		}
@@ -446,8 +450,8 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 			boxHeight = resolveRatFromInt(cellSize.Height)
 		}
 
-		regionWidth := ratTruncInt(new(big.Rat).Add(boxWidth, resolveRatFromInt(margin.Width())))
-		regionHeight := ratTruncInt(new(big.Rat).Add(boxHeight, resolveRatFromInt(margin.Height())))
+		regionWidth := txrender.RatTruncInt(new(big.Rat).Add(boxWidth, resolveRatFromInt(margin.Width())))
+		regionHeight := txrender.RatTruncInt(new(big.Rat).Add(boxHeight, resolveRatFromInt(margin.Height())))
 		region := txgeom.Region{X: x, Y: y, Width: regionWidth, Height: regionHeight}.
 			CropSize(cellSize).
 			Shrink(margin).

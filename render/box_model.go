@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -29,8 +29,8 @@ type BoxModel struct {
 // mutations of the arguments do not affect the box model.
 func NewBoxModel(width, height *big.Rat, margin txgeom.Spacing) BoxModel {
 	return BoxModel{
-		Width:  ratClone(width),
-		Height: ratClone(height),
+		Width:  RatClone(width),
+		Height: RatClone(height),
 		Margin: margin,
 	}
 }

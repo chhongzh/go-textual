@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -1382,13 +1386,13 @@ func inputConsoleAndOptions(w *Widget) (*rich.Console, rich.ConsoleOptions) {
 }
 
 // RenderLine renders a single line of the input (Python's render_line).
-func (i *Input) RenderLine(y int) *Strip {
+func (i *Input) RenderLine(y int) *txrender.Strip {
 	if y != 0 {
-		return StripBlank(i.Size().Width, i.RichStyle())
+		return txrender.StripBlank(i.Size().Width, i.RichStyle())
 	}
 	console, consoleOptions := inputConsoleAndOptions(i.WidgetBase())
 	maxContentWidth := i.ScrollableContentRegion().Width
-	var strip *Strip
+	var strip *txrender.Strip
 
 	if i.Value() == "" {
 		placeholder := rich.NewText(i.Placeholder(),
@@ -1406,7 +1410,7 @@ func (i *Input) RenderLine(y int) *Strip {
 			}
 		}
 		options := consoleOptions.UpdateWidth(maxContentWidth + 1)
-		strip = NewStrip(console.Render(placeholder, &options))
+		strip = txrender.NewStrip(console.Render(placeholder, &options))
 	} else {
 		result := i.valueText()
 		value := i.Value()
@@ -1443,7 +1447,7 @@ func (i *Input) RenderLine(y int) *Strip {
 
 		options := consoleOptions.UpdateWidth(i.ContentWidth())
 		segments := console.Render(result, &options)
-		strip = NewStrip(segments)
+		strip = txrender.NewStrip(segments)
 		scrollX := i.ScrollOffset().X
 		strip = strip.Crop(scrollX, scrollX+maxContentWidth+1)
 		strip = strip.ExtendCellLength(maxContentWidth + 1)

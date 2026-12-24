@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -2275,7 +2279,7 @@ type TextArea struct {
 	highlights              map[int][]TextAreaHighlight
 	highlightQuery          any
 	cursorOffset            txgeom.Offset
-	lineCache               *txpycompat.LRUCache[textAreaLineCacheKey, *Strip]
+	lineCache               *txpycompat.LRUCache[textAreaLineCacheKey, *txrender.Strip]
 	blinkTimer              *Timer
 
 	// renderMu serializes rendering with refresh requests and other style
@@ -2399,7 +2403,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	t.cursorOffset = txgeom.Offset{}
 	t.highlights = map[int][]TextAreaHighlight{}
 	t.History = NewEditHistory(config.maxCheckpoints, 2.0, 100)
-	t.lineCache = txpycompat.NewLRUCache[textAreaLineCacheKey, *Strip](1024)
+	t.lineCache = txpycompat.NewLRUCache[textAreaLineCacheKey, *txrender.Strip](1024)
 
 	// Bind reactive attributes to the outer widget (mirroring the class-level
 	// Reactive descriptors of TextArea).
@@ -3342,7 +3346,7 @@ func (t *TextArea) WatchScrollY(oldValue, newValue float64) {
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (t *TextArea) RenderLines(crop txgeom.Region) []*Strip {
+func (t *TextArea) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	t.lockRender()
 	defer t.unlockRender()
 	if theme := t.themeObject; theme != nil {
@@ -3379,7 +3383,7 @@ func taStyleTruthy(style *rich.Style) bool {
 // RenderLine renders a single line of the TextArea (Python's render_line).
 //
 // y is the Y coordinate of the line relative to the widget region.
-func (t *TextArea) RenderLine(y int) *Strip {
+func (t *TextArea) RenderLine(y int) *txrender.Strip {
 	t.lockRender()
 	defer t.unlockRender()
 	if t.Text() == "" && t.placeholderTruthy() {
@@ -3401,7 +3405,7 @@ func (t *TextArea) RenderLine(y int) *Strip {
 					content = content.Stylize(StyleFromRichStyle(*cursorStyle), 0, 1)
 				}
 			}
-			return NewStrip(content.RenderSegments(t.VisualStyle(), ""), content.CellLength())
+			return txrender.NewStrip(content.RenderSegments(t.VisualStyle(), ""), content.CellLength())
 		}
 	}
 
@@ -3471,7 +3475,7 @@ func (t *TextArea) lineCacheKey(selection TextAreaSelection, scrollX, absoluteY,
 
 // renderLineInternal renders a single line without caching (Python's
 // _render_line).
-func (t *TextArea) renderLineInternal(y int) *Strip {
+func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 	theme := t.themeObject
 	baseStyle := t.RichStyle()
 	if theme != nil && theme.BaseStyle != nil {
@@ -3486,12 +3490,12 @@ func (t *TextArea) renderLineInternal(y int) *Strip {
 
 	// If we're beyond the height of the document, render blank lines.
 	if yOffset >= wrappedDocument.Height() {
-		return BlankStrip(t.Size().Width, baseStyle)
+		return txrender.BlankStrip(t.Size().Width, baseStyle)
 	}
 
 	lineIndex, sectionOffset, ok := wrappedDocument.offsetToLineInfoAt(yOffset)
 	if !ok {
-		return BlankStrip(t.Size().Width, baseStyle)
+		return txrender.BlankStrip(t.Size().Width, baseStyle)
 	}
 
 	line := t.GetLine(lineIndex)
@@ -3668,7 +3672,7 @@ func (t *TextArea) renderLineInternal(y int) *Strip {
 
 	// Crop the line to show only the visible part (some may be scrolled out of view).
 	console := t.Console()
-	textStrip := NewStrip(line.RenderSegments(console), line.CellLen())
+	textStrip := txrender.NewStrip(line.RenderSegments(console), line.CellLen())
 	if !t.SoftWrap() {
 		textStrip = textStrip.Crop(scrollX, scrollX+virtualWidth)
 	}
@@ -3682,10 +3686,10 @@ func (t *TextArea) renderLineInternal(y int) *Strip {
 	}
 
 	textStrip = textStrip.ExtendCellLength(targetWidth, lineStylePtr)
-	var strip *Strip
+	var strip *txrender.Strip
 	if len(gutterSegments) > 0 {
-		gutterStrip := NewStrip(gutterSegments, gutterWidth)
-		strip = JoinStrips([]*Strip{gutterStrip, textStrip})
+		gutterStrip := txrender.NewStrip(gutterSegments, gutterWidth)
+		strip = txrender.JoinStrips([]*txrender.Strip{gutterStrip, textStrip})
 	} else {
 		strip = textStrip
 	}

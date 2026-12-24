@@ -92,14 +92,14 @@ func assertStripSegments(t *testing.T, label string, got *Strip, want []rich.Seg
 
 func TestStripCellLength(t *testing.T) {
 	strip := NewStrip([]rich.Segment{seg("foo", nil), seg("💩", nil), seg("bar", nil)})
-	if strip.cellLength != nil {
-		t.Fatalf("expected cell length to be unknown initially, got %d", *strip.cellLength)
+	if strip.CachedCellLength != nil {
+		t.Fatalf("expected cell length to be unknown initially, got %d", *strip.CachedCellLength)
 	}
 	if got := strip.CellLength(); got != 8 {
 		t.Errorf("CellLength() = %d, want 8", got)
 	}
-	if strip.cellLength == nil || *strip.cellLength != 8 {
-		t.Errorf("expected cached cell length 8, got %v", strip.cellLength)
+	if strip.CachedCellLength == nil || *strip.CachedCellLength != 8 {
+		t.Errorf("expected cached cell length 8, got %v", strip.CachedCellLength)
 	}
 
 	// A known cell length is never recalculated.
@@ -190,11 +190,11 @@ func TestStripJoin(t *testing.T) {
 	// Joining nothing produces a known cell length of 0 and a cached empty
 	// render (Python: all([]) is True).
 	none := JoinStrips(nil)
-	if none.cellLength == nil || *none.cellLength != 0 {
-		t.Errorf("join(nil) cell length = %v, want known 0", none.cellLength)
+	if none.CachedCellLength == nil || *none.CachedCellLength != 0 {
+		t.Errorf("join(nil) cell length = %v, want known 0", none.CachedCellLength)
 	}
-	if none.renderCache == nil || *none.renderCache != "" {
-		t.Errorf("join(nil) render cache = %v, want cached empty string", none.renderCache)
+	if none.RenderCache == nil || *none.RenderCache != "" {
+		t.Errorf("join(nil) render cache = %v, want cached empty string", none.RenderCache)
 	}
 	if none.CellLength() != 0 {
 		t.Errorf("join(nil) CellLength() = %d, want 0", none.CellLength())
@@ -204,16 +204,16 @@ func TestStripJoin(t *testing.T) {
 	zeroChar := NewStrip([]rich.Segment{seg("", nil)}, 0)
 	joinedZero := JoinStrips([]*Strip{zeroChar, strip1})
 	assertStripSegments(t, "join zero cell count", joinedZero, []rich.Segment{seg("foo", nil)})
-	if joinedZero.cellLength != nil {
-		t.Errorf("join should have unknown cell length when any input is unknown, got %d", *joinedZero.cellLength)
+	if joinedZero.CachedCellLength != nil {
+		t.Errorf("join should have unknown cell length when any input is unknown, got %d", *joinedZero.CachedCellLength)
 	}
 
 	// Known cell lengths are summed.
 	known1 := NewStrip([]rich.Segment{seg("foo", nil)}, 3)
 	known2 := NewStrip([]rich.Segment{seg("bar", nil)}, 5)
 	knownJoin := JoinStrips([]*Strip{known1, known2})
-	if knownJoin.cellLength == nil || *knownJoin.cellLength != 8 {
-		t.Errorf("join known cell length = %v, want 8", knownJoin.cellLength)
+	if knownJoin.CachedCellLength == nil || *knownJoin.CachedCellLength != 8 {
+		t.Errorf("join known cell length = %v, want 8", knownJoin.CachedCellLength)
 	}
 
 	// Add is join of two strips.
@@ -227,15 +227,15 @@ func TestStripJoin(t *testing.T) {
 	rendered1 := strip1.Render(console)
 	rendered2 := strip2.Render(console)
 	cachedJoin := JoinStrips([]*Strip{strip1, strip2})
-	if cachedJoin.renderCache == nil || *cachedJoin.renderCache != rendered1+rendered2 {
-		t.Errorf("join render cache = %v, want %q", cachedJoin.renderCache, rendered1+rendered2)
+	if cachedJoin.RenderCache == nil || *cachedJoin.RenderCache != rendered1+rendered2 {
+		t.Errorf("join render cache = %v, want %q", cachedJoin.RenderCache, rendered1+rendered2)
 	}
 
 	// A missing render cache leaves the joined cache unset.
 	strip3 := NewStrip([]rich.Segment{seg("baz", nil)}, 3)
 	partial := JoinStrips([]*Strip{strip1, strip3})
-	if partial.renderCache != nil {
-		t.Errorf("expected no render cache, got %q", *partial.renderCache)
+	if partial.RenderCache != nil {
+		t.Errorf("expected no render cache, got %q", *partial.RenderCache)
 	}
 
 	// Aliases.
@@ -369,8 +369,8 @@ func TestStripFromLines(t *testing.T) {
 		t.Fatalf("len(strips) = %d, want 2", len(strips))
 	}
 	for index, strip := range strips {
-		if strip.cellLength == nil || *strip.cellLength != 2 {
-			t.Errorf("strips[%d] cell length = %v, want 2", index, strip.cellLength)
+		if strip.CachedCellLength == nil || *strip.CachedCellLength != 2 {
+			t.Errorf("strips[%d] cell length = %v, want 2", index, strip.CachedCellLength)
 		}
 	}
 	assertStripSegments(t, "from lines 0", strips[0], lines[0])
@@ -378,8 +378,8 @@ func TestStripFromLines(t *testing.T) {
 
 	unknown := StripsFromLines(lines)
 	for index, strip := range unknown {
-		if strip.cellLength != nil {
-			t.Errorf("strips[%d] cell length = %v, want unknown", index, *strip.cellLength)
+		if strip.CachedCellLength != nil {
+			t.Errorf("strips[%d] cell length = %v, want unknown", index, *strip.CachedCellLength)
 		}
 	}
 	if len(StripFromLines(nil)) != 0 {
@@ -556,8 +556,8 @@ func TestStripAdjustCellLength(t *testing.T) {
 	if fourth == third {
 		t.Error("expected distinct strips for nil and null style")
 	}
-	if strip.lineLengthCache.Len() != 3 {
-		t.Errorf("cache size = %d, want 3", strip.lineLengthCache.Len())
+	if strip.LineLengthCache.Len() != 3 {
+		t.Errorf("cache size = %d, want 3", strip.LineLengthCache.Len())
 	}
 }
 
@@ -585,10 +585,10 @@ func TestStripSimplify(t *testing.T) {
 	}
 
 	// Unknown cell length stays unknown.
-	if strip.cellLength != nil {
+	if strip.CachedCellLength != nil {
 		t.Fatal("expected unknown cell length")
 	}
-	if strip.Simplify().cellLength != nil {
+	if strip.Simplify().CachedCellLength != nil {
 		t.Error("expected simplified strip to keep unknown cell length")
 	}
 	known := NewStrip(strip.Segments, 4)
@@ -625,8 +625,8 @@ func TestStripDiscardMeta(t *testing.T) {
 	if !discarded.Segments[2].Style.IsNull() {
 		t.Error("segment c style should be null after removing meta")
 	}
-	if discarded.cellLength == nil || *discarded.cellLength != 3 {
-		t.Errorf("cell length = %v, want 3", discarded.cellLength)
+	if discarded.CachedCellLength == nil || *discarded.CachedCellLength != 3 {
+		t.Errorf("cell length = %v, want 3", discarded.CachedCellLength)
 	}
 
 	// Original styles are untouched.
@@ -721,7 +721,7 @@ func TestStripApplyLinkStyle(t *testing.T) {
 	}
 
 	// applyLinkStyle (private name) matches.
-	if !result.Equal(strip.applyLinkStyle(linkStyle)) {
+	if !result.Equal(strip.ApplyLinkStyle(linkStyle)) {
 		t.Error("applyLinkStyle mismatch")
 	}
 
@@ -1043,8 +1043,8 @@ func TestStripApplyFilter(t *testing.T) {
 	}
 
 	// Cell length is preserved (including unknown).
-	if result.cellLength != nil {
-		t.Errorf("expected unknown cell length to be preserved, got %d", *result.cellLength)
+	if result.CachedCellLength != nil {
+		t.Errorf("expected unknown cell length to be preserved, got %d", *result.CachedCellLength)
 	}
 	known := NewStrip(strip.Segments, 3)
 	if got := known.ApplyFilter(filter, background); got.CellLength() != 3 {
@@ -1158,7 +1158,7 @@ func TestStripRender(t *testing.T) {
 	// The rendered string is cached.
 	strip := NewStrip([]rich.Segment{seg("X", stylePtr(mustStyle(t, "bold red")))})
 	first := strip.Render(truecolor)
-	if strip.renderCache == nil || *strip.renderCache != first {
+	if strip.RenderCache == nil || *strip.RenderCache != first {
 		t.Errorf("expected render cache to be set to %q", first)
 	}
 	if strip.Render(standard) != first {
@@ -1277,8 +1277,8 @@ func TestStripApplyOffsets(t *testing.T) {
 	if got := second.Style.Meta["offset"]; got != (Offset{X: 5, Y: 4}) {
 		t.Errorf("second offset meta = %v, want Offset{5, 4}", got)
 	}
-	if result.cellLength == nil || *result.cellLength != 4 {
-		t.Errorf("cell length = %v, want 4", result.cellLength)
+	if result.CachedCellLength == nil || *result.CachedCellLength != 4 {
+		t.Errorf("cell length = %v, want 4", result.CachedCellLength)
 	}
 
 	// Cached by (x, y).
@@ -1287,12 +1287,12 @@ func TestStripApplyOffsets(t *testing.T) {
 	}
 
 	// The render cache is carried over.
-	strip.renderCache = nil
+	strip.RenderCache = nil
 	console := rich.NewConsole(rich.WithColorSystem("truecolor"))
 	rendered := strip.Render(console)
 	offsets := strip.ApplyOffsets(1, 2)
-	if offsets.renderCache == nil || *offsets.renderCache != rendered {
-		t.Errorf("expected render cache %q to be copied, got %v", rendered, offsets.renderCache)
+	if offsets.RenderCache == nil || *offsets.RenderCache != rendered {
+		t.Errorf("expected render cache %q to be copied, got %v", rendered, offsets.RenderCache)
 	}
 
 	// Control information is dropped.

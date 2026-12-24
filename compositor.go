@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -58,7 +62,7 @@ type CompositorUpdate interface {
 // region (Python's LayoutUpdate).
 type LayoutUpdate struct {
 	// Strips is the rendered strips per line.
-	Strips [][]*Strip
+	Strips [][]*txrender.Strip
 	// Region is the region the update covers.
 	Region txgeom.Region
 }
@@ -118,7 +122,7 @@ func (u *LayoutUpdate) Repr() string {
 // InlineUpdate).
 type InlineUpdate struct {
 	// Strips is the rendered lines.
-	Strips []*Strip
+	Strips []*txrender.Strip
 	// Clear also clears below the inline update.
 	Clear bool
 }
@@ -179,7 +183,7 @@ type Chop struct {
 	// Cut is the cell offset of the chop.
 	Cut int
 	// Strip is the strip for the chop, or nil.
-	Strip *Strip
+	Strip *txrender.Strip
 }
 
 // ChopLine maps cut offsets to strips for a single line (Python's
@@ -190,7 +194,7 @@ type ChopLine struct {
 }
 
 // Get returns the strip for a cut offset (nil when unset or absent).
-func (l *ChopLine) Get(cut int) *Strip {
+func (l *ChopLine) Get(cut int) *txrender.Strip {
 	if l == nil {
 		return nil
 	}
@@ -204,7 +208,7 @@ func (l *ChopLine) Get(cut int) *Strip {
 
 // Set sets the strip for a cut offset, preserving insertion order for new
 // keys (Python's `chops_line[cut] = strip`).
-func (l *ChopLine) Set(cut int, strip *Strip) {
+func (l *ChopLine) Set(cut int, strip *txrender.Strip) {
 	for index := range l.Items {
 		if l.Items[index].Cut == cut {
 			l.Items[index].Strip = strip
@@ -223,11 +227,11 @@ func (l *ChopLine) Len() int {
 }
 
 // Values returns the strips in cut order (Python's chop.values()).
-func (l *ChopLine) Values() []*Strip {
+func (l *ChopLine) Values() []*txrender.Strip {
 	if l == nil {
 		return nil
 	}
-	values := make([]*Strip, len(l.Items))
+	values := make([]*txrender.Strip, len(l.Items))
 	for index, item := range l.Items {
 		values[index] = item.Strip
 	}
@@ -1587,7 +1591,7 @@ func (c *Compositor) Cuts() [][]int {
 type compositorRender struct {
 	region txgeom.Region
 	clip   txgeom.Region
-	strips []*Strip
+	strips []*txrender.Strip
 }
 
 // getRenders gets rendered widgets (lists of segments) in the composition
@@ -1675,12 +1679,12 @@ func (c *Compositor) RenderFullUpdate(simplify bool) (*LayoutUpdate, error) {
 	if err != nil {
 		return nil, err
 	}
-	strips := make([][]*Strip, len(chops))
+	strips := make([][]*txrender.Strip, len(chops))
 	for index, chop := range chops {
 		values := chop.Values()
 		if simplify {
-			joined := StripJoin(values)
-			strips[index] = []*Strip{joined.Simplify().DiscardMeta()}
+			joined := txrender.StripJoin(values)
+			strips[index] = []*txrender.Strip{joined.Simplify().DiscardMeta()}
 		} else {
 			strips[index] = values
 		}
@@ -1736,7 +1740,7 @@ func (c *Compositor) RenderPartialUpdate() (*ChopsUpdate, error) {
 // RenderStrips renders to a list of strips (Python's Compositor.render_strips).
 //
 // size is the size of the render, or nil to use the compositor size.
-func (c *Compositor) RenderStrips(size *txgeom.Size) ([]*Strip, error) {
+func (c *Compositor) RenderStrips(size *txgeom.Size) ([]*txrender.Strip, error) {
 	renderSize := c.Size
 	if size != nil {
 		renderSize = *size
@@ -1756,9 +1760,9 @@ func (c *Compositor) RenderStrips(size *txgeom.Size) ([]*Strip, error) {
 	if count > len(chops) {
 		count = len(chops)
 	}
-	strips := make([]*Strip, count)
+	strips := make([]*txrender.Strip, count)
 	for index := 0; index < count; index++ {
-		strips[index] = StripJoin(chops[index].Values())
+		strips[index] = txrender.StripJoin(chops[index].Values())
 	}
 	return strips, nil
 }
@@ -1833,7 +1837,7 @@ func (c *Compositor) Render(console *rich.Console, options rich.ConsoleOptions) 
 	if err != nil {
 		return nil
 	}
-	return NewStripRenderable(strips).Render(console, options)
+	return txrender.NewStripRenderable(strips).Render(console, options)
 }
 
 // UpdateWidgets updates the given widgets in the composition (Python's

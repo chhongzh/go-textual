@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -50,16 +54,16 @@ type StylesCache struct {
 	// mu guards the cache maps. A widget's cache may be invalidated from one
 	// message pump goroutine while another reads it during rendering.
 	mu          sync.Mutex
-	cache       map[int]*Strip
+	cache       map[int]*txrender.Strip
 	dirtyLines  map[int]struct{}
 	width       int
-	simpleStrip *Strip
+	simpleStrip *txrender.Strip
 }
 
 // NewStylesCache creates a StylesCache.
 func NewStylesCache() *StylesCache {
 	return &StylesCache{
-		cache:      make(map[int]*Strip),
+		cache:      make(map[int]*txrender.Strip),
 		dirtyLines: make(map[int]struct{}),
 		width:      1,
 	}
@@ -164,7 +168,7 @@ func WithStylesCacheContext(ctx context.Context) StylesCacheRenderOption {
 
 // RenderWidget renders the content for a widget (Python's
 // StylesCache.render_widget).
-func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*Strip, error) {
+func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*txrender.Strip, error) {
 	borderTitle := layoutWidgetBorderTitle(widget)
 	borderSubtitle := layoutWidgetBorderSubtitle(widget)
 	c.mu.Lock()
@@ -190,13 +194,13 @@ func (c *StylesCache) RenderWidget(widget any, crop txgeom.Region) ([]*Strip, er
 	}
 
 	var renderErr error
-	renderContentLine := func(y int) *Strip {
+	renderContentLine := func(y int) *txrender.Strip {
 		strip, err := layoutWidgetRenderLine(widget, y)
 		if err != nil {
 			if renderErr == nil {
 				renderErr = err
 			}
-			return NewStrip(nil)
+			return txrender.NewStrip(nil)
 		}
 		return strip
 	}
@@ -250,12 +254,12 @@ func (c *StylesCache) Render(
 	size txgeom.Size,
 	baseBackground txcolor.Color,
 	background txcolor.Color,
-	renderContentLine func(int) *Strip,
+	renderContentLine func(int) *txrender.Strip,
 	filters []Filter,
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
 	options ...StylesCacheRenderOption,
-) ([]*Strip, error) {
+) ([]*txrender.Strip, error) {
 	config := stylesCacheRenderConfig{
 		opacity:   1.0,
 		ansiTheme: txansi.DefaultTerminalTheme,
@@ -288,7 +292,7 @@ func (c *StylesCache) Render(
 		c.width = width
 	}
 	c.mu.Unlock()
-	strips := make([]*Strip, 0, max(0, crop.Height))
+	strips := make([]*txrender.Strip, 0, max(0, crop.Height))
 
 	for y := crop.Y; y < crop.Y+crop.Height; y++ {
 		c.mu.Lock()
@@ -368,13 +372,13 @@ func (c *StylesCache) RenderLine(
 	padding txgeom.Spacing,
 	baseBackground txcolor.Color,
 	background txcolor.Color,
-	renderContentLine func(int) *Strip,
+	renderContentLine func(int) *txrender.Strip,
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
 	opacity float64,
 	ansiTheme *rich.TerminalTheme,
 	nativeANSI bool,
-) *Strip {
+) *txrender.Strip {
 	return c.renderLineWithContext(
 		nil,
 		styles,
@@ -405,13 +409,13 @@ func (c *StylesCache) renderLineWithContext(
 	padding txgeom.Spacing,
 	baseBackground txcolor.Color,
 	background txcolor.Color,
-	renderContentLine func(int) *Strip,
+	renderContentLine func(int) *txrender.Strip,
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
 	opacity float64,
 	ansiTheme *rich.TerminalTheme,
 	nativeANSI bool,
-) *Strip {
+) *txrender.Strip {
 	gutter := styles.Gutter()
 	width, height := size.Width, size.Height
 	contentWidth, contentHeight := contentSize.Width, contentSize.Height
@@ -438,18 +442,18 @@ func (c *StylesCache) renderLineWithContext(
 			case HatchStyle:
 				if hatch.Character != " " && hatch.Color.A > 0 {
 					hatchStyle := rich.StyleFromColor(
-						stripRichColor(background.Add(hatch.Color)),
-						stripRichColor(background),
+						txrender.StripRichColor(background.Add(hatch.Color)),
+						txrender.StripRichColor(background),
 					)
-					return ApplyHatch(segments, hatch.Character, hatchStyle)
+					return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
 				}
 			case *HatchStyle:
 				if hatch != nil && hatch.Character != " " && hatch.Color.A > 0 {
 					hatchStyle := rich.StyleFromColor(
-						stripRichColor(background.Add(hatch.Color)),
-						stripRichColor(background),
+						txrender.StripRichColor(background.Add(hatch.Color)),
+						txrender.StripRichColor(background),
 					)
-					return ApplyHatch(segments, hatch.Character, hatchStyle)
+					return txrender.ApplyHatch(segments, hatch.Character, hatchStyle)
 				}
 			}
 		}
@@ -471,7 +475,7 @@ func (c *StylesCache) renderLineWithContext(
 			segments = TintProcessSegments(segments, tint, theme, background)
 		}
 		if opacity != 1.0 {
-			segments = ApplyOpacity(segments, baseBackground, opacity)
+			segments = txrender.ApplyOpacity(segments, baseBackground, opacity)
 		}
 		return segments
 	}
@@ -551,13 +555,13 @@ func (c *StylesCache) renderLineWithContext(
 		right := GetBox(borderRight, inner, outer, rightStyle)[1][2]
 		switch {
 		case borderLeft != "" && borderRight != "":
-			segments = []rich.Segment{left, MakeBlank(width-2, backgroundRichStyle), right}
+			segments = []rich.Segment{left, txrender.MakeBlank(width-2, backgroundRichStyle), right}
 		case borderLeft != "":
-			segments = []rich.Segment{left, MakeBlank(width-1, backgroundRichStyle)}
+			segments = []rich.Segment{left, txrender.MakeBlank(width-1, backgroundRichStyle)}
 		case borderRight != "":
-			segments = []rich.Segment{MakeBlank(width-1, backgroundRichStyle), right}
+			segments = []rich.Segment{txrender.MakeBlank(width-1, backgroundRichStyle), right}
 		default:
-			segments = []rich.Segment{MakeBlank(width, backgroundRichStyle)}
+			segments = []rich.Segment{txrender.MakeBlank(width, backgroundRichStyle)}
 		}
 		segments = linePost(segments)
 
@@ -565,24 +569,24 @@ func (c *StylesCache) renderLineWithContext(
 		// Content with border and padding (C).
 		contentY := y - gutter.Top
 		if contentY < contentHeight {
-			var line *Strip
+			var line *txrender.Strip
 			if renderContentLine != nil {
 				line = renderContentLine(y - gutter.Top)
 			}
 			if line == nil {
-				line = NewStrip(nil)
+				line = txrender.NewStrip(nil)
 			}
 			line = line.AdjustCellLength(contentWidth, inner.RichStyle())
 			segments = append([]rich.Segment(nil), line.Segments...)
 		} else {
-			segments = append([]rich.Segment(nil), BlankStrip(contentWidth, inner.RichStyle()).Segments...)
+			segments = append([]rich.Segment(nil), txrender.BlankStrip(contentWidth, inner.RichStyle()).Segments...)
 		}
 
 		if textOpacity := styles.TextOpacity(); textOpacity != 1.0 {
 			segments = TextOpacityProcessSegments(segments, textOpacity, ansiTheme, nativeANSI)
 		}
 		if padLeft != 0 || padRight != 0 {
-			segments = linePost(LinePad(segments, padLeft, padRight, inner.RichStyle()))
+			segments = linePost(txrender.LinePad(segments, padLeft, padRight, inner.RichStyle()))
 		} else {
 			segments = linePost(segments)
 		}
@@ -630,7 +634,7 @@ func (c *StylesCache) renderLineWithContext(
 		left := GetBox(outlineLeft, inner, outer, leftStyle)[1][0]
 		rightStyle := NewStyle(WithStyleForeground(baseBackground.Add(outlineRightColor)))
 		right := GetBox(outlineRight, inner, outer, rightStyle)[1][2]
-		segments = LineTrim(segments, outlineLeft != "", outlineRight != "")
+		segments = txrender.LineTrim(segments, outlineLeft != "", outlineRight != "")
 		switch {
 		case outlineLeft != "" && outlineRight != "":
 			segments = append(append([]rich.Segment{left}, segments...), right)
@@ -641,7 +645,7 @@ func (c *StylesCache) renderLineWithContext(
 		}
 	}
 
-	strip := NewStrip(post(segments), width)
+	strip := txrender.NewStrip(post(segments), width)
 	if cacheSimpleStrip {
 		c.mu.Lock()
 		c.simpleStrip = strip

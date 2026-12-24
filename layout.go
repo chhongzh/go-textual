@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -263,7 +267,7 @@ type Layout interface {
 	// GetContentHeight gets the content height.
 	GetContentHeight(widget any, container txgeom.Size, viewport txgeom.Size, width int) (int, error)
 	// RenderKeyline renders keylines around all widgets.
-	RenderKeyline(container any) (*StripRenderable, error)
+	RenderKeyline(container any) (*txrender.StripRenderable, error)
 }
 
 // BaseLayout provides the concrete methods of Python's Layout base class.
@@ -330,9 +334,9 @@ func (BaseLayout) GetContentHeight(widget any, container txgeom.Size, viewport t
 
 // RenderKeyline renders keylines around all widgets (Python's
 // Layout.render_keyline).
-func (BaseLayout) RenderKeyline(container any) (*StripRenderable, error) {
+func (BaseLayout) RenderKeyline(container any) (*txrender.StripRenderable, error) {
 	outerSize := layoutWidgetOuterSize(container)
-	canvas := NewCanvas(outerSize.Width, outerSize.Height)
+	canvas := txrender.NewCanvas(outerSize.Width, outerSize.Height)
 
 	styles := layoutWidgetStyles(container)
 	var keyline txcsstypes.EdgeStyle
@@ -351,19 +355,19 @@ func (BaseLayout) RenderKeyline(container any) (*StripRenderable, error) {
 	containerOffset := layoutWidgetContentRegion(container).Offset()
 
 	children := layoutWidgetChildren(container)
-	primitives := make([]Primitive, 0, len(children))
+	primitives := make([]txrender.Primitive, 0, len(children))
 	for _, child := range children {
 		if !layoutWidgetVisible(child) {
 			continue
 		}
 		region := layoutWidgetRegion(child)
 		offset := region.Offset().Sub(containerOffset).Sub(txgeom.Offset{X: 1, Y: 1})
-		primitives = append(primitives, NewRectangle(
+		primitives = append(primitives, txrender.NewRectangle(
 			offset,
 			region.Width+2,
 			region.Height+2,
 			keylineColor,
-			CanvasLineType(lineStyle),
+			txrender.CanvasLineType(lineStyle),
 		))
 	}
 	canvasRenderable := canvas.Render(primitives, layoutWidgetRichStyle(container))
@@ -736,23 +740,23 @@ func layoutWidgetProcessLayout(widget any, placements []WidgetPlacement) ([]Widg
 }
 
 // layoutWidgetExtrema returns widget._extrema (Python's Widget._extrema).
-func layoutWidgetExtrema(widget any) Extrema {
+func layoutWidgetExtrema(widget any) txrender.Extrema {
 	if w := widgetOf(widget); w != nil {
 		return w.Extrema
 	}
-	if provider, ok := widget.(interface{ Extrema() Extrema }); ok {
+	if provider, ok := widget.(interface{ Extrema() txrender.Extrema }); ok {
 		return provider.Extrema()
 	}
-	return Extrema{}
+	return txrender.Extrema{}
 }
 
 // layoutSetWidgetExtrema stores extrema on widget (Python's `self._extrema = ...`).
-func layoutSetWidgetExtrema(widget any, extrema Extrema) {
+func layoutSetWidgetExtrema(widget any, extrema txrender.Extrema) {
 	if w := widgetOf(widget); w != nil {
 		w.SetExtrema(extrema)
 		return
 	}
-	if provider, ok := widget.(interface{ SetExtrema(Extrema) }); ok {
+	if provider, ok := widget.(interface{ SetExtrema(txrender.Extrema) }); ok {
 		provider.SetExtrema(extrema)
 	}
 }
@@ -1303,16 +1307,20 @@ func layoutWidgetExchangeRepaintRegions(widget any) []txgeom.Region {
 }
 
 // layoutWidgetRenderLines calls widget.render_lines(crop).
-func layoutWidgetRenderLines(widget any, crop txgeom.Region) ([]*Strip, error) {
+func layoutWidgetRenderLines(widget any, crop txgeom.Region) ([]*txrender.Strip, error) {
 	if provider, ok := widget.(interface {
-		RenderLines(txgeom.Region) ([]*Strip, error)
+		RenderLines(txgeom.Region) ([]*txrender.Strip, error)
 	}); ok {
 		return provider.RenderLines(crop)
 	}
-	if hook, ok := domOverride[interface{ RenderLines(txgeom.Region) []*Strip }](widget); ok {
+	if hook, ok := domOverride[interface {
+		RenderLines(txgeom.Region) []*txrender.Strip
+	}](widget); ok {
 		return hook.RenderLines(crop), nil
 	}
-	if provider, ok := widget.(interface{ RenderLines(txgeom.Region) []*Strip }); ok {
+	if provider, ok := widget.(interface {
+		RenderLines(txgeom.Region) []*txrender.Strip
+	}); ok {
 		return provider.RenderLines(crop), nil
 	}
 	if w := widgetOf(widget); w != nil {
@@ -1322,16 +1330,16 @@ func layoutWidgetRenderLines(widget any, crop txgeom.Region) ([]*Strip, error) {
 }
 
 // layoutWidgetRenderLine calls widget.render_line(y).
-func layoutWidgetRenderLine(widget any, y int) (*Strip, error) {
+func layoutWidgetRenderLine(widget any, y int) (*txrender.Strip, error) {
 	if provider, ok := widget.(interface {
-		RenderLine(int) (*Strip, error)
+		RenderLine(int) (*txrender.Strip, error)
 	}); ok {
 		return provider.RenderLine(y)
 	}
-	if hook, ok := domOverride[interface{ RenderLine(int) *Strip }](widget); ok {
+	if hook, ok := domOverride[interface{ RenderLine(int) *txrender.Strip }](widget); ok {
 		return hook.RenderLine(y), nil
 	}
-	if provider, ok := widget.(interface{ RenderLine(int) *Strip }); ok {
+	if provider, ok := widget.(interface{ RenderLine(int) *txrender.Strip }); ok {
 		return provider.RenderLine(y), nil
 	}
 	if w := widgetOf(widget); w != nil {
@@ -1540,7 +1548,7 @@ func layoutWidgetGetLineFilters(widget any) []Filter {
 
 // filterAdapter adapts a LineFilterApplier to the Filter interface.
 type filterAdapter struct {
-	applier LineFilterApplier
+	applier txrender.LineFilterApplier
 }
 
 func (f filterAdapter) Apply(segments []rich.Segment, background txcolor.Color) []rich.Segment {
@@ -1556,7 +1564,7 @@ func (f filterAdapter) IsEnabled() bool { return true }
 // boxModelConstrainProvider is implemented by widgets that can resolve their
 // box model with the constrain_width option (used by GridLayout).
 type boxModelConstrainProvider interface {
-	GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error)
+	GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error)
 }
 
 // layoutWidgetGetBoxModel resolves widget._get_box_model(...).
@@ -1564,25 +1572,25 @@ type boxModelConstrainProvider interface {
 // It prefers the widget's own implementation (BoxModelProvider or a
 // constrain-aware method) and falls back to a faithful port of
 // Widget._get_box_model.
-func layoutWidgetGetBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func layoutWidgetGetBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
 	if widget == nil {
-		return NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), txgeom.Spacing{}), nil
+		return txrender.NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), txgeom.Spacing{}), nil
 	}
 	if provider, ok := domOverride[boxModelConstrainProvider](widget); ok {
 		return provider.GetBoxModelConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModelConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (txrender.BoxModel, error)
 	}); ok {
 		return provider.GetBoxModelConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := domOverride[interface {
-		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (txrender.BoxModel, error)
 	}](widget); ok {
 		return provider.GetBoxModelWithConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (BoxModel, error)
+		GetBoxModelWithConstrain(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool, bool) (txrender.BoxModel, error)
 	}); ok {
 		return provider.GetBoxModelWithConstrain(container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	}
@@ -1593,16 +1601,16 @@ func layoutWidgetGetBoxModel(widget any, container txgeom.Size, viewport txgeom.
 		return provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (BoxModel, error)
+		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (txrender.BoxModel, error)
 	}); ok {
 		return provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 	}
 	if provider, ok := widget.(interface {
-		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (*BoxModel, error)
+		GetBoxModel(txgeom.Size, txgeom.Size, *big.Rat, *big.Rat, bool) (*txrender.BoxModel, error)
 	}); ok {
 		model, err := provider.GetBoxModel(container, viewport, widthFraction, heightFraction, greedy)
 		if err != nil || model == nil {
-			return BoxModel{}, err
+			return txrender.BoxModel{}, err
 		}
 		return *model, nil
 	}
@@ -1613,7 +1621,7 @@ func layoutWidgetGetBoxModel(widget any, container txgeom.Size, viewport txgeom.
 }
 
 // layoutResolveExtrema is a port of Widget._resolve_extrema.
-func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) (Extrema, error) {
+func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) (txrender.Extrema, error) {
 	margin := styles.Margin()
 	container = container.Sub(txgeom.Size{Width: margin.Width(), Height: margin.Height()})
 	var gutterWidth, gutterHeight int
@@ -1632,37 +1640,37 @@ func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport 
 	}
 	minWidth, err := resolve(styles.MinWidth(), widthFraction, gutterWidth)
 	if err != nil {
-		return Extrema{}, err
+		return txrender.Extrema{}, err
 	}
 	maxWidth, err := resolve(styles.MaxWidth(), widthFraction, gutterWidth)
 	if err != nil {
-		return Extrema{}, err
+		return txrender.Extrema{}, err
 	}
 	minHeight, err := resolve(styles.MinHeight(), heightFraction, gutterHeight)
 	if err != nil {
-		return Extrema{}, err
+		return txrender.Extrema{}, err
 	}
 	maxHeight, err := resolve(styles.MaxHeight(), heightFraction, gutterHeight)
 	if err != nil {
-		return Extrema{}, err
+		return txrender.Extrema{}, err
 	}
-	return NewExtrema(minWidth, maxWidth, minHeight, maxHeight), nil
+	return txrender.NewExtrema(minWidth, maxWidth, minHeight, maxHeight), nil
 }
 
 // layoutDefaultBoxModel is a faithful port of Widget._get_box_model, used when
 // a widget does not provide its own implementation.
-func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
 	styles := layoutWidgetStyles(widget)
 	if styles == nil {
-		width := ratClone(widthFraction)
+		width := txrender.RatClone(widthFraction)
 		if width == nil {
 			width = resolveRatFromInt(container.Width)
 		}
-		height := ratClone(heightFraction)
+		height := txrender.RatClone(heightFraction)
 		if height == nil {
 			height = resolveRatFromInt(container.Height)
 		}
-		return NewBoxModel(width, height, txgeom.Spacing{}), nil
+		return txrender.NewBoxModel(width, height, txgeom.Spacing{}), nil
 	}
 	isBorderBox := styles.BoxSizing() == txcsstypes.BoxSizingBorderBox
 	gutter := styles.Gutter()
@@ -1681,7 +1689,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	contentContainer := container.Sub(txgeom.Size{Width: gutterWidth, Height: gutterHeight})
 	extrema, err := layoutResolveExtrema(styles, container, viewport, widthFraction, heightFraction)
 	if err != nil {
-		return BoxModel{}, err
+		return txrender.BoxModel{}, err
 	}
 	layoutSetWidgetExtrema(widget, extrema)
 
@@ -1697,7 +1705,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	case isAutoWidth:
 		width, err := layoutWidgetGetContentWidth(widget, contentMinusMargin, viewport)
 		if err != nil {
-			return BoxModel{}, err
+			return txrender.BoxModel{}, err
 		}
 		contentWidth = resolveRatFromInt(width)
 		if (styles.OverflowX() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
@@ -1710,7 +1718,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	default:
 		width, err := stylesWidth.Resolve(containerMinusMargin, viewport, widthFraction)
 		if err != nil {
-			return BoxModel{}, err
+			return txrender.BoxModel{}, err
 		}
 		contentWidth = width
 		if isBorderBox {
@@ -1720,7 +1728,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 
 	if extrema.MinWidth != nil {
 		if contentWidth.Cmp(extrema.MinWidth) < 0 {
-			contentWidth = ratClone(extrema.MinWidth)
+			contentWidth = txrender.RatClone(extrema.MinWidth)
 		}
 		if contentWidth.Sign() < 0 {
 			contentWidth = new(big.Rat)
@@ -1728,7 +1736,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	}
 	if extrema.MaxWidth != nil && !(container.Width == 0 && !layoutScalarIsCells(styles.MaxWidth()) && layoutWidgetParentAutoWidth(widget)) {
 		if contentWidth.Cmp(extrema.MaxWidth) > 0 {
-			contentWidth = ratClone(extrema.MaxWidth)
+			contentWidth = txrender.RatClone(extrema.MaxWidth)
 		}
 	}
 	if contentWidth.Sign() < 0 {
@@ -1746,9 +1754,9 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	case stylesHeight == nil:
 		contentHeight = resolveRatFromInt(contentContainer.Height - margin.Height())
 	case isAutoHeight:
-		height, err := layoutWidgetGetContentHeight(widget, contentMinusMargin, viewport, ratTruncInt(contentWidth))
+		height, err := layoutWidgetGetContentHeight(widget, contentMinusMargin, viewport, txrender.RatTruncInt(contentWidth))
 		if err != nil {
-			return BoxModel{}, err
+			return txrender.BoxModel{}, err
 		}
 		contentHeight = resolveRatFromInt(height)
 		if (styles.OverflowY() == txcsstypes.OverflowAuto && styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable) ||
@@ -1761,7 +1769,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	default:
 		height, err := stylesHeight.Resolve(containerMinusMargin, viewport, heightFraction)
 		if err != nil {
-			return BoxModel{}, err
+			return txrender.BoxModel{}, err
 		}
 		contentHeight = height
 		if isBorderBox {
@@ -1771,7 +1779,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 
 	if extrema.MinHeight != nil {
 		if contentHeight.Cmp(extrema.MinHeight) < 0 {
-			contentHeight = ratClone(extrema.MinHeight)
+			contentHeight = txrender.RatClone(extrema.MinHeight)
 		}
 		if contentHeight.Sign() < 0 {
 			contentHeight = new(big.Rat)
@@ -1779,7 +1787,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 	}
 	if extrema.MaxHeight != nil && !(container.Height == 0 && !layoutScalarIsCells(styles.MaxHeight()) && layoutWidgetParentAutoHeight(widget)) {
 		if contentHeight.Cmp(extrema.MaxHeight) > 0 {
-			contentHeight = ratClone(extrema.MaxHeight)
+			contentHeight = txrender.RatClone(extrema.MaxHeight)
 		}
 	}
 	if contentHeight.Sign() < 0 {
@@ -1788,7 +1796,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 
 	modelWidth := new(big.Rat).Add(contentWidth, resolveRatFromInt(gutterWidth))
 	modelHeight := new(big.Rat).Add(contentHeight, resolveRatFromInt(gutterHeight))
-	return NewBoxModel(modelWidth, modelHeight, margin), nil
+	return txrender.NewBoxModel(modelWidth, modelHeight, margin), nil
 }
 
 // layoutScalarIsCells reports whether scalar is non-nil and uses the cells
@@ -1871,7 +1879,7 @@ type layoutBoxWidget struct {
 func (w layoutBoxWidget) Styles() *RenderStyles { return layoutWidgetStyles(w.widget) }
 
 // GetBoxModel resolves the widget's box model.
-func (w layoutBoxWidget) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (w layoutBoxWidget) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
 	return layoutWidgetGetBoxModel(w.widget, size, viewport, widthFraction, heightFraction, false, greedy)
 }
 

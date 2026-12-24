@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -162,7 +166,7 @@ type WidgetRenderCache struct {
 	// Size is the size of the render.
 	Size txgeom.Size
 	// Lines are the contents of the render.
-	Lines []*Strip
+	Lines []*txrender.Strip
 }
 
 // widgetPseudoCache caches a boolean pseudo-class state keyed by the parent's
@@ -739,7 +743,7 @@ type Widget struct {
 	// may be read during rendering while another pump clears them.
 	cacheMu sync.Mutex
 
-	boxModelCache      *txpycompat.LRUCache[widgetBoxModelKey, BoxModel]
+	boxModelCache      *txpycompat.LRUCache[widgetBoxModelKey, txrender.BoxModel]
 	contentWidthCache  widgetContentSizeCache
 	contentHeightCache widgetContentSizeCache
 	arrangementCache   *txpycompat.FIFOCache[widgetArrangeKey, DockArrangeResult]
@@ -769,7 +773,7 @@ type Widget struct {
 	lastScrollTime float64
 	// Extrema holds the optional minimum and maximum values for width and
 	// height resolved by the last box model calculation (Python's _extrema).
-	Extrema Extrema
+	Extrema txrender.Extrema
 
 	defaultLayout Layout
 
@@ -897,7 +901,7 @@ func (w *Widget) Init(owner any, options ...WidgetOption) {
 	w.renderCache = WidgetRenderCache{Size: txgeom.Size{}}
 	w.dirtyRegions = map[txgeom.Region]struct{}{}
 	w.repaintRegions = map[txgeom.Region]struct{}{}
-	w.boxModelCache = txpycompat.NewLRUCache[widgetBoxModelKey, BoxModel](16)
+	w.boxModelCache = txpycompat.NewLRUCache[widgetBoxModelKey, txrender.BoxModel](16)
 	w.arrangementCache = txpycompat.NewFIFOCache[widgetArrangeKey, DockArrangeResult](4)
 	w.richStyleCache = map[string][2]rich.Style{}
 	w.visualStyleCache = map[widgetVisualStyleKey]Style{}
@@ -3264,18 +3268,18 @@ func ratKey(value *big.Rat) string {
 
 // GetBoxModel processes the box model for this widget (Python's
 // _get_box_model). It implements BoxModelProvider.
-func (w *Widget) GetBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (w *Widget) GetBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
 	return w.getBoxModel(container, viewport, widthFraction, heightFraction, false, greedy), nil
 }
 
 // GetBoxModelConstrain processes the box model with the constrain_width option
 // (Python's _get_box_model with constrain_width).
-func (w *Widget) GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func (w *Widget) GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
 	return w.getBoxModel(container, viewport, widthFraction, heightFraction, constrainWidth, greedy), nil
 }
 
 // getBoxModel implements the cached box model calculation.
-func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) BoxModel {
+func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) txrender.BoxModel {
 	styles := w.Styles()
 	key := widgetBoxModelKey{
 		container:      container,
@@ -3292,7 +3296,7 @@ func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthF
 	}
 	model, err := layoutDefaultBoxModel(w.outerSelf(), container, viewport, widthFraction, heightFraction, constrainWidth, greedy)
 	if err != nil {
-		model = NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), styles.Margin())
+		model = txrender.NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), styles.Margin())
 	}
 	w.boxModelCache.Set(key, model)
 	return model
@@ -3300,10 +3304,10 @@ func (w *Widget) getBoxModel(container txgeom.Size, viewport txgeom.Size, widthF
 
 // ResolveExtrema resolves minimum and maximum values for width and height
 // (Python's _resolve_extrema).
-func (w *Widget) ResolveExtrema(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) Extrema {
+func (w *Widget) ResolveExtrema(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat) txrender.Extrema {
 	extrema, err := layoutResolveExtrema(w.Styles(), container, viewport, widthFraction, heightFraction)
 	if err != nil {
-		return Extrema{}
+		return txrender.Extrema{}
 	}
 	w.Extrema = extrema
 	return extrema
@@ -4231,7 +4235,7 @@ func (w *Widget) GetPseudoClassState() PseudoClasses {
 func (w *Widget) PseudoClassesCacheKey() string { return w.pseudoClassesCacheKey() }
 
 // SetExtrema stores the resolved extrema (Python's `_extrema = ...`).
-func (w *Widget) SetExtrema(extrema Extrema) { w.Extrema = extrema }
+func (w *Widget) SetExtrema(extrema txrender.Extrema) { w.Extrema = extrema }
 
 // PreLayout is called prior to a layout operation (Python's pre_layout).
 func (w *Widget) PreLayout(layout Layout) {}
@@ -4771,10 +4775,10 @@ func (w *Widget) RenderContent() {
 }
 
 // RenderLine renders a single line of content (Python's render_line).
-func (w *Widget) RenderLine(y int) *Strip {
+func (w *Widget) RenderLine(y int) *txrender.Strip {
 	visualStyle := w.VisualStyle()
 	if w.Blank {
-		return StripBlank(w.Size().Width, visualStyle.RichStyle())
+		return txrender.StripBlank(w.Size().Width, visualStyle.RichStyle())
 	}
 	w.dirtyMu.Lock()
 	hasDirty := len(w.dirtyRegions) > 0
@@ -4790,16 +4794,16 @@ func (w *Widget) RenderLine(y int) *Strip {
 			return line
 		}
 	}
-	return StripBlank(w.Size().Width, visualStyle.RichStyle())
+	return txrender.StripBlank(w.Size().Width, visualStyle.RichStyle())
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (w *Widget) RenderLines(crop txgeom.Region) []*Strip {
+func (w *Widget) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	if w.Blank {
 		style := w.VisualStyle().RichStyle()
-		strips := make([]*Strip, max(0, crop.Height))
+		strips := make([]*txrender.Strip, max(0, crop.Height))
 		for index := range strips {
-			strips[index] = StripBlank(crop.Width, style)
+			strips[index] = txrender.StripBlank(crop.Width, style)
 		}
 		return strips
 	}

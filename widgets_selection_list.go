@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -525,7 +529,7 @@ func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []Widget
 	m.OptionList.markup = true
 	m.OptionList.idToOption = map[string]*Option{}
 	m.OptionList.optionToIndex = map[*Option]int{}
-	m.OptionList.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
+	m.OptionList.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*txrender.Strip](1024 * 2)
 	m.OptionList.lineCache = newOptionListLineCache()
 	m.OptionList.Widget.Init(owner, widgetOptions...)
 
@@ -1116,7 +1120,7 @@ func (m *SelectionList) selectionUpdateLines() {
 
 // selectionListGetOptionRender renders an option with width reduced by the
 // gutter (Python's OptionList._get_option_render with SelectionList's gutter).
-func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style) []*Strip {
+func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style) []*txrender.Strip {
 	padding := m.OptionList.optionComponentPadding()
 	renderWidth := m.ScrollableContentRegion().Width
 	width := renderWidth - selectionListGutterWidth
@@ -1142,7 +1146,7 @@ func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style
 	strips := VisualToStrips(m, visual, width, nil, style)
 	meta := map[string]any{"option": metaIndex}
 	richStyle := style.RichStyle()
-	styled := make([]*Strip, len(strips))
+	styled := make([]*txrender.Strip, len(strips))
 	for index, strip := range strips {
 		if strip == nil {
 			continue
@@ -1154,7 +1158,7 @@ func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style
 		separatorStyle := m.GetVisualStyle(OptionListSeparatorComponent)
 		richSeparator := separatorStyle.RichStyle()
 		ruleSegments := []rich.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
-		strips = append(strips, NewStrip(ruleSegments, width))
+		strips = append(strips, txrender.NewStrip(ruleSegments, width))
 	}
 	m.OptionList.optionRenderCache.Set(cacheKey, strips)
 	return strips
@@ -1162,12 +1166,12 @@ func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style
 
 // selectionListOptionRenderLine renders the underlying OptionList line (width
 // reduced by the gutter), like OptionList.RenderLine.
-func (m *SelectionList) selectionListOptionRenderLine(y int) *Strip {
+func (m *SelectionList) selectionListOptionRenderLine(y int) *txrender.Strip {
 	lineNumber := m.ScrollOffset().Y + y
 	m.selectionUpdateLines()
 	scrollWidth := m.ScrollableContentRegion().Width
-	blank := func() *Strip {
-		return StripBlank(scrollWidth, m.OptionList.GetVisualStyle(OptionListOptionComponent).RichStyle())
+	blank := func() *txrender.Strip {
+		return txrender.StripBlank(scrollWidth, m.OptionList.GetVisualStyle(OptionListOptionComponent).RichStyle())
 	}
 	m.OptionList.mu.Lock()
 	if lineNumber < 0 || lineNumber >= len(m.OptionList.lineCache.lines) {
@@ -1214,14 +1218,14 @@ func (m *SelectionList) selectionListOptionRenderLine(y int) *Strip {
 
 // RenderLines renders the selection list into lines (Python's render_lines,
 // preceded by OptionList._update_lines with the gutter-aware width).
-func (m *SelectionList) RenderLines(crop txgeom.Region) []*Strip {
+func (m *SelectionList) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	m.selectionUpdateLines()
 	return m.OptionList.ScrollView.RenderLines(crop)
 }
 
 // RenderLine renders a line of the selection list, prefixing the OptionList
 // line with a checkbox button (Python's SelectionList.render_line).
-func (m *SelectionList) RenderLine(y int) *Strip {
+func (m *SelectionList) RenderLine(y int) *txrender.Strip {
 	line := m.selectionListOptionRenderLine(y)
 
 	scrollY := m.ScrollOffset().Y
@@ -1267,7 +1271,7 @@ func (m *SelectionList) RenderLine(y int) *Strip {
 		rich.Segment{Text: " ", Style: &underlying},
 	)
 	segments = append(segments, line.Segments...)
-	return NewStrip(segments)
+	return txrender.NewStrip(segments)
 }
 
 // GetContentWidth gets the maximum width of options, including the left gutter

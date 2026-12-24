@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -527,7 +531,7 @@ type OptionList struct {
 	idToOption    map[string]*Option
 	optionToIndex map[*Option]int
 
-	optionRenderCache *txpycompat.LRUCache[optionRenderCacheKey, []*Strip]
+	optionRenderCache *txpycompat.LRUCache[optionRenderCacheKey, []*txrender.Strip]
 	lineCache         optionListLineCache
 
 	highlightedReactive       *Reactive[*int]
@@ -580,7 +584,7 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 	list.markup = config.markup
 	list.idToOption = map[string]*Option{}
 	list.optionToIndex = map[*Option]int{}
-	list.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*Strip](1024 * 2)
+	list.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*txrender.Strip](1024 * 2)
 	list.lineCache = newOptionListLineCache()
 
 	widgetOptions := make([]WidgetOption, 0, 3+len(extraWidgetOptions))
@@ -1312,7 +1316,7 @@ func (l *OptionList) optionComponentPadding() txgeom.Spacing {
 
 // getOptionRender gets the rendered option with a given style (Python's
 // _get_option_render).
-func (l *OptionList) getOptionRender(option *Option, style Style) []*Strip {
+func (l *OptionList) getOptionRender(option *Option, style Style) []*txrender.Strip {
 	padding := l.optionComponentPadding()
 	renderWidth := l.ScrollableContentRegion().Width
 	width := renderWidth - l.getLeftGutterWidth()
@@ -1333,7 +1337,7 @@ func (l *OptionList) getOptionRender(option *Option, style Style) []*Strip {
 	}
 	strips := VisualToStrips(l, visual, width, nil, style)
 	meta := map[string]any{"option": metaIndex}
-	styled := make([]*Strip, len(strips))
+	styled := make([]*txrender.Strip, len(strips))
 	richStyle := style.RichStyle()
 	for index, strip := range strips {
 		if strip == nil {
@@ -1346,7 +1350,7 @@ func (l *OptionList) getOptionRender(option *Option, style Style) []*Strip {
 		separatorStyle := l.GetVisualStyle(OptionListSeparatorComponent)
 		richSeparator := separatorStyle.RichStyle()
 		ruleSegments := []rich.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
-		strips = append(strips, NewStrip(ruleSegments, width))
+		strips = append(strips, txrender.NewStrip(ruleSegments, width))
 	}
 	l.optionRenderCache.Set(cacheKey, strips)
 	return strips
@@ -1460,11 +1464,11 @@ func (l *OptionList) GetContentHeight(container txgeom.Size, viewport txgeom.Siz
 }
 
 // getLine returns the strip for a given line (Python's _get_line).
-func (l *OptionList) getLine(style Style, y int) *Strip {
+func (l *OptionList) getLine(style Style, y int) *txrender.Strip {
 	l.updateLines()
 	scrollWidth := l.ScrollableContentRegion().Width
-	blank := func() *Strip {
-		return StripBlank(scrollWidth, l.GetVisualStyle(OptionListOptionComponent).RichStyle())
+	blank := func() *txrender.Strip {
+		return txrender.StripBlank(scrollWidth, l.GetVisualStyle(OptionListOptionComponent).RichStyle())
 	}
 	l.mu.Lock()
 	if y < 0 || y >= len(l.lineCache.lines) {
@@ -1486,18 +1490,18 @@ func (l *OptionList) getLine(style Style, y int) *Strip {
 }
 
 // RenderLines renders the option list into lines (Python's render_lines).
-func (l *OptionList) RenderLines(crop txgeom.Region) []*Strip {
+func (l *OptionList) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	l.updateLinesForRender()
 	return l.ScrollView.RenderLines(crop)
 }
 
 // RenderLine renders a single line of the option list (Python's render_line).
-func (l *OptionList) RenderLine(y int) *Strip {
+func (l *OptionList) RenderLine(y int) *txrender.Strip {
 	lineNumber := l.ScrollOffset().Y + y
 	l.updateLinesForRender()
 	scrollWidth := l.ScrollableContentRegion().Width
-	blank := func() *Strip {
-		return StripBlank(scrollWidth, l.GetVisualStyle(OptionListOptionComponent).RichStyle())
+	blank := func() *txrender.Strip {
+		return txrender.StripBlank(scrollWidth, l.GetVisualStyle(OptionListOptionComponent).RichStyle())
 	}
 	l.mu.Lock()
 	if lineNumber < 0 || lineNumber >= len(l.lineCache.lines) {

@@ -29,8 +29,8 @@ func testColor(t *testing.T, definition string) Color {
 // renderableDump returns the segments of every strip in a StripRenderable as
 // "text|style" strings.
 func renderableDump(renderable *StripRenderable) [][]string {
-	result := make([][]string, len(renderable.strips))
-	for index, strip := range renderable.strips {
+	result := make([][]string, len(renderable.Strips))
+	for index, strip := range renderable.Strips {
 		result[index] = stripDump(strip)
 	}
 	return result
@@ -66,10 +66,10 @@ func TestCanvasDimensionsAndRanges(t *testing.T) {
 	if canvas.Width() != 5 || canvas.Height() != 3 {
 		t.Errorf("size = %dx%d, want 5x3", canvas.Width(), canvas.Height())
 	}
-	if len(canvas.lines) != 3 || len(canvas.box) != 3 || len(canvas.spans) != 3 {
-		t.Errorf("unexpected row counts: %d %d %d", len(canvas.lines), len(canvas.box), len(canvas.spans))
+	if len(canvas.Lines) != 3 || len(canvas.Box) != 3 || len(canvas.Spans) != 3 {
+		t.Errorf("unexpected row counts: %d %d %d", len(canvas.Lines), len(canvas.Box), len(canvas.Spans))
 	}
-	for row, line := range canvas.lines {
+	for row, line := range canvas.Lines {
 		if got := string(line); got != "     " {
 			t.Errorf("line %d = %q, want 5 spaces", row, got)
 		}
@@ -120,7 +120,7 @@ func TestCanvasDimensionsAndRanges(t *testing.T) {
 
 	// Degenerate sizes allocate no rows and clamp ranges to empty.
 	zero := NewCanvas(0, 0)
-	if len(zero.lines) != 0 || len(zero.box) != 0 || len(zero.spans) != 0 {
+	if len(zero.Lines) != 0 || len(zero.Box) != 0 || len(zero.Spans) != 0 {
 		t.Error("expected no rows for 0x0 canvas")
 	}
 	if got := collect(zero.XRange(0, 5)); len(got) != 0 {
@@ -130,8 +130,8 @@ func TestCanvasDimensionsAndRanges(t *testing.T) {
 	if negative.Height() != -2 {
 		t.Errorf("Height() = %d, want -2", negative.Height())
 	}
-	if len(negative.lines) != 0 {
-		t.Errorf("len(lines) = %d, want 0 for negative height", len(negative.lines))
+	if len(negative.Lines) != 0 {
+		t.Errorf("len(lines) = %d, want 0 for negative height", len(negative.Lines))
 	}
 }
 
@@ -151,10 +151,10 @@ func TestCanvasRenderRectangleThin(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("render:\n got  %#v\n want %#v", got, want)
 	}
-	if len(renderable.strips) != 4 {
-		t.Errorf("strips = %d, want 4", len(renderable.strips))
+	if len(renderable.Strips) != 4 {
+		t.Errorf("strips = %d, want 4", len(renderable.Strips))
 	}
-	for index, strip := range renderable.strips {
+	for index, strip := range renderable.Strips {
 		if strip.CellLength() != 8 {
 			t.Errorf("strip %d cell length = %d, want 8", index, strip.CellLength())
 		}
@@ -454,7 +454,7 @@ func TestCanvasRenderCachesLines(t *testing.T) {
 	red := testColor(t, "red")
 	canvas := NewCanvas(3, 1)
 	canvas.Render([]Primitive{NewHorizontalLine(Offset{X: 0, Y: 0}, 3, red)}, rich.NullStyle())
-	if got := string(canvas.lines[0]); got != "╶─╴" {
+	if got := string(canvas.Lines[0]); got != "╶─╴" {
 		t.Errorf("canvas.lines[0] = %q, want %q", got, "╶─╴")
 	}
 }
@@ -467,7 +467,7 @@ func TestCanvasRenderPanicsOnInvalidBox(t *testing.T) {
 			}
 		}()
 		canvas := NewCanvas(2, 1)
-		canvas.box[0][0] = Quad{9, 9, 9, 9}
+		canvas.Box[0][0] = Quad{9, 9, 9, 9}
 		canvas.Render(nil, rich.NullStyle())
 	})
 	t.Run("offset out of range", func(t *testing.T) {
@@ -477,7 +477,7 @@ func TestCanvasRenderPanicsOnInvalidBox(t *testing.T) {
 			}
 		}()
 		canvas := NewCanvas(2, 1)
-		canvas.box[0][5] = Quad{0, 0, 0, 0}
+		canvas.Box[0][5] = Quad{0, 0, 0, 0}
 		canvas.Render(nil, rich.NullStyle())
 	})
 }

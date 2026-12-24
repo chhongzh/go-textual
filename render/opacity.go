@@ -1,4 +1,4 @@
-package textual
+package render
 
 import (
 	txcolor "github.com/chhongzh/go-textualize/color"
@@ -26,17 +26,17 @@ func ApplyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity
 
 		if style != nil {
 			if style.Color != nil {
-				color := stripColorFromRich(style.Color)
+				color := StripColorFromRich(style.Color)
 				blendedForeground := baseBackground.Blend(color, opacity)
-				foregroundStyle := rich.StyleFromColor(stripRichColor(blendedForeground))
+				foregroundStyle := rich.StyleFromColor(StripRichColor(blendedForeground))
 				combined := blendedStyle.Add(&foregroundStyle)
 				blendedStyle = &combined
 			}
 
 			if style.Bgcolor != nil {
-				bgcolor := stripColorFromRich(style.Bgcolor)
+				bgcolor := StripColorFromRich(style.Bgcolor)
 				blendedBackground := baseBackground.Blend(bgcolor, opacity)
-				backgroundStyle := rich.StyleFromColor(nil, stripRichColor(blendedBackground))
+				backgroundStyle := rich.StyleFromColor(nil, StripRichColor(blendedBackground))
 				combined := blendedStyle.Add(&backgroundStyle)
 				blendedStyle = &combined
 			}
@@ -48,7 +48,7 @@ func ApplyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity
 }
 
 // applyOpacity is the unexported name matching Python's _apply_opacity.
-func applyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity float64) []rich.Segment {
+func ApplyOpacityX(segments []rich.Segment, baseBackground txcolor.Color, opacity float64) []rich.Segment {
 	return ApplyOpacity(segments, baseBackground, opacity)
 }
 
@@ -57,7 +57,7 @@ func applyOpacity(segments []rich.Segment, baseBackground txcolor.Color, opacity
 //
 // In Python both are rich.color.Color; in Go they are distinct types, so the
 // conversion goes through the textual RichColor type.
-func stripColorFromRich(richColor *rich.Color) txcolor.Color {
+func StripColorFromRich(richColor *rich.Color) txcolor.Color {
 	if richColor == nil {
 		return txcolor.Transparent
 	}
@@ -79,7 +79,7 @@ func stripColorFromRich(richColor *rich.Color) txcolor.Color {
 
 // stripRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color property).
-func stripRichColor(color txcolor.Color) *rich.Color {
+func StripRichColor(color txcolor.Color) *rich.Color {
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
 			converted := rich.DefaultColor()

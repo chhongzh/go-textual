@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txrender "github.com/chhongzh/go-textualize/render"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -1097,7 +1101,7 @@ type DataTable struct {
 	// row_index).
 	rowRenderableCache *txpycompat.LRUCache[dataTableRowRenderableCacheKey, RowRenderables]
 	// lineCache is the cache for lines within rows.
-	lineCache *txpycompat.LRUCache[dataTableLineCacheKey, *Strip]
+	lineCache *txpycompat.LRUCache[dataTableLineCacheKey, *txrender.Strip]
 	// offsetCache caches y_offset - key is update_count - see yOffsets.
 	offsetCache *txpycompat.LRUCache[int, []dataTableRowOffset]
 	// orderedRowCache caches row ordering - key is (num_rows, update_count).
@@ -1358,7 +1362,7 @@ func (d *DataTable) initState() {
 	d.rowRenderCache = txpycompat.NewLRUCache[dataTableRowCacheKey, dataTableRowPair](1000)
 	d.cellRenderCache = txpycompat.NewLRUCache[dataTableCellCacheKey, *dataTableCellLines](10000)
 	d.rowRenderableCache = txpycompat.NewLRUCache[dataTableRowRenderableCacheKey, RowRenderables](1000)
-	d.lineCache = txpycompat.NewLRUCache[dataTableLineCacheKey, *Strip](1000)
+	d.lineCache = txpycompat.NewLRUCache[dataTableLineCacheKey, *txrender.Strip](1000)
 	d.offsetCache = txpycompat.NewLRUCache[int, []dataTableRowOffset](1)
 	d.orderedRowCache = txpycompat.NewLRUCache[dataTableOrderedRowCacheKey, []*Row](1)
 	d.stylesToRenderCellCache = map[dataTableStylesKey][2]rich.Style{}
@@ -2453,12 +2457,12 @@ func (d *DataTable) updateColumnWidths(updatedCells map[CellKey]struct{}) {
 		if !columnOK || !rowOK || column == nil || row == nil {
 			continue
 		}
-		labelWidth := Measure(console, column.Label, 1, nil)
+		labelWidth := txrender.Measure(console, column.Label, 1, nil)
 		contentWidth := column.ContentWidth
 		cellValue := d.data[cellKey.RowKey][cellKey.ColumnKey]
 
 		renderHeight := row.Height
-		newContentWidth := Measure(console, DefaultCellFormatter(cellValue, row.Height != 1, renderHeight), 1, nil)
+		newContentWidth := txrender.Measure(console, DefaultCellFormatter(cellValue, row.Height != 1, renderHeight), 1, nil)
 
 		if newContentWidth < contentWidth {
 			cellsInColumn, err := d.GetColumn(cellKey.ColumnKey)
@@ -2467,7 +2471,7 @@ func (d *DataTable) updateColumnWidths(updatedCells map[CellKey]struct{}) {
 				contentWidths = make([]int, 0, len(cellsInColumn)+1)
 				for _, cell := range cellsInColumn {
 					contentWidths = append(contentWidths,
-						Measure(console, DefaultCellFormatter(cell, row.Height != 1, renderHeight), 1, nil))
+						txrender.Measure(console, DefaultCellFormatter(cell, row.Height != 1, renderHeight), 1, nil))
 				}
 			}
 			contentWidths = append(contentWidths, labelWidth)
@@ -2534,7 +2538,7 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 		rowLabel, cellsInRow := rowRenderables.Label, rowRenderables.Cells
 		labelContentWidth := 0
 		if dataTableTruthy(rowLabel) {
-			labelContentWidth = Measure(console, rowLabel, 1, nil)
+			labelContentWidth = txrender.Measure(console, rowLabel, 1, nil)
 		}
 		if labelContentWidth > d.labelColumn.ContentWidth {
 			d.labelColumn.ContentWidth = labelContentWidth
@@ -2542,7 +2546,7 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 
 		orderedColumns := d.OrderedColumns()
 		for index := 0; index < len(orderedColumns) && index < len(cellsInRow); index++ {
-			contentWidth := Measure(console, cellsInRow[index], 1, nil)
+			contentWidth := txrender.Measure(console, cellsInRow[index], 1, nil)
 			if contentWidth > orderedColumns[index].ContentWidth {
 				orderedColumns[index].ContentWidth = contentWidth
 			}
@@ -2854,7 +2858,7 @@ func (d *DataTable) AddColumn(label any, options ...DataTableColumnOption) (Colu
 	}
 
 	columnIndex := len(d.columns)
-	contentWidth := Measure(d.appConsole(), labelText, 1, nil)
+	contentWidth := txrender.Measure(d.appConsole(), labelText, 1, nil)
 	var column *Column
 	if config.width == nil {
 		column = &Column{
@@ -3852,12 +3856,12 @@ func (d *DataTable) getOffsets(y int) (RowKey, int, bool) {
 
 // renderLineAt renders a (possibly cropped) line into a Strip (Python's
 // _render_line).
-func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *Strip {
+func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
 	width := d.Size().Width
 
 	rowKey, yOffsetInRow, ok := d.getOffsets(y)
 	if !ok {
-		return StripBlank(width, baseStyle)
+		return txrender.StripBlank(width, baseStyle)
 	}
 
 	cacheKey := dataTableLineCacheKey{
@@ -3904,21 +3908,21 @@ func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *Strip {
 
 	segments := make([]rich.Segment, 0, len(fixedLine))
 	segments = append(segments, fixedLine...)
-	segments = append(segments, LineCrop(scrollableLine, x1+fixedWidth, x2, width)...)
-	strip := NewStrip(segments).AdjustCellLength(width, baseStyle).Simplify()
+	segments = append(segments, txrender.LineCrop(scrollableLine, x1+fixedWidth, x2, width)...)
+	strip := txrender.NewStrip(segments).AdjustCellLength(width, baseStyle).Simplify()
 
 	d.lineCache.Set(cacheKey, strip)
 	return strip
 }
 
 // RenderLines renders the widget into lines (Python's render_lines).
-func (d *DataTable) RenderLines(crop txgeom.Region) []*Strip {
+func (d *DataTable) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	d.pseudoClassState = d.GetPseudoClassState()
 	return d.Widget.RenderLines(crop)
 }
 
 // RenderLine renders a line of content (Python's render_line).
-func (d *DataTable) RenderLine(y int) *Strip {
+func (d *DataTable) RenderLine(y int) *txrender.Strip {
 	width := d.Size().Width
 	scrollX, scrollY := d.ScrollOffset().X, d.ScrollOffset().Y
 
