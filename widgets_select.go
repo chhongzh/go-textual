@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -109,7 +113,7 @@ func selectValueRepr(value any) string {
 	case nil:
 		return "None"
 	case string:
-		return pyStrRepr(typed)
+		return txpycompat.StrRepr(typed)
 	case bool:
 		if typed {
 			return "True"

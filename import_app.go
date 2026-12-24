@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // import_app.go is a Go port of textual/_import_app.py.
 //
 // Python imports an app from a module name or executes a .py file with
@@ -159,7 +163,7 @@ func importAppPath(lib, name string, hasName bool, argv []string) (any, error) {
 		}
 	}
 	if !found {
-		return nil, NewAppFail(fmt.Sprintf("Unable to import app from %s: executing Python files is not supported; register a Go importer with RegisterAppImporter", pyStrRepr(lib)))
+		return nil, NewAppFail(fmt.Sprintf("Unable to import app from %s: executing Python files is not supported; register a Go importer with RegisterAppImporter", txpycompat.StrRepr(lib)))
 	}
 	result, err := factory(argv)
 	if err != nil {
@@ -170,7 +174,7 @@ func importAppPath(lib, name string, hasName bool, argv []string) (any, error) {
 	if hasName && name != "" {
 		app, lookupErr := selectNamedApp(result, name)
 		if lookupErr != nil {
-			return nil, NewAppFail(fmt.Sprintf("App %s not found in %s", pyStrRepr(name), pyStrRepr(lib)))
+			return nil, NewAppFail(fmt.Sprintf("App %s not found in %s", txpycompat.StrRepr(name), txpycompat.StrRepr(lib)))
 		}
 		result = app
 	} else {
@@ -188,9 +192,9 @@ func importAppPath(lib, name string, hasName bool, argv []string) (any, error) {
 			if len(apps) == 1 {
 				result = apps[0]
 			} else if len(apps) == 0 {
-				return nil, NewAppFail(fmt.Sprintf("Unable to find app in %s, try specifying app with \"foo.py:app\"", pyStrRepr(lib)))
+				return nil, NewAppFail(fmt.Sprintf("Unable to find app in %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
 			} else {
-				return nil, NewAppFail(fmt.Sprintf("Multiple apps found %s, try specifying app with \"foo.py:app\"", pyStrRepr(lib)))
+				return nil, NewAppFail(fmt.Sprintf("Multiple apps found %s, try specifying app with \"foo.py:app\"", txpycompat.StrRepr(lib)))
 			}
 		}
 	}
@@ -219,7 +223,7 @@ func importAppModule(lib, name string, hasName bool, argv []string) (any, error)
 		factory, found = LookupAppImporter(lib)
 	}
 	if !found {
-		return nil, NewAppFail(fmt.Sprintf("Unable to find %s in %s", pyStrRepr(findApp), pyStrRepr(lib)))
+		return nil, NewAppFail(fmt.Sprintf("Unable to find %s in %s", txpycompat.StrRepr(findApp), txpycompat.StrRepr(lib)))
 	}
 	result, err := factory(argv)
 	if err != nil {
@@ -228,7 +232,7 @@ func importAppModule(lib, name string, hasName bool, argv []string) (any, error)
 	if hasName && name != "" {
 		app, lookupErr := selectNamedApp(result, name)
 		if lookupErr != nil {
-			return nil, NewAppFail(fmt.Sprintf("Unable to find %s in %s", pyStrRepr(findApp), pyStrRepr(lib)))
+			return nil, NewAppFail(fmt.Sprintf("Unable to find %s in %s", txpycompat.StrRepr(findApp), txpycompat.StrRepr(lib)))
 		}
 		result = app
 	} else if app, lookupErr := selectNamedApp(result, findApp); lookupErr == nil {

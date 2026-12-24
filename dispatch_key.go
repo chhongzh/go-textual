@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // dispatch_key.go is a faithful Go port of textual/_dispatch_key.py.
 //
 // Python's dispatch_key looks up handler methods named key_<name> (or
@@ -120,8 +124,8 @@ func (e *KeyHandlerError) Error() string { return e.Message }
 
 // duplicateKeyHandlersMessage builds the Python DuplicateKeyHandlers message.
 func duplicateKeyHandlersMessage(keyName, firstHandler, secondHandler string) string {
-	return "Multiple handlers for key press " + pyStrRepr(keyName) + ".\n" +
-		"We found both " + pyStrRepr(firstHandler) + " and " + pyStrRepr(secondHandler) + ", " +
+	return "Multiple handlers for key press " + txpycompat.StrRepr(keyName) + ".\n" +
+		"We found both " + txpycompat.StrRepr(firstHandler) + " and " + txpycompat.StrRepr(secondHandler) + ", " +
 		"and didn't know which to call.\n" +
 		"Consider combining them into a single handler."
 }

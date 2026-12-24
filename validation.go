@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // validation.go is a faithful Go port of textual/validation.py.
 //
 // It provides the validation framework used by the Input widget and any other
@@ -474,7 +478,7 @@ func (r *Regex) Validate(value string) ValidationResult {
 func (r *Regex) DescribeFailure(failure Failure) *string {
 	description := fmt.Sprintf(
 		"Must match regular expression %s (flags=%d).",
-		pyStrRepr(r.Regex), r.Flags,
+		txpycompat.StrRepr(r.Regex), r.Flags,
 	)
 	return &description
 }

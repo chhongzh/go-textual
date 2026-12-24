@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // command.go is a faithful Go port of textual/command.py.
 //
 // This module contains classes for working with Textual's command palette:
@@ -1479,7 +1483,7 @@ func (c *Command) Repr() string {
 	}
 	id := "None"
 	if c.ID != nil {
-		id = pyStrRepr(*c.ID)
+		id = txpycompat.StrRepr(*c.ID)
 	}
 	return fmt.Sprintf("Command(%s, id=%s, disabled=%t)", commandDisplayText(c.Prompt), id, c.Disabled)
 }
@@ -1835,7 +1839,7 @@ func (l *CommandList) AddOption(option any) *CommandList {
 // OptionList.get_option).
 func (l *CommandList) GetOption(optionID string) (*Command, error) {
 	if l == nil {
-		return nil, NewCommandOptionDoesNotExistError(fmt.Sprintf("There is no option with an ID of %s", pyStrRepr(optionID)))
+		return nil, NewCommandOptionDoesNotExistError(fmt.Sprintf("There is no option with an ID of %s", txpycompat.StrRepr(optionID)))
 	}
 	option, err := l.OptionList.GetOption(optionID)
 	if err != nil {

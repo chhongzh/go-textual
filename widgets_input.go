@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcells "github.com/chhongzh/go-textualize/cells"
 )
 
@@ -620,7 +624,7 @@ func newInput(options []any) (*Input, error) {
 		return nil, NewInputError(fmt.Sprintf(
 			"Input type must be one of %s; not %s",
 			FriendlyList([]string{InputTypeInteger, InputTypeNumber, InputTypeText}),
-			pyStrRepr(config.inputType),
+			txpycompat.StrRepr(config.inputType),
 		))
 	}
 	input := &Input{}

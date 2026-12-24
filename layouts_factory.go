@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // layouts_factory.go is a faithful Go port of textual/layouts/factory.py.
 
 import "fmt"
@@ -18,7 +22,7 @@ func NewMissingLayout(name string) *MissingLayout {
 
 // Error implements the error interface.
 func (e *MissingLayout) Error() string {
-	return fmt.Sprintf("no layout called %s, valid layouts", pyStrRepr(e.Name))
+	return fmt.Sprintf("no layout called %s, valid layouts", txpycompat.StrRepr(e.Name))
 }
 
 // LayoutFactory creates a layout object (Python's Layout class in LAYOUT_MAP).

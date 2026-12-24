@@ -2123,7 +2123,7 @@ func (a *App) GetScreenStack(mode ...string) ([]any, error) {
 	stack, ok := a.screenStacks[current]
 	a.mu.Unlock()
 	if !ok {
-		return nil, NewDOMKeyError("No mode called " + pyStrRepr(current))
+		return nil, NewDOMKeyError("No mode called " + txpycompat.StrRepr(current))
 	}
 	return append([]any(nil), stack...), nil
 }
@@ -3631,7 +3631,7 @@ func (a *App) Register(parent any, widgets []any, before *int, after *int) ([]an
 	}
 	parentDOM := domNodeOf(parent)
 	if parentDOM == nil {
-		return nil, NewAppError(fmt.Sprintf("Can't register %s; expected a DOM node", pyStrRepr(fmt.Sprintf("%v", parent))))
+		return nil, NewAppError(fmt.Sprintf("Can't register %s; expected a DOM node", txpycompat.StrRepr(fmt.Sprintf("%v", parent))))
 	}
 	widgetList := widgets
 	if before != nil || after != nil {
@@ -4254,7 +4254,7 @@ func (a *App) GetScreen(screen any, screenClass ...reflect.Type) (any, error) {
 		candidate, exists := a.installedScreens[name]
 		a.mu.Unlock()
 		if !exists {
-			return nil, NewDOMKeyError("No screen called " + pyStrRepr(name) + " installed")
+			return nil, NewDOMKeyError("No screen called " + txpycompat.StrRepr(name) + " installed")
 		}
 		nextScreen = candidate
 		if reflect.ValueOf(nextScreen).Kind() == reflect.Func {
@@ -4378,7 +4378,7 @@ func (a *App) InitMode(mode string) (*AwaitMount, error) {
 	if modeDefined {
 		if appIsScreenValue(modeValue) {
 			return nil, NewDOMTypeError(fmt.Sprintf(
-				"MODES cannot contain instances, use a type instead (got instance for %s)", pyStrRepr(mode)),
+				"MODES cannot contain instances, use a type instead (got instance for %s)", txpycompat.StrRepr(mode)),
 			)
 		}
 		newScreen := modeValue
@@ -4434,7 +4434,7 @@ func (a *App) initCurrentMode() error {
 // SwitchMode switches to a given mode (Python's switch_mode).
 func (a *App) SwitchMode(mode string) (*AwaitMount, error) {
 	if a == nil {
-		return nil, NewUnknownModeError("No known mode " + pyStrRepr(mode))
+		return nil, NewUnknownModeError("No known mode " + txpycompat.StrRepr(mode))
 	}
 	if mode == a.CurrentMode() {
 		return NewAwaitMount(appWidgetBase(a.Screen()), nil), nil
@@ -4443,7 +4443,7 @@ func (a *App) SwitchMode(mode string) (*AwaitMount, error) {
 	_, known := a.modes[mode]
 	a.mu.Unlock()
 	if !known {
-		return nil, NewUnknownModeError("No known mode " + pyStrRepr(mode))
+		return nil, NewUnknownModeError("No known mode " + txpycompat.StrRepr(mode))
 	}
 	a.beginDeferredStarts()
 	defer a.endDeferredStarts()
@@ -4485,7 +4485,7 @@ func (a *App) SwitchMode(mode string) (*AwaitMount, error) {
 	}
 	appScreenScreenResized(screen, a.Size())
 	appScreenPostMessage(screen, NewScreenResume())
-	a.SlogLogger().Info(fmt.Sprintf("%s is the current mode", pyStrRepr(mode)))
+	a.SlogLogger().Info(fmt.Sprintf("%s is the current mode", txpycompat.StrRepr(mode)))
 	a.SlogLogger().Info(fmt.Sprintf("%v is active", screen))
 	return awaitMount, nil
 }
@@ -4499,7 +4499,7 @@ func (a *App) AddMode(mode string, baseScreen any) error {
 	_, exists := a.modes[mode]
 	a.mu.Unlock()
 	if exists {
-		return NewInvalidModeError(fmt.Sprintf("Duplicated mode name %s.", pyStrRepr(mode)))
+		return NewInvalidModeError(fmt.Sprintf("Duplicated mode name %s.", txpycompat.StrRepr(mode)))
 	}
 	if appIsScreenValue(baseScreen) {
 		return NewDOMTypeError(fmt.Sprintf(
@@ -4516,7 +4516,7 @@ func (a *App) AddMode(mode string, baseScreen any) error {
 // RemoveMode removes a mode and its screens (Python's remove_mode).
 func (a *App) RemoveMode(mode string) (*AwaitComplete, error) {
 	if mode == a.CurrentMode() {
-		return nil, NewActiveModeError(fmt.Sprintf("Can't remove active mode %s", pyStrRepr(mode)))
+		return nil, NewActiveModeError(fmt.Sprintf("Can't remove active mode %s", txpycompat.StrRepr(mode)))
 	}
 	a.mu.Lock()
 	_, known := a.modes[mode]
@@ -4529,7 +4529,7 @@ func (a *App) RemoveMode(mode string) (*AwaitComplete, error) {
 	}
 	a.mu.Unlock()
 	if !known {
-		return nil, NewUnknownModeError(fmt.Sprintf("Unknown mode %s", pyStrRepr(mode)))
+		return nil, NewUnknownModeError(fmt.Sprintf("Unknown mode %s", txpycompat.StrRepr(mode)))
 	}
 	if !hasStack {
 		return NothingAwaitComplete(), nil
@@ -4608,7 +4608,7 @@ func (a *App) pushScreenInternal(screen any, callback func(any), mode string, wa
 	stack, exists := a.screenStacks[mode]
 	a.mu.Unlock()
 	if !exists {
-		return nil, nil, NewUnknownModeError(fmt.Sprintf("No such mode %s", pyStrRepr(mode)))
+		return nil, nil, NewUnknownModeError(fmt.Sprintf("No such mode %s", txpycompat.StrRepr(mode)))
 	}
 	if len(stack) > 0 && appScreenIsActive(stack[len(stack)-1]) {
 		a.CaptureMouse(nil)
@@ -4747,7 +4747,7 @@ func (a *App) InstallScreen(screen any, name string) error {
 	_, exists := a.installedScreens[name]
 	a.mu.Unlock()
 	if exists {
-		return NewScreenError(fmt.Sprintf("Can't install screen; %s is already installed", pyStrRepr(name)))
+		return NewScreenError(fmt.Sprintf("Can't install screen; %s is already installed", txpycompat.StrRepr(name)))
 	}
 	a.mu.Lock()
 	for _, installed := range a.installedScreens {
@@ -4758,7 +4758,7 @@ func (a *App) InstallScreen(screen any, name string) error {
 	}
 	a.installedScreens[name] = screen
 	a.mu.Unlock()
-	a.SlogLogger().Info(fmt.Sprintf("%v INSTALLED name=%s", screen, pyStrRepr(name)))
+	a.SlogLogger().Info(fmt.Sprintf("%v INSTALLED name=%s", screen, txpycompat.StrRepr(name)))
 	return nil
 }
 
@@ -4780,7 +4780,7 @@ func (a *App) UninstallScreen(screen any) (string, error) {
 		a.mu.Lock()
 		delete(a.installedScreens, name)
 		a.mu.Unlock()
-		a.SlogLogger().Info(fmt.Sprintf("%v UNINSTALLED name=%s", installed, pyStrRepr(name)))
+		a.SlogLogger().Info(fmt.Sprintf("%v UNINSTALLED name=%s", installed, txpycompat.StrRepr(name)))
 		return name, nil
 	}
 	if a.screenInAnyStack(screen) {
@@ -4791,7 +4791,7 @@ func (a *App) UninstallScreen(screen any) (string, error) {
 	for name, installed := range a.installedScreens {
 		if appScreenIdentity(installed, screen) {
 			delete(a.installedScreens, name)
-			a.SlogLogger().Info(fmt.Sprintf("%v UNINSTALLED name=%s", screen, pyStrRepr(name)))
+			a.SlogLogger().Info(fmt.Sprintf("%v UNINSTALLED name=%s", screen, txpycompat.StrRepr(name)))
 			return name, nil
 		}
 	}
@@ -5619,7 +5619,7 @@ func (a *App) OnDeliveryComplete(event *DeliveryComplete) {
 	if event.Path == nil {
 		a.notifyInternal("Saved screenshot", "Screenshot", "information", nil, true)
 	} else {
-		a.notifyInternal(fmt.Sprintf("Saved screenshot to [$text-success]%s", pyStrRepr(*event.Path)), "Screenshot", "information", nil, true)
+		a.notifyInternal(fmt.Sprintf("Saved screenshot to [$text-success]%s", txpycompat.StrRepr(*event.Path)), "Screenshot", "information", nil, true)
 	}
 }
 
@@ -6170,7 +6170,7 @@ func (a *App) parseActionTarget(action any, defaultNamespace any, namespaces map
 			target = a.Focused()
 		}
 		if target == nil {
-			return nil, "", nil, NewActionError(fmt.Sprintf("Action target %s not available", pyStrRepr(destination)))
+			return nil, "", nil, NewActionError(fmt.Sprintf("Action target %s not available", txpycompat.StrRepr(destination)))
 		}
 	}
 	if target == nil {
@@ -6270,7 +6270,7 @@ func (a *App) DispatchAction(namespace any, actionName string, params []any) (bo
 		}
 		return true, nil
 	}
-	a.SlogLogger().Info(fmt.Sprintf("<action> %s has no target. Could not find method 'Action%s'", pyStrRepr(actionName), appPascalCase(actionName)))
+	a.SlogLogger().Info(fmt.Sprintf("<action> %s has no target. Could not find method 'Action%s'", txpycompat.StrRepr(actionName), appPascalCase(actionName)))
 	return false, nil
 }
 
@@ -8135,7 +8135,7 @@ func (a *App) PreProcess() bool {
 	a.SlogLogger().Info(fmt.Sprintf("features=%v", a.Features()))
 	if LogFile != nil && *LogFile != "" {
 		if path, err := filepath.Abs(*LogFile); err == nil {
-			a.SlogLogger().Info(fmt.Sprintf("Writing logs to %s", pyStrRepr(path)))
+			a.SlogLogger().Info(fmt.Sprintf("Writing logs to %s", txpycompat.StrRepr(path)))
 		}
 	}
 	if err := a.appPreludeCSS(); err != nil {

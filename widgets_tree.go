@@ -2618,7 +2618,7 @@ func treeJSONRepr(value any) string {
 		}
 		return "False"
 	case string:
-		return pyStrRepr(typed)
+		return txpycompat.StrRepr(typed)
 	case int:
 		return strconv.Itoa(typed)
 	case int8:
@@ -2649,7 +2649,7 @@ func treeJSONRepr(value any) string {
 	if keys, values, ok := treeJSONMapping(value); ok {
 		parts := make([]string, len(keys))
 		for index, key := range keys {
-			parts[index] = pyStrRepr(key) + ": " + treeJSONRepr(values[index])
+			parts[index] = txpycompat.StrRepr(key) + ": " + treeJSONRepr(values[index])
 		}
 		return "{" + strings.Join(parts, ", ") + "}"
 	}

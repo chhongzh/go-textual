@@ -215,7 +215,7 @@ func (k StringKey) Hash() int {
 
 func (k StringKey) reprWithName(name string) string {
 	if k.hasValue {
-		return fmt.Sprintf("%s(%s)", name, pyStrRepr(k.value))
+		return fmt.Sprintf("%s(%s)", name, txpycompat.StrRepr(k.value))
 	}
 	return name + "()"
 }
@@ -343,7 +343,7 @@ func dataTableKeyRepr(value any) string {
 	case StringKey:
 		return key.String()
 	case string:
-		return pyStrRepr(key)
+		return txpycompat.StrRepr(key)
 	case nil:
 		return "None"
 	}
@@ -871,7 +871,7 @@ func (m *DataTableHeaderSelected) String() string {
 	if m.Label != nil {
 		label = m.Label.Plain()
 	}
-	return fmt.Sprintf("HeaderSelected(column_key=%s, column_index=%d, label=%s)", m.ColumnKey.String(), m.ColumnIndex, pyStrRepr(label))
+	return fmt.Sprintf("HeaderSelected(column_key=%s, column_index=%d, label=%s)", m.ColumnKey.String(), m.ColumnIndex, txpycompat.StrRepr(label))
 }
 
 // DataTableRowLabelSelected is posted when a row label is clicked (Python's
@@ -904,7 +904,7 @@ func (m *DataTableRowLabelSelected) String() string {
 	if m.Label != nil {
 		label = m.Label.Plain()
 	}
-	return fmt.Sprintf("RowLabelSelected(row_key=%s, row_index=%d, label=%s)", m.RowKey.String(), m.RowIndex, pyStrRepr(label))
+	return fmt.Sprintf("RowLabelSelected(row_key=%s, row_index=%d, label=%s)", m.RowKey.String(), m.RowIndex, txpycompat.StrRepr(label))
 }
 
 // ---------------------------------------------------------------------------
@@ -2831,7 +2831,7 @@ func (d *DataTable) AddColumn(label any, options ...DataTableColumnOption) (Colu
 	if d.columnLocations.Contains(columnKey) {
 		keyRepr := "None"
 		if config.key != nil {
-			keyRepr = pyStrRepr(*config.key)
+			keyRepr = txpycompat.StrRepr(*config.key)
 		}
 		return ColumnKey{}, NewDuplicateKey(fmt.Sprintf("The column key %s already exists.", keyRepr))
 	}

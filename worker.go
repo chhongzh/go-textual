@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // worker.go is a faithful Go port of textual/worker.py and
 // textual/worker_manager.py.
 //
@@ -322,7 +326,7 @@ func workerRepr(work any) string {
 		}
 	}
 	if text, ok := work.(string); ok {
-		return pyStrRepr(text)
+		return txpycompat.StrRepr(text)
 	}
 	return fmt.Sprintf("%v", work)
 }
@@ -1132,8 +1136,8 @@ func (w *Worker) String() string {
 	}
 	return fmt.Sprintf(
 		"Worker(%s, name=%s, group=%s, description=%s, progress=%.1f)",
-		w.State().Name(), pyStrRepr(w.name), pyStrRepr(w.group),
-		pyStrRepr(w.description), w.Progress(),
+		w.State().Name(), txpycompat.StrRepr(w.name), txpycompat.StrRepr(w.group),
+		txpycompat.StrRepr(w.description), w.Progress(),
 	)
 }
 

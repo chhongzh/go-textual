@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // reactive.go is a Go port of textual/reactive.py.
 //
 // Python's Reactive is a descriptor: a class-level object attached to
@@ -74,7 +78,7 @@ type TooManyComputesError struct {
 func NewTooManyComputesError(reactiveName string) *TooManyComputesError {
 	return &TooManyComputesError{
 		ReactiveName: reactiveName,
-		Message:      "reactive " + pyStrRepr(reactiveName) + " can't have two computes.",
+		Message:      "reactive " + txpycompat.StrRepr(reactiveName) + " can't have two computes.",
 	}
 }
 
@@ -83,7 +87,7 @@ func (e *TooManyComputesError) Error() string {
 	if e.Message != "" {
 		return e.Message
 	}
-	return "reactive " + pyStrRepr(e.ReactiveName) + " can't have two computes."
+	return "reactive " + txpycompat.StrRepr(e.ReactiveName) + " can't have two computes."
 }
 
 // Unwrap allows errors.As to match a *ReactiveError, mirroring the Python
@@ -1004,7 +1008,7 @@ func (r *Reactive[T]) set(value T, always bool) error {
 		return NewReactiveReadOnlyError(fmt.Sprintf(
 			"Can't set %s.%s; reactive attributes with a compute method are read-only",
 			host.ReactiveNodeName(),
-			pyStrRepr(r.name),
+			txpycompat.StrRepr(r.name),
 		))
 	}
 	currentValue := r.value
@@ -1186,7 +1190,7 @@ func (r *Reactive[T]) attrComputeAndCheck() { r.computeAndCheck() }
 func (r *Reactive[T]) attrSetAlwaysAny(value any) error {
 	typed, ok := reactiveCastValue[T](value)
 	if !ok {
-		return NewDOMTypeError(fmt.Sprintf("cannot set reactive %s to %T", pyStrRepr(r.name), value))
+		return NewDOMTypeError(fmt.Sprintf("cannot set reactive %s to %T", txpycompat.StrRepr(r.name), value))
 	}
 	return r.SetAlways(typed)
 }

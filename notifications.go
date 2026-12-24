@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // notifications.go is a faithful Go port of textual/notifications.py.
 //
 // It provides the typed notification model used by App.Notify and the toast
@@ -169,14 +173,14 @@ func (n Notification) ToastID() string {
 
 // Repr returns a Python-like representation of the notification.
 func (n Notification) Repr() string {
-	parts := []string{fmt.Sprintf("message=%s", pyStrRepr(n.Message))}
+	parts := []string{fmt.Sprintf("message=%s", txpycompat.StrRepr(n.Message))}
 	if n.Title != "" {
-		parts = append(parts, fmt.Sprintf("title=%s", pyStrRepr(n.Title)))
+		parts = append(parts, fmt.Sprintf("title=%s", txpycompat.StrRepr(n.Title)))
 	}
 	parts = append(parts,
-		fmt.Sprintf("severity=%s", pyStrRepr(n.Severity)),
+		fmt.Sprintf("severity=%s", txpycompat.StrRepr(n.Severity)),
 		fmt.Sprintf("raised_at=%v", n.RaisedAt),
-		fmt.Sprintf("identity=%s", pyStrRepr(n.Identity)),
+		fmt.Sprintf("identity=%s", txpycompat.StrRepr(n.Identity)),
 		fmt.Sprintf("time_left=%v", n.TimeLeft()),
 		fmt.Sprintf("has_expired=%t", n.HasExpired()),
 	)

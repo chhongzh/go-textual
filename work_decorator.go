@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // work_decorator.go is a Go port of textual/_work_decorator.py.
 //
 // Python's `@work` decorator wraps a method so that calling it creates and
@@ -155,7 +159,7 @@ func workArgRepr(arg any) string {
 	case nil:
 		return "None"
 	case string:
-		return pyStrRepr(value)
+		return txpycompat.StrRepr(value)
 	case bool:
 		if value {
 			return "True"

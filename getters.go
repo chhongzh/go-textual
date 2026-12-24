@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // getters.go is a Go port of textual/getters.py.
 //
 // Python defines descriptors that can be used as class attributes on widgets,
@@ -109,7 +113,7 @@ func (g *QueryOneGetter) Get(node any) (any, error) {
 	}
 	dom := domNodeOf(node)
 	if dom == nil {
-		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s", pyStrRepr(g.Selector)))
+		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s", txpycompat.StrRepr(g.Selector)))
 	}
 	if g.ExpectType != nil {
 		return dom.QueryOne(g.Selector, g.ExpectType)
@@ -139,11 +143,11 @@ func NewChildByID(childID string, expectType ...any) *ChildByIDGetter {
 // child_by_id.__get__).
 func (g *ChildByIDGetter) Get(node any) (any, error) {
 	if g == nil {
-		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", pyStrRepr("")))
+		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", txpycompat.StrRepr("")))
 	}
 	dom := domNodeOf(node)
 	if dom == nil {
-		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", pyStrRepr(g.ChildID)))
+		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", txpycompat.StrRepr(g.ChildID)))
 	}
 	base := dom.GetDOMBase()
 	if g.ExpectType != nil {

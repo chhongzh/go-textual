@@ -129,7 +129,7 @@ func NewThemeDoesNotExistError(theme string) *ThemeDoesNotExistError {
 			"%s is not a builtin theme, or it has not been registered. "+
 				"To use a custom theme, register it first using `register_theme`, "+
 				"then switch to that theme by setting the `TextArea.theme` attribute.",
-			pyStrRepr(theme),
+			txpycompat.StrRepr(theme),
 		),
 	}
 }
@@ -161,7 +161,7 @@ func NewLanguageDoesNotExistError(language string) *LanguageDoesNotExistError {
 			"tree-sitter is available, but no built-in or user-registered language called %s.\n"+
 				"Ensure the language is installed (e.g. `pip install tree-sitter-ruby`)\n"+
 				"Falling back to plain text.",
-			pyStrRepr(language),
+			txpycompat.StrRepr(language),
 		),
 	}
 }

@@ -195,7 +195,7 @@ func (o *Option) String() string {
 	builder.WriteString(optionPromptRepr(o.Prompt))
 	if o.ID != nil {
 		builder.WriteString(", id=")
-		builder.WriteString(pyStrRepr(*o.ID))
+		builder.WriteString(txpycompat.StrRepr(*o.ID))
 	}
 	if o.Disabled {
 		builder.WriteString(", disabled=True")
@@ -213,14 +213,14 @@ func optionPromptRepr(prompt VisualType) string {
 	case nil:
 		return "None"
 	case string:
-		return pyStrRepr(value)
+		return txpycompat.StrRepr(value)
 	case *rich.Text:
 		if value == nil {
 			return "None"
 		}
-		return fmt.Sprintf("Text(%s)", pyStrRepr(value.Plain()))
+		return fmt.Sprintf("Text(%s)", txpycompat.StrRepr(value.Plain()))
 	case rich.Text:
-		return fmt.Sprintf("Text(%s)", pyStrRepr(value.Plain()))
+		return fmt.Sprintf("Text(%s)", txpycompat.StrRepr(value.Plain()))
 	default:
 		return fmt.Sprintf("%v", prompt)
 	}
@@ -928,7 +928,7 @@ func (l *OptionList) GetOption(optionID string) (*Option, error) {
 	defer l.mu.Unlock()
 	option, ok := l.idToOption[optionID]
 	if !ok {
-		return nil, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", pyStrRepr(optionID)))
+		return nil, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", txpycompat.StrRepr(optionID)))
 	}
 	return option, nil
 }
@@ -940,11 +940,11 @@ func (l *OptionList) GetOptionIndex(optionID string) (int, error) {
 	defer l.mu.Unlock()
 	option, ok := l.idToOption[optionID]
 	if !ok {
-		return 0, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", pyStrRepr(optionID)))
+		return 0, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", txpycompat.StrRepr(optionID)))
 	}
 	index, ok := l.optionToIndex[option]
 	if !ok {
-		return 0, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", pyStrRepr(optionID)))
+		return 0, NewOptionDoesNotExist(fmt.Sprintf("There is no option with an ID of %s", txpycompat.StrRepr(optionID)))
 	}
 	return index, nil
 }

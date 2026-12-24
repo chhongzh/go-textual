@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -142,16 +146,16 @@ func ParseAction(action string) (ActionParseResult, error) {
 			if err != nil {
 				return ActionParseResult{}, NewActionError(fmt.Sprintf(
 					"unable to parse %s in action %s",
-					pyStrRepr(actionArgsString),
-					pyStrRepr(action),
+					txpycompat.StrRepr(actionArgsString),
+					txpycompat.StrRepr(action),
 				))
 			}
 			tuple, ok := value.(ActionTuple)
 			if !ok {
 				return ActionParseResult{}, NewActionError(fmt.Sprintf(
 					"unable to parse %s in action %s",
-					pyStrRepr(actionArgsString),
-					pyStrRepr(action),
+					txpycompat.StrRepr(actionArgsString),
+					txpycompat.StrRepr(action),
 				))
 			}
 			actionArgs = []any(tuple)

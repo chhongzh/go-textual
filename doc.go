@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -317,7 +321,7 @@ func screenshotCacheKey(appPath string, cssPaths []string, press []string, hover
 func screenshotQuoteAll(values []string) []string {
 	result := make([]string, len(values))
 	for index, value := range values {
-		result[index] = pyStrRepr(value)
+		result[index] = txpycompat.StrRepr(value)
 	}
 	return result
 }
@@ -355,7 +359,7 @@ func FormatSVG(attrs map[string]string) (svg string) {
 		value := rawTitle
 		title = &value
 	}
-	fmt.Printf("screenshotting %s\n", pyStrRepr(path))
+	fmt.Printf("screenshotting %s\n", txpycompat.StrRepr(path))
 
 	rows := 24
 	if rawLines := attrs["lines"]; rawLines != "" {

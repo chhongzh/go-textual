@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // event_broker.go is a faithful Go port of textual/_event_broker.py.
 //
 // Python extracts event handler actions from the (insertion-ordered) meta
@@ -29,7 +33,7 @@ func (e *NoHandler) Error() string {
 	if e.Message != "" {
 		return e.Message
 	}
-	return "No handler for " + pyStrRepr(e.EventName)
+	return "No handler for " + txpycompat.StrRepr(e.EventName)
 }
 
 // HandlerArguments is information for an event handler

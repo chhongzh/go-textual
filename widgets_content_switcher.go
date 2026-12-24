@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_content_switcher.go is a faithful Go port of
 // textual/widgets/_content_switcher.py (and the re-export shim
 // textual/widgets/content_switcher.py).
@@ -228,7 +232,7 @@ func (c *ContentSwitcher) WatchCurrent(oldValue, newValue *string) {
 				if err != nil {
 					panic(err)
 				}
-				panic(NewNoMatches("No child with id " + pyStrRepr(*newValue)))
+				panic(NewNoMatches("No child with id " + txpycompat.StrRepr(*newValue)))
 			}
 			if dn := domNodeOf(child); dn != nil {
 				dn.SetDisplay(true)

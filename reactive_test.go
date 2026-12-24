@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	"context"
 	"errors"
 	"math"
@@ -2122,7 +2126,7 @@ func TestEventBrokerExtractHandlerActions(t *testing.T) {
 				if !errors.As(err, &noHandler) {
 					t.Fatalf("error type = %T, want *NoHandler", err)
 				}
-				wantMessage := "No handler for " + pyStrRepr(test.eventName)
+				wantMessage := "No handler for " + txpycompat.StrRepr(test.eventName)
 				if err.Error() != wantMessage {
 					t.Fatalf("message = %q, want %q", err.Error(), wantMessage)
 				}

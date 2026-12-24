@@ -80,7 +80,7 @@ func NewBadIdentifier(name, description string) *BadIdentifier {
 		Description: description,
 		Message: fmt.Sprintf(
 			"%s is an invalid %s; identifiers must contain only letters, numbers, underscores, or hyphens, and must not begin with a number.",
-			pyStrRepr(name), description,
+			txpycompat.StrRepr(name), description,
 		),
 	}
 }
@@ -1202,13 +1202,13 @@ func domRepr(node any) string {
 	outer := domOuterOf(d)
 	parts := make([]string, 0, 3)
 	if d.HasName() {
-		parts = append(parts, "name="+pyStrRepr(d.Name()))
+		parts = append(parts, "name="+txpycompat.StrRepr(d.Name()))
 	}
 	if d.HasID() {
-		parts = append(parts, "id="+pyStrRepr(d.ID()))
+		parts = append(parts, "id="+txpycompat.StrRepr(d.ID()))
 	}
 	if classes := d.classNamesSorted(); len(classes) > 0 {
-		parts = append(parts, "classes="+pyStrRepr(strings.Join(classes, " ")))
+		parts = append(parts, "classes="+txpycompat.StrRepr(strings.Join(classes, " ")))
 	}
 	return domClassName(reflect.TypeOf(outer)) + "(" + strings.Join(parts, ", ") + ")"
 }
@@ -1484,7 +1484,7 @@ func (d *DOMNode) SetID(newID string) error {
 	if d.hasID {
 		return NewDOMValueError(fmt.Sprintf(
 			"Node 'id' attribute may not be changed once set (current id=%s)",
-			pyStrRepr(d.id),
+			txpycompat.StrRepr(d.id),
 		))
 	}
 	d.id = newID
@@ -2362,15 +2362,15 @@ func domNilSelectorError() error {
 // domSelectorRepr formats the original selector argument like Python's repr.
 func domSelectorRepr(selector any, querySelector string) string {
 	if _, ok := selector.(string); ok {
-		return pyStrRepr(querySelector)
+		return txpycompat.StrRepr(querySelector)
 	}
 	if _, ok := selector.(reflect.Type); ok {
-		return "<class " + pyStrRepr(querySelector) + ">"
+		return "<class " + txpycompat.StrRepr(querySelector) + ">"
 	}
 	if selector == nil {
 		return "None"
 	}
-	return "<class " + pyStrRepr(querySelector) + ">"
+	return "<class " + txpycompat.StrRepr(querySelector) + ">"
 }
 
 func domExpectType(expectType []reflect.Type) reflect.Type {
@@ -2383,7 +2383,7 @@ func domExpectType(expectType []reflect.Type) reflect.Type {
 func domWrongTypeMessage(selector string, expect reflect.Type, node any) string {
 	return fmt.Sprintf(
 		"Node matching %s is the wrong type; expected type %s, found %s",
-		pyStrRepr(selector), pyStrRepr(domTypeName(expect)), domRepr(node),
+		txpycompat.StrRepr(selector), txpycompat.StrRepr(domTypeName(expect)), domRepr(node),
 	)
 }
 
@@ -2439,14 +2439,14 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 			base.queryOneCache.Set(key, node)
 			return node, nil
 		}
-		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", pyStrRepr(querySelector), domRepr(domOuterOf(base))))
+		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", txpycompat.StrRepr(querySelector), domRepr(domOuterOf(base))))
 	}
 
 	selectorSet, err := ParseSelectors(querySelector)
 	if err != nil {
 		if IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
-				"Unable to parse %s as a query; check for syntax errors", pyStrRepr(querySelector),
+				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
 		}
 		return nil, err
@@ -2479,7 +2479,7 @@ func (d *DOMNode) QueryOne(selector any, expectType ...reflect.Type) (any, error
 		}
 		return node, nil
 	}
-	return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", pyStrRepr(querySelector), domRepr(domOuterOf(base))))
+	return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", txpycompat.StrRepr(querySelector), domRepr(domOuterOf(base))))
 }
 
 // GetChildByType returns the first immediate child whose dynamic type is T,
@@ -2575,7 +2575,7 @@ func (d *DOMNode) QueryExactlyOne(selector any, expectType ...reflect.Type) (any
 	if err != nil {
 		if IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
-				"Unable to parse %s as a query; check for syntax errors", pyStrRepr(querySelector),
+				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
 		}
 		return nil, err
@@ -2614,7 +2614,7 @@ func (d *DOMNode) QueryExactlyOne(selector any, expectType ...reflect.Type) (any
 		}
 		return node, nil
 	}
-	return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", pyStrRepr(querySelector), domRepr(domOuterOf(base))))
+	return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", txpycompat.StrRepr(querySelector), domRepr(domOuterOf(base))))
 }
 
 // QueryAncestor gets an ancestor which matches a query (Python's
@@ -2632,7 +2632,7 @@ func (d *DOMNode) QueryAncestor(selector any, expectType ...reflect.Type) (any, 
 	if err != nil {
 		if IsTokenError(err) {
 			return nil, NewInvalidQueryFormat(fmt.Sprintf(
-				"Unable to parse %s as a query; check for syntax errors", pyStrRepr(querySelector),
+				"Unable to parse %s as a query; check for syntax errors", txpycompat.StrRepr(querySelector),
 			))
 		}
 		return nil, err
@@ -2664,13 +2664,13 @@ func (d *DOMNode) GetChildByID(id string, expectType ...reflect.Type) (any, erro
 		child, found = base.nodes.GetByID(id)
 	}
 	if !found {
-		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", pyStrRepr(id)))
+		return nil, NewNoMatches(fmt.Sprintf("No child found with id=%s", txpycompat.StrRepr(id)))
 	}
 	expect := domExpectType(expectType)
 	if expect != nil && !domNodeIsInstance(child, expect) {
 		return nil, NewWrongType(fmt.Sprintf(
 			"Child with id=%s is the wrong type; expected type %s, found %s",
-			pyStrRepr(id), pyStrRepr(domTypeName(expect)), domRepr(child),
+			txpycompat.StrRepr(id), txpycompat.StrRepr(domTypeName(expect)), domRepr(child),
 		))
 	}
 	return child, nil
@@ -2687,7 +2687,7 @@ func (d *DOMNode) GetWidgetByID(id string, expectType ...reflect.Type) (any, err
 	if expect != nil && !domNodeIsInstance(widget, expect) {
 		return nil, NewWrongType(fmt.Sprintf(
 			"Descendant with id=%s is the wrong type; expected type %s, found %s",
-			pyStrRepr(id), pyStrRepr(domTypeName(expect)), domRepr(widget),
+			txpycompat.StrRepr(id), txpycompat.StrRepr(domTypeName(expect)), domRepr(widget),
 		))
 	}
 	return widget, nil
@@ -2741,7 +2741,7 @@ func (d *DOMNode) GetComponentStyles(names ...string) (*RenderStyles, error) {
 		componentStyles, ok := d.componentStyles[name]
 		if !ok {
 			d.mu.Unlock()
-			return nil, NewDOMKeyError(fmt.Sprintf("No %s key in COMPONENT_CLASSES", pyStrRepr(name)))
+			return nil, NewDOMKeyError(fmt.Sprintf("No %s key in COMPONENT_CLASSES", txpycompat.StrRepr(name)))
 		}
 		components[index] = componentStyles
 	}
@@ -3242,7 +3242,7 @@ func (d *DOMNode) ActionToggle(attributeName string) error {
 	value := reflect.ValueOf(owner)
 	if value.Kind() == reflect.Pointer {
 		if value.IsNil() {
-			return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", pyStrRepr(d.className()), pyStrRepr(attributeName)))
+			return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
 		}
 		value = value.Elem()
 	}
@@ -3255,7 +3255,7 @@ func (d *DOMNode) ActionToggle(attributeName string) error {
 			}
 		}
 	}
-	return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", pyStrRepr(d.className()), pyStrRepr(attributeName)))
+	return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
 }
 
 func domExportFieldName(name string) string {
@@ -3756,7 +3756,7 @@ func (d *DOMNode) SetReactive(reactive any, value any) error {
 	if !state.HasAttribute(name) {
 		return NewDOMAttributeError(fmt.Sprintf(
 			"No reactive called %s; Have you called super().__init__(...) in the %s constructor?",
-			pyStrRepr(name), d.className(),
+			txpycompat.StrRepr(name), d.className(),
 		))
 	}
 	return domSetReactiveRaw(reactive, value)
@@ -3773,7 +3773,7 @@ func (d *DOMNode) MutateReactive(reactive any) error {
 	if !state.HasAttribute(name) {
 		return NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s",
-			pyStrRepr(d.className()), pyStrRepr("_reactive_"+name),
+			txpycompat.StrRepr(d.className()), txpycompat.StrRepr("_reactive_"+name),
 		))
 	}
 	if mutator, ok := reactive.(interface{ Mutate() error }); ok {
@@ -3826,7 +3826,7 @@ func setReactiveAlwaysByName(d *DOMNode, name string, value any) error {
 	if attribute == nil {
 		return NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s",
-			pyStrRepr(d.className()), pyStrRepr("_reactive_"+name),
+			txpycompat.StrRepr(d.className()), txpycompat.StrRepr("_reactive_"+name),
 		))
 	}
 	return attribute.attrSetAlwaysAny(value)
@@ -3859,7 +3859,7 @@ func (d *DOMNode) DataBind(reactives ...any) error {
 	for _, reactive := range reactives {
 		name, ok := domReactiveName(reactive)
 		if !ok {
-			return NewReactiveError(fmt.Sprintf("Unable to bind non-reactive attribute %s on %s", pyStrRepr(fmt.Sprintf("%v", reactive)), d.Repr()))
+			return NewReactiveError(fmt.Sprintf("Unable to bind non-reactive attribute %s on %s", txpycompat.StrRepr(fmt.Sprintf("%v", reactive)), d.Repr()))
 		}
 		if _, exists := bindVars[name]; !exists {
 			order = append(order, name)
@@ -3900,7 +3900,7 @@ func (d *DOMNode) dataBindOrdered(order []string, bindVars map[string]any) error
 		reactive := bindVars[name]
 		if !state.HasAttribute(name) {
 			return NewReactiveError(fmt.Sprintf(
-				"Unable to bind non-reactive attribute %s on %s", pyStrRepr(name), d.Repr(),
+				"Unable to bind non-reactive attribute %s on %s", txpycompat.StrRepr(name), d.Repr(),
 			))
 		}
 		connection := domReactiveConnection{parent: parent}

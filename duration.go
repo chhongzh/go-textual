@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // duration.go is a faithful Go port of textual/_duration.py.
 
 import (
@@ -66,7 +70,7 @@ func DurationAsSeconds(duration string) (float64, error) {
 	}
 	value, err := scalarParsePyFloat(duration)
 	if err != nil {
-		return 0, NewDurationParseError(fmt.Sprintf("%s is not a valid duration.", pyStrRepr(duration)))
+		return 0, NewDurationParseError(fmt.Sprintf("%s is not a valid duration.", txpycompat.StrRepr(duration)))
 	}
 	return value, nil
 }

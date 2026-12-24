@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // on.go provides Go-native message handler registration and typed dispatch for
 // built-in messages and events.
 //
@@ -220,7 +224,7 @@ func (p *MessagePump) OnSelectorTarget[T any](selector string, target func(T) an
 	if err != nil {
 		return func() {}, NewOnDecoratorError(fmt.Sprintf(
 			"Unable to parse selector %s for control; check for syntax errors",
-			pyStrRepr(selector),
+			txpycompat.StrRepr(selector),
 		))
 	}
 	return p.handlers.add(

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -940,13 +944,13 @@ func (s *ScrollBar) Repr() string {
 	}
 	parts := make([]string, 0, 7)
 	if s.HasName() {
-		parts = append(parts, "name="+pyStrRepr(s.Name()))
+		parts = append(parts, "name="+txpycompat.StrRepr(s.Name()))
 	}
 	if s.HasID() {
-		parts = append(parts, "id="+pyStrRepr(s.ID()))
+		parts = append(parts, "id="+txpycompat.StrRepr(s.ID()))
 	}
 	if classes := s.classNamesSorted(); len(classes) > 0 {
-		parts = append(parts, "classes="+pyStrRepr(strings.Join(classes, " ")))
+		parts = append(parts, "classes="+txpycompat.StrRepr(strings.Join(classes, " ")))
 	}
 	parts = append(parts,
 		fmt.Sprintf("window_virtual_size=%d", s.WindowVirtualSize()),

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -934,7 +938,7 @@ func (t *Tabs) AddTab(tab any, options ...TabsAddOption) (*AwaitComplete, error)
 		case string:
 			node, err := t.QueryOne("#tabs-list > #"+value, reflect.TypeOf(Tab{}))
 			if err != nil {
-				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount before", pyStrRepr(value)))
+				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount before", txpycompat.StrRepr(value)))
 			}
 			beforeTarget = node
 		default:
@@ -950,7 +954,7 @@ func (t *Tabs) AddTab(tab any, options ...TabsAddOption) (*AwaitComplete, error)
 		case string:
 			node, err := t.QueryOne("#tabs-list > #"+value, reflect.TypeOf(Tab{}))
 			if err != nil {
-				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount after", pyStrRepr(value)))
+				return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to mount after", txpycompat.StrRepr(value)))
 			}
 			afterTarget = node
 		default:
@@ -1118,7 +1122,7 @@ func (t *Tabs) validateActive(active string) error {
 		return err
 	}
 	if query == nil || query.Len() == 0 {
-		return NewTabValueError(fmt.Sprintf("No Tab with id %s", pyStrRepr(active)))
+		return NewTabValueError(fmt.Sprintf("No Tab with id %s", txpycompat.StrRepr(active)))
 	}
 	return nil
 }
@@ -1561,7 +1565,7 @@ func (t *Tabs) findTabByID(tabID string) (*Tab, error) {
 	}
 	tab := tabsAsTab(node)
 	if tab == nil {
-		return nil, NewNoMatches(fmt.Sprintf("No tab found with id=%s", pyStrRepr(tabID)))
+		return nil, NewNoMatches(fmt.Sprintf("No tab found with id=%s", txpycompat.StrRepr(tabID)))
 	}
 	return tab, nil
 }
@@ -1570,7 +1574,7 @@ func (t *Tabs) findTabByID(tabID string) (*Tab, error) {
 func (t *Tabs) Disable(tabID string) (*Tab, error) {
 	tab, err := t.findTabByID(tabID)
 	if err != nil {
-		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to disable.", pyStrRepr(tabID)))
+		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to disable.", txpycompat.StrRepr(tabID)))
 	}
 	_ = tab.SetDisabled(true)
 	return tab, nil
@@ -1580,7 +1584,7 @@ func (t *Tabs) Disable(tabID string) (*Tab, error) {
 func (t *Tabs) Enable(tabID string) (*Tab, error) {
 	tab, err := t.findTabByID(tabID)
 	if err != nil {
-		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to enable.", pyStrRepr(tabID)))
+		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to enable.", txpycompat.StrRepr(tabID)))
 	}
 	_ = tab.SetDisabled(false)
 	return tab, nil
@@ -1590,7 +1594,7 @@ func (t *Tabs) Enable(tabID string) (*Tab, error) {
 func (t *Tabs) Hide(tabID string) (*Tab, error) {
 	tab, err := t.findTabByID(tabID)
 	if err != nil {
-		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to hide.", pyStrRepr(tabID)))
+		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to hide.", txpycompat.StrRepr(tabID)))
 	}
 	if tab.HasClass("-active") {
 		nextTab := t.nextActive()
@@ -1612,7 +1616,7 @@ func (t *Tabs) Hide(tabID string) (*Tab, error) {
 func (t *Tabs) Show(tabID string) (*Tab, error) {
 	tab, err := t.findTabByID(tabID)
 	if err != nil {
-		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to show.", pyStrRepr(tabID)))
+		return nil, NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to show.", txpycompat.StrRepr(tabID)))
 	}
 	_ = tab.RemoveClass("-hidden")
 	message := NewTabsTabShown(t, tab)

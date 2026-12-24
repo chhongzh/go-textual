@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
+import (
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
@@ -21,7 +25,6 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 )
 
@@ -272,61 +275,6 @@ func equalOptionalString(first, second *string) bool {
 	return *first == *second
 }
 
-// pyStrRepr formats a string like Python's repr() (used in error messages).
-func pyStrRepr(s string) string {
-	quote := byte('\'')
-	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
-		quote = '"'
-	}
-	var builder strings.Builder
-	builder.WriteByte(quote)
-	for _, r := range s {
-		switch r {
-		case '\\':
-			builder.WriteString(`\\`)
-		case '\n':
-			builder.WriteString(`\n`)
-		case '\r':
-			builder.WriteString(`\r`)
-		case '\t':
-			builder.WriteString(`\t`)
-		case rune(quote):
-			builder.WriteByte('\\')
-			builder.WriteByte(quote)
-		default:
-			switch {
-			case r < 0x20 || r == 0x7f:
-				fmt.Fprintf(&builder, `\x%02x`, r)
-			case unicode.IsPrint(r):
-				builder.WriteRune(r)
-			case r < 0x100:
-				fmt.Fprintf(&builder, `\x%02x`, r)
-			case r < 0x10000:
-				fmt.Fprintf(&builder, `\u%04x`, r)
-			default:
-				fmt.Fprintf(&builder, `\U%08x`, r)
-			}
-		}
-	}
-	builder.WriteByte(quote)
-	return builder.String()
-}
-
-// pyTupleRepr formats a slice of strings like a Python tuple repr, e.g.
-//
-//	[]string{"a"}                   -> "('a',)"
-//	[]string{"a", "b"}              -> "('a', 'b')"
-func pyTupleRepr(items []string) string {
-	parts := make([]string, len(items))
-	for index, item := range items {
-		parts[index] = pyStrRepr(item)
-	}
-	if len(parts) == 1 {
-		return "(" + parts[0] + ",)"
-	}
-	return "(" + strings.Join(parts, ", ") + ")"
-}
-
 // bindingFromType converts one BINDINGS entry into a Binding.
 func bindingFromType(value any) (Binding, error) {
 	switch binding := value.(type) {
@@ -348,7 +296,7 @@ func bindingFromType(value any) (Binding, error) {
 	case []string:
 		if len(binding) != 2 && len(binding) != 3 {
 			return Binding{}, NewBindingError(
-				"BINDINGS must contain a tuple of two or three strings, not " + pyTupleRepr(binding),
+				"BINDINGS must contain a tuple of two or three strings, not " + txpycompat.TupleRepr(binding),
 			)
 		}
 		if len(binding) == 2 {
@@ -379,7 +327,7 @@ func MakeBindings(bindings []BindingType) ([]Binding, error) {
 		for _, rawKey := range strings.Split(binding.Key, ",") {
 			key := strings.TrimSpace(rawKey)
 			if key == "" {
-				return nil, NewInvalidBinding("Can not bind empty string in " + pyStrRepr(binding.Key))
+				return nil, NewInvalidBinding("Can not bind empty string in " + txpycompat.StrRepr(binding.Key))
 			}
 			if utf8.RuneCountInString(key) == 1 {
 				key = txkeys.CharacterToKey(key)

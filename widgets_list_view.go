@@ -615,7 +615,7 @@ func widgetDirectMount(owner any, widgets []any) error {
 		if count := counts[id]; count > 1 {
 			return NewMountError(fmt.Sprintf(
 				"Tried to insert %d widgets with the same ID %s. Widget IDs must be unique.",
-				count, pyStrRepr(id),
+				count, txpycompat.StrRepr(id),
 			))
 		}
 	}

@@ -529,7 +529,7 @@ func animatorSetterNames(attribute string) []string {
 func animatorGetAttribute(obj any, attribute string) (any, error) {
 	if obj == nil {
 		return nil, NewDOMAttributeError(fmt.Sprintf(
-			"%s object has no attribute %s", pyStrRepr("NoneType"), pyStrRepr(attribute),
+			"%s object has no attribute %s", txpycompat.StrRepr("NoneType"), txpycompat.StrRepr(attribute),
 		))
 	}
 	if host, ok := obj.(AnimatedAttributeHost); ok {
@@ -581,7 +581,7 @@ func animatorGetAttribute(obj any, attribute string) (any, error) {
 func animatorMissingAttribute(obj any, attribute string) error {
 	return NewDOMAttributeError(fmt.Sprintf(
 		"Can't animate attribute %s on %v; attribute does not exist",
-		pyStrRepr(attribute), obj,
+		txpycompat.StrRepr(attribute), obj,
 	))
 }
 
@@ -621,7 +621,7 @@ func animatorHasAttribute(obj any, attribute string) bool {
 func animatorSetAttribute(obj any, attribute string, value any) error {
 	if obj == nil {
 		return NewDOMAttributeError(fmt.Sprintf(
-			"%s object has no attribute %s", pyStrRepr("NoneType"), pyStrRepr(attribute),
+			"%s object has no attribute %s", txpycompat.StrRepr("NoneType"), txpycompat.StrRepr(attribute),
 		))
 	}
 	if host, ok := obj.(AnimatedAttributeHost); ok {

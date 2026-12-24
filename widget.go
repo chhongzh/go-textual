@@ -2593,7 +2593,7 @@ func (w *Widget) GetStyle(style StyleOrString) Style {
 		}
 		if !completed {
 			panic(NewDOMKeyError(fmt.Sprintf(
-				"No matching component class found for %s", pyStrRepr(text),
+				"No matching component class found for %s", txpycompat.StrRepr(text),
 			)))
 		}
 		return NullStyle
@@ -2965,7 +2965,7 @@ func (w *Widget) Mount(widgets []any, options ...MountOption) (*AwaitMount, erro
 		if count := counts[id]; count > 1 {
 			return nil, NewMountError(fmt.Sprintf(
 				"Tried to insert %d widgets with the same ID %s. Widget IDs must be unique.",
-				count, pyStrRepr(id),
+				count, txpycompat.StrRepr(id),
 			))
 		}
 	}
@@ -6777,7 +6777,7 @@ func widgetRepr(value any) string {
 		return "None"
 	}
 	if text, ok := value.(string); ok {
-		return pyStrRepr(text)
+		return txpycompat.StrRepr(text)
 	}
 	return fmt.Sprintf("%v", value)
 }

@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+)
+
 // widgets_tabbed_content.go is a Go port of textual/widgets/_tabbed_content.py
 // and textual/widgets/tabbed_content.py.
 //
@@ -170,7 +174,7 @@ func (ct *ContentTabs) GetContentTab(tabID string) (*ContentTab, error) {
 	}
 	tab, ok := node.(*ContentTab)
 	if !ok {
-		return nil, NewNoMatches(fmt.Sprintf("No ContentTab found with id=%s", pyStrRepr(ContentTabAddPrefix(tabID))))
+		return nil, NewNoMatches(fmt.Sprintf("No ContentTab found with id=%s", txpycompat.StrRepr(ContentTabAddPrefix(tabID))))
 	}
 	return tab, nil
 }
@@ -423,7 +427,7 @@ func (tc *TabbedContent) validateActive(active string) error {
 	}
 	tabs := tc.contentTabs()
 	if tabs == nil {
-		return NewTabValueError(fmt.Sprintf("No Tab with id %s", pyStrRepr(ContentTabAddPrefix(active))))
+		return NewTabValueError(fmt.Sprintf("No Tab with id %s", txpycompat.StrRepr(ContentTabAddPrefix(active))))
 	}
 	return tabs.validateActive(ContentTabAddPrefix(active))
 }
@@ -847,7 +851,7 @@ func (tc *TabbedContent) GetPane(paneID any) (*TabPane, error) {
 	if !ok {
 		return nil, NewWrongType(fmt.Sprintf(
 			"Child with id=%s is the wrong type; expected type 'TabPane', found %s",
-			pyStrRepr(targetID), domRepr(child),
+			txpycompat.StrRepr(targetID), domRepr(child),
 		))
 	}
 	return pane, nil
@@ -952,7 +956,7 @@ func (tc *TabbedContent) OnTabPaneEnabled(event *TabPaneEnabled) {
 func (tc *TabbedContent) DisableTab(tabID string) error {
 	tabs := tc.contentTabs()
 	if tabs == nil {
-		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to disable.", pyStrRepr(tabID)))
+		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to disable.", txpycompat.StrRepr(tabID)))
 	}
 	_, err := tabs.Disable(tabID)
 	return err
@@ -962,7 +966,7 @@ func (tc *TabbedContent) DisableTab(tabID string) error {
 func (tc *TabbedContent) EnableTab(tabID string) error {
 	tabs := tc.contentTabs()
 	if tabs == nil {
-		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to enable.", pyStrRepr(tabID)))
+		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to enable.", txpycompat.StrRepr(tabID)))
 	}
 	_, err := tabs.Enable(tabID)
 	return err
@@ -972,7 +976,7 @@ func (tc *TabbedContent) EnableTab(tabID string) error {
 func (tc *TabbedContent) HideTab(tabID string) error {
 	tabs := tc.contentTabs()
 	if tabs == nil {
-		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to hide.", pyStrRepr(tabID)))
+		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to hide.", txpycompat.StrRepr(tabID)))
 	}
 	_, err := tabs.Hide(tabID)
 	return err
@@ -982,7 +986,7 @@ func (tc *TabbedContent) HideTab(tabID string) error {
 func (tc *TabbedContent) ShowTab(tabID string) error {
 	tabs := tc.contentTabs()
 	if tabs == nil {
-		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to show.", pyStrRepr(tabID)))
+		return NewTabsTabError(fmt.Sprintf("There is no tab with ID %s to show.", txpycompat.StrRepr(tabID)))
 	}
 	_, err := tabs.Show(tabID)
 	return err
