@@ -1,4 +1,4 @@
-package textual
+package sleep
 
 // sleep.go is a Go port of textual/_sleep.py.
 //
