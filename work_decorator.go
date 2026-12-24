@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -105,7 +109,7 @@ func IsAsyncWorkerMethod(method any) bool {
 	if method == nil {
 		return false
 	}
-	if _, ok := method.(Awaitable); ok {
+	if _, ok := method.(txreactive.Awaitable); ok {
 		return true
 	}
 	if _, ok := method.(ResultAwaitable); ok {
@@ -115,7 +119,7 @@ func IsAsyncWorkerMethod(method any) bool {
 	if value.Kind() != reflect.Func {
 		return false
 	}
-	awaitableType := reflect.TypeOf((*Awaitable)(nil)).Elem()
+	awaitableType := reflect.TypeOf((*txreactive.Awaitable)(nil)).Elem()
 	resultAwaitableType := reflect.TypeOf((*ResultAwaitable)(nil)).Elem()
 	funcType := value.Type()
 	for index := 0; index < funcType.NumOut(); index++ {
@@ -268,7 +272,7 @@ func buildWorkCallable(node any, method any, args []any) (any, error) {
 	if method == nil {
 		return nil, NewWorkerDeclarationError("worker method must not be nil")
 	}
-	if awaitable, ok := method.(Awaitable); ok {
+	if awaitable, ok := method.(txreactive.Awaitable); ok {
 		return awaitable, nil
 	}
 	if awaitable, ok := method.(ResultAwaitable); ok {

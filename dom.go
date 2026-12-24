@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -786,7 +790,7 @@ type DOMNode struct {
 
 	queryOneCache *txpycompat.LRUCache[queryOneCacheKey, any]
 
-	reactiveState *ReactiveState
+	reactiveState *txreactive.ReactiveState
 }
 
 // queryOneCacheKey is the key used to cache query_one results (Python's
@@ -820,7 +824,7 @@ func (d *DOMNode) ensureDOMInit() {
 		d.inlineStyles = txcss.NewStyles(txcss.WithStylesNode(d))
 		d.styles = txcss.NewRenderStyles(d, d.cssStyles, d.inlineStyles)
 		d.queryOneCache = txpycompat.NewLRUCache[queryOneCacheKey, any](1024)
-		d.reactiveState = NewReactiveState()
+		d.reactiveState = txreactive.NewReactiveState()
 		d.bindings = &txbinding.BindingsMap{KeyToBindings: map[string][]txbinding.Binding{}}
 	})
 }
@@ -1300,11 +1304,11 @@ func (d *DOMNode) SignalIsPruning() bool { return d.IsPruning() }
 
 // SignalAncestorsWithSelf implements SignalOwner, returning the outer node and
 // its ancestors nearest first.
-func (d *DOMNode) SignalAncestorsWithSelf() []SignalNode {
+func (d *DOMNode) SignalAncestorsWithSelf() []txreactive.SignalNode {
 	ancestors := d.AncestorsWithSelf()
-	nodes := make([]SignalNode, 0, len(ancestors))
+	nodes := make([]txreactive.SignalNode, 0, len(ancestors))
 	for _, node := range ancestors {
-		if signalNode, ok := node.(SignalNode); ok {
+		if signalNode, ok := node.(txreactive.SignalNode); ok {
 			nodes = append(nodes, signalNode)
 		}
 	}
@@ -3154,7 +3158,7 @@ func (d *DOMNode) ActionToggle(attributeName string) error {
 	if state.HasAttribute(attributeName) {
 		current, ok := state.GetAttribute(attributeName)
 		if ok {
-			newValue := !reactiveTruthy(current)
+			newValue := !txreactive.ReactiveTruthy(current)
 			return setReactiveAlwaysByName(d, attributeName, newValue)
 		}
 	}
@@ -3599,11 +3603,11 @@ func (d *DOMNode) ReactiveInitialized() bool {
 
 // ReactiveState returns the node's reactive state (Python's _reactives /
 // __watchers / __computes).
-func (d *DOMNode) ReactiveState() *ReactiveState {
+func (d *DOMNode) ReactiveState() *txreactive.ReactiveState {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.reactiveState == nil {
-		d.reactiveState = NewReactiveState()
+		d.reactiveState = txreactive.NewReactiveState()
 	}
 	return d.reactiveState
 }
@@ -3638,8 +3642,8 @@ func (d *DOMNode) ReactiveClosing() bool { return d.IsClosing() }
 // PostMount is called after the node has been mounted (Python's _post_mount):
 // it initializes reactive attributes.
 func (d *DOMNode) PostMount() {
-	if host, ok := d.outerSelf().(ReactiveHost); ok {
-		InitializeReactives(host)
+	if host, ok := d.outerSelf().(txreactive.ReactiveHost); ok {
+		txreactive.InitializeReactives(host)
 	}
 }
 
@@ -3650,16 +3654,16 @@ func (d *DOMNode) PostRegister(app any) {}
 // ResetReactive clears the node's reactive watchers and computes (Python's
 // Reactive._reset_object).
 func (d *DOMNode) ResetReactive() {
-	if host, ok := d.outerSelf().(ReactiveHost); ok {
-		ResetReactiveObject(host)
+	if host, ok := d.outerSelf().(txreactive.ReactiveHost); ok {
+		txreactive.ResetReactiveObject(host)
 	}
 }
 
 // ClearWatchers clears external reactive watchers (Python's
 // Reactive._clear_watchers).
 func (d *DOMNode) ClearWatchers() {
-	if host, ok := d.outerSelf().(ReactiveHost); ok {
-		ClearReactiveWatchers(host)
+	if host, ok := d.outerSelf().(txreactive.ReactiveHost); ok {
+		txreactive.ClearReactiveWatchers(host)
 	}
 }
 
@@ -3709,7 +3713,7 @@ func domReactiveName(reactive any) (string, bool) {
 		return "", false
 	}
 	descriptor, ok := reactive.(interface {
-		reactiveAttribute
+		txreactive.ReactiveAttribute
 		Name() string
 	})
 	if !ok {
@@ -3742,33 +3746,33 @@ func domSetReactiveRaw(reactive any, value any) error {
 // SetAlways semantics (used by data_bind).
 func setReactiveAlwaysByName(d *DOMNode, name string, value any) error {
 	state := d.ReactiveState()
-	attribute := state.attribute(name)
+	attribute := state.Attribute(name)
 	if attribute == nil {
 		return NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s",
 			txpycompat.StrRepr(d.className()), txpycompat.StrRepr("_reactive_"+name),
 		))
 	}
-	return attribute.attrSetAlwaysAny(value)
+	return attribute.AttrSetAlwaysAny(value)
 }
 
 // Watch watches for modifications to reactive attributes on another object
 // (Python's DOMNode.watch).
 func (d *DOMNode) Watch(obj any, attributeName string, callback any, init ...bool) error {
-	watcher, ok := d.outerSelf().(ReactiveHost)
+	watcher, ok := d.outerSelf().(txreactive.ReactiveHost)
 	if !ok {
-		return NewReactiveError("node is not a reactive host")
+		return txreactive.NewReactiveError("node is not a reactive host")
 	}
-	watched, ok := obj.(ReactiveHost)
+	watched, ok := obj.(txreactive.ReactiveHost)
 	if !ok {
 		if target := domNodeOf(obj); target != nil {
-			watched, _ = domOuterOf(target).(ReactiveHost)
+			watched, _ = domOuterOf(target).(txreactive.ReactiveHost)
 		}
 	}
 	if watched == nil {
-		return NewReactiveError("cannot watch a non-reactive object")
+		return txreactive.NewReactiveError("cannot watch a non-reactive object")
 	}
-	return WatchReactive(watcher, watched, attributeName, callback, init...)
+	return txreactive.WatchReactive(watcher, watched, attributeName, callback, init...)
 }
 
 // DataBind binds reactive data so that changes to a reactive automatically
@@ -3779,7 +3783,7 @@ func (d *DOMNode) DataBind(reactives ...any) error {
 	for _, reactive := range reactives {
 		name, ok := domReactiveName(reactive)
 		if !ok {
-			return NewReactiveError(fmt.Sprintf("Unable to bind non-reactive attribute %s on %s", txpycompat.StrRepr(fmt.Sprintf("%v", reactive)), d.Repr()))
+			return txreactive.NewReactiveError(fmt.Sprintf("Unable to bind non-reactive attribute %s on %s", txpycompat.StrRepr(fmt.Sprintf("%v", reactive)), d.Repr()))
 		}
 		if _, exists := bindVars[name]; !exists {
 			order = append(order, name)
@@ -3804,7 +3808,7 @@ func (d *DOMNode) DataBindVars(bindVars map[string]any) error {
 func (d *DOMNode) dataBindOrdered(order []string, bindVars map[string]any) error {
 	parentPump := currentActiveMessagePump()
 	if parentPump == nil {
-		return NewReactiveError("no active message pump")
+		return txreactive.NewReactiveError("no active message pump")
 	}
 	var parent any = parentPump.Owner()
 	if parent == nil {
@@ -3819,14 +3823,14 @@ func (d *DOMNode) dataBindOrdered(order []string, bindVars map[string]any) error
 	for _, name := range order {
 		reactive := bindVars[name]
 		if !state.HasAttribute(name) {
-			return NewReactiveError(fmt.Sprintf(
+			return txreactive.NewReactiveError(fmt.Sprintf(
 				"Unable to bind non-reactive attribute %s on %s", txpycompat.StrRepr(name), d.Repr(),
 			))
 		}
 		connection := domReactiveConnection{parent: parent}
 		if ownerType, isReactive := domReactiveOwnerType(reactive); isReactive {
 			if !domParentMatchesOwner(parent, ownerType) {
-				return NewReactiveError(fmt.Sprintf(
+				return txreactive.NewReactiveError(fmt.Sprintf(
 					"Unable to bind data; %s is not defined on %s.",
 					domTypeName(ownerType), domTypeName(reflect.TypeOf(parent)),
 				))
@@ -3877,13 +3881,13 @@ func (d *DOMNode) initializeDataBind() {
 	if len(connections) == 0 {
 		return
 	}
-	host, _ := d.outerSelf().(ReactiveHost)
+	host, _ := d.outerSelf().(txreactive.ReactiveHost)
 	for _, name := range order {
 		connection := connections[name]
 		variableName := name
 		setter := func(value any) {
 			if host != nil {
-				InitializeReactives(host)
+				txreactive.InitializeReactives(host)
 			}
 			_ = setReactiveAlwaysByName(d, variableName, value)
 		}
@@ -3902,15 +3906,15 @@ func (d *DOMNode) initializeDataBind() {
 }
 
 // domReactiveHost returns obj as a ReactiveHost, unwrapping DOM nodes.
-func domReactiveHost(obj any) (ReactiveHost, bool) {
+func domReactiveHost(obj any) (txreactive.ReactiveHost, bool) {
 	if obj == nil {
 		return nil, false
 	}
-	if host, ok := obj.(ReactiveHost); ok {
+	if host, ok := obj.(txreactive.ReactiveHost); ok {
 		return host, true
 	}
 	if node := domNodeOf(obj); node != nil {
-		if host, ok := domOuterOf(node).(ReactiveHost); ok {
+		if host, ok := domOuterOf(node).(txreactive.ReactiveHost); ok {
 			return host, true
 		}
 	}
@@ -3925,31 +3929,31 @@ func domReactiveHost(obj any) (ReactiveHost, bool) {
 // treat as duplicate callbacks. Data binding therefore registers the watcher
 // directly (the init call and watcher entry are otherwise identical to
 // WatchReactive).
-func domWatchForDataBind(node ReactiveHost, obj ReactiveHost, attributeName string, callback func(value any)) error {
+func domWatchForDataBind(node txreactive.ReactiveHost, obj txreactive.ReactiveHost, attributeName string, callback func(value any)) error {
 	if obj == nil {
-		return NewReactiveError("cannot watch a nil object")
+		return txreactive.NewReactiveError("cannot watch a nil object")
 	}
 	state := obj.ReactiveState()
 	if state == nil {
-		return NewReactiveError(fmt.Sprintf("host %s has no reactive state", obj.ReactiveNodeName()))
+		return txreactive.NewReactiveError(fmt.Sprintf("host %s has no reactive state", obj.ReactiveNodeName()))
 	}
-	var dispatch func(node ReactiveHost, oldValue, newValue any)
-	if attribute := state.attribute(attributeName); attribute != nil {
-		dispatch = attribute.attrWatchAny(callback)
+	var dispatch func(node txreactive.ReactiveHost, oldValue, newValue any)
+	if attribute := state.Attribute(attributeName); attribute != nil {
+		dispatch = attribute.AttrWatchAny(callback)
 	} else {
-		dispatch = func(_ ReactiveHost, _ any, newValue any) { callback(newValue) }
+		dispatch = func(_ txreactive.ReactiveHost, _ any, newValue any) { callback(newValue) }
 	}
-	current, ok := state.getAttributeValue(attributeName)
+	current, ok := state.GetAttributeValue(attributeName)
 	if !ok {
 		current = nil
 	}
 	dispatch(node, current, current)
-	state.mu.Lock()
-	state.addWatcherLocked(attributeName, reactiveWatcher{
-		node:     node,
-		dispatch: dispatch,
+	state.Mu.Lock()
+	state.AddWatcherLocked(attributeName, txreactive.ReactiveWatcher{
+		Node:     node,
+		Dispatch: dispatch,
 	})
-	state.mu.Unlock()
+	state.Mu.Unlock()
 	return nil
 }
 
@@ -4023,8 +4027,8 @@ var (
 	_ txcss.StylesScreenProvider  = (*DOMNode)(nil)
 	_ StylesheetPseudoFlagNode    = (*DOMNode)(nil)
 	_ StylesheetNotifyNode        = (*DOMNode)(nil)
-	_ ReactiveHost                = (*DOMNode)(nil)
-	_ SignalOwner                 = (*DOMNode)(nil)
+	_ txreactive.ReactiveHost     = (*DOMNode)(nil)
+	_ txreactive.SignalOwner      = (*DOMNode)(nil)
 	_ txcss.StyleAnimatorProvider = (*DOMNode)(nil)
 	_ StylesheetAnimatorNode      = (*DOMNode)(nil)
 )

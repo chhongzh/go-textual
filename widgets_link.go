@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -101,8 +105,8 @@ func applyLinkOptions(options []any) (linkConfig, []WidgetOption) {
 type Link struct {
 	Static
 
-	textReactive *Reactive[string]
-	urlReactive  *Reactive[string]
+	textReactive *txreactive.Reactive[string]
+	urlReactive  *txreactive.Reactive[string]
 }
 
 // NewLink creates a Link.
@@ -135,11 +139,11 @@ func (l *Link) initLink(owner any, text string, config linkConfig, widgetOptions
 	initStaticWidget(owner, &l.Static, text, staticConfig{}, widgetOptions)
 
 	host := widgetReactiveHost(owner, &l.Widget)
-	l.textReactive = NewReactive("", WithReactiveLayout(true))
+	l.textReactive = txreactive.NewReactive("", txreactive.WithReactiveLayout(true))
 	l.textReactive.Watch(func(_ string, newText string) {
 		l.dispatchWatchText(newText)
 	})
-	l.urlReactive = NewReactive("")
+	l.urlReactive = txreactive.NewReactive("")
 	if err := l.textReactive.Bind(host, "text"); err != nil {
 		panic(err)
 	}
@@ -167,7 +171,7 @@ func (l *Link) Text() string { return l.textReactive.Get() }
 func (l *Link) SetText(text string) error { return l.textReactive.Set(text) }
 
 // TextReactive returns the bound text reactive.
-func (l *Link) TextReactive() *Reactive[string] { return l.textReactive }
+func (l *Link) TextReactive() *txreactive.Reactive[string] { return l.textReactive }
 
 // URL returns the URL opened when the link is activated (Python's Link.url).
 func (l *Link) URL() string { return l.urlReactive.Get() }
@@ -177,7 +181,7 @@ func (l *Link) URL() string { return l.urlReactive.Get() }
 func (l *Link) SetURL(url string) error { return l.urlReactive.Set(url) }
 
 // URLReactive returns the bound url reactive.
-func (l *Link) URLReactive() *Reactive[string] { return l.urlReactive }
+func (l *Link) URLReactive() *txreactive.Reactive[string] { return l.urlReactive }
 
 // dispatchWatchText dispatches a change of text to WatchText (allowing
 // subclasses to override it).

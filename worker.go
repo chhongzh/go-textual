@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -283,7 +287,7 @@ func (a AwaitableResult) Await() (any, error) {
 
 // AwaitableError adapts an Awaitable (Await() error) into a ResultAwaitable.
 type AwaitableError struct {
-	Awaitable Awaitable
+	Awaitable txreactive.Awaitable
 }
 
 // Await calls the wrapped Awaitable.
@@ -833,7 +837,7 @@ func (w *Worker) runWork() (result any, err error) {
 	if awaitable, ok := work.(ResultAwaitable); ok {
 		return awaitable.Await()
 	}
-	if awaitable, ok := work.(Awaitable); ok {
+	if awaitable, ok := work.(txreactive.Awaitable); ok {
 		return nil, awaitable.Await()
 	}
 
@@ -879,7 +883,7 @@ func (w *Worker) runWork() (result any, err error) {
 		if awaitable, ok := resultValue.(ResultAwaitable); ok {
 			return awaitable.Await()
 		}
-		if awaitable, ok := resultValue.(Awaitable); ok {
+		if awaitable, ok := resultValue.(txreactive.Awaitable); ok {
 			return nil, awaitable.Await()
 		}
 		return resultValue, nil
@@ -904,7 +908,7 @@ func (w *Worker) runWork() (result any, err error) {
 		if awaitable, ok := first.(ResultAwaitable); ok {
 			return awaitable.Await()
 		}
-		if awaitable, ok := first.(Awaitable); ok {
+		if awaitable, ok := first.(txreactive.Awaitable); ok {
 			return nil, awaitable.Await()
 		}
 		return first, nil

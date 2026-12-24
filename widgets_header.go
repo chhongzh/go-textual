@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -59,7 +63,7 @@ func init() {
 type HeaderIcon struct {
 	Widget
 
-	iconReactive *Reactive[string]
+	iconReactive *txreactive.Reactive[string]
 }
 
 // Init initializes the embedded HeaderIcon for a type that embeds it (Python's
@@ -87,8 +91,8 @@ func (h *HeaderIcon) initHeaderIcon(owner any, options ...any) {
 		}
 	}
 	h.Widget.Init(owner, widgetOptions...)
-	h.iconReactive = NewReactive("⭘", WithReactiveInit(true))
-	if host, ok := owner.(ReactiveHost); ok {
+	h.iconReactive = txreactive.NewReactive("⭘", txreactive.WithReactiveInit(true))
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = h.iconReactive.Bind(host, "icon")
 	}
 }
@@ -116,7 +120,7 @@ func (h *HeaderIcon) SetIcon(icon string) error {
 }
 
 // IconReactive returns the bound icon reactive descriptor.
-func (h *HeaderIcon) IconReactive() *Reactive[string] { return h.iconReactive }
+func (h *HeaderIcon) IconReactive() *txreactive.Reactive[string] { return h.iconReactive }
 
 // OnMount sets the tooltip or disables the icon when the command palette is
 // disabled (Python's HeaderIcon.on_mount).
@@ -222,7 +226,7 @@ func init() {
 type HeaderClock struct {
 	HeaderClockSpace
 
-	timeFormatReactive *Reactive[string]
+	timeFormatReactive *txreactive.Reactive[string]
 }
 
 // Init initializes the embedded HeaderClock for a type that embeds it
@@ -250,8 +254,8 @@ func (c *HeaderClock) initHeaderClock(owner any, options ...any) {
 		}
 	}
 	c.HeaderClockSpace.initHeaderClockSpace(owner, optionValues...)
-	c.timeFormatReactive = NewReactive("%X", WithReactiveInit(true))
-	if host, ok := owner.(ReactiveHost); ok {
+	c.timeFormatReactive = txreactive.NewReactive("%X", txreactive.WithReactiveInit(true))
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = c.timeFormatReactive.Bind(host, "time_format")
 	}
 }
@@ -280,7 +284,7 @@ func (c *HeaderClock) SetTimeFormat(format string) error {
 }
 
 // TimeFormatReactive returns the bound time_format reactive descriptor.
-func (c *HeaderClock) TimeFormatReactive() *Reactive[string] { return c.timeFormatReactive }
+func (c *HeaderClock) TimeFormatReactive() *txreactive.Reactive[string] { return c.timeFormatReactive }
 
 // OnMount starts the clock refresh timer (Python's HeaderClock._on_mount).
 func (c *HeaderClock) OnMount(event *Mount) {
@@ -418,9 +422,9 @@ func WithHeaderTimeFormat(format string) HeaderOption {
 type Header struct {
 	Widget
 
-	tallReactive       *Reactive[bool]
-	iconReactive       *Reactive[string]
-	timeFormatReactive *Reactive[string]
+	tallReactive       *txreactive.Reactive[bool]
+	iconReactive       *txreactive.Reactive[string]
+	timeFormatReactive *txreactive.Reactive[string]
 
 	showClock   bool
 	iconWidget  *HeaderIcon
@@ -472,13 +476,13 @@ func (h *Header) initHeader(owner any, options ...any) {
 	h.Widget.Init(owner, widgetOptions...)
 	h.showClock = config.showClock
 
-	h.tallReactive = NewReactive(false, WithReactiveInit(true))
+	h.tallReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true))
 	h.tallReactive.PrivateWatch(func(tall bool) { h.dispatchWatchTall(tall) })
-	h.iconReactive = NewReactive("⭘", WithReactiveInit(true))
+	h.iconReactive = txreactive.NewReactive("⭘", txreactive.WithReactiveInit(true))
 	h.iconReactive.PrivateWatch(func(icon string) { h.dispatchIconChanged(icon) })
-	h.timeFormatReactive = NewReactive("%X", WithReactiveInit(true))
+	h.timeFormatReactive = txreactive.NewReactive("%X", txreactive.WithReactiveInit(true))
 	h.timeFormatReactive.PrivateWatch(func(format string) { h.dispatchTimeFormatChanged(format) })
-	if host, ok := owner.(ReactiveHost); ok {
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = h.tallReactive.Bind(host, "tall")
 		_ = h.iconReactive.Bind(host, "icon")
 		_ = h.timeFormatReactive.Bind(host, "time_format")
@@ -527,7 +531,7 @@ func (h *Header) SetTall(tall bool) error {
 }
 
 // TallReactive returns the bound tall reactive descriptor.
-func (h *Header) TallReactive() *Reactive[bool] { return h.tallReactive }
+func (h *Header) TallReactive() *txreactive.Reactive[bool] { return h.tallReactive }
 
 // Icon returns the icon character (Python's icon reactive).
 func (h *Header) Icon() string {
@@ -546,7 +550,7 @@ func (h *Header) SetIcon(icon string) error {
 }
 
 // IconReactive returns the bound icon reactive descriptor.
-func (h *Header) IconReactive() *Reactive[string] { return h.iconReactive }
+func (h *Header) IconReactive() *txreactive.Reactive[string] { return h.iconReactive }
 
 // TimeFormat returns the clock strftime format (Python's time_format
 // reactive).
@@ -566,7 +570,7 @@ func (h *Header) SetTimeFormat(format string) error {
 }
 
 // TimeFormatReactive returns the bound time_format reactive descriptor.
-func (h *Header) TimeFormatReactive() *Reactive[string] { return h.timeFormatReactive }
+func (h *Header) TimeFormatReactive() *txreactive.Reactive[string] { return h.timeFormatReactive }
 
 // ShowClock reports whether the clock is shown.
 func (h *Header) ShowClock() bool { return h.showClock }
@@ -768,10 +772,10 @@ func (h *Header) OnMount(event *Mount) {
 		}
 	}
 	if app := h.App(); app != nil {
-		if host, ok := app.(ReactiveHost); ok {
+		if host, ok := app.(txreactive.ReactiveHost); ok {
 			callback := func() { h.updateTitle() }
-			_ = WatchReactive(h, host, "title", callback)
-			_ = WatchReactive(h, host, "sub_title", callback)
+			_ = txreactive.WatchReactive(h, host, "title", callback)
+			_ = txreactive.WatchReactive(h, host, "sub_title", callback)
 		}
 	}
 	h.updateTitle()

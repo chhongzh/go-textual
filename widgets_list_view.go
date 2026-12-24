@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -295,7 +299,7 @@ func cloneFloatPointer(value *float64) *float64 {
 type ListView struct {
 	VerticalScroll
 
-	indexReactive *Reactive[widgetOptInt]
+	indexReactive *txreactive.Reactive[widgetOptInt]
 	initialIndex  *int
 }
 
@@ -352,14 +356,14 @@ func (l *ListView) initListView(owner any, options ...any) {
 		l.initialIndex = &zero
 	}
 
-	l.indexReactive = NewReactiveDescriptor(widgetOptInt{}, WithReactiveInit(false))
+	l.indexReactive = txreactive.NewReactiveDescriptor(widgetOptInt{}, txreactive.WithReactiveInit(false))
 	l.indexReactive.Validate(func(value widgetOptInt) widgetOptInt {
 		return l.dispatchValidateIndex(value)
 	})
 	l.indexReactive.Watch(func(oldValue, value widgetOptInt) {
 		l.dispatchWatchIndex(oldValue, value)
 	})
-	if host, ok := owner.(ReactiveHost); ok {
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = l.indexReactive.Bind(host, "index")
 	}
 }
@@ -414,7 +418,7 @@ func (l *ListView) SetIndex(index *int) error {
 }
 
 // IndexReactive returns the bound index reactive descriptor.
-func (l *ListView) IndexReactive() *Reactive[widgetOptInt] { return l.indexReactive }
+func (l *ListView) IndexReactive() *txreactive.Reactive[widgetOptInt] { return l.indexReactive }
 
 // dispatchValidateIndex invokes a subclass ValidateIndex override when
 // present, otherwise the base ValidateIndex.
@@ -915,7 +919,7 @@ func listViewWaitOnlyAwaitRemove(awaitRemove *AwaitRemove) *AwaitRemove {
 		return nil
 	}
 	return &AwaitRemove{
-		Tasks:  append([]Awaitable(nil), awaitRemove.Tasks...),
+		Tasks:  append([]txreactive.Awaitable(nil), awaitRemove.Tasks...),
 		Caller: awaitRemove.Caller,
 	}
 }

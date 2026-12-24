@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -162,8 +166,8 @@ type Log struct {
 	// (Python's highlighter attribute).
 	Highlighter rich.Highlighter
 
-	maxLinesReactive   *Reactive[widgetOptInt]
-	autoScrollReactive *Reactive[bool]
+	maxLinesReactive   *txreactive.Reactive[widgetOptInt]
+	autoScrollReactive *txreactive.Reactive[bool]
 
 	lines           []string
 	width           int
@@ -215,9 +219,9 @@ func (l *Log) initLog(owner any, options ...any) {
 	l.renderLineCache = txpycompat.NewLRUCache[int, *txrender.Strip](1024)
 	l.Highlighter = rich.NewReprHighlighter()
 
-	l.maxLinesReactive = NewVar(widgetOptInt{})
-	l.autoScrollReactive = NewVar(true)
-	if host, ok := owner.(ReactiveHost); ok {
+	l.maxLinesReactive = txreactive.NewVar(widgetOptInt{})
+	l.autoScrollReactive = txreactive.NewVar(true)
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = l.maxLinesReactive.Bind(host, "max_lines")
 		_ = l.autoScrollReactive.Bind(host, "auto_scroll")
 	}
@@ -280,7 +284,7 @@ func (l *Log) SetMaxLines(maxLines *int) error {
 }
 
 // MaxLinesReactive returns the bound max_lines reactive descriptor.
-func (l *Log) MaxLinesReactive() *Reactive[widgetOptInt] { return l.maxLinesReactive }
+func (l *Log) MaxLinesReactive() *txreactive.Reactive[widgetOptInt] { return l.maxLinesReactive }
 
 // AutoScroll reports whether new lines automatically scroll into view
 // (Python's auto_scroll var).
@@ -300,7 +304,7 @@ func (l *Log) SetAutoScroll(autoScroll bool) error {
 }
 
 // AutoScrollReactive returns the bound auto_scroll reactive descriptor.
-func (l *Log) AutoScrollReactive() *Reactive[bool] { return l.autoScrollReactive }
+func (l *Log) AutoScrollReactive() *txreactive.Reactive[bool] { return l.autoScrollReactive }
 
 // ---------------------------------------------------------------------------
 // Lines

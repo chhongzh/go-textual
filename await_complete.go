@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -92,7 +96,7 @@ func awaitCompleteAwait(value any) (result any, err error) {
 	if resultAwaitable, ok := value.(ResultAwaitable); ok {
 		return resultAwaitable.Await()
 	}
-	if awaitable, ok := value.(Awaitable); ok {
+	if awaitable, ok := value.(txreactive.Awaitable); ok {
 		return nil, awaitable.Await()
 	}
 	rv := reflect.ValueOf(value)
@@ -178,7 +182,7 @@ func awaitCompleteAwaitResult(value any) (any, error) {
 	if resultAwaitable, ok := value.(ResultAwaitable); ok {
 		return resultAwaitable.Await()
 	}
-	if awaitable, ok := value.(Awaitable); ok {
+	if awaitable, ok := value.(txreactive.Awaitable); ok {
 		return nil, awaitable.Await()
 	}
 	return value, nil
@@ -279,4 +283,4 @@ func (a *AwaitComplete) Caller() string {
 }
 
 // Compile-time interface check.
-var _ Awaitable = (*AwaitComplete)(nil)
+var _ txreactive.Awaitable = (*AwaitComplete)(nil)

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -323,7 +327,7 @@ func WithPaneAfter(after any) AddPaneOption {
 type TabbedContent struct {
 	Widget
 
-	activeReactive *Reactive[string]
+	activeReactive *txreactive.Reactive[string]
 
 	titles     []*Content
 	tabContent []any
@@ -392,7 +396,7 @@ func (tc *TabbedContent) initTabbedContent(owner any, config tabbedContentConfig
 	tc.initial = config.initial
 
 	host := widgetReactiveHost(owner, &tc.Widget)
-	tc.activeReactive = NewReactive("", WithReactiveInit(false))
+	tc.activeReactive = txreactive.NewReactive("", txreactive.WithReactiveInit(false))
 	tc.activeReactive.Validate(func(value string) string {
 		return tc.ValidateActive(value)
 	})
@@ -451,7 +455,7 @@ func (tc *TabbedContent) SetActive(active string) error {
 }
 
 // ActiveReactive returns the bound active reactive descriptor.
-func (tc *TabbedContent) ActiveReactive() *Reactive[string] { return tc.activeReactive }
+func (tc *TabbedContent) ActiveReactive() *txreactive.Reactive[string] { return tc.activeReactive }
 
 // ActivePane returns the currently active pane, or nil if no pane is active
 // (Python's active_pane property).

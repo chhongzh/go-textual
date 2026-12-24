@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
 // widgets_list_item.go is a faithful Go port of textual/widgets/_list_item.py.
 //
 // ListItem is a widget that is an item within a ListView. It highlights
@@ -43,7 +47,7 @@ func NewListItemChildClicked(item *ListItem) *ListItemChildClicked {
 type ListItem struct {
 	Widget
 
-	highlightedReactive *Reactive[bool]
+	highlightedReactive *txreactive.Reactive[bool]
 }
 
 // NewListItem creates a ListItem.
@@ -87,9 +91,9 @@ func (i *ListItem) initListItem(owner any, options ...any) {
 	}
 	i.Widget.Init(owner, widgetOptions...)
 
-	i.highlightedReactive = NewReactive(false)
+	i.highlightedReactive = txreactive.NewReactive(false)
 	i.highlightedReactive.Watch(func(value bool) { i.dispatchWatchHighlighted(value) })
-	if host, ok := owner.(ReactiveHost); ok {
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = i.highlightedReactive.Bind(host, "highlighted")
 	}
 }
@@ -137,7 +141,7 @@ func (i *ListItem) SetHighlighted(highlighted bool) error {
 }
 
 // HighlightedReactive returns the bound highlighted reactive descriptor.
-func (i *ListItem) HighlightedReactive() *Reactive[bool] { return i.highlightedReactive }
+func (i *ListItem) HighlightedReactive() *txreactive.Reactive[bool] { return i.highlightedReactive }
 
 // dispatchWatchHighlighted invokes a subclass WatchHighlighted override when
 // present, otherwise the base WatchHighlighted.

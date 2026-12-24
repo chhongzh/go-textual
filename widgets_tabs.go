@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -341,9 +345,9 @@ func NewUnderlineClicked(offset txgeom.Offset) *UnderlineClicked {
 type Underline struct {
 	Widget
 
-	highlightStartReactive *Reactive[int]
-	highlightEndReactive   *Reactive[int]
-	showHighlightReactive  *Reactive[bool]
+	highlightStartReactive *txreactive.Reactive[int]
+	highlightEndReactive   *txreactive.Reactive[int]
+	showHighlightReactive  *txreactive.Reactive[bool]
 }
 
 // Init initializes the embedded Underline for a type that embeds it (Python's
@@ -359,13 +363,13 @@ func (u *Underline) initUnderline(owner any, options []WidgetOption) {
 	u.Widget.Init(owner, options...)
 
 	host := widgetReactiveHost(owner, &u.Widget)
-	u.highlightStartReactive = NewReactive(0)
+	u.highlightStartReactive = txreactive.NewReactive(0)
 	_ = u.highlightStartReactive.Bind(host, "highlight_start")
 
-	u.highlightEndReactive = NewReactive(0)
+	u.highlightEndReactive = txreactive.NewReactive(0)
 	_ = u.highlightEndReactive.Bind(host, "highlight_end")
 
-	u.showHighlightReactive = NewReactive(true)
+	u.showHighlightReactive = txreactive.NewReactive(true)
 	_ = u.showHighlightReactive.Bind(host, "show_highlight")
 }
 
@@ -400,7 +404,7 @@ func (u *Underline) SetHighlightStart(value int) error {
 }
 
 // HighlightStartReactive returns the bound highlight_start reactive.
-func (u *Underline) HighlightStartReactive() *Reactive[int] {
+func (u *Underline) HighlightStartReactive() *txreactive.Reactive[int] {
 	return u.highlightStartReactive
 }
 
@@ -419,7 +423,7 @@ func (u *Underline) SetHighlightEnd(value int) error {
 }
 
 // HighlightEndReactive returns the bound highlight_end reactive.
-func (u *Underline) HighlightEndReactive() *Reactive[int] {
+func (u *Underline) HighlightEndReactive() *txreactive.Reactive[int] {
 	return u.highlightEndReactive
 }
 
@@ -438,7 +442,7 @@ func (u *Underline) SetShowHighlight(value bool) error {
 }
 
 // ShowHighlightReactive returns the bound show_highlight reactive.
-func (u *Underline) ShowHighlightReactive() *Reactive[bool] {
+func (u *Underline) ShowHighlightReactive() *txreactive.Reactive[bool] {
 	return u.showHighlightReactive
 }
 
@@ -685,7 +689,7 @@ func WithTabAfter(after any) TabsAddOption {
 type Tabs struct {
 	Widget
 
-	activeReactive *Reactive[string]
+	activeReactive *txreactive.Reactive[string]
 
 	tabCounter  int
 	tabs        []any
@@ -769,14 +773,14 @@ func (t *Tabs) initTabs(owner any, tabArgs []any, widgetOptions []WidgetOption, 
 		t.firstActive = &value
 	}
 
-	t.activeReactive = NewReactive("", WithReactiveInit(false))
+	t.activeReactive = txreactive.NewReactive("", txreactive.WithReactiveInit(false))
 	t.activeReactive.Validate(func(value string) string {
 		return t.ValidateActive(value)
 	})
 	t.activeReactive.Watch(func(previouslyActive, active string) {
 		t.WatchActive(previouslyActive, active)
 	})
-	if host, ok := owner.(ReactiveHost); ok {
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = t.activeReactive.Bind(host, "active")
 	}
 }
@@ -1168,7 +1172,7 @@ func (t *Tabs) SetActive(active string) error {
 }
 
 // ActiveReactive returns the bound active reactive descriptor.
-func (t *Tabs) ActiveReactive() *Reactive[string] { return t.activeReactive }
+func (t *Tabs) ActiveReactive() *txreactive.Reactive[string] { return t.activeReactive }
 
 // ActiveTab returns the currently active tab, or nil if there are no active
 // tabs (Python's active_tab property).

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -312,7 +316,7 @@ type SelectCurrent struct {
 	arrowDown *NonSelectableStatic
 	arrowUp   *NonSelectableStatic
 
-	hasValueReactive *Reactive[bool]
+	hasValueReactive *txreactive.Reactive[bool]
 	mounting         bool
 }
 
@@ -347,7 +351,7 @@ func (c *SelectCurrent) Init(owner any, options ...WidgetOption) {
 // effectiveInit initialises the embedded widget and SelectCurrent reactives.
 func (c *SelectCurrent) effectiveInit(owner any, options ...WidgetOption) {
 	c.Widget.Init(owner, options...)
-	c.hasValueReactive = NewVar(false)
+	c.hasValueReactive = txreactive.NewVar(false)
 	c.hasValueReactive.Watch(func(oldValue, value bool) {
 		c.setHasValueClass(value)
 	})
@@ -388,7 +392,7 @@ func (c *SelectCurrent) HasValue() bool { return c.hasValueReactive.Get() }
 func (c *SelectCurrent) SetHasValue(value bool) error { return c.hasValueReactive.Set(value) }
 
 // HasValueReactive returns the bound has_value reactive descriptor.
-func (c *SelectCurrent) HasValueReactive() *Reactive[bool] { return c.hasValueReactive }
+func (c *SelectCurrent) HasValueReactive() *txreactive.Reactive[bool] { return c.hasValueReactive }
 
 // Placeholder returns the placeholder text.
 func (c *SelectCurrent) Placeholder() string { return c.placeholder }
@@ -834,10 +838,10 @@ type Select struct {
 	// the initial value before the reactive is initialised).
 	valueCache any
 
-	expandedReactive *Reactive[bool]
-	promptReactive   *Reactive[string]
-	valueReactive    *Reactive[any]
-	compactReactive  *Reactive[bool]
+	expandedReactive *txreactive.Reactive[bool]
+	promptReactive   *txreactive.Reactive[string]
+	valueReactive    *txreactive.Reactive[any]
+	compactReactive  *txreactive.Reactive[bool]
 
 	current *SelectCurrent
 	overlay *SelectOverlay
@@ -944,19 +948,19 @@ func SelectFromValues(values []any, opts ...any) *Select {
 }
 
 func (s *Select) bindSelectReactives() {
-	s.expandedReactive = NewVar(false, WithReactiveInit(false))
+	s.expandedReactive = txreactive.NewVar(false, txreactive.WithReactiveInit(false))
 	s.expandedReactive.Watch(func(oldValue, value bool) {
 		s.dispatchWatchExpanded(value)
 	})
 	_ = s.expandedReactive.Bind(s, "expanded")
 
-	s.promptReactive = NewVar("Select")
+	s.promptReactive = txreactive.NewVar("Select")
 	s.promptReactive.Watch(func(oldValue, value string) {
 		s.dispatchWatchPrompt(value)
 	})
 	_ = s.promptReactive.Bind(s, "prompt")
 
-	s.valueReactive = NewVar[any](SelectNULL, WithReactiveInit(false))
+	s.valueReactive = txreactive.NewVar[any](SelectNULL, txreactive.WithReactiveInit(false))
 	s.valueReactive.Validate(func(value any) any {
 		return s.dispatchValidateValue(value)
 	})
@@ -965,7 +969,7 @@ func (s *Select) bindSelectReactives() {
 	})
 	_ = s.valueReactive.Bind(s, "value")
 
-	s.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	s.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	s.compactReactive.Watch(func(oldValue, value bool) {
 		if s.overlay != nil {
 			_ = s.overlay.SetCompact(value)
@@ -997,7 +1001,7 @@ func (s *Select) Expanded() bool { return s.expandedReactive.Get() }
 func (s *Select) SetExpanded(expanded bool) error { return s.expandedReactive.Set(expanded) }
 
 // ExpandedReactive returns the bound expanded reactive descriptor.
-func (s *Select) ExpandedReactive() *Reactive[bool] { return s.expandedReactive }
+func (s *Select) ExpandedReactive() *txreactive.Reactive[bool] { return s.expandedReactive }
 
 // Prompt returns the prompt shown when no value is selected (Python's prompt
 // var).
@@ -1007,7 +1011,7 @@ func (s *Select) Prompt() string { return s.promptReactive.Get() }
 func (s *Select) SetPrompt(prompt string) error { return s.promptReactive.Set(prompt) }
 
 // PromptReactive returns the bound prompt reactive descriptor.
-func (s *Select) PromptReactive() *Reactive[string] { return s.promptReactive }
+func (s *Select) PromptReactive() *txreactive.Reactive[string] { return s.promptReactive }
 
 // Value returns the current value (Python's value var). When no selection has
 // been made this returns SelectNULL.
@@ -1030,7 +1034,7 @@ func (s *Select) SetValue(value any) (err error) {
 }
 
 // ValueReactive returns the bound value reactive descriptor.
-func (s *Select) ValueReactive() *Reactive[any] { return s.valueReactive }
+func (s *Select) ValueReactive() *txreactive.Reactive[any] { return s.valueReactive }
 
 // Compact reports whether compact (borderless) style is enabled (Python's
 // compact reactive).
@@ -1040,7 +1044,7 @@ func (s *Select) Compact() bool { return s.compactReactive.Get() }
 func (s *Select) SetCompact(compact bool) error { return s.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive descriptor.
-func (s *Select) CompactReactive() *Reactive[bool] { return s.compactReactive }
+func (s *Select) CompactReactive() *txreactive.Reactive[bool] { return s.compactReactive }
 
 // AllowBlank reports whether the selection may be blank.
 func (s *Select) AllowBlank() bool { return s.allowBlank }

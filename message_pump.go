@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
@@ -484,7 +488,7 @@ type MessagePump struct {
 	preventedOnMount []reflect.Type
 	mountSnapshotSet bool
 
-	messageSignal *Signal[MessageItem]
+	messageSignal *txreactive.Signal[MessageItem]
 	hooks         MessagePumpHooks
 	messageHook   func(MessageItem)
 	errors        []error
@@ -538,7 +542,7 @@ func (p *MessagePump) ensureInit() {
 		p.preventStack = newPreventStack()
 		p.disabledMessages = make(map[reflect.Type]struct{})
 		p.timers = make(map[*Timer]struct{})
-		p.messageSignal = NewSignal[MessageItem](p, "messages")
+		p.messageSignal = txreactive.NewSignal[MessageItem](p, "messages")
 		p.lastIdle = messageNow()
 		if p.parent != nil && p.parent != p {
 			// Note: initOnce runs without the pump mutex; parent may initialize
@@ -825,7 +829,7 @@ func (p *MessagePump) isAttached() bool {
 
 // MessageSignal returns the signal published whenever a message is processed
 // (Python's MessagePump.message_signal: Signal[Message]).
-func (p *MessagePump) MessageSignal() *Signal[MessageItem] {
+func (p *MessagePump) MessageSignal() *txreactive.Signal[MessageItem] {
 	p.ensureInit()
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -851,8 +855,8 @@ func (p *MessagePump) SignalCallNext(callback func()) {
 
 // SignalAncestorsWithSelf implements SignalOwner, returning this pump and its
 // ancestors nearest first.
-func (p *MessagePump) SignalAncestorsWithSelf() []SignalNode {
-	var nodes []SignalNode
+func (p *MessagePump) SignalAncestorsWithSelf() []txreactive.SignalNode {
+	var nodes []txreactive.SignalNode
 	seen := make(map[*MessagePump]bool)
 	for node := p; node != nil && !seen[node]; node = node.Parent() {
 		seen[node] = true

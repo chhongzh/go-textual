@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -538,9 +542,9 @@ type OptionList struct {
 	optionRenderCache *txpycompat.LRUCache[optionRenderCacheKey, []*txrender.Strip]
 	lineCache         optionListLineCache
 
-	highlightedReactive       *Reactive[*int]
-	mouseHoveringOverReactive *Reactive[*int]
-	compactReactive           *Reactive[bool]
+	highlightedReactive       *txreactive.Reactive[*int]
+	mouseHoveringOverReactive *txreactive.Reactive[*int]
+	compactReactive           *txreactive.Reactive[bool]
 }
 
 // NewOptionList creates an OptionList with the given initial content.
@@ -610,7 +614,7 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 
 	host := widgetReactiveHost(owner, &list.Widget)
 
-	list.highlightedReactive = NewReactive[*int](nil)
+	list.highlightedReactive = txreactive.NewReactive[*int](nil)
 	list.highlightedReactive.Validate(func(value *int) *int {
 		return list.dispatchValidateHighlighted(value)
 	})
@@ -619,10 +623,10 @@ func initOptionListWith(list *OptionList, owner any, content []OptionListContent
 	})
 	_ = list.highlightedReactive.Bind(host, "highlighted")
 
-	list.mouseHoveringOverReactive = NewReactive[*int](nil)
+	list.mouseHoveringOverReactive = txreactive.NewReactive[*int](nil)
 	_ = list.mouseHoveringOverReactive.Bind(host, "_mouse_hovering_over")
 
-	list.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	list.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = list.compactReactive.Bind(host, "compact")
 	_ = list.compactReactive.Set(config.compact)
 
@@ -685,7 +689,7 @@ func (l *OptionList) SetHighlightedIndex(highlighted int) error {
 }
 
 // HighlightedReactive returns the bound highlighted reactive descriptor.
-func (l *OptionList) HighlightedReactive() *Reactive[*int] { return l.highlightedReactive }
+func (l *OptionList) HighlightedReactive() *txreactive.Reactive[*int] { return l.highlightedReactive }
 
 // MouseHoveringOver returns the index of the option under the mouse or nil
 // (Python's _mouse_hovering_over reactive).
@@ -697,7 +701,7 @@ func (l *OptionList) SetMouseHoveringOver(index *int) error {
 }
 
 // MouseHoveringOverReactive returns the bound _mouse_hovering_over reactive.
-func (l *OptionList) MouseHoveringOverReactive() *Reactive[*int] {
+func (l *OptionList) MouseHoveringOverReactive() *txreactive.Reactive[*int] {
 	return l.mouseHoveringOverReactive
 }
 
@@ -709,7 +713,7 @@ func (l *OptionList) Compact() bool { return l.compactReactive.Get() }
 func (l *OptionList) SetCompact(compact bool) error { return l.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive descriptor.
-func (l *OptionList) CompactReactive() *Reactive[bool] { return l.compactReactive }
+func (l *OptionList) CompactReactive() *txreactive.Reactive[bool] { return l.compactReactive }
 
 // cloneOptionalInt copies an optional int so callers cannot mutate stored state.
 func cloneOptionalInt(value *int) *int {

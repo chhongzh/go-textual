@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -67,7 +71,7 @@ type ContentSwitcher struct {
 	Container
 
 	initial         *string
-	currentReactive *Reactive[*string]
+	currentReactive *txreactive.Reactive[*string]
 }
 
 // DOMCSSTypeName returns the CSS type name of the widget ("ContentSwitcher").
@@ -86,7 +90,7 @@ func (c *ContentSwitcher) initContentSwitcher(owner any, config contentSwitcherC
 	c.initial = contentSwitcherCloneStringPtr(config.initial)
 	c.Widget.Init(owner, widgetOptions...)
 
-	c.currentReactive = NewReactive[*string](nil, WithReactiveInit(false))
+	c.currentReactive = txreactive.NewReactive[*string](nil, txreactive.WithReactiveInit(false))
 	c.currentReactive.Watch(func(oldValue, newValue *string) {
 		c.dispatchWatchCurrent(oldValue, newValue)
 	})
@@ -165,7 +169,7 @@ func (c *ContentSwitcher) SetCurrent(current *string) error {
 }
 
 // CurrentReactive returns the bound current reactive.
-func (c *ContentSwitcher) CurrentReactive() *Reactive[*string] {
+func (c *ContentSwitcher) CurrentReactive() *txreactive.Reactive[*string] {
 	return c.currentReactive
 }
 

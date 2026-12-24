@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -1162,13 +1166,13 @@ type Tree struct {
 	// (Python's ICON_NODE_EXPANDED class attribute).
 	IconNodeExpanded string
 
-	showRootReactive     *Reactive[bool]
-	hoverLineReactive    *Reactive[int]
-	cursorLineReactive   *Reactive[int]
-	showGuidesReactive   *Reactive[bool]
-	guideDepthReactive   *Reactive[int]
-	autoExpandReactive   *Reactive[bool]
-	centerScrollReactive *Reactive[bool]
+	showRootReactive     *txreactive.Reactive[bool]
+	hoverLineReactive    *txreactive.Reactive[int]
+	cursorLineReactive   *txreactive.Reactive[int]
+	showGuidesReactive   *txreactive.Reactive[bool]
+	guideDepthReactive   *txreactive.Reactive[int]
+	autoExpandReactive   *txreactive.Reactive[bool]
+	centerScrollReactive *txreactive.Reactive[bool]
 
 	updates          int
 	treeNodes        map[NodeID]*TreeNode
@@ -1278,37 +1282,37 @@ func (t *Tree) DOMAllowSelect() bool { return false }
 func (t *Tree) bindTreeReactives() {
 	bind := func(reactive any, name string) {
 		if binder, ok := reactive.(interface {
-			Bind(ReactiveHost, string) error
+			Bind(txreactive.ReactiveHost, string) error
 		}); ok {
 			_ = binder.Bind(t, name)
 		}
 	}
 
-	t.showRootReactive = NewReactive(true)
+	t.showRootReactive = txreactive.NewReactive(true)
 	t.showRootReactive.Watch(func(_, value bool) { t.dispatchWatchShowRoot(value) })
 	bind(t.showRootReactive, "show_root")
 
-	t.hoverLineReactive = NewVar(-1)
+	t.hoverLineReactive = txreactive.NewVar(-1)
 	t.hoverLineReactive.Watch(func(previous, value int) { t.dispatchWatchHoverLine(previous, value) })
 	bind(t.hoverLineReactive, "hover_line")
 
-	t.cursorLineReactive = NewVar(-1, WithReactiveAlwaysUpdate(true))
+	t.cursorLineReactive = txreactive.NewVar(-1, txreactive.WithReactiveAlwaysUpdate(true))
 	t.cursorLineReactive.Validate(func(value int) int { return t.dispatchValidateCursorLine(value) })
 	t.cursorLineReactive.Watch(func(previous, value int) { t.dispatchWatchCursorLine(previous, value) })
 	bind(t.cursorLineReactive, "cursor_line")
 
-	t.showGuidesReactive = NewReactive(true)
+	t.showGuidesReactive = txreactive.NewReactive(true)
 	bind(t.showGuidesReactive, "show_guides")
 
-	t.guideDepthReactive = NewReactiveDescriptor(4)
+	t.guideDepthReactive = txreactive.NewReactiveDescriptor(4)
 	t.guideDepthReactive.Validate(func(value int) int { return t.dispatchValidateGuideDepth(value) })
 	t.guideDepthReactive.Watch(func(_, value int) { t.dispatchWatchGuideDepth(value) })
 	bind(t.guideDepthReactive, "guide_depth")
 
-	t.autoExpandReactive = NewVar(true)
+	t.autoExpandReactive = txreactive.NewVar(true)
 	bind(t.autoExpandReactive, "auto_expand")
 
-	t.centerScrollReactive = NewVar(false)
+	t.centerScrollReactive = txreactive.NewVar(false)
 	bind(t.centerScrollReactive, "center_scroll")
 }
 
@@ -1320,7 +1324,7 @@ func (t *Tree) ShowRoot() bool { return t.showRootReactive.Get() }
 func (t *Tree) SetShowRoot(showRoot bool) error { return t.showRootReactive.Set(showRoot) }
 
 // ShowRootReactive returns the bound show_root reactive descriptor.
-func (t *Tree) ShowRootReactive() *Reactive[bool] { return t.showRootReactive }
+func (t *Tree) ShowRootReactive() *txreactive.Reactive[bool] { return t.showRootReactive }
 
 // HoverLine returns the line number under the mouse pointer, or -1 if not
 // under the mouse pointer (Python's hover_line var).
@@ -1330,7 +1334,7 @@ func (t *Tree) HoverLine() int { return t.hoverLineReactive.Get() }
 func (t *Tree) SetHoverLine(hoverLine int) error { return t.hoverLineReactive.Set(hoverLine) }
 
 // HoverLineReactive returns the bound hover_line reactive descriptor.
-func (t *Tree) HoverLineReactive() *Reactive[int] { return t.hoverLineReactive }
+func (t *Tree) HoverLineReactive() *txreactive.Reactive[int] { return t.hoverLineReactive }
 
 // CursorLine returns the line with the cursor, or -1 if no cursor (Python's
 // cursor_line var).
@@ -1340,7 +1344,7 @@ func (t *Tree) CursorLine() int { return t.cursorLineReactive.Get() }
 func (t *Tree) SetCursorLine(cursorLine int) error { return t.cursorLineReactive.Set(cursorLine) }
 
 // CursorLineReactive returns the bound cursor_line reactive descriptor.
-func (t *Tree) CursorLineReactive() *Reactive[int] { return t.cursorLineReactive }
+func (t *Tree) CursorLineReactive() *txreactive.Reactive[int] { return t.cursorLineReactive }
 
 // ShowGuides returns whether display of tree guide lines is enabled (Python's
 // show_guides reactive).
@@ -1350,7 +1354,7 @@ func (t *Tree) ShowGuides() bool { return t.showGuidesReactive.Get() }
 func (t *Tree) SetShowGuides(showGuides bool) error { return t.showGuidesReactive.Set(showGuides) }
 
 // ShowGuidesReactive returns the bound show_guides reactive descriptor.
-func (t *Tree) ShowGuidesReactive() *Reactive[bool] { return t.showGuidesReactive }
+func (t *Tree) ShowGuidesReactive() *txreactive.Reactive[bool] { return t.showGuidesReactive }
 
 // GuideDepth returns the indent depth of tree nodes (Python's guide_depth
 // reactive).
@@ -1360,7 +1364,7 @@ func (t *Tree) GuideDepth() int { return t.guideDepthReactive.Get() }
 func (t *Tree) SetGuideDepth(guideDepth int) error { return t.guideDepthReactive.Set(guideDepth) }
 
 // GuideDepthReactive returns the bound guide_depth reactive descriptor.
-func (t *Tree) GuideDepthReactive() *Reactive[int] { return t.guideDepthReactive }
+func (t *Tree) GuideDepthReactive() *txreactive.Reactive[int] { return t.guideDepthReactive }
 
 // AutoExpand returns whether tree nodes are auto-expanded when selected
 // (Python's auto_expand var).
@@ -1370,7 +1374,7 @@ func (t *Tree) AutoExpand() bool { return t.autoExpandReactive.Get() }
 func (t *Tree) SetAutoExpand(autoExpand bool) error { return t.autoExpandReactive.Set(autoExpand) }
 
 // AutoExpandReactive returns the bound auto_expand reactive descriptor.
-func (t *Tree) AutoExpandReactive() *Reactive[bool] { return t.autoExpandReactive }
+func (t *Tree) AutoExpandReactive() *txreactive.Reactive[bool] { return t.autoExpandReactive }
 
 // CenterScroll returns whether the selected node is kept in the center of the
 // control where possible (Python's center_scroll var).
@@ -1382,7 +1386,7 @@ func (t *Tree) SetCenterScroll(centerScroll bool) error {
 }
 
 // CenterScrollReactive returns the bound center_scroll reactive descriptor.
-func (t *Tree) CenterScrollReactive() *Reactive[bool] { return t.centerScrollReactive }
+func (t *Tree) CenterScrollReactive() *txreactive.Reactive[bool] { return t.centerScrollReactive }
 
 // dispatchWatchShowRoot invokes a subclass WatchShowRoot override when present.
 func (t *Tree) dispatchWatchShowRoot(showRoot bool) {

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -2261,23 +2265,23 @@ type TextArea struct {
 	// (Python's navigator).
 	Navigator *DocumentNavigator
 
-	languageReactive             *Reactive[string]
-	themeReactive                *Reactive[string]
-	selectionReactive            *Reactive[TextAreaSelection]
-	showLineNumbersReactive      *Reactive[bool]
-	lineNumberStartReactive      *Reactive[int]
-	indentWidthReactive          *Reactive[int]
-	matchCursorBracketReactive   *Reactive[bool]
-	cursorBlinkReactive          *Reactive[bool]
-	softWrapReactive             *Reactive[bool]
-	readOnlyReactive             *Reactive[bool]
-	showCursorReactive           *Reactive[bool]
-	compactReactive              *Reactive[bool]
-	highlightCursorLineReactive  *Reactive[bool]
-	cursorVisibleReactive        *Reactive[bool]
-	suggestionReactive           *Reactive[string]
-	hideSuggestionOnBlurReactive *Reactive[bool]
-	placeholderReactive          *Reactive[any]
+	languageReactive             *txreactive.Reactive[string]
+	themeReactive                *txreactive.Reactive[string]
+	selectionReactive            *txreactive.Reactive[TextAreaSelection]
+	showLineNumbersReactive      *txreactive.Reactive[bool]
+	lineNumberStartReactive      *txreactive.Reactive[int]
+	indentWidthReactive          *txreactive.Reactive[int]
+	matchCursorBracketReactive   *txreactive.Reactive[bool]
+	cursorBlinkReactive          *txreactive.Reactive[bool]
+	softWrapReactive             *txreactive.Reactive[bool]
+	readOnlyReactive             *txreactive.Reactive[bool]
+	showCursorReactive           *txreactive.Reactive[bool]
+	compactReactive              *txreactive.Reactive[bool]
+	highlightCursorLineReactive  *txreactive.Reactive[bool]
+	cursorVisibleReactive        *txreactive.Reactive[bool]
+	suggestionReactive           *txreactive.Reactive[string]
+	hideSuggestionOnBlurReactive *txreactive.Reactive[bool]
+	placeholderReactive          *txreactive.Reactive[any]
 
 	themes                  map[string]*TextAreaTheme
 	languages               map[string]TextAreaLanguage
@@ -2369,11 +2373,11 @@ func (t *TextArea) Init(owner any, options ...WidgetOption) {
 
 // textAreaReactiveHost returns the ReactiveHost for owner, falling back to
 // fallback.
-func textAreaReactiveHost(owner any, fallback any) ReactiveHost {
-	if host, ok := owner.(ReactiveHost); ok && host != nil {
+func textAreaReactiveHost(owner any, fallback any) txreactive.ReactiveHost {
+	if host, ok := owner.(txreactive.ReactiveHost); ok && host != nil {
 		return host
 	}
-	if host, ok := fallback.(ReactiveHost); ok && host != nil {
+	if host, ok := fallback.(txreactive.ReactiveHost); ok && host != nil {
 		return host
 	}
 	return nil
@@ -2381,11 +2385,11 @@ func textAreaReactiveHost(owner any, fallback any) ReactiveHost {
 
 // mustBindReactive binds r to host under name, panicking on error (a binding
 // clash indicates a programming error).
-func (t *TextArea) mustBindReactive(host ReactiveHost, r interface {
-	Bind(ReactiveHost, string) error
+func (t *TextArea) mustBindReactive(host txreactive.ReactiveHost, r interface {
+	Bind(txreactive.ReactiveHost, string) error
 }, name string) {
 	if host == nil {
-		panic(NewReactiveError("TextArea has no reactive host"))
+		panic(txreactive.NewReactiveError("TextArea has no reactive host"))
 	}
 	if err := r.Bind(host, name); err != nil {
 		panic(err)
@@ -2415,7 +2419,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 
 	// Bind reactive attributes to the outer widget (mirroring the class-level
 	// Reactive descriptors of TextArea).
-	t.languageReactive = NewReactive[string]("", WithReactiveAlwaysUpdate(true), WithReactiveInit(false))
+	t.languageReactive = txreactive.NewReactive[string]("", txreactive.WithReactiveAlwaysUpdate(true), txreactive.WithReactiveInit(false))
 	t.languageReactive.Watch(func(_, language string) {
 		if o, ok := t.outerSelf().(interface{ WatchLanguage(string) }); ok {
 			o.WatchLanguage(language)
@@ -2423,7 +2427,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.languageReactive, "language")
 
-	t.themeReactive = NewReactive[string]("css", WithReactiveAlwaysUpdate(true), WithReactiveInit(false))
+	t.themeReactive = txreactive.NewReactive[string]("css", txreactive.WithReactiveAlwaysUpdate(true), txreactive.WithReactiveInit(false))
 	t.themeReactive.Watch(func(_, theme string) {
 		if o, ok := t.outerSelf().(interface{ WatchTheme(string) }); ok {
 			o.WatchTheme(theme)
@@ -2431,7 +2435,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.themeReactive, "theme")
 
-	t.selectionReactive = NewReactive(TextAreaSelection{}, WithReactiveInit(false), WithReactiveAlwaysUpdate(true))
+	t.selectionReactive = txreactive.NewReactive(TextAreaSelection{}, txreactive.WithReactiveInit(false), txreactive.WithReactiveAlwaysUpdate(true))
 	t.selectionReactive.PrivateValidate(func(selection TextAreaSelection) TextAreaSelection {
 		return t.dispatchValidateSelection(selection)
 	})
@@ -2444,7 +2448,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.selectionReactive, "selection")
 
-	t.showLineNumbersReactive = NewReactive(false, WithReactiveInit(false))
+	t.showLineNumbersReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
 	t.showLineNumbersReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchShowLineNumbers() }); ok {
 			o.WatchShowLineNumbers()
@@ -2452,7 +2456,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.showLineNumbersReactive, "show_line_numbers")
 
-	t.lineNumberStartReactive = NewReactive(1, WithReactiveInit(false))
+	t.lineNumberStartReactive = txreactive.NewReactive(1, txreactive.WithReactiveInit(false))
 	t.lineNumberStartReactive.Watch(func(_, _ int) {
 		if o, ok := t.outerSelf().(interface{ WatchLineNumberStart() }); ok {
 			o.WatchLineNumberStart()
@@ -2460,7 +2464,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.lineNumberStartReactive, "line_number_start")
 
-	t.indentWidthReactive = NewReactive(4, WithReactiveInit(false))
+	t.indentWidthReactive = txreactive.NewReactive(4, txreactive.WithReactiveInit(false))
 	t.indentWidthReactive.Watch(func(_, _ int) {
 		if o, ok := t.outerSelf().(interface{ WatchIndentWidth() }); ok {
 			o.WatchIndentWidth()
@@ -2468,10 +2472,10 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.indentWidthReactive, "indent_width")
 
-	t.matchCursorBracketReactive = NewReactive(true, WithReactiveInit(false))
+	t.matchCursorBracketReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
 	t.mustBindReactive(host, t.matchCursorBracketReactive, "match_cursor_bracket")
 
-	t.cursorBlinkReactive = NewReactive(true, WithReactiveInit(false))
+	t.cursorBlinkReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
 	t.cursorBlinkReactive.Watch(func(_, blink bool) {
 		if o, ok := t.outerSelf().(interface{ WatchCursorBlink(bool) }); ok {
 			o.WatchCursorBlink(blink)
@@ -2479,7 +2483,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.cursorBlinkReactive, "cursor_blink")
 
-	t.softWrapReactive = NewReactive(true, WithReactiveInit(false))
+	t.softWrapReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
 	t.softWrapReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchSoftWrap() }); ok {
 			o.WatchSoftWrap()
@@ -2487,7 +2491,7 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.softWrapReactive, "soft_wrap")
 
-	t.readOnlyReactive = NewReactive(false)
+	t.readOnlyReactive = txreactive.NewReactive(false)
 	t.readOnlyReactive.Watch(func(_, readOnly bool) {
 		if o, ok := t.outerSelf().(interface{ WatchReadOnly(bool) }); ok {
 			o.WatchReadOnly(readOnly)
@@ -2495,16 +2499,16 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.readOnlyReactive, "read_only")
 
-	t.showCursorReactive = NewReactive(true)
+	t.showCursorReactive = txreactive.NewReactive(true)
 	t.mustBindReactive(host, t.showCursorReactive, "show_cursor")
 
-	t.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	t.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	t.mustBindReactive(host, t.compactReactive, "compact")
 
-	t.highlightCursorLineReactive = NewReactive(true)
+	t.highlightCursorLineReactive = txreactive.NewReactive(true)
 	t.mustBindReactive(host, t.highlightCursorLineReactive, "highlight_cursor_line")
 
-	t.cursorVisibleReactive = NewReactive(false, WithReactiveRepaint(false), WithReactiveInit(false))
+	t.cursorVisibleReactive = txreactive.NewReactive(false, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveInit(false))
 	t.cursorVisibleReactive.Watch(func(_, _ bool) {
 		if o, ok := t.outerSelf().(interface{ WatchCursorVisible() }); ok {
 			o.WatchCursorVisible()
@@ -2512,13 +2516,13 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	})
 	t.mustBindReactive(host, t.cursorVisibleReactive, "_cursor_visible")
 
-	t.suggestionReactive = NewReactive("")
+	t.suggestionReactive = txreactive.NewReactive("")
 	t.mustBindReactive(host, t.suggestionReactive, "suggestion")
 
-	t.hideSuggestionOnBlurReactive = NewReactive(true)
+	t.hideSuggestionOnBlurReactive = txreactive.NewReactive(true)
 	t.mustBindReactive(host, t.hideSuggestionOnBlurReactive, "hide_suggestion_on_blur")
 
-	t.placeholderReactive = NewReactive[any]("")
+	t.placeholderReactive = txreactive.NewReactive[any]("")
 	t.mustBindReactive(host, t.placeholderReactive, "placeholder")
 
 	// Additional watchers that run alongside the base Widget/ScrollView
@@ -2585,7 +2589,7 @@ func (t *TextArea) Language() string { return t.languageReactive.Get() }
 func (t *TextArea) SetLanguage(language string) error { return t.languageReactive.Set(language) }
 
 // LanguageReactive returns the bound language reactive.
-func (t *TextArea) LanguageReactive() *Reactive[string] { return t.languageReactive }
+func (t *TextArea) LanguageReactive() *txreactive.Reactive[string] { return t.languageReactive }
 
 // Theme returns the name of the theme in use (Python's theme reactive).
 func (t *TextArea) Theme() string { return t.themeReactive.Get() }
@@ -2601,7 +2605,7 @@ func (t *TextArea) SetTheme(theme string) error {
 }
 
 // ThemeReactive returns the bound theme reactive.
-func (t *TextArea) ThemeReactive() *Reactive[string] { return t.themeReactive }
+func (t *TextArea) ThemeReactive() *txreactive.Reactive[string] { return t.themeReactive }
 
 // ThemeObject returns the TextAreaTheme currently applied (Python's _theme).
 func (t *TextArea) ThemeObject() *TextAreaTheme { return t.themeObject }
@@ -2616,7 +2620,7 @@ func (t *TextArea) SetSelection(selection TextAreaSelection) error {
 }
 
 // SelectionReactive returns the bound selection reactive.
-func (t *TextArea) SelectionReactive() *Reactive[TextAreaSelection] {
+func (t *TextArea) SelectionReactive() *txreactive.Reactive[TextAreaSelection] {
 	return t.selectionReactive
 }
 
@@ -2630,7 +2634,7 @@ func (t *TextArea) SetShowLineNumbers(show bool) error {
 }
 
 // ShowLineNumbersReactive returns the bound show_line_numbers reactive.
-func (t *TextArea) ShowLineNumbersReactive() *Reactive[bool] {
+func (t *TextArea) ShowLineNumbersReactive() *txreactive.Reactive[bool] {
 	return t.showLineNumbersReactive
 }
 
@@ -2644,7 +2648,7 @@ func (t *TextArea) SetLineNumberStart(lineNumberStart int) error {
 }
 
 // LineNumberStartReactive returns the bound line_number_start reactive.
-func (t *TextArea) LineNumberStartReactive() *Reactive[int] {
+func (t *TextArea) LineNumberStartReactive() *txreactive.Reactive[int] {
 	return t.lineNumberStartReactive
 }
 
@@ -2658,7 +2662,7 @@ func (t *TextArea) SetIndentWidth(indentWidth int) error {
 }
 
 // IndentWidthReactive returns the bound indent_width reactive.
-func (t *TextArea) IndentWidthReactive() *Reactive[int] { return t.indentWidthReactive }
+func (t *TextArea) IndentWidthReactive() *txreactive.Reactive[int] { return t.indentWidthReactive }
 
 // MatchCursorBracket returns whether the matching bracket is highlighted
 // (Python's match_cursor_bracket reactive).
@@ -2670,7 +2674,7 @@ func (t *TextArea) SetMatchCursorBracket(match bool) error {
 }
 
 // MatchCursorBracketReactive returns the bound match_cursor_bracket reactive.
-func (t *TextArea) MatchCursorBracketReactive() *Reactive[bool] {
+func (t *TextArea) MatchCursorBracketReactive() *txreactive.Reactive[bool] {
 	return t.matchCursorBracketReactive
 }
 
@@ -2682,7 +2686,7 @@ func (t *TextArea) CursorBlink() bool { return t.cursorBlinkReactive.Get() }
 func (t *TextArea) SetCursorBlink(blink bool) error { return t.cursorBlinkReactive.Set(blink) }
 
 // CursorBlinkReactive returns the bound cursor_blink reactive.
-func (t *TextArea) CursorBlinkReactive() *Reactive[bool] { return t.cursorBlinkReactive }
+func (t *TextArea) CursorBlinkReactive() *txreactive.Reactive[bool] { return t.cursorBlinkReactive }
 
 // SoftWrap returns whether text soft wraps (Python's soft_wrap reactive).
 func (t *TextArea) SoftWrap() bool { return t.softWrapReactive.Get() }
@@ -2691,7 +2695,7 @@ func (t *TextArea) SoftWrap() bool { return t.softWrapReactive.Get() }
 func (t *TextArea) SetSoftWrap(softWrap bool) error { return t.softWrapReactive.Set(softWrap) }
 
 // SoftWrapReactive returns the bound soft_wrap reactive.
-func (t *TextArea) SoftWrapReactive() *Reactive[bool] { return t.softWrapReactive }
+func (t *TextArea) SoftWrapReactive() *txreactive.Reactive[bool] { return t.softWrapReactive }
 
 // ReadOnly returns whether the TextArea is read-only (Python's read_only
 // reactive).
@@ -2701,7 +2705,7 @@ func (t *TextArea) ReadOnly() bool { return t.readOnlyReactive.Get() }
 func (t *TextArea) SetReadOnly(readOnly bool) error { return t.readOnlyReactive.Set(readOnly) }
 
 // ReadOnlyReactive returns the bound read_only reactive.
-func (t *TextArea) ReadOnlyReactive() *Reactive[bool] { return t.readOnlyReactive }
+func (t *TextArea) ReadOnlyReactive() *txreactive.Reactive[bool] { return t.readOnlyReactive }
 
 // ShowCursor returns whether the cursor is shown in read-only mode (Python's
 // show_cursor reactive).
@@ -2711,7 +2715,7 @@ func (t *TextArea) ShowCursor() bool { return t.showCursorReactive.Get() }
 func (t *TextArea) SetShowCursor(show bool) error { return t.showCursorReactive.Set(show) }
 
 // ShowCursorReactive returns the bound show_cursor reactive.
-func (t *TextArea) ShowCursorReactive() *Reactive[bool] { return t.showCursorReactive }
+func (t *TextArea) ShowCursorReactive() *txreactive.Reactive[bool] { return t.showCursorReactive }
 
 // Compact returns whether compact display is enabled (Python's compact
 // reactive).
@@ -2721,7 +2725,7 @@ func (t *TextArea) Compact() bool { return t.compactReactive.Get() }
 func (t *TextArea) SetCompact(compact bool) error { return t.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive.
-func (t *TextArea) CompactReactive() *Reactive[bool] { return t.compactReactive }
+func (t *TextArea) CompactReactive() *txreactive.Reactive[bool] { return t.compactReactive }
 
 // HighlightCursorLine returns whether the cursor line is highlighted
 // (Python's highlight_cursor_line reactive).
@@ -2733,7 +2737,7 @@ func (t *TextArea) SetHighlightCursorLine(highlight bool) error {
 }
 
 // HighlightCursorLineReactive returns the bound highlight_cursor_line reactive.
-func (t *TextArea) HighlightCursorLineReactive() *Reactive[bool] {
+func (t *TextArea) HighlightCursorLineReactive() *txreactive.Reactive[bool] {
 	return t.highlightCursorLineReactive
 }
 
@@ -2747,7 +2751,7 @@ func (t *TextArea) SetCursorVisible(visible bool) error {
 }
 
 // CursorVisibleReactive returns the bound _cursor_visible reactive.
-func (t *TextArea) CursorVisibleReactive() *Reactive[bool] {
+func (t *TextArea) CursorVisibleReactive() *txreactive.Reactive[bool] {
 	return t.cursorVisibleReactive
 }
 
@@ -2761,7 +2765,7 @@ func (t *TextArea) SetSuggestion(suggestion string) error {
 }
 
 // SuggestionReactive returns the bound suggestion reactive.
-func (t *TextArea) SuggestionReactive() *Reactive[string] { return t.suggestionReactive }
+func (t *TextArea) SuggestionReactive() *txreactive.Reactive[string] { return t.suggestionReactive }
 
 // HideSuggestionOnBlur returns whether the suggestion is hidden when the
 // TextArea does not have focus (Python's hide_suggestion_on_blur reactive).
@@ -2774,7 +2778,7 @@ func (t *TextArea) SetHideSuggestionOnBlur(hide bool) error {
 
 // HideSuggestionOnBlurReactive returns the bound hide_suggestion_on_blur
 // reactive.
-func (t *TextArea) HideSuggestionOnBlurReactive() *Reactive[bool] {
+func (t *TextArea) HideSuggestionOnBlurReactive() *txreactive.Reactive[bool] {
 	return t.hideSuggestionOnBlurReactive
 }
 
@@ -2789,7 +2793,7 @@ func (t *TextArea) SetPlaceholder(placeholder any) error {
 }
 
 // PlaceholderReactive returns the bound placeholder reactive.
-func (t *TextArea) PlaceholderReactive() *Reactive[any] { return t.placeholderReactive }
+func (t *TextArea) PlaceholderReactive() *txreactive.Reactive[any] { return t.placeholderReactive }
 
 // dispatchValidateSelection invokes a subclass ValidateSelection override when
 // present, otherwise ValidateSelection.
@@ -3946,7 +3950,7 @@ func (t *TextArea) GetTargetDocumentLocation(event MouseEvent) Location {
 func (t *TextArea) OnMount(event *Mount) {
 	if screen := t.Screen(); screen != nil {
 		if signal := inputTextSelectionSignal(screen); signal != nil {
-			if node, ok := t.outerSelf().(SignalNode); ok {
+			if node, ok := t.outerSelf().(txreactive.SignalNode); ok {
 				_ = signal.Subscribe(node, func(any) {
 					_ = t.SetSelection(TextAreaSelectionCursor(t.CursorLocation()))
 				}, true)

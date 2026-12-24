@@ -331,10 +331,10 @@ func TestCoverageTreeHelpers(t *testing.T) {
 		_ = tree.SetShowGuides(true)
 		_ = tree.treeGuideChars(rich.Style{}, false)
 	}()
-	savedGuideDepth := tree.guideDepthReactive.value
-	tree.guideDepthReactive.value = 0
+	savedGuideDepth := tree.guideDepthReactive.Value
+	tree.guideDepthReactive.Value = 0
 	_ = tree.treeGuideChars(rich.Style{}, false)
-	tree.guideDepthReactive.value = savedGuideDepth
+	tree.guideDepthReactive.Value = savedGuideDepth
 
 	// OnClick with nil lock and no meta.
 	lockedTree = tree.lock

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -57,8 +61,8 @@ func WithCollapsibleTitleExpandedSymbol(symbol string) CollapsibleTitleOption {
 type CollapsibleTitle struct {
 	Static
 
-	collapsedReactive *Reactive[bool]
-	labelReactive     *Reactive[*Content]
+	collapsedReactive *txreactive.Reactive[bool]
+	labelReactive     *txreactive.Reactive[*Content]
 
 	// CollapsedSymbol is the symbol shown before the label when collapsed
 	// (Python's collapsed_symbol).
@@ -140,8 +144,8 @@ func (t *CollapsibleTitle) initCollapsibleTitle(owner any, label any, config col
 	t.CollapsedSymbol = config.collapsedSymbol
 	t.ExpandedSymbol = config.expandedSymbol
 
-	t.collapsedReactive = NewReactive(true)
-	t.labelReactive = NewReactive[*Content](NewContent("Toggle"))
+	t.collapsedReactive = txreactive.NewReactive(true)
+	t.labelReactive = txreactive.NewReactive[*Content](NewContent("Toggle"))
 	t.collapsedReactive.PrivateWatch(func(collapsed bool) { t.updateLabel() })
 	t.labelReactive.PrivateWatch(func(label *Content) { t.updateLabel() })
 	_ = t.collapsedReactive.Bind(t, "collapsed")
@@ -173,7 +177,7 @@ func (t *CollapsibleTitle) SetCollapsed(collapsed bool) error {
 }
 
 // CollapsedReactive returns the bound collapsed reactive.
-func (t *CollapsibleTitle) CollapsedReactive() *Reactive[bool] { return t.collapsedReactive }
+func (t *CollapsibleTitle) CollapsedReactive() *txreactive.Reactive[bool] { return t.collapsedReactive }
 
 // Label returns the title label content (Python's CollapsibleTitle.label).
 func (t *CollapsibleTitle) Label() *Content { return t.labelReactive.Get() }
@@ -191,7 +195,7 @@ func (t *CollapsibleTitle) SetLabel(label any) error {
 }
 
 // LabelReactive returns the bound label reactive.
-func (t *CollapsibleTitle) LabelReactive() *Reactive[*Content] { return t.labelReactive }
+func (t *CollapsibleTitle) LabelReactive() *txreactive.Reactive[*Content] { return t.labelReactive }
 
 // ValidateLabel converts label into Content (Python's validate_label).
 func (t *CollapsibleTitle) ValidateLabel(label any) *Content {
@@ -366,8 +370,8 @@ func WithCollapsibleChildren(children ...any) CollapsibleOption {
 type Collapsible struct {
 	Widget
 
-	collapsedReactive *Reactive[bool]
-	titleReactive     *Reactive[string]
+	collapsedReactive *txreactive.Reactive[bool]
+	titleReactive     *txreactive.Reactive[string]
 
 	title        *CollapsibleTitle
 	contentsList []any
@@ -448,9 +452,9 @@ func (c *Collapsible) initCollapsible(owner any, config collapsibleConfig, optio
 		WithCollapsibleTitleExpandedSymbol(config.expandedSymbol),
 	)
 
-	c.collapsedReactive = NewReactive(true, WithReactiveInit(false))
+	c.collapsedReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(false))
 	c.collapsedReactive.Watch(func(collapsed bool) { c.watchCollapsed(collapsed) })
-	c.titleReactive = NewReactive("Toggle")
+	c.titleReactive = txreactive.NewReactive("Toggle")
 	c.titleReactive.Watch(func(title string) { c.WatchTitle(title) })
 	_ = c.collapsedReactive.Bind(c, "collapsed")
 	_ = c.titleReactive.Bind(c, "title")
@@ -483,7 +487,7 @@ func (c *Collapsible) SetCollapsed(collapsed bool) error {
 }
 
 // CollapsedReactive returns the bound collapsed reactive.
-func (c *Collapsible) CollapsedReactive() *Reactive[bool] { return c.collapsedReactive }
+func (c *Collapsible) CollapsedReactive() *txreactive.Reactive[bool] { return c.collapsedReactive }
 
 // Title returns the title of the collapsible (Python's Collapsible.title
 // reactive).
@@ -493,7 +497,7 @@ func (c *Collapsible) Title() string { return c.titleReactive.Get() }
 func (c *Collapsible) SetTitle(title string) error { return c.titleReactive.Set(title) }
 
 // TitleReactive returns the bound title reactive.
-func (c *Collapsible) TitleReactive() *Reactive[string] { return c.titleReactive }
+func (c *Collapsible) TitleReactive() *txreactive.Reactive[string] { return c.titleReactive }
 
 // TitleWidget returns the CollapsibleTitle widget (Python's `_title`).
 func (c *Collapsible) TitleWidget() *CollapsibleTitle { return c.title }

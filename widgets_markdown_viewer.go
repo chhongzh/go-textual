@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -182,9 +186,9 @@ type MarkdownViewer struct {
 	openLinks       bool
 	sourceFS        fs.FS
 
-	showTableOfContentsReactive *Reactive[bool]
-	topBlockReactive            *Reactive[string]
-	navigatorReactive           *Reactive[*Navigator]
+	showTableOfContentsReactive *txreactive.Reactive[bool]
+	topBlockReactive            *txreactive.Reactive[string]
+	navigatorReactive           *txreactive.Reactive[*Navigator]
 }
 
 // InitMarkdownViewer initialises an embedded MarkdownViewer for owner.
@@ -229,7 +233,7 @@ func (v *MarkdownViewer) InitMarkdownViewer(owner any, options ...any) {
 }
 
 func (v *MarkdownViewer) initReactives() {
-	v.showTableOfContentsReactive = NewReactive(true)
+	v.showTableOfContentsReactive = txreactive.NewReactive(true)
 	v.showTableOfContentsReactive.Watch(func(oldValue, value bool) {
 		if override, ok := v.outerSelf().(interface{ WatchShowTableOfContents(bool) }); ok {
 			override.WatchShowTableOfContents(value)
@@ -239,10 +243,10 @@ func (v *MarkdownViewer) initReactives() {
 	})
 	_ = v.showTableOfContentsReactive.Bind(v, "show_table_of_contents")
 
-	v.topBlockReactive = NewReactive("")
+	v.topBlockReactive = txreactive.NewReactive("")
 	_ = v.topBlockReactive.Bind(v, "top_block")
 
-	v.navigatorReactive = NewVarFunc(func() *Navigator { return NewNavigator() })
+	v.navigatorReactive = txreactive.NewVarFunc(func() *Navigator { return NewNavigator() })
 	_ = v.navigatorReactive.Bind(v, "navigator")
 }
 
@@ -287,7 +291,7 @@ func (v *MarkdownViewer) SetShowTableOfContents(show bool) error {
 
 // ShowTableOfContentsReactive returns the bound show_table_of_contents
 // reactive.
-func (v *MarkdownViewer) ShowTableOfContentsReactive() *Reactive[bool] {
+func (v *MarkdownViewer) ShowTableOfContentsReactive() *txreactive.Reactive[bool] {
 	return v.showTableOfContentsReactive
 }
 
@@ -300,7 +304,7 @@ func (v *MarkdownViewer) SetTopBlock(value string) error {
 }
 
 // TopBlockReactive returns the bound top_block reactive.
-func (v *MarkdownViewer) TopBlockReactive() *Reactive[string] { return v.topBlockReactive }
+func (v *MarkdownViewer) TopBlockReactive() *txreactive.Reactive[string] { return v.topBlockReactive }
 
 // Navigator returns the viewer's Navigator (Python's navigator var).
 func (v *MarkdownViewer) Navigator() *Navigator { return v.navigatorReactive.Get() }
@@ -311,7 +315,7 @@ func (v *MarkdownViewer) SetNavigator(navigator *Navigator) error {
 }
 
 // NavigatorReactive returns the bound navigator reactive.
-func (v *MarkdownViewer) NavigatorReactive() *Reactive[*Navigator] {
+func (v *MarkdownViewer) NavigatorReactive() *txreactive.Reactive[*Navigator] {
 	return v.navigatorReactive
 }
 

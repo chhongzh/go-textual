@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -240,8 +244,8 @@ func init() {
 type Rule struct {
 	Widget
 
-	orientationReactive *Reactive[RuleOrientation]
-	lineStyleReactive   *Reactive[LineStyle]
+	orientationReactive *txreactive.Reactive[RuleOrientation]
+	lineStyleReactive   *txreactive.Reactive[LineStyle]
 }
 
 // ruleConfig holds the configuration of NewRule.
@@ -336,7 +340,7 @@ func NewVerticalRule(options ...any) *Rule {
 
 // bindRuleReactives creates and binds the Rule reactive attributes.
 func (r *Rule) bindRuleReactives() {
-	r.orientationReactive = NewReactive(RuleOrientationHorizontal)
+	r.orientationReactive = txreactive.NewReactive(RuleOrientationHorizontal)
 	r.orientationReactive.Validate(func(value RuleOrientation) RuleOrientation {
 		return r.ValidateOrientation(value)
 	})
@@ -345,7 +349,7 @@ func (r *Rule) bindRuleReactives() {
 	})
 	_ = r.orientationReactive.Bind(r, "orientation")
 
-	r.lineStyleReactive = NewReactive(LineStyleSolid)
+	r.lineStyleReactive = txreactive.NewReactive(LineStyleSolid)
 	r.lineStyleReactive.Validate(func(value LineStyle) LineStyle {
 		return r.ValidateLineStyle(value)
 	})
@@ -377,7 +381,7 @@ func (r *Rule) SetOrientation(orientation RuleOrientation) error {
 }
 
 // OrientationReactive returns the bound orientation reactive.
-func (r *Rule) OrientationReactive() *Reactive[RuleOrientation] {
+func (r *Rule) OrientationReactive() *txreactive.Reactive[RuleOrientation] {
 	return r.orientationReactive
 }
 
@@ -431,7 +435,7 @@ func (r *Rule) SetLineStyle(style LineStyle) error {
 }
 
 // LineStyleReactive returns the bound line_style reactive.
-func (r *Rule) LineStyleReactive() *Reactive[LineStyle] {
+func (r *Rule) LineStyleReactive() *txreactive.Reactive[LineStyle] {
 	return r.lineStyleReactive
 }
 

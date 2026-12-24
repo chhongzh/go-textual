@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -382,11 +386,13 @@ func (k *KeyPanel) Compose() []any {
 
 // keyPanelBindingsSignal returns the BindingsUpdatedSignal of a screen, or
 // nil.
-func keyPanelBindingsSignal(screen any) *Signal[any] {
+func keyPanelBindingsSignal(screen any) *txreactive.Signal[any] {
 	if screen == nil {
 		return nil
 	}
-	if provider, ok := screen.(interface{ BindingsUpdatedSignal() *Signal[any] }); ok {
+	if provider, ok := screen.(interface {
+		BindingsUpdatedSignal() *txreactive.Signal[any]
+	}); ok {
 		return provider.BindingsUpdatedSignal()
 	}
 	if base := screenOf(screen); base != nil {

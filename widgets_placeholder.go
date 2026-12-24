@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 )
 
@@ -188,7 +192,7 @@ func WithPlaceholderVariant(variant any) PlaceholderOption {
 type Placeholder struct {
 	Widget
 
-	variantReactive *Reactive[PlaceholderVariant]
+	variantReactive *txreactive.Reactive[PlaceholderVariant]
 
 	renderables map[PlaceholderVariant]string
 	colorOffset int
@@ -263,7 +267,7 @@ func (p *Placeholder) initPlaceholder(owner any, label string, config placeholde
 	}
 
 	host := widgetReactiveHost(owner, &p.Widget)
-	p.variantReactive = NewReactive(PlaceholderVariantDefault)
+	p.variantReactive = txreactive.NewReactive(PlaceholderVariantDefault)
 	p.variantReactive.Validate(func(variant PlaceholderVariant) PlaceholderVariant {
 		return p.ValidateVariant(variant)
 	})
@@ -313,7 +317,7 @@ func (p *Placeholder) SetVariant(variant PlaceholderVariant) error {
 }
 
 // VariantReactive returns the bound variant reactive.
-func (p *Placeholder) VariantReactive() *Reactive[PlaceholderVariant] {
+func (p *Placeholder) VariantReactive() *txreactive.Reactive[PlaceholderVariant] {
 	return p.variantReactive
 }
 

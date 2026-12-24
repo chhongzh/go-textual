@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -378,10 +382,10 @@ const itemGridDefaultCSS = `
 type ItemGrid struct {
 	Widget
 
-	stretchHeightReactive  *Reactive[bool]
-	minColumnWidthReactive *Reactive[*int]
-	maxColumnWidthReactive *Reactive[*int]
-	regularReactive        *Reactive[bool]
+	stretchHeightReactive  *txreactive.Reactive[bool]
+	minColumnWidthReactive *txreactive.Reactive[*int]
+	maxColumnWidthReactive *txreactive.Reactive[*int]
+	regularReactive        *txreactive.Reactive[bool]
 }
 
 // DOMDefaultCSS returns the ItemGrid DEFAULT_CSS.
@@ -452,10 +456,10 @@ func NewItemGrid(options ...any) *ItemGrid {
 	grid := &ItemGrid{}
 	grid.Init(grid, widgetOptions...)
 
-	grid.stretchHeightReactive = NewReactive(true)
-	grid.minColumnWidthReactive = NewReactive[*int](nil, WithReactiveLayout(true))
-	grid.maxColumnWidthReactive = NewReactive[*int](nil, WithReactiveLayout(true))
-	grid.regularReactive = NewReactive(false)
+	grid.stretchHeightReactive = txreactive.NewReactive(true)
+	grid.minColumnWidthReactive = txreactive.NewReactive[*int](nil, txreactive.WithReactiveLayout(true))
+	grid.maxColumnWidthReactive = txreactive.NewReactive[*int](nil, txreactive.WithReactiveLayout(true))
+	grid.regularReactive = txreactive.NewReactive(false)
 	_ = grid.stretchHeightReactive.Bind(grid, "stretch_height")
 	_ = grid.minColumnWidthReactive.Bind(grid, "min_column_width")
 	_ = grid.maxColumnWidthReactive.Bind(grid, "max_column_width")
@@ -476,7 +480,7 @@ func (g *ItemGrid) SetStretchHeight(value bool) error {
 }
 
 // StretchHeightReactive returns the bound stretch_height reactive.
-func (g *ItemGrid) StretchHeightReactive() *Reactive[bool] { return g.stretchHeightReactive }
+func (g *ItemGrid) StretchHeightReactive() *txreactive.Reactive[bool] { return g.stretchHeightReactive }
 
 // MinColumnWidth returns the smallest permitted column width, or nil.
 func (g *ItemGrid) MinColumnWidth() *int { return g.minColumnWidthReactive.Get() }
@@ -487,7 +491,9 @@ func (g *ItemGrid) SetMinColumnWidth(value *int) error {
 }
 
 // MinColumnWidthReactive returns the bound min_column_width reactive.
-func (g *ItemGrid) MinColumnWidthReactive() *Reactive[*int] { return g.minColumnWidthReactive }
+func (g *ItemGrid) MinColumnWidthReactive() *txreactive.Reactive[*int] {
+	return g.minColumnWidthReactive
+}
 
 // MaxColumnWidth returns the largest permitted column width, or nil.
 func (g *ItemGrid) MaxColumnWidth() *int { return g.maxColumnWidthReactive.Get() }
@@ -498,7 +504,9 @@ func (g *ItemGrid) SetMaxColumnWidth(value *int) error {
 }
 
 // MaxColumnWidthReactive returns the bound max_column_width reactive.
-func (g *ItemGrid) MaxColumnWidthReactive() *Reactive[*int] { return g.maxColumnWidthReactive }
+func (g *ItemGrid) MaxColumnWidthReactive() *txreactive.Reactive[*int] {
+	return g.maxColumnWidthReactive
+}
 
 // Regular returns whether all rows should have the same number of items.
 func (g *ItemGrid) Regular() bool { return g.regularReactive.Get() }
@@ -507,7 +515,7 @@ func (g *ItemGrid) Regular() bool { return g.regularReactive.Get() }
 func (g *ItemGrid) SetRegular(value bool) error { return g.regularReactive.Set(value) }
 
 // RegularReactive returns the bound regular reactive.
-func (g *ItemGrid) RegularReactive() *Reactive[bool] { return g.regularReactive }
+func (g *ItemGrid) RegularReactive() *txreactive.Reactive[bool] { return g.regularReactive }
 
 // PreLayout applies ItemGrid's reactive values to a GridLayout (Python's
 // ItemGrid.pre_layout).

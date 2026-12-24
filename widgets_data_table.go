@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -1151,17 +1155,17 @@ type DataTable struct {
 	labelColumn *Column
 
 	// Reactives (Python's class-level Reactive descriptors).
-	showHeaderReactive       *Reactive[bool]
-	showRowLabelsReactive    *Reactive[bool]
-	fixedRowsReactive        *Reactive[int]
-	fixedColumnsReactive     *Reactive[int]
-	zebraStripesReactive     *Reactive[bool]
-	headerHeightReactive     *Reactive[int]
-	showCursorReactive       *Reactive[bool]
-	cursorTypeReactive       *Reactive[CursorType]
-	cellPaddingReactive      *Reactive[int]
-	cursorCoordinateReactive *Reactive[txgeom.Coordinate]
-	hoverCoordinateReactive  *Reactive[txgeom.Coordinate]
+	showHeaderReactive       *txreactive.Reactive[bool]
+	showRowLabelsReactive    *txreactive.Reactive[bool]
+	fixedRowsReactive        *txreactive.Reactive[int]
+	fixedColumnsReactive     *txreactive.Reactive[int]
+	zebraStripesReactive     *txreactive.Reactive[bool]
+	headerHeightReactive     *txreactive.Reactive[int]
+	showCursorReactive       *txreactive.Reactive[bool]
+	cursorTypeReactive       *txreactive.Reactive[CursorType]
+	cellPaddingReactive      *txreactive.Reactive[int]
+	cursorCoordinateReactive *txreactive.Reactive[txgeom.Coordinate]
+	hoverCoordinateReactive  *txreactive.Reactive[txgeom.Coordinate]
 }
 
 // Default values of the DataTable reactives (Python's class-level Reactive
@@ -1403,55 +1407,55 @@ const (
 // initReactives creates and binds the reactive attributes of the DataTable
 // (Python's class-level Reactive descriptors).
 func (d *DataTable) initReactives() {
-	d.showHeaderReactive = NewReactiveDescriptor(true)
+	d.showHeaderReactive = txreactive.NewReactiveDescriptor(true)
 	d.showHeaderReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowHeader, oldValue, value)
 	})
 	_ = d.showHeaderReactive.Bind(d, "show_header")
 
-	d.showRowLabelsReactive = NewReactiveDescriptor(true)
+	d.showRowLabelsReactive = txreactive.NewReactiveDescriptor(true)
 	d.showRowLabelsReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowRowLabels, oldValue, value)
 	})
 	_ = d.showRowLabelsReactive.Bind(d, "show_row_labels")
 
-	d.fixedRowsReactive = NewReactiveDescriptor(0)
+	d.fixedRowsReactive = txreactive.NewReactiveDescriptor(0)
 	d.fixedRowsReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchFixedRows, oldValue, value)
 	})
 	_ = d.fixedRowsReactive.Bind(d, "fixed_rows")
 
-	d.fixedColumnsReactive = NewReactiveDescriptor(0)
+	d.fixedColumnsReactive = txreactive.NewReactiveDescriptor(0)
 	d.fixedColumnsReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchFixedColumns, oldValue, value)
 	})
 	_ = d.fixedColumnsReactive.Bind(d, "fixed_columns")
 
-	d.zebraStripesReactive = NewReactiveDescriptor(false)
+	d.zebraStripesReactive = txreactive.NewReactiveDescriptor(false)
 	d.zebraStripesReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchZebraStripes, oldValue, value)
 	})
 	_ = d.zebraStripesReactive.Bind(d, "zebra_stripes")
 
-	d.headerHeightReactive = NewReactiveDescriptor(1)
+	d.headerHeightReactive = txreactive.NewReactiveDescriptor(1)
 	d.headerHeightReactive.Watch(func(oldValue, value int) {
 		dataTableDispatchWatchInt(d, dataTableWatchHeaderHeight, oldValue, value)
 	})
 	_ = d.headerHeightReactive.Bind(d, "header_height")
 
-	d.showCursorReactive = NewReactiveDescriptor(true)
+	d.showCursorReactive = txreactive.NewReactiveDescriptor(true)
 	d.showCursorReactive.Watch(func(oldValue, value bool) {
 		dataTableDispatchWatchBool(d, dataTableWatchShowCursor, oldValue, value)
 	})
 	_ = d.showCursorReactive.Bind(d, "show_cursor")
 
-	d.cursorTypeReactive = NewReactiveDescriptor[CursorType](CursorTypeCell)
+	d.cursorTypeReactive = txreactive.NewReactiveDescriptor[CursorType](CursorTypeCell)
 	d.cursorTypeReactive.Watch(func(oldValue, value CursorType) {
 		dataTableDispatchWatchCursorType(d, oldValue, value)
 	})
 	_ = d.cursorTypeReactive.Bind(d, "cursor_type")
 
-	d.cellPaddingReactive = NewReactiveDescriptor(1)
+	d.cellPaddingReactive = txreactive.NewReactiveDescriptor(1)
 	d.cellPaddingReactive.Validate(func(value int) int {
 		if override, ok := domOverride[interface{ ValidateCellPadding(int) int }](d.outerSelf()); ok {
 			return override.ValidateCellPadding(value)
@@ -1463,7 +1467,7 @@ func (d *DataTable) initReactives() {
 	})
 	_ = d.cellPaddingReactive.Bind(d, "cell_padding")
 
-	d.cursorCoordinateReactive = NewReactiveDescriptor(txgeom.Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
+	d.cursorCoordinateReactive = txreactive.NewReactiveDescriptor(txgeom.Coordinate{}, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveAlwaysUpdate(true))
 	d.cursorCoordinateReactive.Validate(func(value txgeom.Coordinate) txgeom.Coordinate {
 		if override, ok := domOverride[interface {
 			ValidateCursorCoordinate(txgeom.Coordinate) txgeom.Coordinate
@@ -1477,7 +1481,7 @@ func (d *DataTable) initReactives() {
 	})
 	_ = d.cursorCoordinateReactive.Bind(d, "cursor_coordinate")
 
-	d.hoverCoordinateReactive = NewReactiveDescriptor(txgeom.Coordinate{}, WithReactiveRepaint(false), WithReactiveAlwaysUpdate(true))
+	d.hoverCoordinateReactive = txreactive.NewReactiveDescriptor(txgeom.Coordinate{}, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveAlwaysUpdate(true))
 	d.hoverCoordinateReactive.Watch(func(oldValue, value txgeom.Coordinate) {
 		dataTableDispatchWatchCoordinate(d, dataTableWatchHoverCoordinate, oldValue, value)
 	})
@@ -1681,7 +1685,7 @@ func (d *DataTable) ShowHeader() bool { return d.showHeaderReactive.Get() }
 func (d *DataTable) SetShowHeader(value bool) error { return d.showHeaderReactive.Set(value) }
 
 // ShowHeaderReactive returns the bound show_header reactive.
-func (d *DataTable) ShowHeaderReactive() *Reactive[bool] { return d.showHeaderReactive }
+func (d *DataTable) ShowHeaderReactive() *txreactive.Reactive[bool] { return d.showHeaderReactive }
 
 // ShowRowLabels returns whether row labels are shown.
 func (d *DataTable) ShowRowLabels() bool { return d.showRowLabelsReactive.Get() }
@@ -1692,7 +1696,9 @@ func (d *DataTable) SetShowRowLabels(value bool) error {
 }
 
 // ShowRowLabelsReactive returns the bound show_row_labels reactive.
-func (d *DataTable) ShowRowLabelsReactive() *Reactive[bool] { return d.showRowLabelsReactive }
+func (d *DataTable) ShowRowLabelsReactive() *txreactive.Reactive[bool] {
+	return d.showRowLabelsReactive
+}
 
 // FixedRows returns the number of fixed rows.
 func (d *DataTable) FixedRows() int { return d.fixedRowsReactive.Get() }
@@ -1701,7 +1707,7 @@ func (d *DataTable) FixedRows() int { return d.fixedRowsReactive.Get() }
 func (d *DataTable) SetFixedRows(value int) error { return d.fixedRowsReactive.Set(value) }
 
 // FixedRowsReactive returns the bound fixed_rows reactive.
-func (d *DataTable) FixedRowsReactive() *Reactive[int] { return d.fixedRowsReactive }
+func (d *DataTable) FixedRowsReactive() *txreactive.Reactive[int] { return d.fixedRowsReactive }
 
 // FixedColumns returns the number of fixed columns.
 func (d *DataTable) FixedColumns() int { return d.fixedColumnsReactive.Get() }
@@ -1712,7 +1718,7 @@ func (d *DataTable) SetFixedColumns(value int) error {
 }
 
 // FixedColumnsReactive returns the bound fixed_columns reactive.
-func (d *DataTable) FixedColumnsReactive() *Reactive[int] { return d.fixedColumnsReactive }
+func (d *DataTable) FixedColumnsReactive() *txreactive.Reactive[int] { return d.fixedColumnsReactive }
 
 // ZebraStripes returns whether zebra stripes are enabled.
 func (d *DataTable) ZebraStripes() bool { return d.zebraStripesReactive.Get() }
@@ -1721,7 +1727,7 @@ func (d *DataTable) ZebraStripes() bool { return d.zebraStripesReactive.Get() }
 func (d *DataTable) SetZebraStripes(value bool) error { return d.zebraStripesReactive.Set(value) }
 
 // ZebraStripesReactive returns the bound zebra_stripes reactive.
-func (d *DataTable) ZebraStripesReactive() *Reactive[bool] { return d.zebraStripesReactive }
+func (d *DataTable) ZebraStripesReactive() *txreactive.Reactive[bool] { return d.zebraStripesReactive }
 
 // HeaderHeight returns the height of the header row in lines.
 func (d *DataTable) HeaderHeight() int { return d.headerHeightReactive.Get() }
@@ -1730,7 +1736,7 @@ func (d *DataTable) HeaderHeight() int { return d.headerHeightReactive.Get() }
 func (d *DataTable) SetHeaderHeight(value int) error { return d.headerHeightReactive.Set(value) }
 
 // HeaderHeightReactive returns the bound header_height reactive.
-func (d *DataTable) HeaderHeightReactive() *Reactive[int] { return d.headerHeightReactive }
+func (d *DataTable) HeaderHeightReactive() *txreactive.Reactive[int] { return d.headerHeightReactive }
 
 // ShowCursor returns whether the cursor is shown.
 func (d *DataTable) ShowCursor() bool { return d.showCursorReactive.Get() }
@@ -1739,7 +1745,7 @@ func (d *DataTable) ShowCursor() bool { return d.showCursorReactive.Get() }
 func (d *DataTable) SetShowCursor(value bool) error { return d.showCursorReactive.Set(value) }
 
 // ShowCursorReactive returns the bound show_cursor reactive.
-func (d *DataTable) ShowCursorReactive() *Reactive[bool] { return d.showCursorReactive }
+func (d *DataTable) ShowCursorReactive() *txreactive.Reactive[bool] { return d.showCursorReactive }
 
 // CursorType returns the type of cursor of the DataTable.
 func (d *DataTable) CursorType() CursorType { return d.cursorTypeReactive.Get() }
@@ -1748,7 +1754,9 @@ func (d *DataTable) CursorType() CursorType { return d.cursorTypeReactive.Get() 
 func (d *DataTable) SetCursorType(value CursorType) error { return d.cursorTypeReactive.Set(value) }
 
 // CursorTypeReactive returns the bound cursor_type reactive.
-func (d *DataTable) CursorTypeReactive() *Reactive[CursorType] { return d.cursorTypeReactive }
+func (d *DataTable) CursorTypeReactive() *txreactive.Reactive[CursorType] {
+	return d.cursorTypeReactive
+}
 
 // CellPadding returns the horizontal padding between cells, applied on each
 // side of each cell.
@@ -1758,7 +1766,7 @@ func (d *DataTable) CellPadding() int { return d.cellPaddingReactive.Get() }
 func (d *DataTable) SetCellPadding(value int) error { return d.cellPaddingReactive.Set(value) }
 
 // CellPaddingReactive returns the bound cell_padding reactive.
-func (d *DataTable) CellPaddingReactive() *Reactive[int] { return d.cellPaddingReactive }
+func (d *DataTable) CellPaddingReactive() *txreactive.Reactive[int] { return d.cellPaddingReactive }
 
 // CursorCoordinate returns the current cursor coordinate.
 func (d *DataTable) CursorCoordinate() txgeom.Coordinate { return d.cursorCoordinateReactive.Get() }
@@ -1769,7 +1777,7 @@ func (d *DataTable) SetCursorCoordinate(value txgeom.Coordinate) error {
 }
 
 // CursorCoordinateReactive returns the bound cursor_coordinate reactive.
-func (d *DataTable) CursorCoordinateReactive() *Reactive[txgeom.Coordinate] {
+func (d *DataTable) CursorCoordinateReactive() *txreactive.Reactive[txgeom.Coordinate] {
 	return d.cursorCoordinateReactive
 }
 
@@ -1784,7 +1792,7 @@ func (d *DataTable) SetHoverCoordinate(value txgeom.Coordinate) error {
 }
 
 // HoverCoordinateReactive returns the bound hover_coordinate reactive.
-func (d *DataTable) HoverCoordinateReactive() *Reactive[txgeom.Coordinate] {
+func (d *DataTable) HoverCoordinateReactive() *txreactive.Reactive[txgeom.Coordinate] {
 	return d.hoverCoordinateReactive
 }
 

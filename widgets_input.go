@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
@@ -571,15 +575,15 @@ type Input struct {
 	ValidateOn map[string]bool
 
 	// Bound reactives.
-	valueReactive         *Reactive[string]
-	selectionReactive     *Reactive[InputSelection]
-	placeholderReactive   *Reactive[string]
-	cursorVisibleReactive *Reactive[bool]
-	passwordReactive      *Reactive[bool]
-	suggestionReactive    *Reactive[string]
-	cursorBlinkReactive   *Reactive[bool]
-	compactReactive       *Reactive[bool]
-	validEmptyReactive    *Reactive[bool]
+	valueReactive         *txreactive.Reactive[string]
+	selectionReactive     *txreactive.Reactive[InputSelection]
+	placeholderReactive   *txreactive.Reactive[string]
+	cursorVisibleReactive *txreactive.Reactive[bool]
+	passwordReactive      *txreactive.Reactive[bool]
+	suggestionReactive    *txreactive.Reactive[string]
+	cursorBlinkReactive   *txreactive.Reactive[bool]
+	compactReactive       *txreactive.Reactive[bool]
+	validEmptyReactive    *txreactive.Reactive[bool]
 
 	// Internal state.
 	blinkTimer   *Timer
@@ -721,13 +725,13 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	// Bind reactive attributes to the outer widget.
 	host := inputReactiveHost(owner, i)
 
-	i.valueReactive = NewReactive[string]("", WithReactiveInit(false))
+	i.valueReactive = txreactive.NewReactive[string]("", txreactive.WithReactiveInit(false))
 	i.valueReactive.Watch(func(oldValue, value string) {
 		inputDispatchWatchValue(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.valueReactive, "value")
 
-	i.selectionReactive = NewReactive(NewInputCursorSelection(0))
+	i.selectionReactive = txreactive.NewReactive(NewInputCursorSelection(0))
 	i.selectionReactive.Validate(func(selection InputSelection) InputSelection {
 		return i.dispatchValidateSelection(selection)
 	})
@@ -736,31 +740,31 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 	})
 	i.mustBindReactive(host, i.selectionReactive, "selection")
 
-	i.placeholderReactive = NewReactive("")
+	i.placeholderReactive = txreactive.NewReactive("")
 	i.placeholderReactive.Watch(func(oldValue, value string) {
 		inputDispatchWatchPlaceholder(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.placeholderReactive, "placeholder")
 
-	i.cursorVisibleReactive = NewReactive(true)
+	i.cursorVisibleReactive = txreactive.NewReactive(true)
 	i.mustBindReactive(host, i.cursorVisibleReactive, "cursor_visible")
 
-	i.passwordReactive = NewReactive(false)
+	i.passwordReactive = txreactive.NewReactive(false)
 	i.mustBindReactive(host, i.passwordReactive, "password")
 
-	i.suggestionReactive = NewReactive("")
+	i.suggestionReactive = txreactive.NewReactive("")
 	i.mustBindReactive(host, i.suggestionReactive, "suggestion")
 
-	i.cursorBlinkReactive = NewReactive[bool](true, WithReactiveInit(false))
+	i.cursorBlinkReactive = txreactive.NewReactive[bool](true, txreactive.WithReactiveInit(false))
 	i.cursorBlinkReactive.Watch(func(oldValue, value bool) {
 		inputDispatchWatchCursorBlink(i, oldValue, value)
 	})
 	i.mustBindReactive(host, i.cursorBlinkReactive, "cursor_blink")
 
-	i.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	i.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	i.mustBindReactive(host, i.compactReactive, "compact")
 
-	i.validEmptyReactive = NewVar(false)
+	i.validEmptyReactive = txreactive.NewVar(false)
 	i.validEmptyReactive.Watch(func(oldValue, value bool) {
 		inputDispatchWatchValidEmpty(i, oldValue, value)
 	})
@@ -783,11 +787,11 @@ func (i *Input) initInputBase(owner any, config inputConfig, widgetOptions []Wid
 
 // inputReactiveHost returns the ReactiveHost for owner, falling back to
 // fallback.
-func inputReactiveHost(owner any, fallback any) ReactiveHost {
-	if host, ok := owner.(ReactiveHost); ok && host != nil {
+func inputReactiveHost(owner any, fallback any) txreactive.ReactiveHost {
+	if host, ok := owner.(txreactive.ReactiveHost); ok && host != nil {
 		return host
 	}
-	if host, ok := fallback.(ReactiveHost); ok && host != nil {
+	if host, ok := fallback.(txreactive.ReactiveHost); ok && host != nil {
 		return host
 	}
 	return nil
@@ -795,11 +799,11 @@ func inputReactiveHost(owner any, fallback any) ReactiveHost {
 
 // mustBindReactive binds r to host under name, panicking on error (a binding
 // clash indicates a programming error).
-func (i *Input) mustBindReactive(host ReactiveHost, r interface {
-	Bind(ReactiveHost, string) error
+func (i *Input) mustBindReactive(host txreactive.ReactiveHost, r interface {
+	Bind(txreactive.ReactiveHost, string) error
 }, name string) {
 	if host == nil {
-		panic(NewReactiveError("Input has no reactive host"))
+		panic(txreactive.NewReactiveError("Input has no reactive host"))
 	}
 	if err := r.Bind(host, name); err != nil {
 		panic(err)
@@ -836,7 +840,7 @@ func (i *Input) SetValue(value string) error {
 }
 
 // ValueReactive returns the bound value reactive descriptor.
-func (i *Input) ValueReactive() *Reactive[string] { return i.valueReactive }
+func (i *Input) ValueReactive() *txreactive.Reactive[string] { return i.valueReactive }
 
 // Selection returns the currently selected range of text (Python's selection
 // reactive).
@@ -848,7 +852,7 @@ func (i *Input) SetSelection(selection InputSelection) error {
 }
 
 // SelectionReactive returns the bound selection reactive descriptor.
-func (i *Input) SelectionReactive() *Reactive[InputSelection] { return i.selectionReactive }
+func (i *Input) SelectionReactive() *txreactive.Reactive[InputSelection] { return i.selectionReactive }
 
 // CursorPosition returns the position of the cursor, corresponding to the end
 // of the selection (Python's cursor_position property).
@@ -868,7 +872,7 @@ func (i *Input) SetPlaceholder(placeholder string) error {
 }
 
 // PlaceholderReactive returns the bound placeholder reactive descriptor.
-func (i *Input) PlaceholderReactive() *Reactive[string] { return i.placeholderReactive }
+func (i *Input) PlaceholderReactive() *txreactive.Reactive[string] { return i.placeholderReactive }
 
 // Password reports whether the value is obfuscated.
 func (i *Input) Password() bool { return i.passwordReactive.Get() }
@@ -877,7 +881,7 @@ func (i *Input) Password() bool { return i.passwordReactive.Get() }
 func (i *Input) SetPassword(password bool) error { return i.passwordReactive.Set(password) }
 
 // PasswordReactive returns the bound password reactive descriptor.
-func (i *Input) PasswordReactive() *Reactive[bool] { return i.passwordReactive }
+func (i *Input) PasswordReactive() *txreactive.Reactive[bool] { return i.passwordReactive }
 
 // Compact reports whether compact display is enabled.
 func (i *Input) Compact() bool { return i.compactReactive.Get() }
@@ -886,7 +890,7 @@ func (i *Input) Compact() bool { return i.compactReactive.Get() }
 func (i *Input) SetCompact(compact bool) error { return i.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive descriptor.
-func (i *Input) CompactReactive() *Reactive[bool] { return i.compactReactive }
+func (i *Input) CompactReactive() *txreactive.Reactive[bool] { return i.compactReactive }
 
 // CursorBlink reports whether the cursor blinks.
 func (i *Input) CursorBlink() bool { return i.cursorBlinkReactive.Get() }
@@ -895,7 +899,7 @@ func (i *Input) CursorBlink() bool { return i.cursorBlinkReactive.Get() }
 func (i *Input) SetCursorBlink(blink bool) error { return i.cursorBlinkReactive.Set(blink) }
 
 // CursorBlinkReactive returns the bound cursor_blink reactive descriptor.
-func (i *Input) CursorBlinkReactive() *Reactive[bool] { return i.cursorBlinkReactive }
+func (i *Input) CursorBlinkReactive() *txreactive.Reactive[bool] { return i.cursorBlinkReactive }
 
 // CursorVisible reports whether the cursor is currently drawn (Python's
 // _cursor_visible).
@@ -907,7 +911,7 @@ func (i *Input) SetCursorVisible(visible bool) error {
 }
 
 // CursorVisibleReactive returns the bound cursor_visible reactive descriptor.
-func (i *Input) CursorVisibleReactive() *Reactive[bool] { return i.cursorVisibleReactive }
+func (i *Input) CursorVisibleReactive() *txreactive.Reactive[bool] { return i.cursorVisibleReactive }
 
 // Suggestion returns the current completion suggestion (Python's _suggestion).
 func (i *Input) Suggestion() string { return i.suggestionReactive.Get() }
@@ -918,7 +922,7 @@ func (i *Input) SetSuggestion(suggestion string) error {
 }
 
 // SuggestionReactive returns the bound suggestion reactive descriptor.
-func (i *Input) SuggestionReactive() *Reactive[string] { return i.suggestionReactive }
+func (i *Input) SuggestionReactive() *txreactive.Reactive[string] { return i.suggestionReactive }
 
 // ValidEmpty reports whether empty values should pass validation.
 func (i *Input) ValidEmpty() bool { return i.validEmptyReactive.Get() }
@@ -929,7 +933,7 @@ func (i *Input) SetValidEmpty(validEmpty bool) error {
 }
 
 // ValidEmptyReactive returns the bound valid_empty reactive descriptor.
-func (i *Input) ValidEmptyReactive() *Reactive[bool] { return i.validEmptyReactive }
+func (i *Input) ValidEmptyReactive() *txreactive.Reactive[bool] { return i.validEmptyReactive }
 
 // IsValid reports whether the value has passed validation (Python's is_valid).
 func (i *Input) IsValid() bool { return i.valid }
@@ -1241,11 +1245,13 @@ func (i *Input) dispatchClipboard() string {
 
 // inputTextSelectionSignal returns the screen's TextSelectionStartedSignal, or
 // nil.
-func inputTextSelectionSignal(screen any) *Signal[any] {
+func inputTextSelectionSignal(screen any) *txreactive.Signal[any] {
 	if screen == nil {
 		return nil
 	}
-	if provider, ok := screen.(interface{ TextSelectionStartedSignal() *Signal[any] }); ok {
+	if provider, ok := screen.(interface {
+		TextSelectionStartedSignal() *txreactive.Signal[any]
+	}); ok {
 		return provider.TextSelectionStartedSignal()
 	}
 	if base := screenOf(screen); base != nil {
@@ -1507,7 +1513,7 @@ func (i *Input) pauseBlink(visible bool) {
 func (i *Input) OnMount(event *Mount) {
 	if screen := i.Screen(); screen != nil {
 		if signal := inputTextSelectionSignal(screen); signal != nil {
-			if node, ok := i.outerSelf().(SignalNode); ok {
+			if node, ok := i.outerSelf().(txreactive.SignalNode); ok {
 				_ = signal.Subscribe(node, func(any) {
 					_ = i.SetSelection(NewInputCursorSelection(i.CursorPosition()))
 				}, true)

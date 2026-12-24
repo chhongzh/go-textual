@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -183,7 +187,7 @@ func init() {
 type DirectoryTree struct {
 	Tree
 
-	pathReactive *Reactive[string]
+	pathReactive *txreactive.Reactive[string]
 
 	// IconFile is the unicode "icon" to represent a file (Python's ICON_FILE).
 	IconFile string
@@ -239,7 +243,7 @@ func (d *DirectoryTree) initDirectoryTree(owner any, path string, options []any)
 }
 
 func (d *DirectoryTree) bindDirectoryTreeReactives() {
-	d.pathReactive = NewVar("", WithReactiveInit(false), WithReactiveAlwaysUpdate(true))
+	d.pathReactive = txreactive.NewVar("", txreactive.WithReactiveInit(false), txreactive.WithReactiveAlwaysUpdate(true))
 	d.pathReactive.Validate(func(value string) string {
 		return d.dispatchValidatePath(value)
 	})
@@ -287,7 +291,7 @@ func (d *DirectoryTree) SetPath(path string) error {
 }
 
 // PathReactive returns the bound path reactive descriptor.
-func (d *DirectoryTree) PathReactive() *Reactive[string] { return d.pathReactive }
+func (d *DirectoryTree) PathReactive() *txreactive.Reactive[string] { return d.pathReactive }
 
 // ValidatePath ensures the path is suitable for use as the root path (Python's
 // validate_path).

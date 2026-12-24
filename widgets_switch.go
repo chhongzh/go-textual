@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -122,8 +126,8 @@ func WithSwitchTooltip(tooltip any) SwitchOption {
 type Switch struct {
 	Widget
 
-	valueReactive          *Reactive[bool]
-	sliderPositionReactive *Reactive[float64]
+	valueReactive          *txreactive.Reactive[bool]
+	sliderPositionReactive *txreactive.Reactive[float64]
 
 	shouldAnimate  bool
 	changedFactory func(value bool) any
@@ -196,8 +200,8 @@ func (s *Switch) Init(owner any, options ...WidgetOption) {
 func (s *Switch) initSwitch(owner any, config switchConfig, options []WidgetOption) {
 	s.Widget.Init(owner, options...)
 
-	s.valueReactive = NewReactive(false, WithReactiveInit(false))
-	s.sliderPositionReactive = NewReactive(0.0)
+	s.valueReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
+	s.sliderPositionReactive = txreactive.NewReactive(0.0)
 	s.valueReactive.Watch(func(value bool) { s.WatchValue(value) })
 	s.sliderPositionReactive.Watch(func(position float64) { s.WatchSliderPosition(position) })
 
@@ -229,7 +233,7 @@ func (s *Switch) Value() bool { return s.valueReactive.Get() }
 func (s *Switch) SetValue(value bool) error { return s.valueReactive.Set(value) }
 
 // ValueReactive returns the bound value reactive.
-func (s *Switch) ValueReactive() *Reactive[bool] { return s.valueReactive }
+func (s *Switch) ValueReactive() *txreactive.Reactive[bool] { return s.valueReactive }
 
 // controlsAppAnimator resolves the Animator from an app value, including the
 // common Go pattern of a user App type embedding App (where the app exposed by
@@ -322,7 +326,9 @@ func (s *Switch) SetSliderPosition(value float64) error {
 }
 
 // SliderPositionReactive returns the bound `_slider_position` reactive.
-func (s *Switch) SliderPositionReactive() *Reactive[float64] { return s.sliderPositionReactive }
+func (s *Switch) SliderPositionReactive() *txreactive.Reactive[float64] {
+	return s.sliderPositionReactive
+}
 
 // WatchSliderPosition applies the `-on` class when the slider is fully on
 // (Python's watch__slider_position).

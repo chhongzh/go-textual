@@ -597,8 +597,8 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		if err := source.Set(5); err != nil {
 			t.Fatal(err)
 		}
-		if double.value != 2 {
-			t.Fatalf("compute option false should skip ComputeReactives, stored value = %d", double.value)
+		if double.Value != 2 {
+			t.Fatalf("compute option false should skip ComputeReactives, stored value = %d", double.Value)
 		}
 		if got := double.Get(); got != 10 {
 			t.Fatalf("Get should still compute: %d", got)
@@ -1124,8 +1124,8 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if counter != 0 {
 			t.Fatalf("closing watcher should not be called")
 		}
-		if len(watched.state.watchers["attr"]) != 0 {
-			t.Fatalf("closing watcher should be pruned: %+v", watched.state.watchers["attr"])
+		if len(watched.state.Watchers["attr"]) != 0 {
+			t.Fatalf("closing watcher should be pruned: %+v", watched.state.Watchers["attr"])
 		}
 		watcher.closing = false
 		if err := reactive.Set(2); err != nil {
@@ -1182,18 +1182,18 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if counter != 0 {
 			t.Fatalf("ClearReactiveWatchers should remove external watcher")
 		}
-		if computed.value != 2 {
-			t.Fatalf("ClearReactiveWatchers should preserve computes, computed = %d", computed.value)
+		if computed.Value != 2 {
+			t.Fatalf("ClearReactiveWatchers should preserve computes, computed = %d", computed.Value)
 		}
 		ResetReactiveObject(watched)
-		if len(watched.state.computes) != 0 || len(watched.state.watchers) != 0 {
+		if len(watched.state.Computes) != 0 || len(watched.state.Watchers) != 0 {
 			t.Fatalf("ResetReactiveObject should clear computes and watchers")
 		}
 		if err := reactive.Set(2); err != nil {
 			t.Fatal(err)
 		}
-		if computed.value != 2 {
-			t.Fatalf("ResetReactiveObject should stop global computes, computed = %d", computed.value)
+		if computed.Value != 2 {
+			t.Fatalf("ResetReactiveObject should stop global computes, computed = %d", computed.Value)
 		}
 		if got := computed.Get(); got != 3 {
 			t.Fatalf("Get should still compute: %d", got)
@@ -1285,8 +1285,8 @@ func TestReactiveAwaitableWatcherRecomputes(t *testing.T) {
 	if !awaitable.ran {
 		t.Fatalf("awaitable did not run")
 	}
-	if computed.value != 10 {
-		t.Fatalf("computed value after await = %d, want 10", computed.value)
+	if computed.Value != 10 {
+		t.Fatalf("computed value after await = %d, want 10", computed.Value)
 	}
 }
 
@@ -1619,8 +1619,8 @@ func TestSignalPrunesDeadSubscribers(t *testing.T) {
 			if deadCalls != 0 {
 				t.Fatalf("dead callback should not run")
 			}
-			if len(signal.subscriptions) != 1 || signal.subscriptions[0].node != SignalNode(alive) {
-				t.Fatalf("dead subscriber should be pruned: %+v", signal.subscriptions)
+			if len(signal.Subscriptions) != 1 || signal.Subscriptions[0].Node != SignalNode(alive) {
+				t.Fatalf("dead subscriber should be pruned: %+v", signal.Subscriptions)
 			}
 			// Re-enabling does not resurrect the pruned subscription.
 			dead.running, dead.attached, dead.pruning = true, true, false

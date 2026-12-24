@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -537,7 +541,7 @@ func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []Widget
 	m.OptionList.lineCache = newOptionListLineCache()
 	m.OptionList.Widget.Init(owner, widgetOptions...)
 
-	m.OptionList.highlightedReactive = NewReactive[*int](nil)
+	m.OptionList.highlightedReactive = txreactive.NewReactive[*int](nil)
 	m.OptionList.highlightedReactive.Validate(func(value *int) *int {
 		return m.OptionList.dispatchValidateHighlighted(value)
 	})
@@ -546,10 +550,10 @@ func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []Widget
 	})
 	_ = m.OptionList.highlightedReactive.Bind(&m.OptionList, "highlighted")
 
-	m.OptionList.mouseHoveringOverReactive = NewReactive[*int](nil)
+	m.OptionList.mouseHoveringOverReactive = txreactive.NewReactive[*int](nil)
 	_ = m.OptionList.mouseHoveringOverReactive.Bind(&m.OptionList, "_mouse_hovering_over")
 
-	m.OptionList.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	m.OptionList.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = m.OptionList.compactReactive.Bind(&m.OptionList, "compact")
 	_ = m.OptionList.compactReactive.Set(false)
 }

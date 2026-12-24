@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -104,8 +108,8 @@ func WithRadioSetTooltip(tooltip any) RadioSetOption {
 type RadioSet struct {
 	VerticalScroll
 
-	selectedReactive *Reactive[*int]
-	compactReactive  *Reactive[bool]
+	selectedReactive *txreactive.Reactive[*int]
+	compactReactive  *txreactive.Reactive[bool]
 
 	pressedButton *RadioButton
 	// mounting is true while OnMount runs. Class changes during mount are
@@ -196,9 +200,9 @@ func (r *RadioSet) initRadioSet(owner any, config radioSetConfig, options []Widg
 	}
 	r.VerticalScroll.Init(owner, widgetOptions...)
 
-	r.selectedReactive = NewVar[*int](nil)
+	r.selectedReactive = txreactive.NewVar[*int](nil)
 	r.selectedReactive.Watch(func(value *int) { r.WatchSelected(value) })
-	r.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	r.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = r.selectedReactive.Bind(r, "_selected")
 	_ = r.compactReactive.Bind(r, "compact")
 
@@ -242,7 +246,7 @@ func (r *RadioSet) SetSelected(index *int) error {
 }
 
 // SelectedReactive returns the bound `_selected` reactive.
-func (r *RadioSet) SelectedReactive() *Reactive[*int] { return r.selectedReactive }
+func (r *RadioSet) SelectedReactive() *txreactive.Reactive[*int] { return r.selectedReactive }
 
 // Compact returns whether the compact radio set style is enabled (Python's
 // RadioSet.compact).
@@ -252,7 +256,7 @@ func (r *RadioSet) Compact() bool { return r.compactReactive.Get() }
 func (r *RadioSet) SetCompact(compact bool) error { return r.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive.
-func (r *RadioSet) CompactReactive() *Reactive[bool] { return r.compactReactive }
+func (r *RadioSet) CompactReactive() *txreactive.Reactive[bool] { return r.compactReactive }
 
 // OnMount performs some processing once mounted in the DOM (Python's
 // _on_mount).

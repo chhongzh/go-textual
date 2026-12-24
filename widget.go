@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -693,22 +697,22 @@ type Widget struct {
 	DOMNode
 
 	// Reactive attributes (Python's class-level Reactive descriptors).
-	expandReactive                  *Reactive[bool]
-	shrinkReactive                  *Reactive[bool]
-	autoLinksReactive               *Reactive[bool]
-	disabledReactive                *Reactive[bool]
-	hoverStyleReactive              *Reactive[rich.Style]
-	highlightLinkIDReactive         *Reactive[string]
-	loadingReactive                 *Reactive[bool]
-	virtualSizeReactive             *Reactive[txgeom.Size]
-	hasFocusReactive                *Reactive[bool]
-	mouseHoverReactive              *Reactive[bool]
-	scrollXReactive                 *Reactive[float64]
-	scrollYReactive                 *Reactive[float64]
-	scrollTargetXReactive           *Reactive[float64]
-	scrollTargetYReactive           *Reactive[float64]
-	showVerticalScrollbarReactive   *Reactive[bool]
-	showHorizontalScrollbarReactive *Reactive[bool]
+	expandReactive                  *txreactive.Reactive[bool]
+	shrinkReactive                  *txreactive.Reactive[bool]
+	autoLinksReactive               *txreactive.Reactive[bool]
+	disabledReactive                *txreactive.Reactive[bool]
+	hoverStyleReactive              *txreactive.Reactive[rich.Style]
+	highlightLinkIDReactive         *txreactive.Reactive[string]
+	loadingReactive                 *txreactive.Reactive[bool]
+	virtualSizeReactive             *txreactive.Reactive[txgeom.Size]
+	hasFocusReactive                *txreactive.Reactive[bool]
+	mouseHoverReactive              *txreactive.Reactive[bool]
+	scrollXReactive                 *txreactive.Reactive[float64]
+	scrollYReactive                 *txreactive.Reactive[float64]
+	scrollTargetXReactive           *txreactive.Reactive[float64]
+	scrollTargetYReactive           *txreactive.Reactive[float64]
+	showVerticalScrollbarReactive   *txreactive.Reactive[bool]
+	showHorizontalScrollbarReactive *txreactive.Reactive[bool]
 
 	// Class attributes / instance state.
 	renderMarkup     bool
@@ -878,8 +882,8 @@ func NewWidgetChecked(options ...WidgetOption) (*Widget, error) {
 
 // widgetReactiveHost returns owner when it is a ReactiveHost, otherwise the
 // fallback widget (used when binding reactives for embedded widgets).
-func widgetReactiveHost(owner any, fallback ReactiveHost) ReactiveHost {
-	if host, ok := owner.(ReactiveHost); ok && host != nil {
+func widgetReactiveHost(owner any, fallback txreactive.ReactiveHost) txreactive.ReactiveHost {
+	if host, ok := owner.(txreactive.ReactiveHost); ok && host != nil {
 		return host
 	}
 	return fallback
@@ -1000,69 +1004,69 @@ func (w *Widget) PendingChildren() []any {
 func (w *Widget) bindWidgetReactives() {
 	bind := func(reactive any, name string) {
 		type binder interface {
-			Bind(ReactiveHost, string) error
+			Bind(txreactive.ReactiveHost, string) error
 		}
 		if b, ok := reactive.(binder); ok {
 			_ = b.Bind(w, name)
 		}
 	}
 
-	w.expandReactive = NewReactiveDescriptor(false)
+	w.expandReactive = txreactive.NewReactiveDescriptor(false)
 	bind(w.expandReactive, "expand")
 
-	w.shrinkReactive = NewReactiveDescriptor(true)
+	w.shrinkReactive = txreactive.NewReactiveDescriptor(true)
 	bind(w.shrinkReactive, "shrink")
 
-	w.autoLinksReactive = NewReactiveDescriptor(true)
+	w.autoLinksReactive = txreactive.NewReactiveDescriptor(true)
 	bind(w.autoLinksReactive, "auto_links")
 
-	w.disabledReactive = NewReactiveDescriptor(false)
+	w.disabledReactive = txreactive.NewReactiveDescriptor(false)
 	w.disabledReactive.Watch(func(disabled bool) { w.dispatchWatchDisabled(disabled) })
 	bind(w.disabledReactive, "disabled")
 
-	w.hoverStyleReactive = NewReactiveDescriptorFunc(func() rich.Style { return rich.NullStyle() }, WithReactiveRepaint(false))
+	w.hoverStyleReactive = txreactive.NewReactiveDescriptorFunc(func() rich.Style { return rich.NullStyle() }, txreactive.WithReactiveRepaint(false))
 	w.hoverStyleReactive.Watch(func(previous, current rich.Style) { w.dispatchWatchHoverStyle(previous, current) })
 	bind(w.hoverStyleReactive, "hover_style")
 
-	w.highlightLinkIDReactive = NewReactiveDescriptor("")
+	w.highlightLinkIDReactive = txreactive.NewReactiveDescriptor("")
 	bind(w.highlightLinkIDReactive, "highlight_link_id")
 
-	w.loadingReactive = NewReactiveDescriptor(false)
+	w.loadingReactive = txreactive.NewReactiveDescriptor(false)
 	w.loadingReactive.Watch(func(loading bool) { w.WatchLoading(loading) })
 	bind(w.loadingReactive, "loading")
 
-	w.virtualSizeReactive = NewReactiveDescriptor(txgeom.Size{}, WithReactiveLayout(true))
+	w.virtualSizeReactive = txreactive.NewReactiveDescriptor(txgeom.Size{}, txreactive.WithReactiveLayout(true))
 	bind(w.virtualSizeReactive, "virtual_size")
 
-	w.hasFocusReactive = NewReactiveDescriptor(false, WithReactiveRepaint(false))
+	w.hasFocusReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveRepaint(false))
 	w.hasFocusReactive.Watch(func(hasFocus bool) { w.dispatchWatchHasFocus(hasFocus) })
 	bind(w.hasFocusReactive, "has_focus")
 
-	w.mouseHoverReactive = NewReactiveDescriptor(false, WithReactiveRepaint(false))
+	w.mouseHoverReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveRepaint(false))
 	bind(w.mouseHoverReactive, "mouse_hover")
 
-	w.scrollXReactive = NewReactiveDescriptor(0.0, WithReactiveRepaint(false), WithReactiveLayout(false))
+	w.scrollXReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveLayout(false))
 	w.scrollXReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollX(value) })
 	w.scrollXReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollX(oldValue, newValue) })
 	bind(w.scrollXReactive, "scroll_x")
 
-	w.scrollYReactive = NewReactiveDescriptor(0.0, WithReactiveRepaint(false), WithReactiveLayout(false))
+	w.scrollYReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false), txreactive.WithReactiveLayout(false))
 	w.scrollYReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollY(value) })
 	w.scrollYReactive.Watch(func(oldValue, newValue float64) { w.dispatchWatchScrollY(oldValue, newValue) })
 	bind(w.scrollYReactive, "scroll_y")
 
-	w.scrollTargetXReactive = NewReactiveDescriptor(0.0, WithReactiveRepaint(false))
+	w.scrollTargetXReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false))
 	w.scrollTargetXReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollTargetX(value) })
 	bind(w.scrollTargetXReactive, "scroll_target_x")
 
-	w.scrollTargetYReactive = NewReactiveDescriptor(0.0, WithReactiveRepaint(false))
+	w.scrollTargetYReactive = txreactive.NewReactiveDescriptor(0.0, txreactive.WithReactiveRepaint(false))
 	w.scrollTargetYReactive.Validate(func(value float64) float64 { return w.dispatchValidateScrollTargetY(value) })
 	bind(w.scrollTargetYReactive, "scroll_target_y")
 
-	w.showVerticalScrollbarReactive = NewReactiveDescriptor(false, WithReactiveLayout(true))
+	w.showVerticalScrollbarReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveLayout(true))
 	bind(w.showVerticalScrollbarReactive, "show_vertical_scrollbar")
 
-	w.showHorizontalScrollbarReactive = NewReactiveDescriptor(false, WithReactiveLayout(true))
+	w.showHorizontalScrollbarReactive = txreactive.NewReactiveDescriptor(false, txreactive.WithReactiveLayout(true))
 	bind(w.showHorizontalScrollbarReactive, "show_horizontal_scrollbar")
 }
 
@@ -1077,7 +1081,7 @@ func (w *Widget) Expand() bool { return w.expandReactive.Get() }
 func (w *Widget) SetExpand(value bool) error { return w.expandReactive.Set(value) }
 
 // ExpandReactive returns the bound expand reactive descriptor.
-func (w *Widget) ExpandReactive() *Reactive[bool] { return w.expandReactive }
+func (w *Widget) ExpandReactive() *txreactive.Reactive[bool] { return w.expandReactive }
 
 // Shrink returns the shrink reactive (Python's Widget.shrink).
 func (w *Widget) Shrink() bool { return w.shrinkReactive.Get() }
@@ -1086,7 +1090,7 @@ func (w *Widget) Shrink() bool { return w.shrinkReactive.Get() }
 func (w *Widget) SetShrink(value bool) error { return w.shrinkReactive.Set(value) }
 
 // ShrinkReactive returns the bound shrink reactive descriptor.
-func (w *Widget) ShrinkReactive() *Reactive[bool] { return w.shrinkReactive }
+func (w *Widget) ShrinkReactive() *txreactive.Reactive[bool] { return w.shrinkReactive }
 
 // AutoLinks returns the auto_links reactive (Python's Widget.auto_links).
 func (w *Widget) AutoLinks() bool { return w.autoLinksReactive.Get() }
@@ -1095,7 +1099,7 @@ func (w *Widget) AutoLinks() bool { return w.autoLinksReactive.Get() }
 func (w *Widget) SetAutoLinks(value bool) error { return w.autoLinksReactive.Set(value) }
 
 // AutoLinksReactive returns the bound auto_links reactive descriptor.
-func (w *Widget) AutoLinksReactive() *Reactive[bool] { return w.autoLinksReactive }
+func (w *Widget) AutoLinksReactive() *txreactive.Reactive[bool] { return w.autoLinksReactive }
 
 // Disabled returns the disabled reactive (Python's Widget.disabled).
 func (w *Widget) Disabled() bool { return w.disabledReactive.Get() }
@@ -1104,7 +1108,7 @@ func (w *Widget) Disabled() bool { return w.disabledReactive.Get() }
 func (w *Widget) SetDisabled(value bool) error { return w.disabledReactive.Set(value) }
 
 // DisabledReactive returns the bound disabled reactive descriptor.
-func (w *Widget) DisabledReactive() *Reactive[bool] { return w.disabledReactive }
+func (w *Widget) DisabledReactive() *txreactive.Reactive[bool] { return w.disabledReactive }
 
 // HoverStyle returns the hover_style reactive (Python's Widget.hover_style,
 // a rich Style).
@@ -1114,7 +1118,7 @@ func (w *Widget) HoverStyle() rich.Style { return w.hoverStyleReactive.Get() }
 func (w *Widget) SetHoverStyle(value rich.Style) error { return w.hoverStyleReactive.Set(value) }
 
 // HoverStyleReactive returns the bound hover_style reactive descriptor.
-func (w *Widget) HoverStyleReactive() *Reactive[rich.Style] { return w.hoverStyleReactive }
+func (w *Widget) HoverStyleReactive() *txreactive.Reactive[rich.Style] { return w.hoverStyleReactive }
 
 // HighlightLinkID returns the highlight_link_id reactive (Python's
 // Widget.highlight_link_id).
@@ -1127,7 +1131,9 @@ func (w *Widget) SetHighlightLinkID(value string) error {
 
 // HighlightLinkIDReactive returns the bound highlight_link_id reactive
 // descriptor.
-func (w *Widget) HighlightLinkIDReactive() *Reactive[string] { return w.highlightLinkIDReactive }
+func (w *Widget) HighlightLinkIDReactive() *txreactive.Reactive[string] {
+	return w.highlightLinkIDReactive
+}
 
 // Loading returns the loading reactive (Python's Widget.loading).
 func (w *Widget) Loading() bool { return w.loadingReactive.Get() }
@@ -1137,7 +1143,7 @@ func (w *Widget) Loading() bool { return w.loadingReactive.Get() }
 func (w *Widget) SetLoading(value bool) error { return w.loadingReactive.Set(value) }
 
 // LoadingReactive returns the bound loading reactive descriptor.
-func (w *Widget) LoadingReactive() *Reactive[bool] { return w.loadingReactive }
+func (w *Widget) LoadingReactive() *txreactive.Reactive[bool] { return w.loadingReactive }
 
 // VirtualSize returns the virtual_size reactive (Python's Widget.virtual_size).
 func (w *Widget) VirtualSize() txgeom.Size { return w.virtualSizeReactive.Get() }
@@ -1146,7 +1152,9 @@ func (w *Widget) VirtualSize() txgeom.Size { return w.virtualSizeReactive.Get() 
 func (w *Widget) SetVirtualSize(value txgeom.Size) error { return w.virtualSizeReactive.Set(value) }
 
 // VirtualSizeReactive returns the bound virtual_size reactive descriptor.
-func (w *Widget) VirtualSizeReactive() *Reactive[txgeom.Size] { return w.virtualSizeReactive }
+func (w *Widget) VirtualSizeReactive() *txreactive.Reactive[txgeom.Size] {
+	return w.virtualSizeReactive
+}
 
 // HasFocus returns the has_focus reactive (Python's Widget.has_focus).
 func (w *Widget) HasFocus() bool { return w.hasFocusReactive.Get() }
@@ -1155,7 +1163,7 @@ func (w *Widget) HasFocus() bool { return w.hasFocusReactive.Get() }
 func (w *Widget) SetHasFocus(value bool) error { return w.hasFocusReactive.Set(value) }
 
 // HasFocusReactive returns the bound has_focus reactive descriptor.
-func (w *Widget) HasFocusReactive() *Reactive[bool] { return w.hasFocusReactive }
+func (w *Widget) HasFocusReactive() *txreactive.Reactive[bool] { return w.hasFocusReactive }
 
 // MouseHover returns the mouse_hover reactive (Python's Widget.mouse_hover).
 func (w *Widget) MouseHover() bool { return w.mouseHoverReactive.Get() }
@@ -1164,7 +1172,7 @@ func (w *Widget) MouseHover() bool { return w.mouseHoverReactive.Get() }
 func (w *Widget) SetMouseHover(value bool) error { return w.mouseHoverReactive.Set(value) }
 
 // MouseHoverReactive returns the bound mouse_hover reactive descriptor.
-func (w *Widget) MouseHoverReactive() *Reactive[bool] { return w.mouseHoverReactive }
+func (w *Widget) MouseHoverReactive() *txreactive.Reactive[bool] { return w.mouseHoverReactive }
 
 // ScrollX returns the scroll_x reactive (Python's Widget.scroll_x).
 func (w *Widget) ScrollX() float64 { return w.scrollXReactive.Get() }
@@ -1173,7 +1181,7 @@ func (w *Widget) ScrollX() float64 { return w.scrollXReactive.Get() }
 func (w *Widget) SetScrollX(value float64) error { return w.scrollXReactive.Set(value) }
 
 // ScrollXReactive returns the bound scroll_x reactive descriptor.
-func (w *Widget) ScrollXReactive() *Reactive[float64] { return w.scrollXReactive }
+func (w *Widget) ScrollXReactive() *txreactive.Reactive[float64] { return w.scrollXReactive }
 
 // ScrollY returns the scroll_y reactive (Python's Widget.scroll_y).
 func (w *Widget) ScrollY() float64 { return w.scrollYReactive.Get() }
@@ -1182,7 +1190,7 @@ func (w *Widget) ScrollY() float64 { return w.scrollYReactive.Get() }
 func (w *Widget) SetScrollY(value float64) error { return w.scrollYReactive.Set(value) }
 
 // ScrollYReactive returns the bound scroll_y reactive descriptor.
-func (w *Widget) ScrollYReactive() *Reactive[float64] { return w.scrollYReactive }
+func (w *Widget) ScrollYReactive() *txreactive.Reactive[float64] { return w.scrollYReactive }
 
 // ScrollTargetX returns the scroll_target_x reactive.
 func (w *Widget) ScrollTargetX() float64 { return w.scrollTargetXReactive.Get() }
@@ -1193,7 +1201,9 @@ func (w *Widget) SetScrollTargetX(value float64) error {
 }
 
 // ScrollTargetXReactive returns the bound scroll_target_x reactive descriptor.
-func (w *Widget) ScrollTargetXReactive() *Reactive[float64] { return w.scrollTargetXReactive }
+func (w *Widget) ScrollTargetXReactive() *txreactive.Reactive[float64] {
+	return w.scrollTargetXReactive
+}
 
 // ScrollTargetY returns the scroll_target_y reactive.
 func (w *Widget) ScrollTargetY() float64 { return w.scrollTargetYReactive.Get() }
@@ -1204,7 +1214,9 @@ func (w *Widget) SetScrollTargetY(value float64) error {
 }
 
 // ScrollTargetYReactive returns the bound scroll_target_y reactive descriptor.
-func (w *Widget) ScrollTargetYReactive() *Reactive[float64] { return w.scrollTargetYReactive }
+func (w *Widget) ScrollTargetYReactive() *txreactive.Reactive[float64] {
+	return w.scrollTargetYReactive
+}
 
 // ShowVerticalScrollbar returns the show_vertical_scrollbar reactive.
 func (w *Widget) ShowVerticalScrollbar() bool { return w.showVerticalScrollbarReactive.Get() }
@@ -1216,7 +1228,7 @@ func (w *Widget) SetShowVerticalScrollbar(value bool) error {
 
 // ShowVerticalScrollbarReactive returns the bound show_vertical_scrollbar
 // reactive descriptor.
-func (w *Widget) ShowVerticalScrollbarReactive() *Reactive[bool] {
+func (w *Widget) ShowVerticalScrollbarReactive() *txreactive.Reactive[bool] {
 	return w.showVerticalScrollbarReactive
 }
 
@@ -1232,7 +1244,7 @@ func (w *Widget) SetShowHorizontalScrollbar(value bool) error {
 
 // ShowHorizontalScrollbarReactive returns the bound show_horizontal_scrollbar
 // reactive descriptor.
-func (w *Widget) ShowHorizontalScrollbarReactive() *Reactive[bool] {
+func (w *Widget) ShowHorizontalScrollbarReactive() *txreactive.Reactive[bool] {
 	return w.showHorizontalScrollbarReactive
 }
 

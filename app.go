@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -603,20 +607,20 @@ type App struct {
 	watchCSS       bool
 
 	// Reactives.
-	titleReactive          *Reactive[string]
-	subTitleReactive       *Reactive[string]
-	appFocusReactive       *Reactive[bool]
-	themeReactive          *Reactive[string]
-	ansiThemeDarkReactive  *Reactive[*rich.TerminalTheme]
-	ansiThemeLightReactive *Reactive[*rich.TerminalTheme]
-	ansiColorReactive      *Reactive[*bool]
+	titleReactive          *txreactive.Reactive[string]
+	subTitleReactive       *txreactive.Reactive[string]
+	appFocusReactive       *txreactive.Reactive[bool]
+	themeReactive          *txreactive.Reactive[string]
+	ansiThemeDarkReactive  *txreactive.Reactive[*rich.TerminalTheme]
+	ansiThemeLightReactive *txreactive.Reactive[*rich.TerminalTheme]
+	ansiColorReactive      *txreactive.Reactive[*bool]
 
 	// Signals.
-	themeChangedSignal *Signal[*Theme]
-	appSuspendSignal   *Signal[*App]
-	appResumeSignal    *Signal[*App]
-	modeChangeSignal   *Signal[string]
-	screenChangeSignal *Signal[any]
+	themeChangedSignal *txreactive.Signal[*Theme]
+	appSuspendSignal   *txreactive.Signal[*App]
+	appResumeSignal    *txreactive.Signal[*App]
+	modeChangeSignal   *txreactive.Signal[string]
+	screenChangeSignal *txreactive.Signal[any]
 
 	// Misc state.
 	useCommandPalette       bool
@@ -898,11 +902,11 @@ func (a *App) Init(owner any, options ...AppOption) {
 	}
 
 	// Signals.
-	a.themeChangedSignal = NewSignal[*Theme](a, "theme-changed")
-	a.appSuspendSignal = NewSignal[*App](a, "app-suspend")
-	a.appResumeSignal = NewSignal[*App](a, "app-resume")
-	a.modeChangeSignal = NewSignal[string](a, "mode-change")
-	a.screenChangeSignal = NewSignal[any](a, "screen-change")
+	a.themeChangedSignal = txreactive.NewSignal[*Theme](a, "theme-changed")
+	a.appSuspendSignal = txreactive.NewSignal[*App](a, "app-suspend")
+	a.appResumeSignal = txreactive.NewSignal[*App](a, "app-resume")
+	a.modeChangeSignal = txreactive.NewSignal[string](a, "mode-change")
+	a.screenChangeSignal = txreactive.NewSignal[any](a, "screen-change")
 
 	// Initial dark/light classes.
 	currentTheme := a.CurrentTheme()
@@ -1275,13 +1279,13 @@ func (a *App) defaultClasses(owner any) string {
 func (a *App) bindReactives(owner any) {
 	bind := func(reactive any, name string) {
 		if binder, ok := reactive.(interface {
-			Bind(ReactiveHost, string) error
+			Bind(txreactive.ReactiveHost, string) error
 		}); ok {
 			_ = binder.Bind(a, name)
 		}
 	}
 
-	a.titleReactive = NewReactiveDescriptor("")
+	a.titleReactive = txreactive.NewReactiveDescriptor("")
 	a.titleReactive.PrivateValidate(func(value string) string {
 		if provider, ok := appOwnerProvider[interface{ DOMValidateTitle(string) string }](owner); ok {
 			return provider.DOMValidateTitle(value)
@@ -1293,7 +1297,7 @@ func (a *App) bindReactives(owner any) {
 	})
 	bind(a.titleReactive, "title")
 
-	a.subTitleReactive = NewReactiveDescriptor("")
+	a.subTitleReactive = txreactive.NewReactiveDescriptor("")
 	a.subTitleReactive.PrivateValidate(func(value string) string {
 		if provider, ok := appOwnerProvider[interface{ DOMValidateSubTitle(string) string }](owner); ok {
 			return provider.DOMValidateSubTitle(value)
@@ -1305,24 +1309,24 @@ func (a *App) bindReactives(owner any) {
 	})
 	bind(a.subTitleReactive, "sub_title")
 
-	a.appFocusReactive = NewReactiveDescriptor(true)
+	a.appFocusReactive = txreactive.NewReactiveDescriptor(true)
 	a.appFocusReactive.PrivateWatch(func(focus bool) { a.watchAppFocus(focus) })
 	bind(a.appFocusReactive, "app_focus")
 
-	a.themeReactive = NewReactiveDescriptor(DefaultTheme)
+	a.themeReactive = txreactive.NewReactiveDescriptor(DefaultTheme)
 	a.themeReactive.PrivateValidate(func(name string) string { return a.validateTheme(name) })
 	a.themeReactive.PrivateWatch(func(name string) { a.watchTheme(name) })
 	bind(a.themeReactive, "theme")
 
-	a.ansiThemeDarkReactive = NewReactiveDescriptor(txansi.Monokai)
+	a.ansiThemeDarkReactive = txreactive.NewReactiveDescriptor(txansi.Monokai)
 	a.ansiThemeDarkReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeDark(theme) })
 	bind(a.ansiThemeDarkReactive, "ansi_theme_dark")
 
-	a.ansiThemeLightReactive = NewReactiveDescriptor(txansi.Alabaster)
+	a.ansiThemeLightReactive = txreactive.NewReactiveDescriptor(txansi.Alabaster)
 	a.ansiThemeLightReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeLight(theme) })
 	bind(a.ansiThemeLightReactive, "ansi_theme_light")
 
-	a.ansiColorReactive = NewReactiveDescriptor[*bool](nil)
+	a.ansiColorReactive = txreactive.NewReactiveDescriptor[*bool](nil)
 	a.ansiColorReactive.PrivateWatch(func(ansiColor *bool) { a.watchAnsiColor(ansiColor) })
 	bind(a.ansiColorReactive, "ansi_color")
 }
@@ -1347,13 +1351,13 @@ func (a *App) SetTitle(value any) error {
 		text = fmt.Sprint(typed)
 	}
 	if a == nil || a.titleReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.titleReactive.Set(text)
 }
 
 // TitleReactive returns the bound title reactive descriptor.
-func (a *App) TitleReactive() *Reactive[string] { return a.titleReactive }
+func (a *App) TitleReactive() *txreactive.Reactive[string] { return a.titleReactive }
 
 // SubTitle returns the sub-title of the app (Python's sub_title reactive).
 func (a *App) SubTitle() string {
@@ -1375,13 +1379,13 @@ func (a *App) SetSubTitle(value any) error {
 		text = fmt.Sprint(typed)
 	}
 	if a == nil || a.subTitleReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.subTitleReactive.Set(text)
 }
 
 // SubTitleReactive returns the bound sub_title reactive descriptor.
-func (a *App) SubTitleReactive() *Reactive[string] { return a.subTitleReactive }
+func (a *App) SubTitleReactive() *txreactive.Reactive[string] { return a.subTitleReactive }
 
 // AppFocus reports whether the app has focus (Python's app_focus reactive).
 func (a *App) AppFocus() bool {
@@ -1394,13 +1398,13 @@ func (a *App) AppFocus() bool {
 // SetAppFocus sets the app focus reactive.
 func (a *App) SetAppFocus(value bool) error {
 	if a == nil || a.appFocusReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.appFocusReactive.Set(value)
 }
 
 // AppFocusReactive returns the bound app_focus reactive descriptor.
-func (a *App) AppFocusReactive() *Reactive[bool] { return a.appFocusReactive }
+func (a *App) AppFocusReactive() *txreactive.Reactive[bool] { return a.appFocusReactive }
 
 // Theme returns the name of the currently active theme (Python's theme
 // reactive).
@@ -1415,7 +1419,7 @@ func (a *App) Theme() string {
 // It returns an *InvalidThemeError for unknown themes.
 func (a *App) SetTheme(name string) error {
 	if a == nil || a.themeReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	if err := a.validateThemeChecked(name); err != nil {
 		return err
@@ -1424,7 +1428,7 @@ func (a *App) SetTheme(name string) error {
 }
 
 // ThemeReactive returns the bound theme reactive descriptor.
-func (a *App) ThemeReactive() *Reactive[string] { return a.themeReactive }
+func (a *App) ThemeReactive() *txreactive.Reactive[string] { return a.themeReactive }
 
 // AnsiThemeDark returns the dark ANSI terminal theme reactive.
 func (a *App) AnsiThemeDark() *rich.TerminalTheme {
@@ -1440,7 +1444,7 @@ func (a *App) AnsiThemeDark() *rich.TerminalTheme {
 // SetAnsiThemeDark sets the dark ANSI terminal theme.
 func (a *App) SetAnsiThemeDark(theme *rich.TerminalTheme) error {
 	if a == nil || a.ansiThemeDarkReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.ansiThemeDarkReactive.Set(theme)
 }
@@ -1459,7 +1463,7 @@ func (a *App) AnsiThemeLight() *rich.TerminalTheme {
 // SetAnsiThemeLight sets the light ANSI terminal theme.
 func (a *App) SetAnsiThemeLight(theme *rich.TerminalTheme) error {
 	if a == nil || a.ansiThemeLightReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.ansiThemeLightReactive.Set(theme)
 }
@@ -1475,7 +1479,7 @@ func (a *App) AnsiColor() *bool {
 // SetAnsiColor sets the ansi_color reactive.
 func (a *App) SetAnsiColor(value *bool) error {
 	if a == nil || a.ansiColorReactive == nil {
-		return NewReactiveError("app is not initialized")
+		return txreactive.NewReactiveError("app is not initialized")
 	}
 	return a.ansiColorReactive.Set(value)
 }
@@ -8116,8 +8120,8 @@ func (a *App) runStartupSequence() error {
 		}
 	}
 
-	if host, ok := any(a).(ReactiveHost); ok {
-		InitializeReactives(host)
+	if host, ok := any(a).(txreactive.ReactiveHost); ok {
+		txreactive.InitializeReactives(host)
 	}
 	if defaultScreen != nil && a.Screen() != defaultScreen && a.stylesheet != nil {
 		_ = a.stylesheet.Apply(defaultScreen)
@@ -8399,7 +8403,7 @@ func (a *App) Prune(nodes []any, parent ...any) *AwaitRemove {
 		}
 		return nil
 	}
-	tasks := make([]Awaitable, 0, len(nodes))
+	tasks := make([]txreactive.Awaitable, 0, len(nodes))
 	for _, node := range nodes {
 		dn := domNodeOf(node)
 		if dn == nil {

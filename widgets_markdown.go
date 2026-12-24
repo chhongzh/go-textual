@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
@@ -4416,7 +4420,7 @@ func NewMarkdownTD(markdown *Markdown, token *MarkdownToken, options ...any) *Ma
 type MarkdownBullet struct {
 	Widget
 
-	symbolReactive *Reactive[string]
+	symbolReactive *txreactive.Reactive[string]
 }
 
 // Init initializes the embedded MarkdownBullet for a type that embeds it
@@ -4427,7 +4431,7 @@ func (b *MarkdownBullet) Init(owner any, options ...WidgetOption) {
 	}
 	b.Widget.Init(owner, options...)
 	host := widgetReactiveHost(owner, &b.Widget)
-	b.symbolReactive = NewReactive("\u25cf")
+	b.symbolReactive = txreactive.NewReactive("\u25cf")
 	_ = b.symbolReactive.Bind(host, "symbol")
 }
 
@@ -4435,7 +4439,7 @@ func (b *MarkdownBullet) Init(owner any, options ...WidgetOption) {
 func NewMarkdownBullet() *MarkdownBullet {
 	bullet := &MarkdownBullet{}
 	bullet.Widget.Init(bullet)
-	bullet.symbolReactive = NewReactive("\u25cf")
+	bullet.symbolReactive = txreactive.NewReactive("\u25cf")
 	_ = bullet.symbolReactive.Bind(bullet, "symbol")
 	return bullet
 }
@@ -4454,7 +4458,7 @@ func (b *MarkdownBullet) SetSymbol(symbol string) error {
 }
 
 // SymbolReactive returns the bound symbol reactive.
-func (b *MarkdownBullet) SymbolReactive() *Reactive[string] { return b.symbolReactive }
+func (b *MarkdownBullet) SymbolReactive() *txreactive.Reactive[string] { return b.symbolReactive }
 
 // GetSelection returns the bullet symbol as the selectable text (Python's
 // MarkdownBullet.get_selection).
@@ -6041,7 +6045,7 @@ type MarkdownTableOfContents struct {
 	// Markdown is the Markdown document associated with this table of contents.
 	Markdown *Markdown
 
-	tableOfContentsReactive *Reactive[TableOfContentsType]
+	tableOfContentsReactive *txreactive.Reactive[TableOfContentsType]
 }
 
 // Init initializes the embedded MarkdownTableOfContents for a type that
@@ -6052,7 +6056,7 @@ func (t *MarkdownTableOfContents) Init(owner any, options ...WidgetOption) {
 	}
 	t.Widget.Init(owner, options...)
 	host := widgetReactiveHost(owner, &t.Widget)
-	t.tableOfContentsReactive = NewReactiveDescriptor[TableOfContentsType](nil)
+	t.tableOfContentsReactive = txreactive.NewReactiveDescriptor[TableOfContentsType](nil)
 	t.tableOfContentsReactive.Watch(func(oldValue, value TableOfContentsType) {
 		if override, ok := t.outerSelf().(interface {
 			WatchTableOfContents(TableOfContentsType)
@@ -6075,7 +6079,7 @@ func NewMarkdownTableOfContents(markdown *Markdown, options ...any) *MarkdownTab
 		}
 	}
 	toc.Widget.Init(toc, widgetOptions...)
-	toc.tableOfContentsReactive = NewReactiveDescriptor[TableOfContentsType](nil)
+	toc.tableOfContentsReactive = txreactive.NewReactiveDescriptor[TableOfContentsType](nil)
 	toc.tableOfContentsReactive.Watch(func(oldValue, value TableOfContentsType) {
 		if override, ok := toc.outerSelf().(interface {
 			WatchTableOfContents(TableOfContentsType)
@@ -6133,7 +6137,7 @@ func (t *MarkdownTableOfContents) SetTableOfContents(value TableOfContentsType) 
 }
 
 // TableOfContentsReactive returns the bound table_of_contents reactive.
-func (t *MarkdownTableOfContents) TableOfContentsReactive() *Reactive[TableOfContentsType] {
+func (t *MarkdownTableOfContents) TableOfContentsReactive() *txreactive.Reactive[TableOfContentsType] {
 	return t.tableOfContentsReactive
 }
 

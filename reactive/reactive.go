@@ -1,4 +1,8 @@
-package textual
+package reactive
+
+import (
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+)
 
 import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -313,7 +317,7 @@ func adaptWatchFunc[T any](fn any) (watchFunc[T], error) {
 
 // reactiveAttribute is the type-erased view of a *Reactive[T] used by
 // ReactiveState.
-type reactiveAttribute interface {
+type ReactiveAttribute interface {
 	attrName() string
 	attrInitialize()
 	attrGetAny() any
@@ -321,7 +325,7 @@ type reactiveAttribute interface {
 	attrComputeAndCheck()
 	// attrSetAlwaysAny sets the attribute using SetAlways semantics, converting
 	// value to the descriptor's type.
-	attrSetAlwaysAny(value any) error
+	AttrSetAlwaysAny(value any) error
 	// attrSetRawAny sets the stored value without validators or watchers,
 	// converting value to the descriptor's type.
 	attrSetRawAny(value any) error
@@ -330,18 +334,18 @@ type reactiveAttribute interface {
 	// typed invocation closure.
 	attrWatchInvoker(callback any) (func(node ReactiveHost, oldValue, newValue any), error)
 	// attrWatchAny adapts a func(value any) callback for data binding.
-	attrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any)
+	AttrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any)
 }
 
-type reactiveWatcher struct {
-	node ReactiveHost
+type ReactiveWatcher struct {
+	Node ReactiveHost
 	// callback is the original Go callback, retained for duplicate detection.
 	callback any
 	// invoke is the direct, typed invocation callback used by WatchChanges.
 	invoke func(oldValue, newValue any)
 	// dispatch invokes an external watcher registered with WatchReactive. It
 	// receives the watcher node for scheduling awaitables.
-	dispatch func(node ReactiveHost, oldValue, newValue any)
+	Dispatch func(node ReactiveHost, oldValue, newValue any)
 	// id identifies this registration for unwatching.
 	id uint64
 	// order is the monotonically increasing registration sequence, used to
@@ -362,11 +366,11 @@ type reactiveWatcher struct {
 // and invoked outside the lock, so a watcher may safely read or write
 // reactives (including registering further watchers).
 type ReactiveState struct {
-	mu             sync.RWMutex
-	attributes     map[string]reactiveAttribute
+	Mu             sync.RWMutex
+	attributes     map[string]ReactiveAttribute
 	attributeOrder []string
-	watchers       map[string][]reactiveWatcher
-	computes       []string
+	Watchers       map[string][]ReactiveWatcher
+	Computes       []string
 	nextWatcherID  atomic.Uint64
 	nextWatchOrder atomic.Uint64
 }
@@ -374,23 +378,23 @@ type ReactiveState struct {
 // NewReactiveState creates an empty ReactiveState.
 func NewReactiveState() *ReactiveState {
 	return &ReactiveState{
-		attributes: map[string]reactiveAttribute{},
-		watchers:   map[string][]reactiveWatcher{},
+		attributes: map[string]ReactiveAttribute{},
+		Watchers:   map[string][]ReactiveWatcher{},
 	}
 }
 
 func (s *ReactiveState) ensureLocked() {
 	if s.attributes == nil {
-		s.attributes = map[string]reactiveAttribute{}
+		s.attributes = map[string]ReactiveAttribute{}
 	}
-	if s.watchers == nil {
-		s.watchers = map[string][]reactiveWatcher{}
+	if s.Watchers == nil {
+		s.Watchers = map[string][]ReactiveWatcher{}
 	}
 }
 
-func (s *ReactiveState) bindAttribute(attribute reactiveAttribute) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+func (s *ReactiveState) bindAttribute(attribute ReactiveAttribute) {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
 	s.ensureLocked()
 	name := attribute.attrName()
 	if _, exists := s.attributes[name]; !exists {
@@ -400,14 +404,14 @@ func (s *ReactiveState) bindAttribute(attribute reactiveAttribute) {
 }
 
 func (s *ReactiveState) addCompute(name string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, existing := range s.computes {
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	for _, existing := range s.Computes {
 		if existing == name {
 			return
 		}
 	}
-	s.computes = append(s.computes, name)
+	s.Computes = append(s.Computes, name)
 }
 
 // HasAttribute reports whether a reactive with the given name is registered on
@@ -416,19 +420,19 @@ func (s *ReactiveState) HasAttribute(name string) bool {
 	if s == nil {
 		return false
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
 	_, ok := s.attributes[name]
 	return ok
 }
 
 // attribute returns the descriptor registered for name, or nil.
-func (s *ReactiveState) attribute(name string) reactiveAttribute {
+func (s *ReactiveState) Attribute(name string) ReactiveAttribute {
 	if s == nil {
 		return nil
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
 	return s.attributes[name]
 }
 
@@ -438,8 +442,8 @@ func (s *ReactiveState) AttributeNames() []string {
 	if s == nil {
 		return nil
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
 	names := make([]string, 0, len(s.attributes))
 	seen := make(map[string]struct{}, len(s.attributes))
 	for _, name := range s.attributeOrder {
@@ -462,9 +466,9 @@ func (s *ReactiveState) GetAttribute(name string) (any, bool) {
 	if s == nil {
 		return nil, false
 	}
-	s.mu.RLock()
+	s.Mu.RLock()
 	attribute, ok := s.attributes[name]
-	s.mu.RUnlock()
+	s.Mu.RUnlock()
 	if !ok {
 		return nil, false
 	}
@@ -473,17 +477,17 @@ func (s *ReactiveState) GetAttribute(name string) (any, bool) {
 
 // getAttributeValue is GetAttribute without triggering the descriptor's Get
 // when it is not registered.
-func (s *ReactiveState) getAttributeValue(name string) (any, bool) {
+func (s *ReactiveState) GetAttributeValue(name string) (any, bool) {
 	return s.GetAttribute(name)
 }
 
-func (s *ReactiveState) orderedAttributes() []reactiveAttribute {
+func (s *ReactiveState) orderedAttributes() []ReactiveAttribute {
 	if s == nil {
 		return nil
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	attributes := make([]reactiveAttribute, 0, len(s.attributes))
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
+	attributes := make([]ReactiveAttribute, 0, len(s.attributes))
 	seen := make(map[string]struct{}, len(s.attributes))
 	for _, name := range s.attributeOrder {
 		if attribute, ok := s.attributes[name]; ok {
@@ -500,44 +504,44 @@ func (s *ReactiveState) orderedAttributes() []reactiveAttribute {
 // addWatcher registers a watcher for the named attribute and returns its
 // registration id. Duplicate detection for any-typed callbacks is performed
 // by the caller while holding the same lock via watcherExistsLocked.
-func (s *ReactiveState) addWatcherLocked(name string, watcher reactiveWatcher) uint64 {
+func (s *ReactiveState) AddWatcherLocked(name string, watcher ReactiveWatcher) uint64 {
 	s.ensureLocked()
 	id := s.nextWatcherID.Add(1)
 	watcher.id = id
 	watcher.order = s.nextWatchOrder.Add(1)
-	s.watchers[name] = append(s.watchers[name], watcher)
+	s.Watchers[name] = append(s.Watchers[name], watcher)
 	return id
 }
 
 // watchersSnapshot returns a copy of the live watchers for name in
 // deterministic (registration) order. Watchers whose node is closing are
 // pruned.
-func (s *ReactiveState) watchersSnapshot(name string) []reactiveWatcher {
+func (s *ReactiveState) watchersSnapshot(name string) []ReactiveWatcher {
 	if s == nil {
 		return nil
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	watchers := s.watchers[name]
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	watchers := s.Watchers[name]
 	if len(watchers) == 0 {
 		return nil
 	}
-	kept := make([]reactiveWatcher, 0, len(watchers))
+	kept := make([]ReactiveWatcher, 0, len(watchers))
 	for _, watcher := range watchers {
-		if watcher.node != nil && watcher.node.ReactiveClosing() {
+		if watcher.Node != nil && watcher.Node.ReactiveClosing() {
 			continue
 		}
 		kept = append(kept, watcher)
 	}
 	if len(kept) == 0 {
-		delete(s.watchers, name)
+		delete(s.Watchers, name)
 		return nil
 	}
-	slices.SortFunc(kept, func(first, second reactiveWatcher) int {
+	slices.SortFunc(kept, func(first, second ReactiveWatcher) int {
 		return cmp.Compare(first.order, second.order)
 	})
-	s.watchers[name] = kept
-	return append([]reactiveWatcher(nil), kept...)
+	s.Watchers[name] = kept
+	return append([]ReactiveWatcher(nil), kept...)
 }
 
 // removeWatcher removes the watcher with the given registration id from name.
@@ -545,9 +549,9 @@ func (s *ReactiveState) removeWatcher(name string, id uint64) {
 	if s == nil || id == 0 {
 		return
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	watchers := s.watchers[name]
+	s.Mu.Lock()
+	defer s.Mu.Unlock()
+	watchers := s.Watchers[name]
 	kept := watchers[:0]
 	for _, watcher := range watchers {
 		if watcher.id != id {
@@ -555,20 +559,20 @@ func (s *ReactiveState) removeWatcher(name string, id uint64) {
 		}
 	}
 	if len(kept) == 0 {
-		delete(s.watchers, name)
+		delete(s.Watchers, name)
 		return
 	}
-	s.watchers[name] = kept
+	s.Watchers[name] = kept
 }
 
 // watcherCount reports how many watchers are registered for name.
-func (s *ReactiveState) watcherCount(name string) int {
+func (s *ReactiveState) WatcherCount(name string) int {
 	if s == nil {
 		return 0
 	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return len(s.watchers[name])
+	s.Mu.RLock()
+	defer s.Mu.RUnlock()
+	return len(s.Watchers[name])
 }
 
 // ---------------------------------------------------------------------------
@@ -685,7 +689,7 @@ type Reactive[T any] struct {
 	publicCompute   func() T
 
 	// stored value (Python's _reactive_<name> attribute)
-	value    T
+	Value    T
 	hasValue bool
 }
 
@@ -906,16 +910,16 @@ func (r *Reactive[T]) initializeAttribute() {
 		return
 	}
 	if r.hasCompute() && r.init {
-		r.value = r.compute()
+		r.Value = r.compute()
 	} else if r.makeDefault != nil {
-		r.value = r.makeDefault(r.host)
+		r.Value = r.makeDefault(r.host)
 	}
 	r.hasValue = true
 	if r.toggleClass != "" && r.host != nil {
-		r.host.ReactiveSetClass(reactiveTruthy(any(r.value)), strings.Fields(r.toggleClass)...)
+		r.host.ReactiveSetClass(ReactiveTruthy(any(r.Value)), strings.Fields(r.toggleClass)...)
 	}
 	if r.init {
-		r.checkWatchers(r.value)
+		r.checkWatchers(r.Value)
 	}
 }
 
@@ -949,13 +953,13 @@ func (r *Reactive[T]) Get() T {
 		r.initializeAttribute()
 	}
 	if r.hasCompute() {
-		oldValue := r.value
+		oldValue := r.Value
 		value := r.compute()
-		r.value = value
+		r.Value = value
 		r.checkWatchers(oldValue)
 		return value
 	}
-	return r.value
+	return r.Value
 }
 
 // Set sets the reactive value (Python: Reactive.__set__).
@@ -984,7 +988,7 @@ func (r *Reactive[T]) Mutate() error {
 	if !r.hasValue {
 		return NewReactiveError(fmt.Sprintf("reactive attribute %q has not been initialized", r.name))
 	}
-	return r.set(r.value, true)
+	return r.set(r.Value, true)
 }
 
 // SetRaw sets the stored value without running validators, watchers, compute
@@ -993,7 +997,7 @@ func (r *Reactive[T]) SetRaw(value T) error {
 	if r == nil || !r.bound || r.host == nil {
 		return NewReactiveError("reactive is not bound to a host")
 	}
-	r.value = value
+	r.Value = value
 	r.hasValue = true
 	return nil
 }
@@ -1011,7 +1015,7 @@ func (r *Reactive[T]) set(value T, always bool) error {
 			txpycompat.StrRepr(r.name),
 		))
 	}
-	currentValue := r.value
+	currentValue := r.Value
 	// Private then public validators.
 	if r.privateValidate != nil {
 		value = r.privateValidate(value)
@@ -1022,11 +1026,11 @@ func (r *Reactive[T]) set(value T, always bool) error {
 	// Toggle classes using the value's truthiness. This happens even when the
 	// value has not changed.
 	if r.toggleClass != "" {
-		host.ReactiveSetClass(reactiveTruthy(any(value)), strings.Fields(r.toggleClass)...)
+		host.ReactiveSetClass(ReactiveTruthy(any(value)), strings.Fields(r.toggleClass)...)
 	}
 	// If the value has changed, or this is the first time setting the value...
 	if always || r.alwaysUpdate || !reactiveValuesEqual(any(currentValue), any(value)) {
-		r.value = value
+		r.Value = value
 		r.checkWatchers(currentValue)
 		if r.runCompute {
 			ComputeReactives(host)
@@ -1048,7 +1052,7 @@ func (r *Reactive[T]) set(value T, always bool) error {
 // it, so callbacks may freely read, set or watch other reactives.
 func (r *Reactive[T]) checkWatchers(oldValue T) {
 	host := r.host
-	newValue := r.value
+	newValue := r.Value
 	if r.privateWatch != nil {
 		scheduleReactiveAwait(host, r.privateWatch(oldValue, newValue))
 	}
@@ -1068,8 +1072,8 @@ func (r *Reactive[T]) checkWatchers(oldValue T) {
 			watcher.invoke(any(oldValue), any(newValue))
 			continue
 		}
-		if watcher.dispatch != nil {
-			watcher.dispatch(watcher.node, any(oldValue), any(newValue))
+		if watcher.Dispatch != nil {
+			watcher.Dispatch(watcher.Node, any(oldValue), any(newValue))
 		}
 	}
 }
@@ -1082,14 +1086,14 @@ func (r *Reactive[T]) computeAndCheck() {
 	var current T
 	compare := false
 	if r.hasValue {
-		current = r.value
+		current = r.Value
 		compare = true
 	} else if r.hasLiteralDefault {
 		current = r.defaultLiteral
 		compare = true
 	}
 	value := r.compute()
-	r.value = value
+	r.Value = value
 	r.hasValue = true
 	if !compare || !reactiveValuesEqual(any(value), any(current)) {
 		r.checkWatchers(current)
@@ -1187,19 +1191,19 @@ func (r *Reactive[T]) attrHasCompute() bool { return r.hasCompute() }
 func (r *Reactive[T]) attrComputeAndCheck() { r.computeAndCheck() }
 
 // attrSetAlwaysAny implements reactiveAttribute.
-func (r *Reactive[T]) attrSetAlwaysAny(value any) error {
-	typed, ok := reactiveCastValue[T](value)
+func (r *Reactive[T]) AttrSetAlwaysAny(value any) error {
+	typed, ok := ReactiveCastValue[T](value)
 	if !ok {
-		return NewDOMTypeError(fmt.Sprintf("cannot set reactive %s to %T", txpycompat.StrRepr(r.name), value))
+		return txtexterrors.NewDOMTypeError(fmt.Sprintf("cannot set reactive %s to %T", txpycompat.StrRepr(r.name), value))
 	}
 	return r.SetAlways(typed)
 }
 
 // attrSetRawAny implements reactiveAttribute.
 func (r *Reactive[T]) attrSetRawAny(value any) error {
-	typed, ok := reactiveCastValue[T](value)
+	typed, ok := ReactiveCastValue[T](value)
 	if !ok {
-		return NewDOMTypeError(fmt.Sprintf("cannot set reactive value of type %T to %T", value, typed))
+		return txtexterrors.NewDOMTypeError(fmt.Sprintf("cannot set reactive value of type %T to %T", value, typed))
 	}
 	return r.SetRaw(typed)
 }
@@ -1231,7 +1235,7 @@ func (r *Reactive[T]) attrWatchInvoker(callback any) (func(node ReactiveHost, ol
 }
 
 // attrWatchAny implements reactiveAttribute.
-func (r *Reactive[T]) attrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any) {
+func (r *Reactive[T]) AttrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any) {
 	return func(_ ReactiveHost, _ any, newValue any) {
 		typed, _ := newValue.(T)
 		callback(any(typed))
@@ -1239,7 +1243,7 @@ func (r *Reactive[T]) attrWatchAny(callback func(value any)) func(node ReactiveH
 }
 
 // reactiveCastValue converts value to T, allowing nil for nilable T.
-func reactiveCastValue[T any](value any) (T, bool) {
+func ReactiveCastValue[T any](value any) (T, bool) {
 	var zero T
 	if value == nil {
 		switch reflect.TypeFor[T]().Kind() {
@@ -1283,9 +1287,9 @@ func ComputeReactives(host ReactiveHost) {
 	if state == nil {
 		return
 	}
-	state.mu.RLock()
-	computes := append([]string(nil), state.computes...)
-	attributes := make([]reactiveAttribute, 0, len(computes))
+	state.Mu.RLock()
+	computes := append([]string(nil), state.Computes...)
+	attributes := make([]ReactiveAttribute, 0, len(computes))
 	for _, name := range computes {
 		attribute, ok := state.attributes[name]
 		if !ok || !attribute.attrHasCompute() {
@@ -1293,7 +1297,7 @@ func ComputeReactives(host ReactiveHost) {
 		}
 		attributes = append(attributes, attribute)
 	}
-	state.mu.RUnlock()
+	state.Mu.RUnlock()
 	for _, attribute := range attributes {
 		attribute.attrComputeAndCheck()
 	}
@@ -1310,10 +1314,10 @@ func ResetReactiveObject(host ReactiveHost) {
 	if state == nil {
 		return
 	}
-	state.mu.Lock()
-	state.watchers = nil
-	state.computes = nil
-	state.mu.Unlock()
+	state.Mu.Lock()
+	state.Watchers = nil
+	state.Computes = nil
+	state.Mu.Unlock()
 }
 
 // ClearReactiveWatchers clears any external watchers on host (Python:
@@ -1326,9 +1330,9 @@ func ClearReactiveWatchers(host ReactiveHost) {
 	if state == nil {
 		return
 	}
-	state.mu.Lock()
-	state.watchers = nil
-	state.mu.Unlock()
+	state.Mu.Lock()
+	state.Watchers = nil
+	state.Mu.Unlock()
 }
 
 // InvokeWatcher invokes a watch function with the old and/or new value
@@ -1407,7 +1411,7 @@ func scheduleReactiveAwait(host ReactiveHost, awaitable Awaitable) {
 // closures, while still returning the same id for the same function value
 // passed more than once (plain functions share a static closure object).
 // It returns 0 for nil or non-function values.
-func funcValueID(fn any) uintptr {
+func FuncValueID(fn any) uintptr {
 	if fn == nil {
 		return 0
 	}
@@ -1432,12 +1436,12 @@ func funcValueID(fn any) uintptr {
 // code pointer: two method values bound to different receivers, or two
 // closures created from the same function literal, are distinct callbacks;
 // passing the same function value twice is a duplicate.
-func sameWatcherCallback(first, second any) bool {
+func SameWatcherCallback(first, second any) bool {
 	if first == nil || second == nil {
 		return first == nil && second == nil
 	}
-	firstID := funcValueID(first)
-	secondID := funcValueID(second)
+	firstID := FuncValueID(first)
+	secondID := FuncValueID(second)
 	return firstID != 0 && firstID == secondID
 }
 
@@ -1490,15 +1494,15 @@ func (r *Reactive[T]) WatchChanges(owner ReactiveHost, callback func(oldValue, n
 	if options.init {
 		var current T
 		if r.hasValue {
-			current = r.value
+			current = r.Value
 		} else if r.host.ReactiveInitialized() {
 			current = r.Get()
 		}
 		callback(current, current)
 	}
-	state.mu.Lock()
-	id := state.addWatcherLocked(r.name, reactiveWatcher{
-		node: owner,
+	state.Mu.Lock()
+	id := state.AddWatcherLocked(r.name, ReactiveWatcher{
+		Node: owner,
 		invoke: func(oldValue, newValue any) {
 			// Comma-ok handles interface-typed reactives whose value is nil.
 			oldTyped, _ := oldValue.(T)
@@ -1506,7 +1510,7 @@ func (r *Reactive[T]) WatchChanges(owner ReactiveHost, callback func(oldValue, n
 			callback(oldTyped, newTyped)
 		},
 	})
-	state.mu.Unlock()
+	state.Mu.Unlock()
 	var once sync.Once
 	return func() {
 		once.Do(func() { state.removeWatcher(r.name, id) })
@@ -1544,7 +1548,7 @@ func WatchReactive(node ReactiveHost, obj ReactiveHost, attributeName string, ca
 		return nil
 	}
 	var dispatch func(node ReactiveHost, oldValue, newValue any)
-	if attribute := state.attribute(attributeName); attribute != nil {
+	if attribute := state.Attribute(attributeName); attribute != nil {
 		adapter, err := attribute.attrWatchInvoker(callback)
 		if err != nil {
 			return err
@@ -1563,34 +1567,34 @@ func WatchReactive(node ReactiveHost, obj ReactiveHost, attributeName string, ca
 		}
 	}
 	if initWatcher {
-		current, ok := state.getAttributeValue(attributeName)
+		current, ok := state.GetAttributeValue(attributeName)
 		if !ok {
 			current = nil
 		}
 		dispatch(node, current, current)
 	}
-	state.mu.Lock()
+	state.Mu.Lock()
 	if !state.watcherExistsLocked(attributeName, callback) {
-		state.addWatcherLocked(attributeName, reactiveWatcher{
-			node:     node,
+		state.AddWatcherLocked(attributeName, ReactiveWatcher{
+			Node:     node,
 			callback: callback,
-			dispatch: dispatch,
+			Dispatch: dispatch,
 		})
 	}
-	state.mu.Unlock()
+	state.Mu.Unlock()
 	return nil
 }
 
 // watcherExists reports whether callback is already registered for name.
 func watcherExists(state *ReactiveState, name string, callback any) bool {
-	state.mu.RLock()
-	defer state.mu.RUnlock()
+	state.Mu.RLock()
+	defer state.Mu.RUnlock()
 	return state.watcherExistsLocked(name, callback)
 }
 
 func (s *ReactiveState) watcherExistsLocked(name string, callback any) bool {
-	for _, watcher := range s.watchers[name] {
-		if watcher.invoke == nil && sameWatcherCallback(watcher.callback, callback) {
+	for _, watcher := range s.Watchers[name] {
+		if watcher.invoke == nil && SameWatcherCallback(watcher.callback, callback) {
 			return true
 		}
 	}
@@ -1603,7 +1607,7 @@ func (s *ReactiveState) watcherExistsLocked(name string, callback any) bool {
 
 // reactiveTruthy mirrors Python's bool(value) for the value types reactive
 // attributes can hold.
-func reactiveTruthy(value any) bool {
+func ReactiveTruthy(value any) bool {
 	if value == nil {
 		return false
 	}

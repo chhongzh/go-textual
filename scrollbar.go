@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -757,11 +761,11 @@ type ScrollBar struct {
 	// ScrollBarDefaultRenderer is used.
 	Renderer ScrollBarRendererFactory
 
-	windowVirtualSize *Reactive[int]
-	windowSize        *Reactive[int]
-	position          *Reactive[float64]
-	mouseOver         *Reactive[bool]
-	grabbed           *Reactive[*txgeom.Offset]
+	windowVirtualSize *txreactive.Reactive[int]
+	windowSize        *txreactive.Reactive[int]
+	position          *txreactive.Reactive[float64]
+	mouseOver         *txreactive.Reactive[bool]
+	grabbed           *txreactive.Reactive[*txgeom.Offset]
 }
 
 // NewScrollBar creates a ScrollBar (Python's ScrollBar(vertical=True,
@@ -777,11 +781,11 @@ func NewScrollBar(options ...ScrollBarOption) *ScrollBar {
 		Vertical:          config.vertical,
 		Thickness:         config.thickness,
 		GrabbedPosition:   0,
-		windowVirtualSize: NewReactive(100),
-		windowSize:        NewReactive(0),
-		position:          NewReactive(0.0),
-		mouseOver:         NewReactive(false),
-		grabbed:           NewReactive[*txgeom.Offset](nil),
+		windowVirtualSize: txreactive.NewReactive(100),
+		windowSize:        txreactive.NewReactive(0),
+		position:          txreactive.NewReactive(0.0),
+		mouseOver:         txreactive.NewReactive(false),
+		grabbed:           txreactive.NewReactive[*txgeom.Offset](nil),
 	}
 	// Python's validate_position: position has a granularity of 1/8 of a cell.
 	scrollbar.position.Validate(func(value float64) float64 {
@@ -798,7 +802,7 @@ func NewScrollBar(options ...ScrollBarOption) *ScrollBar {
 	bindings := []struct {
 		name     string
 		reactive interface {
-			Bind(ReactiveHost, string) error
+			Bind(txreactive.ReactiveHost, string) error
 		}
 	}{
 		{"window_virtual_size", scrollbar.windowVirtualSize},

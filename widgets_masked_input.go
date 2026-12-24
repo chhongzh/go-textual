@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
@@ -647,7 +651,7 @@ type MaskedInput struct {
 	Input
 
 	templateParser   *maskedTemplate
-	templateReactive *Reactive[string]
+	templateReactive *txreactive.Reactive[string]
 }
 
 func init() {
@@ -757,7 +761,7 @@ func (m *MaskedInput) initMaskedInputBase(owner any, template string, config mas
 
 	// Bind the template reactive (Python's `template: Reactive[str] = var("")`).
 	host := inputReactiveHost(owner, m)
-	m.templateReactive = NewVar("")
+	m.templateReactive = txreactive.NewVar("")
 	m.templateReactive.Watch(func(oldValue, value string) {
 		maskedInputDispatchWatchTemplate(m, oldValue, value)
 	})
@@ -813,7 +817,7 @@ func (m *MaskedInput) SetTemplate(template string) error {
 }
 
 // TemplateReactive returns the bound template reactive descriptor.
-func (m *MaskedInput) TemplateReactive() *Reactive[string] { return m.templateReactive }
+func (m *MaskedInput) TemplateReactive() *txreactive.Reactive[string] { return m.templateReactive }
 
 // WatchTemplate re-creates the template parser and, when mounted, revalidates
 // the value (Python's _watch_template).

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txrender "github.com/chhongzh/go-textualize/render"
 )
 
@@ -194,12 +198,12 @@ type RichLog struct {
 	// Highlighter is the Rich highlighter used when Highlight is true.
 	Highlighter rich.Highlighter
 
-	maxLinesReactive   *Reactive[widgetOptInt]
-	minWidthReactive   *Reactive[int]
-	wrapReactive       *Reactive[bool]
-	highlightReactive  *Reactive[bool]
-	markupReactive     *Reactive[bool]
-	autoScrollReactive *Reactive[bool]
+	maxLinesReactive   *txreactive.Reactive[widgetOptInt]
+	minWidthReactive   *txreactive.Reactive[int]
+	wrapReactive       *txreactive.Reactive[bool]
+	highlightReactive  *txreactive.Reactive[bool]
+	markupReactive     *txreactive.Reactive[bool]
+	autoScrollReactive *txreactive.Reactive[bool]
 
 	lines           []*txrender.Strip
 	startLine       int
@@ -254,13 +258,13 @@ func (r *RichLog) initRichLog(owner any, options ...any) {
 	r.deferredRenders = []DeferredRender{}
 	r.Highlighter = rich.NewReprHighlighter()
 
-	r.maxLinesReactive = NewVar(widgetOptInt{})
-	r.minWidthReactive = NewVar(78)
-	r.wrapReactive = NewVar(false)
-	r.highlightReactive = NewVar(false)
-	r.markupReactive = NewVar(false)
-	r.autoScrollReactive = NewVar(true)
-	if host, ok := owner.(ReactiveHost); ok {
+	r.maxLinesReactive = txreactive.NewVar(widgetOptInt{})
+	r.minWidthReactive = txreactive.NewVar(78)
+	r.wrapReactive = txreactive.NewVar(false)
+	r.highlightReactive = txreactive.NewVar(false)
+	r.markupReactive = txreactive.NewVar(false)
+	r.autoScrollReactive = txreactive.NewVar(true)
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = r.maxLinesReactive.Bind(host, "max_lines")
 		_ = r.minWidthReactive.Bind(host, "min_width")
 		_ = r.wrapReactive.Bind(host, "wrap")
@@ -321,7 +325,7 @@ func (r *RichLog) SetMaxLines(maxLines *int) error {
 }
 
 // MaxLinesReactive returns the bound max_lines reactive descriptor.
-func (r *RichLog) MaxLinesReactive() *Reactive[widgetOptInt] { return r.maxLinesReactive }
+func (r *RichLog) MaxLinesReactive() *txreactive.Reactive[widgetOptInt] { return r.maxLinesReactive }
 
 // MinWidth returns the minimum width of renderables (Python's min_width var).
 func (r *RichLog) MinWidth() int {
@@ -340,7 +344,7 @@ func (r *RichLog) SetMinWidth(minWidth int) error {
 }
 
 // MinWidthReactive returns the bound min_width reactive descriptor.
-func (r *RichLog) MinWidthReactive() *Reactive[int] { return r.minWidthReactive }
+func (r *RichLog) MinWidthReactive() *txreactive.Reactive[int] { return r.minWidthReactive }
 
 // Wrap reports whether word wrapping is enabled (Python's wrap var).
 func (r *RichLog) Wrap() bool {
@@ -359,7 +363,7 @@ func (r *RichLog) SetWrap(wrap bool) error {
 }
 
 // WrapReactive returns the bound wrap reactive descriptor.
-func (r *RichLog) WrapReactive() *Reactive[bool] { return r.wrapReactive }
+func (r *RichLog) WrapReactive() *txreactive.Reactive[bool] { return r.wrapReactive }
 
 // Highlight reports whether automatic highlighting is enabled (Python's
 // highlight var).
@@ -379,7 +383,7 @@ func (r *RichLog) SetHighlight(highlight bool) error {
 }
 
 // HighlightReactive returns the bound highlight reactive descriptor.
-func (r *RichLog) HighlightReactive() *Reactive[bool] { return r.highlightReactive }
+func (r *RichLog) HighlightReactive() *txreactive.Reactive[bool] { return r.highlightReactive }
 
 // Markup reports whether Rich console markup is applied to strings (Python's
 // markup var).
@@ -399,7 +403,7 @@ func (r *RichLog) SetMarkup(markup bool) error {
 }
 
 // MarkupReactive returns the bound markup reactive descriptor.
-func (r *RichLog) MarkupReactive() *Reactive[bool] { return r.markupReactive }
+func (r *RichLog) MarkupReactive() *txreactive.Reactive[bool] { return r.markupReactive }
 
 // AutoScroll reports whether the log automatically scrolls to the end on
 // write (Python's auto_scroll var).
@@ -419,7 +423,7 @@ func (r *RichLog) SetAutoScroll(autoScroll bool) error {
 }
 
 // AutoScrollReactive returns the bound auto_scroll reactive descriptor.
-func (r *RichLog) AutoScrollReactive() *Reactive[bool] { return r.autoScrollReactive }
+func (r *RichLog) AutoScrollReactive() *txreactive.Reactive[bool] { return r.autoScrollReactive }
 
 // ---------------------------------------------------------------------------
 // Lifecycle and rendering hooks

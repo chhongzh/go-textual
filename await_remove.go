@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
 // await_remove.go is a Go port of textual/await_remove.py.
 //
 // An optionally awaitable object returned by methods that remove widgets.
@@ -10,7 +14,7 @@ package textual
 // AwaitRemove).
 type AwaitRemove struct {
 	// Tasks are the awaitables to wait for.
-	Tasks []Awaitable
+	Tasks []txreactive.Awaitable
 	// PostRemove is an optional callback invoked after the tasks complete.
 	PostRemove func() error
 	// Caller records the caller's file and line when in debug mode (Python's
@@ -20,7 +24,7 @@ type AwaitRemove struct {
 
 // NewAwaitRemove creates an AwaitRemove for the given tasks (Python's
 // AwaitRemove(tasks, post_remove=None)).
-func NewAwaitRemove(tasks []Awaitable, postRemove func() error) *AwaitRemove {
+func NewAwaitRemove(tasks []txreactive.Awaitable, postRemove func() error) *AwaitRemove {
 	return &AwaitRemove{
 		Tasks:      tasks,
 		PostRemove: postRemove,
@@ -59,7 +63,7 @@ func (a *AwaitRemove) Call() error {
 // AwaitRemoveFromCallbacks creates an AwaitRemove whose tasks run the given
 // callbacks. It is a convenience for Go callers, which have no asyncio Tasks.
 func AwaitRemoveFromCallbacks(postRemove func() error, callbacks ...func() error) *AwaitRemove {
-	tasks := make([]Awaitable, len(callbacks))
+	tasks := make([]txreactive.Awaitable, len(callbacks))
 	for index, callback := range callbacks {
 		tasks[index] = AwaitableFunc(callback)
 	}
@@ -78,4 +82,4 @@ func (f AwaitableFunc) Await() error {
 }
 
 // Compile-time interface check.
-var _ Awaitable = (*AwaitRemove)(nil)
+var _ txreactive.Awaitable = (*AwaitRemove)(nil)

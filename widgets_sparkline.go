@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -137,8 +141,8 @@ func WithSparklineWidgetSummaryFunction(summaryFunction func([]float64) float64)
 type SparklineWidget struct {
 	Widget
 
-	dataReactive            *Reactive[[]float64]
-	summaryFunctionReactive *Reactive[func([]float64) float64]
+	dataReactive            *txreactive.Reactive[[]float64]
+	summaryFunctionReactive *txreactive.Reactive[func([]float64) float64]
 
 	minColor *txcolor.Color
 	maxColor *txcolor.Color
@@ -170,8 +174,8 @@ func (s *SparklineWidget) initSparklineWidget(owner any, config sparklineWidgetC
 	s.Widget.Init(owner, widgetOptions...)
 
 	host := widgetReactiveHost(owner, &s.Widget)
-	s.dataReactive = NewReactive[[]float64](nil)
-	s.summaryFunctionReactive = NewReactive[func([]float64) float64](sparklineWidgetMax)
+	s.dataReactive = txreactive.NewReactive[[]float64](nil)
+	s.summaryFunctionReactive = txreactive.NewReactive[func([]float64) float64](sparklineWidgetMax)
 	if err := s.dataReactive.Bind(host, "data"); err != nil {
 		panic(err)
 	}
@@ -220,7 +224,7 @@ func (s *SparklineWidget) Data() []float64 { return s.dataReactive.Get() }
 func (s *SparklineWidget) SetData(data []float64) error { return s.dataReactive.Set(data) }
 
 // DataReactive returns the bound data reactive.
-func (s *SparklineWidget) DataReactive() *Reactive[[]float64] { return s.dataReactive }
+func (s *SparklineWidget) DataReactive() *txreactive.Reactive[[]float64] { return s.dataReactive }
 
 // SummaryFunction returns the function that computes the value that represents
 // each bar (Python's Sparkline.summary_function).
@@ -235,7 +239,7 @@ func (s *SparklineWidget) SetSummaryFunction(summaryFunction func([]float64) flo
 }
 
 // SummaryFunctionReactive returns the bound summary_function reactive.
-func (s *SparklineWidget) SummaryFunctionReactive() *Reactive[func([]float64) float64] {
+func (s *SparklineWidget) SummaryFunctionReactive() *txreactive.Reactive[func([]float64) float64] {
 	return s.summaryFunctionReactive
 }
 

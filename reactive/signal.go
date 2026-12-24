@@ -1,4 +1,4 @@
-package textual
+package reactive
 
 import (
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
@@ -99,7 +99,7 @@ type signalCallback[T any] struct {
 }
 
 type signalSubscription[T any] struct {
-	node      SignalNode
+	Node      SignalNode
 	callbacks []signalCallback[T]
 }
 
@@ -109,7 +109,7 @@ type Signal[T any] struct {
 	mu            sync.Mutex
 	owner         SignalOwner
 	name          string
-	subscriptions []*signalSubscription[T]
+	Subscriptions []*signalSubscription[T]
 	onError       func(node SignalNode, err error)
 }
 
@@ -186,14 +186,14 @@ func (s *Signal[T]) Subscribe(node SignalNode, callback func(T), immediate ...bo
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, subscription := range s.subscriptions {
-		if sameSignalNode(subscription.node, node) {
+	for _, subscription := range s.Subscriptions {
+		if sameSignalNode(subscription.Node, node) {
 			subscription.callbacks = append(subscription.callbacks, entry)
 			return nil
 		}
 	}
-	s.subscriptions = append(s.subscriptions, &signalSubscription[T]{
-		node:      node,
+	s.Subscriptions = append(s.Subscriptions, &signalSubscription[T]{
+		Node:      node,
 		callbacks: []signalCallback[T]{entry},
 	})
 	return nil
@@ -207,13 +207,13 @@ func (s *Signal[T]) Unsubscribe(node SignalNode) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	kept := s.subscriptions[:0]
-	for _, subscription := range s.subscriptions {
-		if !sameSignalNode(subscription.node, node) {
+	kept := s.Subscriptions[:0]
+	for _, subscription := range s.Subscriptions {
+		if !sameSignalNode(subscription.Node, node) {
 			kept = append(kept, subscription)
 		}
 	}
-	s.subscriptions = kept
+	s.Subscriptions = kept
 }
 
 // publishCallback invokes a single callback, recovering panics and routing
@@ -242,7 +242,7 @@ func (s *Signal[T]) Publish(data T) {
 		return
 	}
 	s.mu.Lock()
-	if len(s.subscriptions) == 0 {
+	if len(s.Subscriptions) == 0 {
 		s.mu.Unlock()
 		return
 	}
@@ -262,17 +262,17 @@ func (s *Signal[T]) Publish(data T) {
 		}
 	}
 	// Snapshot subscriptions and their callbacks.
-	entries := make([]signalSubscription[T], 0, len(s.subscriptions))
-	for _, subscription := range s.subscriptions {
+	entries := make([]signalSubscription[T], 0, len(s.Subscriptions))
+	for _, subscription := range s.Subscriptions {
 		entries = append(entries, signalSubscription[T]{
-			node:      subscription.node,
+			Node:      subscription.Node,
 			callbacks: append([]signalCallback[T](nil), subscription.callbacks...),
 		})
 	}
 	s.mu.Unlock()
 
 	for _, entry := range entries {
-		node := entry.node
+		node := entry.Node
 		if node == nil || !node.SignalIsRunning() || !node.SignalIsAttached() || node.SignalIsPruning() {
 			s.Unsubscribe(node)
 			continue

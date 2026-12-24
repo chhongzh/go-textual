@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -365,10 +369,10 @@ func WithButtonTooltip(tooltip any) ButtonOption {
 type Button struct {
 	Widget
 
-	labelReactive   *Reactive[*Content]
-	variantReactive *Reactive[string]
-	compactReactive *Reactive[bool]
-	flatReactive    *Reactive[bool]
+	labelReactive   *txreactive.Reactive[*Content]
+	variantReactive *txreactive.Reactive[string]
+	compactReactive *txreactive.Reactive[bool]
+	flatReactive    *txreactive.Reactive[bool]
 
 	// Action is the optional action to run when the button is pressed
 	// (Python's action attribute; nil/empty when unset).
@@ -450,8 +454,8 @@ func (b *Button) initButton(owner any, label any, config buttonConfig, options [
 	}
 	content := buttonContentFromText(labelValue)
 
-	b.labelReactive = NewReactive[*Content](EmptyContent())
-	b.variantReactive = NewReactive(ButtonVariantDefault, WithReactiveInit(false))
+	b.labelReactive = txreactive.NewReactive[*Content](EmptyContent())
+	b.variantReactive = txreactive.NewReactive(ButtonVariantDefault, txreactive.WithReactiveInit(false))
 	b.variantReactive.Validate(func(variant string) string {
 		if _, ok := validButtonVariants[variant]; !ok {
 			panic(NewInvalidButtonVariant(buttonVariantsMessage))
@@ -461,8 +465,8 @@ func (b *Button) initButton(owner any, label any, config buttonConfig, options [
 	b.variantReactive.Watch(func(oldVariant, variant string) {
 		b.WatchVariant(oldVariant, variant)
 	})
-	b.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
-	b.flatReactive = NewReactive(false)
+	b.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
+	b.flatReactive = txreactive.NewReactive(false)
 	b.flatReactive.Watch(func(flat bool) { b.WatchFlat(flat) })
 
 	_ = b.labelReactive.Bind(b, "label")
@@ -526,7 +530,7 @@ func (b *Button) SetLabel(label any) error {
 }
 
 // LabelReactive returns the bound label reactive.
-func (b *Button) LabelReactive() *Reactive[*Content] { return b.labelReactive }
+func (b *Button) LabelReactive() *txreactive.Reactive[*Content] { return b.labelReactive }
 
 // ValidateLabel parses markup for the label (Python's validate_label).
 func (b *Button) ValidateLabel(label any) *Content {
@@ -553,7 +557,7 @@ func (b *Button) SetVariant(variant string) error {
 }
 
 // VariantReactive returns the bound variant reactive.
-func (b *Button) VariantReactive() *Reactive[string] { return b.variantReactive }
+func (b *Button) VariantReactive() *txreactive.Reactive[string] { return b.variantReactive }
 
 // ValidateVariant validates a button variant (Python's validate_variant). It
 // panics with an *InvalidButtonVariant for unknown variants.
@@ -578,7 +582,7 @@ func (b *Button) Flat() bool { return b.flatReactive.Get() }
 func (b *Button) SetFlat(flat bool) error { return b.flatReactive.Set(flat) }
 
 // FlatReactive returns the bound flat reactive.
-func (b *Button) FlatReactive() *Reactive[bool] { return b.flatReactive }
+func (b *Button) FlatReactive() *txreactive.Reactive[bool] { return b.flatReactive }
 
 // WatchFlat updates the flat/default style classes (Python's watch_flat).
 func (b *Button) WatchFlat(flat bool) {
@@ -593,7 +597,7 @@ func (b *Button) Compact() bool { return b.compactReactive.Get() }
 func (b *Button) SetCompact(compact bool) error { return b.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive.
-func (b *Button) CompactReactive() *Reactive[bool] { return b.compactReactive }
+func (b *Button) CompactReactive() *txreactive.Reactive[bool] { return b.compactReactive }
 
 // HasAction reports whether an action was provided for this button.
 func (b *Button) HasAction() bool { return b.actionSet || b.Action != "" }

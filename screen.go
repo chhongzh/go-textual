@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -449,13 +453,13 @@ type Screen struct {
 
 	// ScreenLayoutRefreshSignal is published when the screen's layout is
 	// refreshed (Python screen_layout_refresh_signal).
-	ScreenLayoutRefreshSignal *Signal[any]
+	ScreenLayoutRefreshSignal *txreactive.Signal[any]
 	// BindingsUpdatedSignal is published when bindings are refreshed (Python
 	// bindings_updated_signal).
-	BindingsUpdatedSignal *Signal[any]
+	BindingsUpdatedSignal *txreactive.Signal[any]
 	// TextSelectionStartedSignal is published when text selection starts
 	// (Python text_selection_started_signal).
-	TextSelectionStartedSignal *Signal[any]
+	TextSelectionStartedSignal *txreactive.Signal[any]
 
 	// ---- Internal state ----
 
@@ -604,9 +608,9 @@ func (s *Screen) Init(owner any, options ...WidgetOption) {
 			s.AllowInMaximizedView = &selector
 		}
 	}
-	s.ScreenLayoutRefreshSignal = NewSignal[any](s, "layout-refresh")
-	s.BindingsUpdatedSignal = NewSignal[any](s, "bindings_updated")
-	s.TextSelectionStartedSignal = NewSignal[any](s, "selection_started")
+	s.ScreenLayoutRefreshSignal = txreactive.NewSignal[any](s, "layout-refresh")
+	s.BindingsUpdatedSignal = txreactive.NewSignal[any](s, "bindings_updated")
+	s.TextSelectionStartedSignal = txreactive.NewSignal[any](s, "selection_started")
 }
 
 func (s *Screen) selectionsInit() {
@@ -4726,6 +4730,6 @@ func (a *screenCompositorAdapter) RenderInline(size txgeom.Size, screenStack []a
 
 // Compile-time checks.
 var (
-	_ InvokeLaterHost = (*Screen)(nil)
-	_ SignalOwner     = (*Screen)(nil)
+	_ InvokeLaterHost        = (*Screen)(nil)
+	_ txreactive.SignalOwner = (*Screen)(nil)
 )

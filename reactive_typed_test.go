@@ -152,7 +152,7 @@ func TestWatchChangesTyped(t *testing.T) {
 	if !reflect.DeepEqual(calls, want) {
 		t.Fatalf("calls after unwatch = %v, want %v", calls, want)
 	}
-	if got := host.state.watcherCount("count"); got != 0 {
+	if got := host.state.WatcherCount("count"); got != 0 {
 		t.Fatalf("watcher count after unwatch = %d, want 0", got)
 	}
 }
@@ -205,7 +205,7 @@ func TestWatchChangesClosingOwnerAndNilHost(t *testing.T) {
 	if calls != 0 {
 		t.Fatalf("closing owner watcher called %d times", calls)
 	}
-	if got := host.state.watcherCount("count"); got != 0 {
+	if got := host.state.WatcherCount("count"); got != 0 {
 		t.Fatalf("closing owner watcher not pruned: count=%d", got)
 	}
 
@@ -378,7 +378,7 @@ func TestWatchReactiveConcurrentSetAndWatchChanges(t *testing.T) {
 		}
 	}()
 	wg.Wait()
-	if got := host.state.watcherCount("count"); got != 0 {
+	if got := host.state.WatcherCount("count"); got != 0 {
 		t.Fatalf("watcher count after concurrent unwatch = %d, want 0", got)
 	}
 }
@@ -397,7 +397,7 @@ func TestReactiveStateConcurrentAccess(t *testing.T) {
 			for index := 0; index < 50; index++ {
 				_ = host.ReactiveState().HasAttribute("count")
 				_ = host.ReactiveState().AttributeNames()
-				_ = host.state.watcherCount("count")
+				_ = host.state.WatcherCount("count")
 				unwatch := reactive.WatchChanges(host, func(oldValue, newValue int) {}, WithWatchInit(false))
 				unwatch()
 			}

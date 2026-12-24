@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -146,8 +150,8 @@ type checkboxMarker interface {
 type ToggleButton struct {
 	Static
 
-	valueReactive   *Reactive[bool]
-	compactReactive *Reactive[bool]
+	valueReactive   *txreactive.Reactive[bool]
+	compactReactive *txreactive.Reactive[bool]
 
 	labelContent   *Content
 	buttonFirst    bool
@@ -236,9 +240,9 @@ func (t *ToggleButton) initToggleButton(owner any, label any, options []any) {
 		}
 	}
 
-	t.valueReactive = NewReactive(false, WithReactiveInit(false))
+	t.valueReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(false))
 	t.valueReactive.Watch(func(value bool) { t.WatchValue(value) })
-	t.compactReactive = NewReactive(false, WithReactiveToggleClass("-textual-compact"))
+	t.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
 	_ = t.valueReactive.Bind(t, "value")
 	_ = t.compactReactive.Bind(t, "compact")
 
@@ -400,7 +404,7 @@ func (t *ToggleButton) Value() bool { return t.valueReactive.Get() }
 func (t *ToggleButton) SetValue(value bool) error { return t.valueReactive.Set(value) }
 
 // ValueReactive returns the bound value reactive.
-func (t *ToggleButton) ValueReactive() *Reactive[bool] { return t.valueReactive }
+func (t *ToggleButton) ValueReactive() *txreactive.Reactive[bool] { return t.valueReactive }
 
 // Compact returns whether compact display is enabled (Python's
 // ToggleButton.compact reactive).
@@ -410,7 +414,7 @@ func (t *ToggleButton) Compact() bool { return t.compactReactive.Get() }
 func (t *ToggleButton) SetCompact(compact bool) error { return t.compactReactive.Set(compact) }
 
 // CompactReactive returns the bound compact reactive.
-func (t *ToggleButton) CompactReactive() *Reactive[bool] { return t.compactReactive }
+func (t *ToggleButton) CompactReactive() *txreactive.Reactive[bool] { return t.compactReactive }
 
 // WatchValue applies the `-on` class and posts the Changed message (Python's
 // ToggleButton.watch_value).

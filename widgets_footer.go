@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+)
+
+import (
 	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
@@ -286,7 +290,7 @@ type FooterKey struct {
 	Action string
 
 	disabledFlag    bool
-	compactReactive *Reactive[bool]
+	compactReactive *txreactive.Reactive[bool]
 }
 
 // Init initializes the embedded FooterKey for a type that embeds it (Python's
@@ -339,11 +343,11 @@ func (k *FooterKey) initFooterKey(owner any, key, keyDisplay, description, actio
 		k.SetTooltip(config.tooltip)
 	}
 
-	k.compactReactive = NewReactive(true, WithReactiveInit(true))
+	k.compactReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
 	k.compactReactive.PrivateWatch(func(value bool) {
 		k.dispatchWatchCompact(value)
 	})
-	if host, ok := owner.(ReactiveHost); ok {
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = k.compactReactive.Bind(host, "compact")
 	}
 }
@@ -378,7 +382,7 @@ func (k *FooterKey) SetCompact(compact bool) error {
 }
 
 // CompactReactive returns the bound compact reactive descriptor.
-func (k *FooterKey) CompactReactive() *Reactive[bool] { return k.compactReactive }
+func (k *FooterKey) CompactReactive() *txreactive.Reactive[bool] { return k.compactReactive }
 
 // Disabled reports whether the key is displayed as disabled.
 func (k *FooterKey) Disabled() bool { return k.disabledFlag }
@@ -565,10 +569,10 @@ func init() {
 type Footer struct {
 	ScrollableContainer
 
-	compactReactive            *Reactive[bool]
-	bindingsReadyReactive      *Reactive[bool]
-	showCommandPaletteReactive *Reactive[bool]
-	combineGroupsReactive      *Reactive[bool]
+	compactReactive            *txreactive.Reactive[bool]
+	bindingsReadyReactive      *txreactive.Reactive[bool]
+	showCommandPaletteReactive *txreactive.Reactive[bool]
+	combineGroupsReactive      *txreactive.Reactive[bool]
 
 	mountScreen any
 }
@@ -623,14 +627,14 @@ func (f *Footer) initFooter(owner any, options ...any) {
 	}
 	f.Widget.Init(owner, widgetOptions...)
 
-	f.compactReactive = NewReactive(false, WithReactiveInit(true), WithReactiveToggleClass("-compact"))
+	f.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveToggleClass("-compact"))
 	f.compactReactive.PrivateWatch(func(compact bool) {
 		f.dispatchCompactChanged(compact)
 	})
-	f.bindingsReadyReactive = NewReactive(false, WithReactiveInit(true), WithReactiveRepaint(false))
-	f.showCommandPaletteReactive = NewReactive(true, WithReactiveInit(true))
-	f.combineGroupsReactive = NewReactive(true, WithReactiveInit(true))
-	if host, ok := owner.(ReactiveHost); ok {
+	f.bindingsReadyReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveRepaint(false))
+	f.showCommandPaletteReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
+	f.combineGroupsReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
+	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = f.compactReactive.Bind(host, "compact")
 		_ = f.bindingsReadyReactive.Bind(host, "_bindings_ready")
 		_ = f.showCommandPaletteReactive.Bind(host, "show_command_palette")
@@ -675,7 +679,7 @@ func (f *Footer) SetCompact(compact bool) error {
 }
 
 // CompactReactive returns the bound compact reactive descriptor.
-func (f *Footer) CompactReactive() *Reactive[bool] { return f.compactReactive }
+func (f *Footer) CompactReactive() *txreactive.Reactive[bool] { return f.compactReactive }
 
 // dispatchCompactChanged propagates the compact state to the footer's keys and
 // calls a subclass WatchCompact override when present (Python's FooterKey
@@ -746,7 +750,7 @@ func (f *Footer) SetBindingsReady(ready bool) error {
 }
 
 // BindingsReadyReactive returns the bound _bindings_ready reactive descriptor.
-func (f *Footer) BindingsReadyReactive() *Reactive[bool] { return f.bindingsReadyReactive }
+func (f *Footer) BindingsReadyReactive() *txreactive.Reactive[bool] { return f.bindingsReadyReactive }
 
 // ShowCommandPalette reports whether the command palette key is shown
 // (Python's show_command_palette reactive).
@@ -767,7 +771,9 @@ func (f *Footer) SetShowCommandPalette(show bool) error {
 
 // ShowCommandPaletteReactive returns the bound show_command_palette reactive
 // descriptor.
-func (f *Footer) ShowCommandPaletteReactive() *Reactive[bool] { return f.showCommandPaletteReactive }
+func (f *Footer) ShowCommandPaletteReactive() *txreactive.Reactive[bool] {
+	return f.showCommandPaletteReactive
+}
 
 // CombineGroups reports whether bindings in the same group are combined
 // (Python's combine_groups reactive).
@@ -787,7 +793,7 @@ func (f *Footer) SetCombineGroups(combine bool) error {
 }
 
 // CombineGroupsReactive returns the bound combine_groups reactive descriptor.
-func (f *Footer) CombineGroupsReactive() *Reactive[bool] { return f.combineGroupsReactive }
+func (f *Footer) CombineGroupsReactive() *txreactive.Reactive[bool] { return f.combineGroupsReactive }
 
 // footerBindingEntry is a displayed binding: binding, enabled and tooltip.
 type footerBindingEntry struct {
@@ -850,11 +856,13 @@ func footerOrderedActiveBindings(screen any) []txbinding.ActiveBinding {
 }
 
 // footerBindingsSignal returns the screen's BindingsUpdatedSignal, or nil.
-func footerBindingsSignal(screen any) *Signal[any] {
+func footerBindingsSignal(screen any) *txreactive.Signal[any] {
 	if screen == nil {
 		return nil
 	}
-	if provider, ok := screen.(interface{ BindingsUpdatedSignal() *Signal[any] }); ok {
+	if provider, ok := screen.(interface {
+		BindingsUpdatedSignal() *txreactive.Signal[any]
+	}); ok {
 		return provider.BindingsUpdatedSignal()
 	}
 	if base := screenOf(screen); base != nil {

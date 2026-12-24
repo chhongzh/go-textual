@@ -2173,11 +2173,11 @@ func TestDOMNodeReactiveIntegration(t *testing.T) {
 	// ResetReactive / ClearWatchers clear state.
 	widget.ClearWatchers()
 	state := widget.ReactiveState()
-	if len(state.watchers) != 0 {
-		t.Fatalf("ClearWatchers left %d watchers", len(state.watchers))
+	if len(state.Watchers) != 0 {
+		t.Fatalf("ClearWatchers left %d watchers", len(state.Watchers))
 	}
 	widget.ResetReactive()
-	if state.watchers != nil || state.computes != nil {
+	if state.Watchers != nil || state.Computes != nil {
 		t.Fatalf("ResetReactive did not reset watchers/computes")
 	}
 }
