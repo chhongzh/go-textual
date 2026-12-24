@@ -1702,7 +1702,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 			contentWidth = new(big.Rat)
 		}
 	}
-	if extrema.MaxWidth != nil && !(container.Width == 0 && !layoutScalarIsCells(styles.MaxWidth()) && layoutWidgetParentAutoWidth(widget)) {
+	if extrema.MaxWidth != nil && (container.Width != 0 || layoutScalarIsCells(styles.MaxWidth()) || !layoutWidgetParentAutoWidth(widget)) {
 		if contentWidth.Cmp(extrema.MaxWidth) > 0 {
 			contentWidth = txrender.RatClone(extrema.MaxWidth)
 		}
@@ -1753,7 +1753,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 			contentHeight = new(big.Rat)
 		}
 	}
-	if extrema.MaxHeight != nil && !(container.Height == 0 && !layoutScalarIsCells(styles.MaxHeight()) && layoutWidgetParentAutoHeight(widget)) {
+	if extrema.MaxHeight != nil && (container.Height != 0 || layoutScalarIsCells(styles.MaxHeight()) || !layoutWidgetParentAutoHeight(widget)) {
 		if contentHeight.Cmp(extrema.MaxHeight) > 0 {
 			contentHeight = txrender.RatClone(extrema.MaxHeight)
 		}

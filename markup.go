@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -415,21 +416,21 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 			}
 
 		case "token":
-			switch {
-			case tokenValue == "link":
+			switch tokenValue {
+			case "link":
 				if _, ok := meta["link"]; !ok {
 					meta["link"] = ""
 				}
-			case tokenValue == "on":
+			case "on":
 				isBackground = true
-			case tokenValue == "auto":
+			case "auto":
 				automatic := txcolor.Automatic()
 				if isBackground {
 					background = &automatic
 				} else {
 					color = &automatic
 				}
-			case tokenValue == "not":
+			case "not":
 				styleState = false
 			default:
 				if _, ok := MarkupStyleNames[tokenValue]; ok {
@@ -667,7 +668,7 @@ func markupSpanStyleFromString(style string) string { return style }
 func ToContent(markup string, style any, templateVariables map[string]any) (*Content, error) {
 	content, err := toContent(markup, style, templateVariables)
 	if err != nil {
-		if _, ok := err.(*txcsstokenizer.UnexpectedEnd); ok {
+		if _, ok := errors.AsType[*txcsstokenizer.UnexpectedEnd](err); ok {
 			return nil, NewMarkupError("Unexpected end of markup; are you missing a closing square bracket?")
 		}
 		return nil, NewMarkupError(err.Error())
@@ -720,9 +721,10 @@ func toContent(markup string, style any, templateVariables map[string]any) (*Con
 				if inner.Name == "end_tag" {
 					break
 				}
-				if inner.Name == "text" {
+				switch inner.Name {
+				case "text":
 					containsText = true
-				} else if inner.Name == "eof" {
+				case "eof":
 					eof = true
 				}
 				tagText.WriteString(inner.Value)

@@ -53,7 +53,7 @@ func (a *displayTestApp) Compose() []any {
 
 func TestDisplayWritesCompositorUpdateToDriver(t *testing.T) {
 	app := &displayTestApp{}
-	app.App.Init(app, WithAppDriverClass(func(application *App, options ...DriverOption) DriverInterface {
+	app.Init(app, WithAppDriverClass(func(application *App, options ...DriverOption) DriverInterface {
 		return &displayCaptureDriver{BaseDriver: NewDriver(application, options...)}
 	}))
 	err := app.Run(
@@ -86,7 +86,7 @@ func TestDisplayWritesCompositorUpdateToDriver(t *testing.T) {
 
 func TestDisplayIgnoresHeadlessDriverAndBatches(t *testing.T) {
 	app := &displayTestApp{}
-	app.App.Init(app)
+	app.Init(app)
 	capture := &displayCaptureDriver{BaseDriver: NewDriver(&app.App)}
 	app.mu.Lock()
 	app.driver = capture
@@ -99,7 +99,7 @@ func TestDisplayIgnoresHeadlessDriverAndBatches(t *testing.T) {
 	}
 
 	// Running but batch count > 0: nothing should be written.
-	app.MessagePump.SetRunning(true)
+	app.SetRunning(true)
 	app.BeginBatch()
 	app.Display(nil, &LayoutUpdate{})
 	app.EndBatch()
@@ -129,12 +129,12 @@ func TestAppSplitChunks(t *testing.T) {
 
 func TestSynchronizedOutputWritesSyncMarkers(t *testing.T) {
 	app := &displayTestApp{}
-	app.App.Init(app)
+	app.Init(app)
 	capture := &displayCaptureDriver{BaseDriver: NewDriver(&app.App)}
 	app.mu.Lock()
 	app.driver = capture
 	app.mu.Unlock()
-	app.MessagePump.SetRunning(true)
+	app.SetRunning(true)
 	app.syncAvailable.Store(true)
 	app.Display(nil, &LayoutUpdate{})
 	out := capture.String()

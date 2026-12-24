@@ -43,7 +43,7 @@ type Help struct {
 // NewHelp creates the help screen.
 func NewHelp() *Help {
 	help := &Help{}
-	help.Screen.Init(help)
+	help.Init(help)
 	return help
 }
 
@@ -98,7 +98,7 @@ func NewWinnerMessage(options ...any) *WinnerMessage {
 			widgetOptions = append(widgetOptions, widgetOption)
 		}
 	}
-	winner.Label.Init(winner, widgetOptions...)
+	winner.Init(winner, widgetOptions...)
 	return winner
 }
 
@@ -139,7 +139,7 @@ type GameHeader struct {
 // NewGameHeader creates the game header.
 func NewGameHeader() *GameHeader {
 	header := &GameHeader{}
-	header.Widget.Init(header)
+	header.Init(header)
 
 	// moves = reactive(0); watch_moves
 	header.moves = textual.NewReactive(0)
@@ -232,7 +232,7 @@ type GameCell struct {
 // GameCell(row, col)).
 func NewGameCell(row, col int) *GameCell {
 	cell := &GameCell{Row: row, Col: col}
-	cell.Button.Init(cell, textual.WithID(gameCellID(row, col)))
+	cell.Init(cell, textual.WithID(gameCellID(row, col)))
 	// Python: super().__init__("", id=self.at(row, col)) — the button label is
 	// the empty string (Button.Init defaults to the styled CSS identifier).
 	if err := cell.SetLabel(""); err != nil {
@@ -249,7 +249,7 @@ type GameGrid struct {
 // NewGameGrid creates the game grid.
 func NewGameGrid() *GameGrid {
 	grid := &GameGrid{}
-	grid.Widget.Init(grid)
+	grid.Init(grid)
 	return grid
 }
 
@@ -291,7 +291,7 @@ type Game struct {
 // NewGame creates the game screen.
 func NewGame() *Game {
 	game := &Game{}
-	game.Screen.Init(game)
+	game.Init(game)
 	return game
 }
 
@@ -525,7 +525,7 @@ type FiveByFive struct {
 // NewFiveByFive creates the 5x5 app.
 func NewFiveByFive() *FiveByFive {
 	app := &FiveByFive{}
-	app.App.Init(app,
+	app.Init(app,
 		textual.WithAppCSS(fiveByFiveTCSS),
 		textual.WithAppTitle("5x5 -- A little annoying puzzle"),
 		textual.WithAppScreens(map[string]any{

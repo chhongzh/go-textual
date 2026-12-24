@@ -11,6 +11,7 @@ package textual
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"sort"
@@ -900,11 +901,11 @@ func TestOracleMessageDispatchAndBubbling(t *testing.T) {
 	for index, testCase := range cases {
 		var rootCalls, midCalls, leafCalls []string
 		root := &oracleDispatchRoot{oracleDispatchBase: oracleDispatchBase{label: "root", calls: &rootCalls}}
-		root.MessagePump.Init(root, nil)
+		root.Init(root, nil)
 		mid := &oracleDispatchMid{oracleDispatchBase: oracleDispatchBase{label: "mid", calls: &midCalls}}
-		mid.MessagePump.Init(mid, &root.MessagePump)
+		mid.Init(mid, &root.MessagePump)
 		leaf := &oracleDispatchLeaf{oracleDispatchMid: oracleDispatchMid{oracleDispatchBase: oracleDispatchBase{label: "leaf", calls: &leafCalls}}}
-		leaf.MessagePump.Init(leaf, &mid.MessagePump)
+		leaf.Init(leaf, &mid.MessagePump)
 		leaf.stopOnKey = testCase.Stop
 		leaf.preventOnKey = testCase.Prevent
 		leaf.stopOnPing = testCase.Stop
@@ -1454,7 +1455,7 @@ func TestOracleBindingsMakeBindings(t *testing.T) {
 				continue
 			}
 			errorName := "BindingError"
-			if _, ok := err.(*InvalidBinding); ok {
+			if _, ok := errors.AsType[*InvalidBinding](err); ok {
 				errorName = "InvalidBinding"
 			}
 			if errorName != expected.Error {
@@ -1733,7 +1734,7 @@ func TestOracleBindingsMap(t *testing.T) {
 	}
 	if _, err := bm.GetBindingsForKey("zzz"); err == nil {
 		t.Errorf("GetBindingsForKey(zzz) should fail")
-	} else if _, ok := err.(*NoBinding); !ok {
+	} else if _, ok := errors.AsType[*NoBinding](err); !ok {
 		t.Errorf("GetBindingsForKey(zzz) error = %T, want *NoBinding", err)
 	}
 	present, err := bm.GetBindingsForKey("h")
@@ -2392,7 +2393,7 @@ func oracleEmbedsType(t, target reflect.Type) bool {
 	if t == nil {
 		return false
 	}
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	if t == target {

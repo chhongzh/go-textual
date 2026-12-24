@@ -125,7 +125,7 @@ func tabsWatchDisabled(w *Widget, disabled bool) {
 		if app := w.App(); app != nil {
 			if provider, ok := app.(interface{ MouseOver() any }); ok {
 				if mouseOver := provider.MouseOver(); mouseOver != nil {
-					w.MessagePump.queue.put(NewLeave(mouseOver))
+					w.queue.put(NewLeave(mouseOver))
 				}
 			}
 		}
@@ -1034,9 +1034,7 @@ func (t *Tabs) Clear() *AwaitComplete {
 			return nil
 		}
 		nodes := make([]any, 0, query.Len())
-		for _, node := range query.Nodes() {
-			nodes = append(nodes, node)
-		}
+		nodes = append(nodes, query.Nodes()...)
 		return tabsPrune(t.App(), nodes, t)
 	})
 }

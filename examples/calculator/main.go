@@ -44,7 +44,7 @@ type CalculatorApp struct {
 // NewCalculatorApp creates the calculator app.
 func NewCalculatorApp() *CalculatorApp {
 	app := &CalculatorApp{}
-	app.App.Init(app, textual.WithAppCSS(calculatorCSS))
+	app.Init(app, textual.WithAppCSS(calculatorCSS))
 
 	app.left = decimalZero
 	app.right = decimalZero

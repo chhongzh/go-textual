@@ -4,6 +4,7 @@ package textual
 // ContentSwitcher and other widget modules.
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -516,7 +517,7 @@ func TestCoverageWidgetsFooterEdgeBindings(t *testing.T) {
 		}
 		return wllBoolPtr(true)
 	}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool {
 			keys := wllCollectFooterKeys(footer)
@@ -942,8 +943,8 @@ func TestCoverageWidgetsKeyPanelHelpers(t *testing.T) {
 			{Node: keyWidget, Bindings: chainBindings},
 		},
 	}
-	provider.Screen.Init(provider)
-	bt.MessagePump.Attach(&provider.MessagePump)
+	provider.Init(provider)
+	bt.Attach(&provider.MessagePump)
 	ordered := bt.activeBindingsOrdered()
 	if len(ordered) != 2 || ordered[0].Binding.Key != "b" || ordered[1].Binding.Key != "a" {
 		t.Errorf("activeBindingsOrdered = %v", ordered)
@@ -951,18 +952,18 @@ func TestCoverageWidgetsKeyPanelHelpers(t *testing.T) {
 
 	// Screen without ModalBindingChain returns nil.
 	bare := &cwaBareScreen{}
-	bare.Widget.Init(bare)
+	bare.Init(bare)
 	bt2 := NewBindingsTable()
-	bt2.MessagePump.Attach(&bare.MessagePump)
+	bt2.Attach(&bare.MessagePump)
 	if got := bt2.activeBindingsOrdered(); got != nil {
 		t.Errorf("activeBindingsOrdered non-provider = %v", got)
 	}
 
 	// Chain provider without ActiveBindings.
 	chainOnly := &cwaChainOnlyScreen{}
-	chainOnly.Widget.Init(chainOnly)
+	chainOnly.Init(chainOnly)
 	bt3 := NewBindingsTable()
-	bt3.MessagePump.Attach(&chainOnly.MessagePump)
+	bt3.Attach(&chainOnly.MessagePump)
 	if got := bt3.activeBindingsOrdered(); got != nil {
 		t.Errorf("activeBindingsOrdered chain-only = %v", got)
 	}
@@ -1043,7 +1044,7 @@ func TestCoverageWidgetsKeyPanelWidget(t *testing.T) {
 		NewBinding("a", "act", WithBindingDescription("Action"), WithBindingKeyDisplay("K")),
 		NewBinding("b", "act", WithBindingDescription("Action"), WithBindingKeyDisplay("K")),
 	}}
-	app.App.Init(app)
+	app.Init(app)
 	var tableWidget *BindingsTable
 	for _, w := range app.widgets {
 		tableWidget, _ = w.(*BindingsTable)
@@ -1316,7 +1317,7 @@ func TestCoverageWidgetsTabsHelpers(t *testing.T) {
 	}
 	taskErr := fmt.Errorf("task failed")
 	awaitRemove := NewAwaitRemove([]Awaitable{nil, AwaitableFunc(func() error { return taskErr })}, nil)
-	if err := tabsAwaitRemove(NewStatic("app-node"), awaitRemove); err != taskErr {
+	if err := tabsAwaitRemove(NewStatic("app-node"), awaitRemove); !errors.Is(err, taskErr) {
 		t.Errorf("tabsAwaitRemove error = %v, want %v", err, taskErr)
 	}
 	if err := tabsAwaitRemove(nil, NewAwaitRemove(nil, nil)); err != nil {
@@ -2214,7 +2215,7 @@ func TestCoverageWidgetsSelectExtras(t *testing.T) {
 	// WatchPrompt mounted branches.
 	mountedNoBlank, _ := NewSelectChecked([]SelectOption{{Prompt: "A", Value: "a"}}, WithSelectAllowBlank(false))
 	mountedNoBlank.Compose()
-	mountedNoBlank.MessagePump.setMounted()
+	mountedNoBlank.setMounted()
 	mountedNoBlank.WatchPrompt("Changed") // current != nil, allow_blank false returns
 	mountedNoBlank.current = nil
 	mountedNoBlank.WatchPrompt("Changed") // allow_blank false returns
@@ -2773,7 +2774,7 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 	if err != nil || truncated != "12" {
 		t.Errorf("ValidateValue truncation = %q, %v; want 12", truncated, err)
 	}
-	watcher.MessagePump.setMounted()
+	watcher.setMounted()
 	watcher.WatchTemplate("99")
 
 	// Template helper edge cases.
@@ -2862,7 +2863,7 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 
 	// InsertTextAtCursor where SetValue rejects the generated value.
 	bad := &cwaBadMasked{}
-	bad.MaskedInput.Init(bad)
+	bad.Init(bad)
 	bad.WatchTemplate("99")
 	bad.InsertTextAtCursor("1")
 	if bad.Value() != "" {
@@ -2920,8 +2921,8 @@ type cwaEmbeddedLog struct {
 func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 	// ListItem embedded Init and nil/uninitialized guards.
 	embeddedItem := &cwaEmbeddedListItem{}
-	embeddedItem.ListItem.Init(nil, WithID("cwa-embedded-item"))
-	if embeddedItem.ListItem.Highlighted() {
+	embeddedItem.Init(nil, WithID("cwa-embedded-item"))
+	if embeddedItem.Highlighted() {
 		t.Errorf("embedded item should start unhighlighted")
 	}
 	if got := (&ListItem{}).Highlighted(); got {
@@ -2952,7 +2953,7 @@ func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 
 	// Subclass WatchHighlighted override.
 	overrideItem := &cwaHighlightListItem{}
-	overrideItem.ListItem.Init(overrideItem, WithID("cwa-highlight-item"))
+	overrideItem.Init(overrideItem, WithID("cwa-highlight-item"))
 	if err := overrideItem.SetHighlighted(true); err != nil {
 		t.Fatalf("SetHighlighted: %v", err)
 	}
@@ -2974,15 +2975,15 @@ func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 
 	// Log embedded Init.
 	embeddedLog := &cwaEmbeddedLog{}
-	embeddedLog.Log.Init(nil, WithID("cwa-embedded-log"))
-	if !embeddedLog.Log.AutoScroll() {
+	embeddedLog.Init(nil, WithID("cwa-embedded-log"))
+	if !embeddedLog.AutoScroll() {
 		t.Errorf("embedded Log AutoScroll should default true")
 	}
-	if embeddedLog.Log.MaxLines() != nil {
-		t.Errorf("embedded Log MaxLines = %v, want nil", embeddedLog.Log.MaxLines())
+	if embeddedLog.MaxLines() != nil {
+		t.Errorf("embedded Log MaxLines = %v, want nil", embeddedLog.MaxLines())
 	}
 	embeddedLog2 := &cwaEmbeddedLog{}
-	embeddedLog2.Log.Init(embeddedLog2)
+	embeddedLog2.Init(embeddedLog2)
 
 	// Log nil/uninitialized guards and reactive accessors.
 	var nilLog *Log

@@ -72,7 +72,7 @@ type wllApp struct {
 
 func wllNewApp(widgets ...any) *wllApp {
 	app := &wllApp{widgets: widgets}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -278,7 +278,7 @@ func TestWLLListViewInitialIndexTable(t *testing.T) {
 		{8, 1},
 	}
 	for _, tc := range cases {
-		tc := tc
+
 		t.Run(fmt.Sprintf("initial_%d", tc.initial), func(t *testing.T) {
 			items := wllDisabledListItems()
 			items = append(items, WithListViewInitialIndex(wllIntPtr(tc.initial)))
@@ -650,7 +650,7 @@ func TestWLLListViewPopUpdatesIndexAndHighlighting(t *testing.T) {
 		{"remove item after highlighted index", 4, wllIntPtr(-2), 4, []string{"i4"}},
 	}
 	for _, tc := range cases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			items := make([]any, 0, 9)
 			for i := 0; i < 9; i++ {
@@ -724,7 +724,7 @@ func TestWLLListViewRemoveItemsUpdatesIndexAndHighlighting(t *testing.T) {
 		{"remove all items", 4, []int{0, 1, 2, 3, 4, 5, 6, 7, 8}, nil, []string{"i4", "<nil>"}, 0},
 	}
 	for _, tc := range cases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			items := make([]any, 0, 9)
 			for i := 0; i < 9; i++ {
@@ -850,7 +850,7 @@ func TestWLLListViewValidateAndOptions(t *testing.T) {
 // wllNewConfiguredApp creates a test app with App option overrides.
 func wllNewConfiguredApp(widgets []any, options ...AppOption) *wllApp {
 	app := &wllApp{widgets: widgets}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -1844,7 +1844,7 @@ func TestWLLProgressBarShowSubWidgetsTable(t *testing.T) {
 		{false, false, false},
 	}
 	for _, combo := range combos {
-		combo := combo
+
 		name := fmt.Sprintf("bar_%v_pct_%v_eta_%v", combo.bar, combo.percentage, combo.eta)
 		t.Run(name, func(t *testing.T) {
 			pb := NewProgressBar(
@@ -2129,7 +2129,7 @@ func wllWaitForCondition(pilot *Pilot, screen any, condition func() bool) bool {
 func TestWLLFooterCompositionAndRendering(t *testing.T) {
 	footer := NewFooter()
 	app := &wllApp{widgets: []any{footer}, bindings: wllFooterBindings()}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(footer.Children()) > 0 }) {
 			return fmt.Errorf("footer did not compose any children")
@@ -2247,7 +2247,7 @@ func TestWLLFooterCompositionAndRendering(t *testing.T) {
 func TestWLLFooterCompactPropagation(t *testing.T) {
 	footer := NewFooter()
 	app := &wllApp{widgets: []any{footer}, bindings: wllFooterBindings()}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(wllCollectFooterKeys(footer)) >= 5 }) {
 			return fmt.Errorf("footer did not compose keys")
@@ -2303,7 +2303,7 @@ func TestWLLFooterCompactPropagation(t *testing.T) {
 func TestWLLFooterCompactOptionAndOnMount(t *testing.T) {
 	footer := NewFooter(WithFooterCompact(true))
 	app := &wllApp{widgets: []any{footer}, bindings: wllFooterBindings()}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(wllCollectFooterKeys(footer)) > 0 }) {
 			return fmt.Errorf("footer did not compose")
@@ -2325,7 +2325,7 @@ func TestWLLFooterCompactOptionAndOnMount(t *testing.T) {
 	footer2 := NewFooter()
 	app2 := &wllApp{widgets: []any{footer2}, bindings: wllFooterBindings()}
 	app2.onMount = func() { _ = footer2.SetCompact(true) }
-	app2.App.Init(app2)
+	app2.Init(app2)
 	wllRunApp(t, app2, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app2.Screen(), func() bool { return len(wllCollectFooterKeys(footer2)) > 0 }) {
 			return fmt.Errorf("footer2 did not compose")
@@ -2360,7 +2360,7 @@ func TestWLLFooterDynamicBindingsRecompose(t *testing.T) {
 		}
 		return wllBoolPtr(true)
 	}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 50, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(wllCollectFooterKeys(footer)) >= 4 }) {
 			return fmt.Errorf("footer did not compose keys")
@@ -2431,7 +2431,7 @@ func TestWLLFooterKeyClickAndDisabledBell(t *testing.T) {
 		}
 		return wllBoolPtr(true)
 	}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 50, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(wllCollectFooterKeys(footer)) >= 3 }) {
 			return fmt.Errorf("footer did not compose keys")
@@ -2484,7 +2484,7 @@ func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 	app := &wllApp{widgets: []any{footer}, bindings: []BindingType{
 		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
 	}}
-	app.App.Init(app)
+	app.Init(app)
 	wllRunApp(t, app, 50, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app.Screen(), func() bool { return len(wllCollectFooterKeys(footer)) == 1 }) {
 			return fmt.Errorf("footer keys not composed: %v", wllFooterKeyActions(wllCollectFooterKeys(footer)))
@@ -2506,7 +2506,7 @@ func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 	app2 := &wllApp{widgets: []any{footer2}, bindings: []BindingType{
 		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
 	}}
-	app2.App.Init(app2, WithAppEnableCommandPalette(false))
+	app2.Init(app2, WithAppEnableCommandPalette(false))
 	wllRunApp(t, app2, 50, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app2.Screen(), func() bool { return len(wllCollectFooterKeys(footer2)) == 1 }) {
 			return fmt.Errorf("footer2 keys not composed: %v", wllFooterKeyActions(wllCollectFooterKeys(footer2)))
@@ -2525,7 +2525,7 @@ func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 	app3 := &wllApp{widgets: []any{footer3}, bindings: []BindingType{
 		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
 	}}
-	app3.App.Init(app3, WithAppCommandPaletteBinding("ctrl+backslash"))
+	app3.Init(app3, WithAppCommandPaletteBinding("ctrl+backslash"))
 	wllRunApp(t, app3, 60, 10, func(pilot *Pilot) error {
 		if !wllWaitForCondition(pilot, app3.Screen(), func() bool {
 			return wllFooterKeyByAction(wllCollectFooterKeys(footer3), "command_palette") != nil

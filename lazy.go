@@ -29,7 +29,7 @@ type Lazy struct {
 // NewLazy creates a Lazy widget wrapping widget.
 func NewLazy(widget any) *Lazy {
 	lazy := &Lazy{ReplaceWidget: widget}
-	lazy.DOMNode.Init(lazy, nil)
+	lazy.Init(lazy, nil)
 	return lazy
 }
 
@@ -86,7 +86,7 @@ type Reveal struct {
 // NewReveal creates a Reveal wrapping widget.
 func NewReveal(widget any) *Reveal {
 	reveal := &Reveal{ReplaceWidget: widget}
-	reveal.DOMNode.Init(reveal, nil)
+	reveal.Init(reveal, nil)
 	return reveal
 }
 

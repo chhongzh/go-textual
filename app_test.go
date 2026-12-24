@@ -66,7 +66,7 @@ type atApp struct {
 
 func atNewApp(options ...AppOption) *atApp {
 	app := &atApp{}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -128,7 +128,7 @@ type atKeyApp struct {
 
 func atNewKeyApp(options ...AppOption) *atKeyApp {
 	app := &atKeyApp{}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -152,7 +152,7 @@ func atNewScreen(ids ...string) *atScreen {
 		id = ids[0]
 	}
 	screen := &atScreen{}
-	screen.Screen.Init(screen, WithID(id))
+	screen.Init(screen, WithID(id))
 	return screen
 }
 
@@ -182,7 +182,7 @@ type atCSSApp struct {
 
 func atNewCSSApp(defaultCSS string, options ...AppOption) *atCSSApp {
 	app := &atCSSApp{DEFAULT_CSS: defaultCSS}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -207,7 +207,7 @@ func (a *atErrKeyApp) OnKey(event *Key) {
 func atDrain(app *App) []MessageItem {
 	items := make([]MessageItem, 0, 8)
 	for {
-		queued, ok := app.MessagePump.queue.tryGet()
+		queued, ok := app.queue.tryGet()
 		if !ok {
 			break
 		}
@@ -344,7 +344,7 @@ func TestAppRunAutoPilotAndErrors(t *testing.T) {
 
 func TestAppRunTestComposeError(t *testing.T) {
 	app := &atPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	err := app.RunTest(func(pilot *Pilot) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), "compose boom") {
 		t.Fatalf("RunTest error = %v, want compose boom", err)
@@ -357,7 +357,7 @@ func TestAppRunTestComposeError(t *testing.T) {
 
 func TestAppRunTestKeyHandlerError(t *testing.T) {
 	app := &atErrKeyApp{}
-	app.App.Init(app)
+	app.Init(app)
 	err := app.RunTest(func(pilot *Pilot) error {
 		_ = pilot.Press("a")
 		return nil
@@ -524,7 +524,7 @@ func TestAppBindingsActionsAndKeymap(t *testing.T) {
 	}
 	err := app.RunTest(func(pilot *Pilot) error {
 		if handled, err := app.RunAction("hidden", app); err != nil || handled {
-			return fmt.Errorf("RunAction(hidden) = %v, %v; want false, nil", handled, err)
+			return fmt.Errorf("RunAction(hidden) = %v, %w; want false, nil", handled, err)
 		}
 		state := app.CheckActionState("hidden", app)
 		if state == nil || *state {
@@ -883,13 +883,13 @@ func TestAppInstallAndUninstallScreens(t *testing.T) {
 		atWaitFor(t, 2*time.Second, func() bool { return len(app.ScreenStack()) == 1 }, "stack not popped")
 		name, err := app.UninstallScreen("installed")
 		if err != nil || name != "installed" {
-			return fmt.Errorf("UninstallScreen = %q, %v", name, err)
+			return fmt.Errorf("UninstallScreen = %q, %w", name, err)
 		}
 		if app.IsScreenInstalled("installed") {
 			return errors.New("screen still installed after uninstall")
 		}
 		if name, err := app.UninstallScreen("missing"); err != nil || name != "" {
-			return fmt.Errorf("UninstallScreen(missing) = %q, %v", name, err)
+			return fmt.Errorf("UninstallScreen(missing) = %q, %w", name, err)
 		}
 		return nil
 	})
@@ -944,7 +944,7 @@ func TestAppModes(t *testing.T) {
 		}
 		aw, err := app.SwitchMode("other")
 		if err != nil || aw == nil {
-			return fmt.Errorf("SwitchMode(same) = %v, %v", aw, err)
+			return fmt.Errorf("SwitchMode(same) = %v, %w", aw, err)
 		}
 		if _, err := app.RemoveMode("other"); err == nil {
 			return errors.New("RemoveMode(current) expected error")
@@ -1249,7 +1249,7 @@ func TestAppScreenshotExportAndDelivery(t *testing.T) {
 			WithDeliverSaveFilename("bin.dat"),
 		)
 		if err != nil || binKey == "" {
-			return fmt.Errorf("DeliverBinary = %q, %v", binKey, err)
+			return fmt.Errorf("DeliverBinary = %q, %w", binKey, err)
 		}
 		atWaitFor(t, 2*time.Second, func() bool {
 			_, statErr := os.Stat(filepath.Join(dir, "bin.dat"))
@@ -1262,7 +1262,7 @@ func TestAppScreenshotExportAndDelivery(t *testing.T) {
 		}
 		pathKey, err := app.DeliverText(sourcePath, WithDeliverSaveDirectory(dir), WithDeliverSaveFilename("copy.txt"))
 		if err != nil || pathKey == "" {
-			return fmt.Errorf("DeliverText(path) = %q, %v", pathKey, err)
+			return fmt.Errorf("DeliverText(path) = %q, %w", pathKey, err)
 		}
 		atWaitFor(t, 2*time.Second, func() bool {
 			data, statErr := os.ReadFile(filepath.Join(dir, "copy.txt"))
@@ -1874,7 +1874,7 @@ func (a *atOrderApp) snapshotEvents() []string {
 func (a *atOrderApp) DOMDefaultScreen() any {
 	if a.screen == nil {
 		screen := &atOrderScreen{app: a}
-		screen.Screen.Init(screen)
+		screen.Init(screen)
 		a.screen = screen
 	}
 	return a.screen
@@ -1883,7 +1883,7 @@ func (a *atOrderApp) DOMDefaultScreen() any {
 func (a *atOrderApp) Compose() []any {
 	if a.widget == nil {
 		a.widget = &atOrderWidget{app: a}
-		a.widget.Widget.Init(a.widget, WithID("ordered-child"))
+		a.widget.Init(a.widget, WithID("ordered-child"))
 	}
 	return []any{a.widget}
 }
@@ -1910,7 +1910,7 @@ func TestAppStartupOrderingAndDeterminism(t *testing.T) {
 	want := []string{"child.OnMount", "app.OnMount", "screen.OnMount", "screen.ScreenResume"}
 	for run := 0; run < 3; run++ {
 		app := &atOrderApp{}
-		app.App.Init(app)
+		app.Init(app)
 		var orderDuringReady []string
 		err := app.RunTest(func(pilot *Pilot) error {
 			for frame := 0; frame < 20; frame++ {

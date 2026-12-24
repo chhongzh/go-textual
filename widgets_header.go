@@ -228,7 +228,7 @@ func (c *HeaderClock) initHeaderClock(owner any, options ...any) {
 			optionValues = append(optionValues, value)
 		}
 	}
-	c.HeaderClockSpace.initHeaderClockSpace(owner, optionValues...)
+	c.initHeaderClockSpace(owner, optionValues...)
 	c.timeFormatReactive = txreactive.NewReactive("%X", txreactive.WithReactiveInit(true))
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = c.timeFormatReactive.Bind(host, "time_format")

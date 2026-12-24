@@ -65,7 +65,7 @@ type LabelSwitch struct {
 // NewLabelSwitch creates a LabelSwitch for switchNo.
 func NewLabelSwitch(switchNo int) *LabelSwitch {
 	labelSwitch := &LabelSwitch{switchNo: switchNo}
-	labelSwitch.Widget.Init(labelSwitch)
+	labelSwitch.Init(labelSwitch)
 	return labelSwitch
 }
 
@@ -116,7 +116,7 @@ type TimerWidget struct {
 // NewTimerWidget creates the timer Digits widget.
 func NewTimerWidget() *TimerWidget {
 	timer := &TimerWidget{}
-	timer.DigitsWidget.Init(timer)
+	timer.Init(timer)
 	timer.startTime = textual.NewVar(0.0)
 	_ = timer.startTime.Bind(timer, "start_time")
 	timer.running = textual.NewVar(true)
@@ -212,7 +212,7 @@ type MerlinApp struct {
 // NewMerlinApp creates the Merlin app.
 func NewMerlinApp() *MerlinApp {
 	app := &MerlinApp{}
-	app.App.Init(app, textual.WithAppCSS(merlinCSS))
+	app.Init(app, textual.WithAppCSS(merlinCSS))
 	return app
 }
 

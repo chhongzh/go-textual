@@ -53,7 +53,7 @@ type Prompt struct {
 // NewPrompt creates a Prompt displaying markdown.
 func NewPrompt(markdown string, options ...any) *Prompt {
 	prompt := &Prompt{}
-	prompt.Markdown.InitMarkdown(prompt, append([]any{markdown}, options...)...)
+	prompt.InitMarkdown(prompt, append([]any{markdown}, options...)...)
 	return prompt
 }
 
@@ -69,7 +69,7 @@ func (r *Response) DOMBorderTitle() string { return "Mother" }
 // NewResponse creates an empty Response.
 func NewResponse(options ...any) *Response {
 	response := &Response{}
-	response.Markdown.InitMarkdown(response, options...)
+	response.InitMarkdown(response, options...)
 	return response
 }
 
@@ -172,7 +172,7 @@ type MotherApp struct {
 // NewMotherApp creates the app.
 func NewMotherApp() *MotherApp {
 	app := &MotherApp{}
-	app.App.Init(app, textual.WithAppCSS(motherCSS), textual.WithAppAutoFocus("Input"))
+	app.Init(app, textual.WithAppCSS(motherCSS), textual.WithAppAutoFocus("Input"))
 	return app
 }
 

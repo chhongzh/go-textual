@@ -441,8 +441,7 @@ func (s SelectState) WalkSelectedWidgets() []any {
 
 	var selected []any
 
-	var walkInSelectOrder func(root any) []any
-	walkInSelectOrder = func(root any) []any {
+	var walkInSelectOrder func(root any) []any = func(root any) []any {
 		var result []any
 		var visit func(node any)
 		visit = func(node any) {
@@ -574,7 +573,7 @@ func SelectionMethod(w any, name string) (reflect.Value, bool) {
 	if m := rv.MethodByName(name); m.IsValid() {
 		return m, true
 	}
-	if rv.Kind() != reflect.Ptr && rv.CanInterface() {
+	if rv.Kind() != reflect.Pointer && rv.CanInterface() {
 		ptr := reflect.New(rv.Type())
 		ptr.Elem().Set(rv)
 		if m := ptr.MethodByName(name); m.IsValid() {
@@ -598,7 +597,7 @@ func SelectionField(w any, name string) (reflect.Value, bool) {
 				return reflect.Value{}, false
 			}
 			rv = rv.Elem()
-		case reflect.Ptr:
+		case reflect.Pointer:
 			if rv.IsNil() {
 				return reflect.Value{}, false
 			}
@@ -633,7 +632,7 @@ func SelectionGet(w any, name string) (reflect.Value, bool) {
 func SelectionDeref(v reflect.Value) (reflect.Value, bool) {
 	for v.IsValid() {
 		switch v.Kind() {
-		case reflect.Interface, reflect.Ptr:
+		case reflect.Interface, reflect.Pointer:
 			if v.IsNil() {
 				return reflect.Value{}, false
 			}
@@ -812,7 +811,7 @@ func SelectionSameWidget(a, b any) bool {
 		return false
 	}
 	switch va.Kind() {
-	case reflect.Ptr, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan, reflect.UnsafePointer:
+	case reflect.Pointer, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan, reflect.UnsafePointer:
 		return va.Pointer() == vb.Pointer()
 	}
 	if va.Type().Comparable() {
@@ -829,7 +828,7 @@ func SelectionIsScreen(w any) bool {
 		return true
 	}
 	rv := reflect.ValueOf(w)
-	for rv.IsValid() && (rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface) {
+	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
 		if rv.IsNil() {
 			return false
 		}
@@ -871,12 +870,12 @@ func SelectionCommonAncestor(widget1, widget2 any) any {
 		first := results[0]
 		if len(results) >= 2 {
 			second := results[1]
-			if second.IsValid() && (second.Kind() == reflect.Interface || second.Kind() == reflect.Ptr) && !second.IsNil() {
+			if second.IsValid() && (second.Kind() == reflect.Interface || second.Kind() == reflect.Pointer) && !second.IsNil() {
 				// An error result means no common ancestor.
 				return nil, false
 			}
 		}
-		if !first.IsValid() || ((first.Kind() == reflect.Interface || first.Kind() == reflect.Ptr) && first.IsNil()) {
+		if !first.IsValid() || ((first.Kind() == reflect.Interface || first.Kind() == reflect.Pointer) && first.IsNil()) {
 			return nil, false
 		}
 		return first.Interface(), true

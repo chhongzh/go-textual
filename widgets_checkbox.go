@@ -20,14 +20,14 @@ func (c *Checkbox) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = c
 	}
-	c.ToggleButton.initToggleButton(owner, nil, widgetOptionsAny(options))
+	c.initToggleButton(owner, nil, widgetOptionsAny(options))
 }
 
 // NewCheckbox creates a Checkbox. Options may be ToggleButtonOption,
 // WidgetOption values or a bool initial value.
 func NewCheckbox(label any, options ...any) *Checkbox {
 	checkbox := &Checkbox{}
-	checkbox.ToggleButton.initToggleButton(checkbox, label, options)
+	checkbox.initToggleButton(checkbox, label, options)
 	return checkbox
 }
 

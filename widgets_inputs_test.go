@@ -41,7 +41,7 @@ type testInputApp struct {
 
 func newTestInputApp(input *Input, options ...AppOption) *testInputApp {
 	app := &testInputApp{input: input}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -69,7 +69,7 @@ type testMaskedInputApp struct {
 
 func newTestMaskedInputApp(input *MaskedInput) *testMaskedInputApp {
 	app := &testMaskedInputApp{input: input}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -96,7 +96,7 @@ type testSelectionListApp struct {
 
 func newTestSelectionListApp(list *SelectionList, options ...AppOption) *testSelectionListApp {
 	app := &testSelectionListApp{list: list}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -863,7 +863,7 @@ type inputHookOverrideInput struct {
 
 func (h *inputHookOverrideInput) ValueText() *rich.Text {
 	h.valueTextCalls++
-	return rich.NewText(strings.ToUpper(h.Input.Value()),
+	return rich.NewText(strings.ToUpper(h.Value()),
 		rich.WithTextNoWrap(true),
 		rich.WithTextOverflow(rich.OverflowIgnore),
 		rich.WithTextEnd(""),
@@ -1392,7 +1392,7 @@ func TestInputClipboardActions(t *testing.T) {
 		}
 		if err := input.ActionCopy(); err == nil {
 			return errors.New("ActionCopy with empty selection should return SkipAction")
-		} else if _, ok := err.(*SkipAction); !ok {
+		} else if _, ok := errors.AsType[*SkipAction](err); !ok {
 			return fmt.Errorf("ActionCopy error = %T, want *SkipAction", err)
 		}
 		return nil
@@ -2453,7 +2453,7 @@ func TestMaskedInputOptionsEmbeddedInitAndNextSeparator(t *testing.T) {
 	// Init initializes an embedded MaskedInput without a template; the
 	// template can then be installed via SetTemplate.
 	embedded := &embeddedMaskedInput{}
-	embedded.MaskedInput.Init(embedded)
+	embedded.Init(embedded)
 	if embedded.Template() != "" || embedded.templateParser != nil {
 		t.Errorf("embedded init template=%q parser=%v, want empty", embedded.Template(), embedded.templateParser)
 	}
@@ -2720,12 +2720,12 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 	}
 	if _, err := list.GetOption("missing"); err == nil {
 		t.Error("GetOption(missing) should fail")
-	} else if _, ok := err.(*OptionDoesNotExist); !ok {
+	} else if _, ok := errors.AsType[*OptionDoesNotExist](err); !ok {
 		t.Errorf("GetOption(missing) error = %T, want *OptionDoesNotExist", err)
 	}
 	if _, err := list.GetOptionAtIndex(99); err == nil {
 		t.Error("GetOptionAtIndex(99) should fail")
-	} else if _, ok := err.(*OptionDoesNotExist); !ok {
+	} else if _, ok := errors.AsType[*OptionDoesNotExist](err); !ok {
 		t.Errorf("GetOptionAtIndex(99) error = %T, want *OptionDoesNotExist", err)
 	}
 	if selected := list.Selected(); !reflect.DeepEqual(selected, []any{2, 4}) {
@@ -2786,7 +2786,7 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 	for _, item := range invalidItems {
 		if _, err := list.AddOption(item); err == nil {
 			t.Errorf("AddOption(%#v) should fail", item)
-		} else if _, ok := err.(*SelectionError); !ok {
+		} else if _, ok := errors.AsType[*SelectionError](err); !ok {
 			t.Errorf("AddOption(%#v) error = %T, want *SelectionError", item, err)
 		}
 	}
@@ -2800,7 +2800,7 @@ func TestSelectionListCreateAndOptions(t *testing.T) {
 	duplicate := NewSelectionListSelection("dup1", 1, WithSelectionListSelectionID("id0"))
 	if _, err := duplicateList.AddOption(duplicate); err == nil {
 		t.Error("duplicate ID should fail")
-	} else if _, ok := err.(*DuplicateID); !ok {
+	} else if _, ok := errors.AsType[*DuplicateID](err); !ok {
 		t.Errorf("duplicate ID error = %T, want *DuplicateID", err)
 	}
 
@@ -3129,14 +3129,14 @@ func TestSelectionListOptionsAndCheckedErrors(t *testing.T) {
 			t.Errorf("NewSelectionListChecked(%#v) succeeded (%v), want error", item, list)
 			continue
 		}
-		if _, ok := err.(*SelectionError); !ok {
+		if _, ok := errors.AsType[*SelectionError](err); !ok {
 			t.Errorf("NewSelectionListChecked(%#v) error type = %T, want *SelectionError", item, err)
 		}
 	}
 
 	// Init initializes an embedded SelectionList for subclasses.
 	embedded := &embeddedSelectionList{}
-	embedded.SelectionList.Init(embedded)
+	embedded.Init(embedded)
 	if _, err := embedded.AddOptions([]any{[]any{"a", "a"}}); err != nil {
 		t.Fatalf("embedded AddOptions: %v", err)
 	}

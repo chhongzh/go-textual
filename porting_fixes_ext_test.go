@@ -12,7 +12,7 @@ type pfExtButton struct {
 
 func TestPortingFixesExternalWidgetEmbedding(t *testing.T) {
 	button := &pfExtButton{}
-	button.Button.Init(button, textual.WithID("ext-button"))
+	button.Init(button, textual.WithID("ext-button"))
 	if button.ID() != "ext-button" {
 		t.Errorf("button ID = %q", button.ID())
 	}
@@ -27,21 +27,21 @@ func TestPortingFixesExternalWidgetEmbedding(t *testing.T) {
 	}
 
 	checkbox := &struct{ textual.Checkbox }{}
-	checkbox.Checkbox.Init(checkbox)
+	checkbox.Init(checkbox)
 	if err := checkbox.SetValue(true); err != nil || !checkbox.Value() {
 		t.Errorf("checkbox value = %v err %v", checkbox.Value(), err)
 	}
 
 	tree := &struct{ textual.Tree }{}
-	tree.Tree.Init(tree)
+	tree.Init(tree)
 	if tree.Root == nil {
 		t.Errorf("tree root not created")
 	}
 
 	viewer := &struct{ textual.MarkdownViewer }{}
-	viewer.MarkdownViewer.Init(viewer)
+	viewer.Init(viewer)
 	selectWidget := &struct{ textual.Select }{}
-	selectWidget.Select.Init(selectWidget)
+	selectWidget.Init(selectWidget)
 	if selectWidget.Prompt() != "Select" {
 		t.Errorf("select prompt = %q", selectWidget.Prompt())
 	}
@@ -53,7 +53,7 @@ type pfExtBreakpointApp struct {
 
 func TestPortingFixesExternalBreakpoints(t *testing.T) {
 	app := &pfExtBreakpointApp{}
-	app.App.Init(app, textual.WithAppBreakpoints(
+	app.Init(app, textual.WithAppBreakpoints(
 		[]textual.AppBreakpoint{textual.NewAppBreakpoint(90, "wide")},
 		[]textual.AppBreakpoint{{Minimum: 30, Class: "tall"}},
 	))

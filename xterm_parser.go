@@ -74,7 +74,7 @@ var specialKeyToCharacter = map[string]string{
 	"tab":       "\t",
 }
 
-// MARK: keyboard-protocol
+// MARK: keyboard-protocol.
 var FunctionalKeys = map[string]string{
 	"27u":    "escape",
 	"13u":    "enter",

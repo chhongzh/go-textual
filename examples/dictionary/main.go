@@ -38,7 +38,7 @@ type DictionaryApp struct {
 // NewDictionaryApp creates the dictionary app.
 func NewDictionaryApp() *DictionaryApp {
 	app := &DictionaryApp{}
-	app.App.Init(app, textual.WithAppCSS(dictionaryCSS))
+	app.Init(app, textual.WithAppCSS(dictionaryCSS))
 	app.results = textual.NewQueryOne("#results", reflect.TypeOf(&textual.Markdown{}))
 	app.input = textual.NewQueryOne(reflect.TypeOf(&textual.Input{}))
 	return app

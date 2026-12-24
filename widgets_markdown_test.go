@@ -20,7 +20,7 @@ type mdTestApp struct {
 
 func mdNewApp(widgets ...any) *mdTestApp {
 	app := &mdTestApp{widgets: widgets}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -693,7 +693,7 @@ func TestMarkdownTOCUpdatedMessage(t *testing.T) {
 	var messages []TableOfContentsType
 	markdown := NewMarkdown("# One\n\n# Two\n")
 	app := &mdTOCMessageApp{widgets: []any{markdown}, messages: &messages}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err
@@ -1314,7 +1314,7 @@ func TestMarkdownLinkClickedQuoting(t *testing.T) {
 	var hrefs []string
 	markdown := NewMarkdown("[tété](tété)", WithMarkdownOpenLinks(false))
 	app := &mdLinkApp{markdown: markdown, hrefs: &hrefs}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err
@@ -1340,7 +1340,7 @@ func TestMarkdownTableLinkClicked(t *testing.T) {
 		"| [Documentation](https://textual.textualize.io/)  |\n"
 	markdown := NewMarkdown(document, WithMarkdownOpenLinks(false))
 	app := &mdLinkApp{markdown: markdown, hrefs: &hrefs}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err
@@ -1415,7 +1415,7 @@ func TestMarkdownViewerNavigatorUpdatedMessage(t *testing.T) {
 	var updates int
 	viewer := NewMarkdownViewer("", WithMarkdownViewerOpenLinks(false))
 	app := &mdViewerMessageApp{viewer: viewer, updates: &updates}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err
@@ -1450,7 +1450,7 @@ func TestMarkdownTOCSelectionMessage(t *testing.T) {
 	markdown := NewMarkdown("# One\n\n## Two\n\n# Three\n")
 	toc := NewMarkdownTableOfContents(markdown)
 	app := &mdTOCSelectionApp{widgets: []any{markdown, toc}, selected: &selected}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err

@@ -223,7 +223,7 @@ type RowKey struct {
 func NewRowKey(value ...string) RowKey { return RowKey{NewStringKey(value...)} }
 
 // String returns a readable representation of the row key.
-func (k RowKey) String() string { return k.StringKey.reprWithName("RowKey") }
+func (k RowKey) String() string { return k.reprWithName("RowKey") }
 
 // Repr returns the representation used in diagnostics.
 func (k RowKey) Repr() string { return k.String() }
@@ -243,7 +243,7 @@ type ColumnKey struct {
 func NewColumnKey(value ...string) ColumnKey { return ColumnKey{NewStringKey(value...)} }
 
 // String returns a readable representation of the column key.
-func (k ColumnKey) String() string { return k.StringKey.reprWithName("ColumnKey") }
+func (k ColumnKey) String() string { return k.reprWithName("ColumnKey") }
 
 // Repr returns the representation used in diagnostics.
 func (k ColumnKey) Repr() string { return k.String() }
@@ -4452,14 +4452,14 @@ func (d *DataTable) ActionPageUp() error {
 // ActionPageLeft moves the cursor one page left (Python's action_page_left).
 func (d *DataTable) ActionPageLeft() error {
 	d.setHoverCursor(false)
-	d.Widget.ScrollPageLeft()
+	d.ScrollPageLeft()
 	return nil
 }
 
 // ActionPageRight moves the cursor one page right (Python's action_page_right).
 func (d *DataTable) ActionPageRight() error {
 	d.setHoverCursor(false)
-	d.Widget.ScrollPageRight()
+	d.ScrollPageRight()
 	return nil
 }
 
@@ -4520,7 +4520,7 @@ func (d *DataTable) ActionCursorUp() error {
 	}
 	// If the cursor doesn't move up (e.g. column cursor can't go up), then
 	// ensure that we instead scroll the DataTable.
-	return d.Widget.ActionScrollUp()
+	return d.ActionScrollUp()
 }
 
 // ActionCursorDown moves the cursor down (Python's action_cursor_down).
@@ -4530,7 +4530,7 @@ func (d *DataTable) ActionCursorDown() error {
 		_ = d.SetCursorCoordinate(d.CursorCoordinate().Down())
 		return nil
 	}
-	return d.Widget.ActionScrollDown()
+	return d.ActionScrollDown()
 }
 
 // ActionCursorRight moves the cursor right (Python's action_cursor_right).
@@ -4541,7 +4541,7 @@ func (d *DataTable) ActionCursorRight() error {
 		d.scrollCursorIntoView(true)
 		return nil
 	}
-	return d.Widget.ActionScrollRight()
+	return d.ActionScrollRight()
 }
 
 // ActionCursorLeft moves the cursor left (Python's action_cursor_left).
@@ -4552,7 +4552,7 @@ func (d *DataTable) ActionCursorLeft() error {
 		d.scrollCursorIntoView(true)
 		return nil
 	}
-	return d.Widget.ActionScrollLeft()
+	return d.ActionScrollLeft()
 }
 
 // ActionSelectCursor selects the cell under the cursor (Python's

@@ -393,9 +393,7 @@ func (l *NodeList[T]) Remove(widget T) {
 	}
 	delete(l.nodesSet, widget)
 	if widgetID, hasID := l.accessors.nodeID(widget); hasID {
-		if _, ok := l.nodesByID[widgetID]; ok {
-			delete(l.nodesByID, widgetID)
-		}
+		delete(l.nodesByID, widgetID)
 	}
 	l.updates++
 	notify := l.accessors.OnUpdated

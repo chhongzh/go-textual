@@ -16,6 +16,7 @@ package textual
 // drawing table/combine oracle and the remaining render-core areas.
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"regexp"
@@ -999,7 +1000,7 @@ func TestRenderCoreOracleMarkup(t *testing.T) {
 				t.Errorf("content case %d (%q): Go error: %v (Py: %q)", index, c.Markup, err, want.Content)
 				continue
 			}
-			if _, ok := err.(*MarkupError); !ok {
+			if _, ok := errors.AsType[*MarkupError](err); !ok {
 				t.Errorf("content case %d (%q): error type = %T, want *MarkupError", index, c.Markup, err)
 			}
 			if err.Error() != want.Message {

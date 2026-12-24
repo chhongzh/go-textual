@@ -73,7 +73,7 @@ func canonicalMessageType(messageType reflect.Type) reflect.Type {
 	if messageType == nil {
 		return nil
 	}
-	if messageType.Kind() != reflect.Ptr {
+	if messageType.Kind() != reflect.Pointer {
 		return reflect.PointerTo(messageType)
 	}
 	return messageType
@@ -136,7 +136,7 @@ func messageTypeName(messageType reflect.Type) string {
 		return "Message"
 	}
 	base := messageType
-	if base.Kind() == reflect.Ptr {
+	if base.Kind() == reflect.Pointer {
 		base = base.Elem()
 	}
 	if name := base.Name(); name != "" {
@@ -562,7 +562,7 @@ func MessageEmbeds(message MessageItem, target any) bool {
 		return false
 	}
 	targetBase := targetType
-	if targetBase.Kind() == reflect.Ptr {
+	if targetBase.Kind() == reflect.Pointer {
 		targetBase = targetBase.Elem()
 	}
 	seen := make(map[reflect.Type]bool)
@@ -573,7 +573,7 @@ func MessageEmbeds(message MessageItem, target any) bool {
 		}
 		seen[messageType] = true
 		base := messageType
-		if base.Kind() == reflect.Ptr {
+		if base.Kind() == reflect.Pointer {
 			base = base.Elem()
 		}
 		if base == targetBase {

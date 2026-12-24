@@ -571,7 +571,7 @@ func (l *ListView) HighlightedChild() *ListItem {
 // a subclass Compose method still mount through the normal Compose path.
 func (l *ListView) PostRegister(app any) {
 	l.Widget.PostRegister(app)
-	hadPending := l.Widget.pendingChildren != nil && len(l.Widget.pendingChildren) > 0
+	hadPending := l.pendingChildren != nil && len(l.pendingChildren) > 0
 	startedDefer, appBase := listViewPostRegisterMount(l, app)
 	if hadPending {
 		l.applyInitialIndex()
@@ -739,7 +739,7 @@ func widgetDeferSubtreeAfterScreenResume(owner any, app *App) {
 	if app == nil {
 		return
 	}
-	app.MessagePump.CallNext(func() {
+	app.CallNext(func() {
 		dn := domNodeOf(owner)
 		if dn == nil {
 			return

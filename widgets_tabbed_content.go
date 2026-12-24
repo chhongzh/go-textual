@@ -566,7 +566,7 @@ func (tc *TabbedContent) OnCompose(event *Compose) {
 		tc.tabContent = append(tc.tabContent, tc.pendingChildren...)
 		tc.pendingChildren = nil
 	}
-	tc.Widget.ComposeInternal()
+	tc.ComposeInternal()
 }
 
 // ComposeAddChild appends a widget to the tab content list during composition

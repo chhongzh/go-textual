@@ -925,19 +925,19 @@ func roText(text, id string) *roTextWidget {
 
 func roVertical(id string, children ...any) *roVerticalWidget {
 	widget := &roVerticalWidget{children: children}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	return widget
 }
 
 func roHorizontal(id string, children ...any) *roHorizontalWidget {
 	widget := &roHorizontalWidget{children: children}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	return widget
 }
 
 func roGrid(id string, children ...any) *roGridWidget {
 	widget := &roGridWidget{children: children}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	return widget
 }
 
@@ -1061,7 +1061,7 @@ func roStyledExportText(compositor *Compositor, app *App, size Size) (string, er
 func roRunAppScenario(t *testing.T, scope string, size Size) roAppResult {
 	t.Helper()
 	app := &roScenarioApp{scope: scope}
-	app.App.Init(app, WithAppCSS(roAppCSS(scope)))
+	app.Init(app, WithAppCSS(roAppCSS(scope)))
 	var result roAppResult
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {

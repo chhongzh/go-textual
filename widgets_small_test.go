@@ -537,7 +537,7 @@ func (a *wsLinkApp) opened() ([]string, []bool) {
 
 func TestLinkWidgetActionOpenLink(t *testing.T) {
 	app := &wsLinkApp{}
-	app.App.Init(app)
+	app.Init(app)
 	link := NewLink("Example", WithLinkURL("https://one.example"), WithID("link"))
 	empty := NewLink("", WithID("empty"))
 	app.widgets = []any{link, empty}

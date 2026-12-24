@@ -1291,8 +1291,8 @@ func (p *SimpleProvider) Bind(screen any, matchStyle *Style) *SimpleProvider {
 	if p.ProviderBase == nil {
 		p.ProviderBase = NewProviderBase(screen, matchStyle)
 	} else {
-		p.ProviderBase.SetScreen(screen)
-		p.ProviderBase.SetMatchStyle(matchStyle)
+		p.SetScreen(screen)
+		p.SetMatchStyle(matchStyle)
 	}
 	return p
 }
@@ -2059,7 +2059,7 @@ func (i *CommandInput) initCommandInputBase(owner any, config commandInputConfig
 		value := *config.value
 		inputConfig.value = &value
 	}
-	i.Input.initInputBase(owner, inputConfig, options)
+	i.initInputBase(owner, inputConfig, options)
 }
 
 // NewCommandInput creates a CommandInput. SelectOnFocus defaults to true, as
@@ -2444,7 +2444,7 @@ func NewCommandPalette(options ...CommandPaletteOption) *CommandPalette {
 	if config.classes != "" {
 		widgetOptions = append(widgetOptions, WithClasses(config.classes))
 	}
-	palette.SystemModalScreen.Init(palette, widgetOptions...)
+	palette.Init(palette, widgetOptions...)
 	autoFocus := CommandPaletteAutoFocus
 	palette.AutoFocus = &autoFocus
 	_ = palette.AddClass("--textual-command-palette")

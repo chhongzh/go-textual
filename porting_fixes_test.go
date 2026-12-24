@@ -35,7 +35,7 @@ func (a *pfComposeWithApp) OnMount(event *Mount) {
 
 func TestPortingFixesAppComposeFlattensComposeWith(t *testing.T) {
 	app := &pfComposeWithApp{}
-	app.App.Init(app)
+	app.Init(app)
 	var labels int
 	err := app.RunTest(func(pilot *Pilot) error {
 		if !app.onMountGridOK {
@@ -88,7 +88,7 @@ func (a *pfMountOrderApp) OnMount(event *Mount) {
 
 func TestPortingFixesAppOnMountSeesNestedComposedWidgets(t *testing.T) {
 	app := &pfMountOrderApp{}
-	app.App.Init(app)
+	app.Init(app)
 	if err := app.RunTest(func(pilot *Pilot) error {
 		if !app.markdownSeen {
 			t.Errorf("App.OnMount did not see MarkdownViewer's Markdown child")
@@ -106,7 +106,7 @@ func TestPortingFixesStylesheetConcurrentAddSource(t *testing.T) {
 	sheet := NewStylesheet()
 	var wg sync.WaitGroup
 	for worker := 0; worker < 6; worker++ {
-		worker := worker
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -211,7 +211,7 @@ type pfEmbedButton struct {
 
 func TestPortingFixesWidgetInitEmbedded(t *testing.T) {
 	button := &pfEmbedButton{}
-	button.Button.Init(button, WithID("pf-button"))
+	button.Init(button, WithID("pf-button"))
 	if button.ID() != "pf-button" {
 		t.Errorf("button ID = %q", button.ID())
 	}
@@ -226,41 +226,41 @@ func TestPortingFixesWidgetInitEmbedded(t *testing.T) {
 	}
 
 	label := &struct{ Label }{}
-	label.Label.Init(label)
+	label.Init(label)
 	if err := label.Update("hello"); err != nil {
 		t.Errorf("label Update: %v", err)
 	}
 
 	checkbox := &struct{ Checkbox }{}
-	checkbox.Checkbox.Init(checkbox)
+	checkbox.Init(checkbox)
 	if err := checkbox.SetValue(true); err != nil || !checkbox.Value() {
 		t.Errorf("checkbox Value = %v err %v", checkbox.Value(), err)
 	}
 
 	sw := &struct{ Switch }{}
-	sw.Switch.Init(sw)
+	sw.Init(sw)
 	if err := sw.SetValue(true); err != nil || !sw.Value() {
 		t.Errorf("switch Value = %v err %v", sw.Value(), err)
 	}
 
 	tree := &struct{ Tree }{}
-	tree.Tree.Init(tree, WithID("pf-tree"))
+	tree.Init(tree, WithID("pf-tree"))
 	if tree.Root == nil {
 		t.Errorf("tree root was not created")
 	}
 
 	optionList := &struct{ OptionList }{}
-	optionList.OptionList.Init(optionList)
+	optionList.Init(optionList)
 	if optionList.Highlighted() != nil {
 		t.Errorf("new option list highlighted = %v", optionList.Highlighted())
 	}
 
 	md := &struct{ Markdown }{}
-	md.Markdown.Init(md)
+	md.Init(md)
 	viewer := &struct{ MarkdownViewer }{}
-	viewer.MarkdownViewer.Init(viewer)
+	viewer.Init(viewer)
 	rule := &struct{ Rule }{}
-	rule.Rule.Init(rule)
+	rule.Init(rule)
 	if rule.Orientation() != RuleOrientationHorizontal {
 		t.Errorf("rule orientation = %v", rule.Orientation())
 	}

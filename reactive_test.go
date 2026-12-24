@@ -1224,7 +1224,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 	recovered = recoverPanicValue(t, func() {
 		InvokeWatcher(host, func(value int) error { return sentinel }, 1, 2)
 	})
-	if recovered != sentinel {
+	if !errors.Is(sentinel, recovered) {
 		t.Fatalf("panic = %v, want sentinel error", recovered)
 	}
 
@@ -1305,7 +1305,7 @@ func TestReactiveAwaitWatcherFunction(t *testing.T) {
 		t.Fatalf("AwaitWatcher(nil) = %v", err)
 	}
 	failure := errors.New("await failed")
-	if err := AwaitWatcher(host, &reactiveTestAwaitable{err: failure}); err != failure {
+	if err := AwaitWatcher(host, &reactiveTestAwaitable{err: failure}); !errors.Is(err, failure) {
 		t.Fatalf("AwaitWatcher error = %v, want %v", err, failure)
 	}
 	if err := AwaitWatcher(nil, awaitable); err != nil {
@@ -1889,7 +1889,7 @@ func TestActionsErrorTypes(t *testing.T) {
 		t.Fatalf("SkipAction custom = %q", got)
 	}
 	var err error = NewSkipAction()
-	if _, ok := err.(*SkipAction); !ok {
+	if _, ok := errors.AsType[*SkipAction](err); !ok {
 		t.Fatalf("SkipAction should implement error")
 	}
 	if got := ActionEllipsis.String(); got != "Ellipsis" {
@@ -2410,7 +2410,7 @@ func TestDispatchKeyScreenAndHandlerErrors(t *testing.T) {
 			"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { return sentinel }},
 		}}
 		handled, err := DispatchKey(node, dispatchTestKey("enter"))
-		if err != sentinel || handled {
+		if !errors.Is(err, sentinel) || handled {
 			t.Fatalf("error result: handled=%v err=%v", handled, err)
 		}
 	})
@@ -2494,7 +2494,7 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); err != sentinel {
+		if _, err := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); !errors.Is(err, sentinel) {
 			t.Fatalf("error handler err = %v, want sentinel", err)
 		}
 
@@ -2576,7 +2576,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 			}
 			bindReactive(t, errorHost, errorReactive, "value")
 			recovered := recoverPanicValue(t, func() { _ = errorReactive.Set(1) })
-			if recovered != sentinel {
+			if !errors.Is(sentinel, recovered) {
 				t.Fatalf("hook %T panic = %v, want sentinel", callback, recovered)
 			}
 		}

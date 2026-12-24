@@ -3167,7 +3167,7 @@ func (t *TextArea) drawCursor() bool {
 // hasCursor reports whether there is a usable cursor (Python's _has_cursor
 // property).
 func (t *TextArea) hasCursor() bool {
-	return !(t.ReadOnly() && !t.ShowCursor())
+	return !t.ReadOnly() || t.ShowCursor()
 }
 
 // UpdateSuggestion is a hook to update the suggestion attribute (Python's
@@ -3400,7 +3400,7 @@ func (t *TextArea) lineCacheKey(selection TextAreaSelection, scrollX, absoluteY,
 	selectionKey := selection
 	selectionIsBool := false
 	selectionBool := false
-	if !(selection.ContainsLine(absoluteY) || t.SoftWrap()) {
+	if !selection.ContainsLine(absoluteY) && !t.SoftWrap() {
 		selectionIsBool = true
 		selectionBool = selection.End.Row == absoluteY
 		selectionKey = TextAreaSelection{}
@@ -3928,7 +3928,7 @@ func (t *TextArea) OnMount(event *Mount) {
 		}
 	}
 
-	pause := !(t.CursorBlink() && t.HasFocus())
+	pause := !t.CursorBlink() || !t.HasFocus()
 	t.blinkTimer = t.SetInterval(
 		TextAreaCursorBlinkInterval,
 		func() { t.toggleCursorBlinkVisible() },

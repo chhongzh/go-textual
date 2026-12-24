@@ -6,6 +6,7 @@ package textual
 // (tests/test_tabs.py, tests/test_tabbed_content.py, tests/test_rule.py).
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"strings"
@@ -52,7 +53,7 @@ type wtrApp struct {
 
 func wtrNewApp(compose func() []any) *wtrApp {
 	app := &wtrApp{composeFn: compose}
-	app.App.Init(app)
+	app.Init(app)
 	// Parse the app stylesheet before widget pumps start so concurrent style
 	// lookups during startup do not race on a lazy parse. Widget default CSS
 	// is normally added lazily when each widget is registered; preload it here
@@ -474,12 +475,12 @@ func TestRuleValidationAndReactiveChanges(t *testing.T) {
 	rule := NewRule()
 	if err := rule.SetOrientation("diagonal"); err == nil {
 		t.Fatal("SetOrientation accepted an invalid orientation")
-	} else if _, ok := err.(*InvalidRuleOrientation); !ok {
+	} else if _, ok := errors.AsType[*InvalidRuleOrientation](err); !ok {
 		t.Errorf("SetOrientation error = %T, want *InvalidRuleOrientation", err)
 	}
 	if err := rule.SetLineStyle("wavy"); err == nil {
 		t.Fatal("SetLineStyle accepted an invalid line style")
-	} else if _, ok := err.(*InvalidLineStyle); !ok {
+	} else if _, ok := errors.AsType[*InvalidLineStyle](err); !ok {
 		t.Errorf("SetLineStyle error = %T, want *InvalidLineStyle", err)
 	}
 
@@ -1147,7 +1148,7 @@ func TestTabsAddTabErrors(t *testing.T) {
 				t.Errorf("%s: expected an error", tc.name)
 				continue
 			}
-			if _, ok := err.(*TabsTabError); !ok {
+			if _, ok := errors.AsType[*TabsTabError](err); !ok {
 				t.Errorf("%s: error type = %T, want *TabsTabError", tc.name, err)
 			}
 			if err.Error() != tc.wantMsg {
@@ -1329,7 +1330,7 @@ func TestTabsChangeActiveFromCode(t *testing.T) {
 		if err == nil {
 			t.Fatal("SetActive(X) should fail")
 		}
-		if _, ok := err.(*TabValueError); !ok {
+		if _, ok := errors.AsType[*TabValueError](err); !ok {
 			t.Errorf("SetActive error type = %T, want *TabValueError", err)
 		}
 		if err.Error() != "No Tab with id 'X'" {
@@ -1646,7 +1647,7 @@ func TestTabsMessages(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		tc := tc
+
 		t.Run(tc.name, func(t *testing.T) {
 			var tabs *Tabs
 			app := wtrRun(t, func() []any {
@@ -1722,7 +1723,7 @@ func TestTabbedContentSwitchViaCode(t *testing.T) {
 		if err == nil {
 			t.Fatal("SetActive(X) should fail")
 		}
-		if _, ok := err.(*TabValueError); !ok {
+		if _, ok := errors.AsType[*TabValueError](err); !ok {
 			t.Errorf("SetActive error type = %T, want *TabValueError", err)
 		}
 		if err.Error() != "No Tab with id '--content-tab-X'" {
@@ -2152,7 +2153,7 @@ func TestTabbedContentAddPaneOrderingAndErrors(t *testing.T) {
 				t.Errorf("%s: expected an error", ec.name)
 				continue
 			}
-			if _, ok := err.(*TabsTabError); !ok {
+			if _, ok := errors.AsType[*TabsTabError](err); !ok {
 				t.Errorf("%s: error type = %T, want *TabsTabError", ec.name, err)
 			}
 			if !strings.Contains(err.Error(), ec.wantMsg) {
@@ -2730,7 +2731,7 @@ func TestTabbedContentUnknownTabErrors(t *testing.T) {
 				t.Errorf("%s: expected an error", tc.name)
 				continue
 			}
-			if _, ok := err.(*TabsTabError); !ok {
+			if _, ok := errors.AsType[*TabsTabError](err); !ok {
 				t.Errorf("%s: error type = %T, want *TabsTabError", tc.name, err)
 			}
 			if err.Error() != tc.want {
@@ -2818,7 +2819,7 @@ func TestTabbedContentHideShow(t *testing.T) {
 
 	t.Run("showing first tab activates it", func(t *testing.T) {
 		for _, tabID := range []string{"tab-1", "tab-2"} {
-			tabID := tabID
+
 			t.Run(tabID, func(t *testing.T) {
 				var tc *TabbedContent
 				wtrRun(t, func() []any {

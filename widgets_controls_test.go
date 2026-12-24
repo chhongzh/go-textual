@@ -13,6 +13,7 @@ package textual
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"reflect"
 	"sort"
@@ -124,7 +125,7 @@ type wcApp struct {
 
 func wcNewApp(items ...any) *wcApp {
 	app := &wcApp{items: items}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -827,7 +828,7 @@ func TestControlsButtonValidationAndReactiveSetters(t *testing.T) {
 	button := NewButton("Original")
 	if err := button.SetVariant("invalid"); err == nil {
 		t.Fatalf("SetVariant(invalid) returned nil")
-	} else if _, ok := err.(*InvalidButtonVariant); !ok {
+	} else if _, ok := errors.AsType[*InvalidButtonVariant](err); !ok {
 		t.Errorf("SetVariant error = %T, want *InvalidButtonVariant", err)
 	}
 	validateRecovered := assertPanic("ValidateVariant invalid", func() {
@@ -2186,7 +2187,7 @@ func TestControlsCollapsibleUnit(t *testing.T) {
 	if got := contents.DOMDefaultCSS(); got != collapsibleContentsDefaultCSS {
 		t.Errorf("Contents DOMDefaultCSS mismatch")
 	}
-	var alias *CollapsibleContents = contents
+	var alias = contents
 	if alias != contents {
 		t.Errorf("CollapsibleContents alias mismatch")
 	}
@@ -2716,7 +2717,7 @@ func wcSnapClassLines(classes [][]any) []string {
 func wcSnapRun(t *testing.T, name string) wcSnapOut {
 	t.Helper()
 	app := &wcSnapApp{items: wcSnapItems(name)}
-	app.App.Init(app)
+	app.Init(app)
 	var out wcSnapOut
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {

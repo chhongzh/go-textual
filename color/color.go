@@ -880,17 +880,17 @@ func LabToRGB(lab Lab, alpha ...float64) Color {
 
 	const off = 16 / 116.0
 	if y > 0.2068930344 {
-		y = math.Pow(y, 3)
+		y = y * y * y
 	} else {
 		y = (y - off) / 7.787
 	}
 	if x > 0.2068930344 {
-		x = 0.95047 * math.Pow(x, 3)
+		x = 0.95047 * x * x * x
 	} else {
 		x = 0.122059 * (x - off)
 	}
 	if z > 0.2068930344 {
-		z = 1.08883 * math.Pow(z, 3)
+		z = 1.08883 * z * z * z
 	} else {
 		z = 0.139827 * (z - off)
 	}

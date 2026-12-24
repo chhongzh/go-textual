@@ -148,7 +148,7 @@ func cvaNewClassFieldsApp() *cvaClassFieldsApp {
 		fieldsCommands:       []any{"alpha", 42},
 		fieldsDefaultClasses: "base-class second",
 	}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -158,10 +158,10 @@ func TestCoverageAppClassConfigFields(t *testing.T) {
 	if got := app.CurrentMode(); got != "custom" {
 		t.Errorf("CurrentMode = %q, want custom", got)
 	}
-	if got := app.App.Title(); got != "Fields Title" {
+	if got := app.Title(); got != "Fields Title" {
 		t.Errorf("Title = %q", got)
 	}
-	if got := app.App.SubTitle(); got != "Fields Sub" {
+	if got := app.SubTitle(); got != "Fields Sub" {
 		t.Errorf("SubTitle = %q", got)
 	}
 	if got := app.InlineCSS(); got != "Screen { background: blue; }" {
@@ -317,7 +317,7 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 	}
 	allowed := true
 	widget := &cvaCheckWidget{check: func(string) *bool { return &allowed }}
-	widget.Widget.Init(widget)
+	widget.Init(widget)
 	if got := appTargetCheckAction(widget, "x", nil); got == nil || !*got {
 		t.Errorf("appTargetCheckAction(widget) = %v, want true", got)
 	}
@@ -423,7 +423,7 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 		case err := <-done:
 			var panicErr *rich.PanicError
 			if !errors.As(err, &panicErr) {
-				return fmt.Errorf("CallFromThread panic error = %T (%v), want *rich.PanicError", err, err)
+				return fmt.Errorf("CallFromThread panic error = %T (%w), want *rich.PanicError", err, err)
 			}
 			return nil
 		case <-time.After(2 * time.Second):
@@ -444,7 +444,7 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 		select {
 		case err := <-done:
 			if !errors.Is(err, sentinel) {
-				return fmt.Errorf("CallFromThreadE error = %v, want sentinel", err)
+				return fmt.Errorf("CallFromThreadE error = %w, want sentinel", err)
 			}
 			return nil
 		case <-time.After(2 * time.Second):
@@ -581,7 +581,7 @@ func (a *cvaActionApp) ActionSkip() error { return NewSkipAction() }
 
 func cvaNewActionApp() *cvaActionApp {
 	app := &cvaActionApp{TargetWidget: &cvaBoolChecker{}}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -999,7 +999,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 		t.Errorf("appScreenPostMessage(fake) posted=%v", fake.posted)
 	}
 	widget := &cvaCheckWidget{}
-	widget.Widget.Init(widget)
+	widget.Init(widget)
 	if !appScreenPostMessage(widget, NewMount()) {
 		t.Error("appScreenPostMessage(widget) = false")
 	}
@@ -1044,7 +1044,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 	appScreenRefresh(nil, true, true)
 	appScreenUpdateNodeStyles(widget, false)
 	cssWidget := &cvaCSSUpdateWidget{}
-	cssWidget.Widget.Init(cssWidget)
+	cssWidget.Init(cssWidget)
 	appScreenUpdateNodeStyles(cssWidget, false)
 
 	// SetFocus arities.
@@ -1474,7 +1474,7 @@ type cvaLiveApp struct {
 
 func cvaNewLiveApp(options ...AppOption) *cvaLiveApp {
 	app := &cvaLiveApp{}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	return app
 }
 
@@ -2116,7 +2116,7 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		select {
 		case outcome := <-waitCh:
 			if outcome.err != nil || outcome.value != "waited" {
-				return fmt.Errorf("PushScreenWait success = %v, %v", outcome.value, outcome.err)
+				return fmt.Errorf("PushScreenWait success = %v, %w", outcome.value, outcome.err)
 			}
 		case <-time.After(2 * time.Second):
 			return errors.New("timed out waiting for PushScreenWait success")
@@ -2140,8 +2140,8 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 		app.Screen().(*Screen).Dismiss(dismissErr)
 		select {
 		case outcome := <-errCh:
-			if outcome.err != dismissErr || outcome.value != nil {
-				return fmt.Errorf("PushScreenWait error = %v, %v", outcome.value, outcome.err)
+			if !errors.Is(outcome.err, dismissErr) || outcome.value != nil {
+				return fmt.Errorf("PushScreenWait error = %v, %w", outcome.value, outcome.err)
 			}
 		case <-time.After(2 * time.Second):
 			return errors.New("timed out waiting for PushScreenWait error")
@@ -2227,7 +2227,7 @@ func TestCoverageAppScreenStackPopToWaitRuntime(t *testing.T) {
 			return errors.New("SwitchScreen(123) expected error")
 		}
 		if aw, err := app.SwitchScreen(original); err != nil || aw == nil {
-			return fmt.Errorf("SwitchScreen(same current) = %v, %v", aw, err)
+			return fmt.Errorf("SwitchScreen(same current) = %v, %w", aw, err)
 		} else if err := aw.Await(); err != nil {
 			return err
 		}
@@ -2282,13 +2282,13 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 	}))
 	runErr := app.RunTest(func(pilot *Pilot) error {
 		if await, err := app.InitMode("_default"); err != nil || await == nil {
-			return fmt.Errorf("InitMode(_default existing) = %v, %v", await, err)
+			return fmt.Errorf("InitMode(_default existing) = %v, %w", await, err)
 		}
 		if _, err := app.InitMode("badInst"); err == nil {
 			return errors.New("InitMode(instance mode) expected error")
 		}
 		if _, err := app.InitMode("badErr"); err == nil || !strings.Contains(err.Error(), "mode factory boom") {
-			return fmt.Errorf("InitMode(badErr) = %v", err)
+			return fmt.Errorf("InitMode(badErr) = %w", err)
 		}
 		if _, err := app.InitMode("badNil"); err == nil {
 			return errors.New("InitMode(badNil) expected error")
@@ -2314,7 +2314,7 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 			return app.CurrentMode() == "alpha" && ok && cur != nil && cur.ID() == "alpha"
 		})
 		if sameAwait, err := app.SwitchMode("alpha"); err != nil || sameAwait == nil {
-			return fmt.Errorf("SwitchMode(alpha same) = %v, %v", sameAwait, err)
+			return fmt.Errorf("SwitchMode(alpha same) = %v, %w", sameAwait, err)
 		}
 		await, err = app.SwitchMode("second")
 		if err != nil {
@@ -2335,7 +2335,7 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 		// Removing an inactive mode that has a screen stack removes its screens.
 		remove, err := app.RemoveMode("alpha")
 		if err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(alpha) = %v, %v", remove, err)
+			return fmt.Errorf("RemoveMode(alpha) = %v, %w", remove, err)
 		}
 		if err := remove.Await(); err != nil {
 			return fmt.Errorf("RemoveMode(alpha).Await: %w", err)
@@ -2362,7 +2362,7 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 			return errors.New("AddMode duplicate expected error")
 		}
 		if remove, err := app.RemoveMode("beta"); err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(beta no stack) = %v, %v", remove, err)
+			return fmt.Errorf("RemoveMode(beta no stack) = %v, %w", remove, err)
 		} else if err := remove.Await(); err != nil {
 			return err
 		}
@@ -2376,10 +2376,10 @@ func TestCoverageAppModesRuntimeInitAndRemove(t *testing.T) {
 			return fmt.Errorf("InitMode(alpha): %w", err)
 		}
 		if await, err := app.InitMode("alpha"); err != nil || await == nil {
-			return fmt.Errorf("InitMode(alpha existing) = %v, %v", await, err)
+			return fmt.Errorf("InitMode(alpha existing) = %v, %w", await, err)
 		}
 		if remove, err := app.RemoveMode("alpha"); err != nil || remove == nil {
-			return fmt.Errorf("RemoveMode(alpha re-added) = %v, %v", remove, err)
+			return fmt.Errorf("RemoveMode(alpha re-added) = %v, %w", remove, err)
 		} else if err := remove.Await(); err != nil {
 			return err
 		}
@@ -2431,13 +2431,13 @@ func TestCoverageAppLoadScreenCSS(t *testing.T) {
 
 	// Scoped and unscoped CSS screens.
 	scoped := &cvaScopedScreen{}
-	scoped.Screen.Init(scoped, WithID("scoped-screen"))
+	scoped.Init(scoped, WithID("scoped-screen"))
 	scoped.CSS = "Screen { color: green; }"
 	if err := app.loadScreenCSS(scoped); err != nil {
 		t.Errorf("loadScreenCSS(scoped) = %v", err)
 	}
 	unscoped := &cvaUnscopedScreen{}
-	unscoped.Screen.Init(unscoped, WithID("unscoped-screen"))
+	unscoped.Init(unscoped, WithID("unscoped-screen"))
 	unscoped.CSS = "Screen { color: yellow; }"
 	if err := app.loadScreenCSS(unscoped); err != nil {
 		t.Errorf("loadScreenCSS(unscoped) = %v", err)
@@ -2630,7 +2630,7 @@ func TestCoverageAppSuspendOpenURLClipboardBellAndFlush(t *testing.T) {
 	if err == nil {
 		t.Fatal("Suspend unsupported expected error")
 	}
-	if _, ok := err.(*SuspendNotSupported); !ok {
+	if _, ok := errors.AsType[*SuspendNotSupported](err); !ok {
 		t.Errorf("Suspend unsupported error = %T, want *SuspendNotSupported", err)
 	}
 	if called {
@@ -2965,7 +2965,7 @@ func TestCoverageAppDispatchKeyHelpers(t *testing.T) {
 		t.Errorf("appDispatchKey(nil node) = %v", err)
 	}
 	app := &cvaKeyApp{}
-	app.App.Init(app)
+	app.Init(app)
 	if err := appDispatchKey(app, nil); err != nil {
 		t.Errorf("appDispatchKey(nil event) = %v", err)
 	}
@@ -3140,7 +3140,7 @@ func TestCoverageAppRenderInlineActiveBindings(t *testing.T) {
 
 	// GetLoadingWidget via user override and factory fallbacks.
 	loadingApp := &cvaLoadingWidgetApp{loading: "custom-loading"}
-	loadingApp.App.Init(loadingApp)
+	loadingApp.Init(loadingApp)
 	if got := loadingApp.GetLoadingWidget(); got != "custom-loading" {
 		t.Errorf("GetLoadingWidget custom = %v", got)
 	}
@@ -3165,14 +3165,14 @@ func TestCoverageAppCSSVariablesAndDefaults(t *testing.T) {
 
 	// Custom CSS variables override.
 	customApp := &cvaCustomCSSVarsApp{}
-	customApp.App.Init(customApp)
+	customApp.Init(customApp)
 	if vars := customApp.GetCSSVariables(); vars["custom-var"] != "yes" {
 		t.Errorf("custom GetCSSVariables = %v", vars)
 	}
 
 	// Theme variable defaults are merged.
 	defaultsApp := &cvaThemeDefaultsVarsApp{}
-	defaultsApp.App.Init(defaultsApp)
+	defaultsApp.Init(defaultsApp)
 	if vars := defaultsApp.GetCSSVariables(); vars["default-var"] != "1" {
 		t.Errorf("theme defaults GetCSSVariables = %v", vars)
 	}
@@ -3213,7 +3213,7 @@ func TestCoverageAppCSSVariablesAndDefaults(t *testing.T) {
 	}
 	customCSS := "App { color: red; }"
 	defaultApp := &cvaDefaultCSSApp{css: customCSS}
-	defaultApp.App.Init(defaultApp, WithAppDefaultCSS(customCSS))
+	defaultApp.Init(defaultApp, WithAppDefaultCSS(customCSS))
 	foundCustom := false
 	for _, rule := range defaultApp.GetDefaultCSS() {
 		if rule.CSS == customCSS && rule.Specificity == 1 {
@@ -3291,7 +3291,7 @@ func TestCoverageAppInitBranches(t *testing.T) {
 
 	// Title and subtitle validators.
 	validateApp := &cvaValidateApp{}
-	validateApp.App.Init(validateApp, WithAppTitle("hello"), WithAppSubTitle("world"))
+	validateApp.Init(validateApp, WithAppTitle("hello"), WithAppSubTitle("world"))
 	if validateApp.Title() != "HELLO" {
 		t.Errorf("validated title = %q, want HELLO", validateApp.Title())
 	}
@@ -3341,7 +3341,7 @@ func (a *cvaHelpCommandsApp) Compose() []any {
 
 func TestCoverageAppSystemCommandsAndHelpPanel(t *testing.T) {
 	app := &cvaHelpCommandsApp{}
-	app.App.Init(app)
+	app.Init(app)
 	runErr := app.RunTest(func(pilot *Pilot) error {
 		cvaWaitFor(t, "focused widget", 2*time.Second, func() bool {
 			return appSameWidget(app.Focused(), app.widget)
@@ -3680,8 +3680,8 @@ func TestCoverageAppSetMouseOverRegisterAndPrune(t *testing.T) {
 	w1.Init(w1, WithID("hover-1"))
 	w2 := &cvaLiveWidget{}
 	w2.Init(w2, WithID("hover-2"))
-	w1.Widget.DOMNode.hasHoverStyle = true
-	w2.Widget.DOMNode.hasHoverStyle = true
+	w1.hasHoverStyle = true
+	w2.hasHoverStyle = true
 
 	// Enter w1 as mouse-over and hover.
 	app.setMouseOver(w1, w1)
@@ -3969,7 +3969,7 @@ func TestCoverageAppPrintErrorRenderablesAndPreProcess(t *testing.T) {
 
 	// PreProcess stops before building the driver when OnLoad exits.
 	loadApp := &cvaExitLoadApp{}
-	loadApp.App.Init(loadApp)
+	loadApp.Init(loadApp)
 	if !loadApp.PreProcess() {
 		t.Error("PreProcess with OnLoad exit returned false")
 	}
@@ -4238,9 +4238,9 @@ func TestCoverageAppCallFromThreadErrors(t *testing.T) {
 		t.Error("non-running CallFromThread expected error")
 	}
 
-	app.MessagePump.ensureInit()
-	app.MessagePump.SetRunning(true)
-	app.MessagePump.loopGoroutine.Store(currentGoroutineID())
+	app.ensureInit()
+	app.SetRunning(true)
+	app.loopGoroutine.Store(currentGoroutineID())
 	if err := app.CallFromThread(func() {}); err == nil || !strings.Contains(err.Error(), "different thread") {
 		t.Errorf("same-thread CallFromThread error = %v", err)
 	}
@@ -4249,14 +4249,14 @@ func TestCoverageAppCallFromThreadErrors(t *testing.T) {
 	if otherID == 0 {
 		otherID = 1
 	}
-	app.MessagePump.loopGoroutine.Store(otherID)
-	app.MessagePump.SetClosing(true)
+	app.loopGoroutine.Store(otherID)
+	app.SetClosing(true)
 	if err := app.CallFromThread(func() {}); err == nil || !strings.Contains(err.Error(), "not running") {
 		t.Errorf("post-failure CallFromThread error = %v", err)
 	}
-	app.MessagePump.SetClosing(false)
-	app.MessagePump.SetRunning(false)
-	app.MessagePump.loopGoroutine.Store(0)
+	app.SetClosing(false)
+	app.SetRunning(false)
+	app.loopGoroutine.Store(0)
 }
 
 func TestCoverageAppRunOnPumpAndWaitStartup(t *testing.T) {
@@ -4331,12 +4331,12 @@ func TestCoverageAppRegisterChildAndComposeEdges(t *testing.T) {
 	}
 
 	composeErrApp := &cvaComposeErrApp{}
-	composeErrApp.App.Init(composeErrApp)
+	composeErrApp.Init(composeErrApp)
 	if _, err := composeErrApp.collectCompose(); err == nil {
 		t.Error("collectCompose(error) expected error")
 	}
 	composeNilErrApp := &cvaComposeNilErrApp{}
-	composeNilErrApp.App.Init(composeNilErrApp)
+	composeNilErrApp.Init(composeNilErrApp)
 	if widgets, err := composeNilErrApp.collectCompose(); err != nil || widgets != nil {
 		t.Errorf("collectCompose(nil error) = %v, %v", widgets, err)
 	}
@@ -4424,7 +4424,7 @@ func TestCoverageAppKeysFocusAndScreenActions(t *testing.T) {
 	live.OnKey(nil)
 
 	keyApp := &cvaKeyApp{}
-	keyApp.App.Init(keyApp)
+	keyApp.Init(keyApp)
 	keyApp.errorConsole = rich.NewConsole(rich.WithFile(&bytes.Buffer{}))
 	keyApp.OnKey(NewKey("d", nil))
 	if keyApp.exception == nil {
@@ -4800,13 +4800,13 @@ func TestCoverageAppDriverBase(t *testing.T) {
 	d.DeliverBinary(nil, DeliverBinaryOptions{})
 	app := cvaNewLiveApp()
 	driverApp := NewDriver(&app.App)
-	before := app.MessagePump.MessageQueueSize()
+	before := app.MessageQueueSize()
 	driverApp.DeliverBinary(strings.NewReader("data"), DeliverBinaryOptions{
 		DeliveryKey: "delivery-key",
 		SavePath:    filepath.Join(t.TempDir(), "missing", "out.bin"),
 	})
 	cvaWaitFor(t, "delivery failed event", 2*time.Second, func() bool {
-		return app.MessagePump.MessageQueueSize() > before
+		return app.MessageQueueSize() > before
 	})
 
 	// Delivery helper nil guards and direct posts.

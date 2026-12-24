@@ -706,7 +706,7 @@ func (m *MaskedInput) initMaskedInputBase(owner any, template string, config mas
 	baseConfig := config.inputConfig
 	baseConfig.value = nil
 	baseConfig.hasTooltip = false
-	m.Input.initInputBase(owner, baseConfig, widgetOptions)
+	m.initInputBase(owner, baseConfig, widgetOptions)
 
 	// Bind the template reactive (Python's `template: Reactive[str] = var("")`).
 	host := inputReactiveHost(owner, m)

@@ -536,7 +536,7 @@ func pilotIsWidgetInstance(value any) bool {
 		return false
 	}
 	rv := reflect.ValueOf(value)
-	if rv.Kind() == reflect.Ptr && rv.IsNil() {
+	if rv.Kind() == reflect.Pointer && rv.IsNil() {
 		return false
 	}
 	return widgetOf(value) != nil || domNodeOf(value) != nil
@@ -560,7 +560,7 @@ func pilotResolveMouseTarget(screen any, widget any) (any, error) {
 		selector = v
 	default:
 		rv := reflect.ValueOf(widget)
-		if rv.IsValid() && rv.Kind() == reflect.Ptr && rv.IsNil() {
+		if rv.IsValid() && rv.Kind() == reflect.Pointer && rv.IsNil() {
 			selector = rv.Type().Elem()
 		}
 	}

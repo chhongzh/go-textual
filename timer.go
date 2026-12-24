@@ -2,6 +2,7 @@ package textual
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"strconv"
@@ -423,7 +424,7 @@ func (t *Timer) run(ctx context.Context) {
 			continue
 		}
 		if err := t.tick(nextTimer, count); err != nil {
-			if _, gone := err.(*EventTargetGone); gone {
+			if _, gone := errors.AsType[*EventTargetGone](err); gone {
 				break
 			}
 			t.reportError(err)

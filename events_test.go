@@ -740,7 +740,7 @@ type timerHost struct {
 
 func newTimerHost() *timerHost {
 	host := &timerHost{}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 

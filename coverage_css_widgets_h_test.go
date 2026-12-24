@@ -2,6 +2,7 @@ package textual
 
 import (
 	"encoding/json"
+	"errors"
 	"reflect"
 	"testing"
 
@@ -223,7 +224,8 @@ func TestCoverageSelectAppPrompt(t *testing.T) {
 }
 
 func errorsIsInvalidSelect(err error) bool {
-	_, ok := err.(*InvalidSelectValueError)
+	invalidSelectValueError := &InvalidSelectValueError{}
+	ok := errors.As(err, &invalidSelectValueError)
 	return ok
 }
 

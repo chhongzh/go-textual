@@ -56,7 +56,7 @@ type Splash struct {
 // NewSplash creates a Splash.
 func NewSplash() *Splash {
 	splash := &Splash{}
-	splash.Container.Init(splash)
+	splash.Init(splash)
 	return splash
 }
 
@@ -94,7 +94,7 @@ type SplashApp struct {
 // NewSplashApp creates a SplashApp.
 func NewSplashApp() *SplashApp {
 	app := &SplashApp{}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 

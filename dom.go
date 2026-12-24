@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"runtime"
@@ -326,7 +327,7 @@ func domMethodIsDeclared(t reflect.Type, name string) bool {
 		return false
 	}
 	candidates := make([]reflect.Type, 0, 2)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		candidates = append(candidates, t)
 		if t.Elem().Kind() != reflect.Interface {
 			candidates = append(candidates, t.Elem())
@@ -373,7 +374,7 @@ func domDeclaredMethod(t reflect.Type, iface reflect.Type) (reflect.Method, bool
 		return reflect.Method{}, false
 	}
 	candidates := make([]reflect.Type, 0, 2)
-	if t.Kind() == reflect.Ptr {
+	if t.Kind() == reflect.Pointer {
 		candidates = append(candidates, t)
 		if t.Elem().Kind() != reflect.Interface {
 			candidates = append(candidates, t.Elem())
@@ -1872,7 +1873,7 @@ func (d *DOMNode) AddChild(node any) error {
 	if err := d.nodes.Append(domOuterOf(childNode)); err != nil {
 		return err
 	}
-	childNode.MessagePump.Attach(&d.MessagePump)
+	childNode.Attach(&d.MessagePump)
 	return nil
 }
 
@@ -1883,7 +1884,7 @@ func (d *DOMNode) AddChildren(nodes ...any) error {
 		if childNode == nil {
 			continue
 		}
-		childNode.MessagePump.Attach(&d.MessagePump)
+		childNode.Attach(&d.MessagePump)
 		if err := d.nodes.Append(domOuterOf(childNode)); err != nil {
 			return err
 		}
@@ -2412,7 +2413,7 @@ func (d *DOMNode) QueryOneOptional(selector any, expectType ...reflect.Type) (an
 
 // errorsAsNoMatches reports whether err is a *NoMatches.
 func errorsAsNoMatches(err error, target **NoMatches) bool {
-	if matches, ok := err.(*NoMatches); ok {
+	if matches, ok := errors.AsType[*NoMatches](err); ok {
 		*target = matches
 		return true
 	}
@@ -2646,7 +2647,7 @@ func (d *DOMNode) ComponentClasses() map[string]struct{} { return d.GetComponent
 // attached to this node (used when processing COMPONENT_CLASSES).
 func (d *DOMNode) NewComponentNode(component string) any {
 	virtual := NewDOMNode(WithDOMClasses(component))
-	virtual.MessagePump.Attach(&d.MessagePump)
+	virtual.Attach(&d.MessagePump)
 	return virtual
 }
 
@@ -2679,7 +2680,7 @@ func (d *DOMNode) SetStyles(css string, updateStyles ...map[string]any) (*DOMNod
 }
 
 func errorsAsDeclarationError(err error, target **txcsserrors.DeclarationError) bool {
-	if declarationError, ok := err.(*txcsserrors.DeclarationError); ok {
+	if declarationError, ok := errors.AsType[*txcsserrors.DeclarationError](err); ok {
 		*target = declarationError
 		return true
 	}
@@ -2917,7 +2918,7 @@ func (d *DOMNode) Display() bool {
 	if d.styles != nil && d.styles.Display() == txcsstypes.DisplayNone {
 		return false
 	}
-	return !(d.IsClosing() || d.IsClosed() || d.IsPruning())
+	return !d.IsClosing() && !d.IsClosed() && !d.IsPruning()
 }
 
 // SetDisplay sets the display CSS property from a bool (Python's display
@@ -3745,7 +3746,7 @@ func (d *DOMNode) dataBindOrdered(order []string, bindVars map[string]any) error
 	if parentPump == nil {
 		return txreactive.NewReactiveError("no active message pump")
 	}
-	var parent any = parentPump.Owner()
+	var parent = parentPump.Owner()
 	if parent == nil {
 		parent = parentPump
 	}

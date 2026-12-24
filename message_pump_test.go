@@ -113,7 +113,7 @@ type keyRecorderHost struct {
 
 func newKeyRecorderHost() *keyRecorderHost {
 	h := &keyRecorderHost{rec: &logRecorder{}}
-	h.MessagePump.Init(h, nil)
+	h.Init(h, nil)
 	return h
 }
 
@@ -401,7 +401,7 @@ type namingHost struct {
 
 func newNamingHost() *namingHost {
 	h := &namingHost{rec: &logRecorder{}}
-	h.MessagePump.Init(h, nil)
+	h.Init(h, nil)
 	return h
 }
 
@@ -509,7 +509,7 @@ type chainChild struct {
 
 func newChainChild() *chainChild {
 	child := &chainChild{chainBase: chainBase{rec: &logRecorder{}}}
-	child.chainBase.MessagePump.Init(child, nil)
+	child.Init(child, nil)
 	return child
 }
 
@@ -530,7 +530,7 @@ func TestHandlerChainCallsBaseAndChild(t *testing.T) {
 
 	// Base-only child does not duplicate promoted methods.
 	plain := &chainPlain{chainBase: chainBase{rec: &logRecorder{}}}
-	plain.chainBase.MessagePump.Init(plain, nil)
+	plain.Init(plain, nil)
 	if err := plain.DispatchMessage(NewKey("a", nil)); err != nil {
 		t.Fatal(err)
 	}
@@ -543,14 +543,13 @@ func TestHandlerChainCallsBaseAndChild(t *testing.T) {
 		*chainBase
 	}
 	ptrd := &ptrChild{chainBase: &chainBase{rec: &logRecorder{}}}
-	ptrd.chainBase.MessagePump.Init(ptrd, nil)
+	ptrd.Init(ptrd, nil)
 	if err := ptrd.DispatchMessage(NewKey("a", nil)); err != nil {
 		t.Fatal(err)
 	}
 	if got := ptrd.rec.snapshot(); !reflect.DeepEqual(got, []string{"base"}) {
 		t.Errorf("pointer embedded calls = %v", got)
 	}
-
 }
 
 type chainPreventChild struct {
@@ -592,7 +591,7 @@ func (c *chainPanicChild) OnKey(event *Key) {
 
 func TestPreventDefaultStopsBaseHandlers(t *testing.T) {
 	child := &chainPreventChild{chainBase: chainBase{rec: &logRecorder{}}}
-	child.chainBase.MessagePump.Init(child, nil)
+	child.Init(child, nil)
 	event := NewKey("a", nil)
 	if err := child.DispatchMessage(event); err != nil {
 		t.Fatal(err)
@@ -605,7 +604,7 @@ func TestPreventDefaultStopsBaseHandlers(t *testing.T) {
 	}
 
 	falseChild := &chainPreventFalseChild{chainBase: chainBase{rec: &logRecorder{}}}
-	falseChild.chainBase.MessagePump.Init(falseChild, nil)
+	falseChild.Init(falseChild, nil)
 	if err := falseChild.DispatchMessage(NewKey("a", nil)); err != nil {
 		t.Fatal(err)
 	}
@@ -617,7 +616,7 @@ func TestPreventDefaultStopsBaseHandlers(t *testing.T) {
 func TestHandlerErrorStopsChain(t *testing.T) {
 	boom := errors.New("break")
 	child := &chainErrorChild{chainBase: chainBase{rec: &logRecorder{}}, err: boom}
-	child.chainBase.MessagePump.Init(child, nil)
+	child.Init(child, nil)
 	err := child.DispatchMessage(NewKey("a", nil))
 	if !errors.Is(err, boom) {
 		t.Errorf("err = %v, want %v", err, boom)
@@ -627,7 +626,7 @@ func TestHandlerErrorStopsChain(t *testing.T) {
 	}
 
 	panicChild := &chainPanicChild{chainBase: chainBase{rec: &logRecorder{}}}
-	panicChild.chainBase.MessagePump.Init(panicChild, nil)
+	panicChild.Init(panicChild, nil)
 	err = panicChild.DispatchMessage(NewKey("a", nil))
 	if err == nil || !strings.Contains(err.Error(), "child panic") {
 		t.Errorf("panic err = %v", err)
@@ -649,7 +648,7 @@ type eventHookHost struct {
 
 func newEventHookHost(callBase bool) *eventHookHost {
 	h := &eventHookHost{rec: &logRecorder{}, callBase: callBase}
-	h.MessagePump.Init(h, nil)
+	h.Init(h, nil)
 	h.OnMessage(h.OnPing)
 	return h
 }
@@ -736,7 +735,7 @@ type treeNode struct {
 
 func newTreeNode(name string, parent *MessagePump, rec *logRecorder) *treeNode {
 	node := &treeNode{name: name, rec: rec}
-	node.MessagePump.Init(node, parent)
+	node.Init(node, parent)
 	node.OnMessage(func(event *Trigger) { node.OnTrigger(event) })
 	node.OnMessage(func(event *Quiet) { node.OnQuiet(event) })
 	return node
@@ -1177,7 +1176,7 @@ func TestPostMessageFromOtherGoroutine(t *testing.T) {
 	defer stopPump(t, host.Pump())
 	var wg sync.WaitGroup
 	for i := 0; i < 20; i++ {
-		i := i
+
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -1293,7 +1292,7 @@ type preventCheckHost struct {
 
 func newPreventCheckHost(parent *MessagePump) *preventCheckHost {
 	host := &preventCheckHost{}
-	host.MessagePump.Init(host, parent)
+	host.Init(host, parent)
 	return host
 }
 
@@ -1464,7 +1463,7 @@ type orderHost struct {
 
 func newOrderHost() *orderHost {
 	host := &orderHost{rec: &logRecorder{}}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 
@@ -2009,7 +2008,7 @@ func TestHandleExceptionOverrides(t *testing.T) {
 	pump.Init(pump, nil)
 	pump.SetHooks(MessagePumpHooks{HandleException: func(err error) { app.errors = append(app.errors, err) }})
 	pump.handleException(hookErr)
-	if got := app.errors; got[len(got)-1] != hookErr {
+	if got := app.errors; !errors.Is(got[len(got)-1], hookErr) {
 		t.Errorf("hook error not handled: %v", got)
 	}
 
@@ -2019,13 +2018,13 @@ func TestHandleExceptionOverrides(t *testing.T) {
 	custom.SetApp(app)
 	ownerErr := errors.New("custom owner")
 	custom.handleException(ownerErr)
-	if len(custom.handled) != 1 || custom.handled[0] != ownerErr {
+	if len(custom.handled) != 1 || !errors.Is(custom.handled[0], ownerErr) {
 		t.Errorf("owner handled = %v, want [%v]", custom.handled, ownerErr)
 	}
 	if len(app.errors) != 2 {
 		t.Errorf("app should not have received owner-handled error: %v", app.errors)
 	}
-	if len(custom.Errors()) != 1 || custom.Errors()[0] != ownerErr {
+	if len(custom.Errors()) != 1 || !errors.Is(custom.Errors()[0], ownerErr) {
 		t.Errorf("errors = %v", custom.Errors())
 	}
 }
@@ -2084,14 +2083,14 @@ func TestAppResolution(t *testing.T) {
 
 	// Owner implementing AppHost is discovered.
 	owner := &appOwner{fakeAppHost: &fakeAppHost{running: true}}
-	owner.MessagePump.Init(owner, nil)
+	owner.Init(owner, nil)
 	if owner.App() != AppHost(owner) {
 		t.Error("App() did not find AppHost owner")
 	}
 
 	// Parent chain is searched.
 	root := &appOwner{fakeAppHost: &fakeAppHost{running: true}}
-	root.MessagePump.Init(root, nil)
+	root.Init(root, nil)
 	child := NewMessagePump(root.Pump())
 	if child.App() != AppHost(root) {
 		t.Error("App() did not find AppHost in parent chain")
@@ -2410,7 +2409,7 @@ type timerRecorderHost struct {
 
 func newTimerRecorderHost() *timerRecorderHost {
 	host := &timerRecorderHost{rec: &logRecorder{}, timerCh: make(chan *TimerEvent, 16)}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 
@@ -2430,7 +2429,7 @@ func (h *timerRecorderHost) OnTimer(event *TimerEvent) {
 
 func TestMessagePumpImplementsMessageTarget(t *testing.T) {
 	var _ MessageTarget = (*MessagePump)(nil)
-	var _ TimerCallback = func() {}
+	var _ = func() {}
 }
 
 func TestSetTimerCallback(t *testing.T) {

@@ -89,11 +89,11 @@ func PyStrftime(t time.Time, format string) string {
 		case '%':
 			builder.WriteByte('%')
 		case 'Y':
-			builder.WriteString(fmt.Sprintf("%04d", t.Year()))
+			fmt.Fprintf(&builder, "%04d", t.Year())
 		case 'y':
-			builder.WriteString(fmt.Sprintf("%02d", t.Year()%100))
+			fmt.Fprintf(&builder, "%02d", t.Year()%100)
 		case 'C':
-			builder.WriteString(fmt.Sprintf("%02d", t.Year()/100))
+			fmt.Fprintf(&builder, "%02d", t.Year()/100)
 		case 'm':
 			builder.WriteString(PyPadNumber(int(t.Month()), 2, noPad, '0'))
 		case 'd':
@@ -113,7 +113,7 @@ func PyStrftime(t time.Time, format string) string {
 		case 'S':
 			builder.WriteString(PyPadNumber(t.Second(), 2, noPad, '0'))
 		case 'f':
-			builder.WriteString(fmt.Sprintf("%06d", t.Nanosecond()/1000))
+			fmt.Fprintf(&builder, "%06d", t.Nanosecond()/1000)
 		case 'p':
 			if t.Hour() < 12 {
 				builder.WriteString("AM")
@@ -121,15 +121,15 @@ func PyStrftime(t time.Time, format string) string {
 				builder.WriteString("PM")
 			}
 		case 'j':
-			builder.WriteString(fmt.Sprintf("%03d", t.YearDay()))
+			fmt.Fprintf(&builder, "%03d", t.YearDay())
 		case 'a':
 			builder.WriteString(pyWeekdayAbbrev[(int(t.Weekday())+6)%7])
 		case 'A':
 			builder.WriteString(pyWeekdayFull[(int(t.Weekday())+6)%7])
 		case 'w':
-			builder.WriteString(fmt.Sprintf("%d", int(t.Weekday())))
+			fmt.Fprintf(&builder, "%d", int(t.Weekday()))
 		case 'u':
-			builder.WriteString(fmt.Sprintf("%d", (int(t.Weekday())+6)%7+1))
+			fmt.Fprintf(&builder, "%d", (int(t.Weekday())+6)%7+1)
 		case 'b', 'h':
 			builder.WriteString(pyMonthAbbrev[int(t.Month())-1])
 		case 'B':
@@ -144,19 +144,19 @@ func PyStrftime(t time.Time, format string) string {
 					sign = '-'
 					offset = -offset
 				}
-				builder.WriteString(fmt.Sprintf("%c%02d%02d", sign, offset/3600, (offset%3600)/60))
+				fmt.Fprintf(&builder, "%c%02d%02d", sign, offset/3600, (offset%3600)/60)
 			}
 		case 'Z':
 			name, _ := t.Zone()
 			builder.WriteString(name)
 		case 'x':
-			builder.WriteString(fmt.Sprintf("%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100))
+			fmt.Fprintf(&builder, "%02d/%02d/%02d", int(t.Month()), t.Day(), t.Year()%100)
 		case 'X':
-			builder.WriteString(fmt.Sprintf("%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second()))
+			fmt.Fprintf(&builder, "%02d:%02d:%02d", t.Hour(), t.Minute(), t.Second())
 		case 'c':
-			builder.WriteString(fmt.Sprintf("%s %s %2d %02d:%02d:%02d %04d",
+			fmt.Fprintf(&builder, "%s %s %2d %02d:%02d:%02d %04d",
 				pyWeekdayAbbrev[(int(t.Weekday())+6)%7], pyMonthAbbrev[int(t.Month())-1],
-				t.Day(), t.Hour(), t.Minute(), t.Second(), t.Year()))
+				t.Day(), t.Hour(), t.Minute(), t.Second(), t.Year())
 		default:
 			builder.WriteByte('%')
 			if noPad {

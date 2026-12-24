@@ -27,7 +27,7 @@ type osdScreen struct {
 
 func newOSDScreen() *osdScreen {
 	screen := &osdScreen{}
-	screen.Screen.Init(screen, WithID("_default"))
+	screen.Init(screen, WithID("_default"))
 	return screen
 }
 
@@ -85,7 +85,7 @@ type osdApp struct {
 
 func newOSDApp(widgets ...any) *osdApp {
 	app := &osdApp{widgets: widgets}
-	app.App.Init(app)
+	app.Init(app)
 	// Pre-build and parse the app stylesheet before widget pumps start so
 	// concurrent style lookups during startup do not race on the lazy parse.
 	if err := app.appPreludeCSS(); err == nil && app.stylesheet != nil {
@@ -108,7 +108,7 @@ func (a *osdApp) Compose() []any {
 		// Give the screen its final size up front so ScreenResume does not run
 		// a layout/render pass on its own while widget pumps are still starting.
 		// Tests drive that layout explicitly from osdFlush instead.
-		screen.Widget.size = a.Size()
+		screen.size = a.Size()
 	}
 	return a.widgets
 }

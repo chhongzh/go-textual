@@ -1,6 +1,7 @@
 package binding
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/big"
@@ -629,7 +630,7 @@ func ActionParsePyInt(digits string, base int) any {
 func ActionParsePyFloat(text string) (float64, error) {
 	value, err := strconv.ParseFloat(text, 64)
 	if err != nil {
-		if numErr, ok := err.(*strconv.NumError); ok && numErr.Err == strconv.ErrRange {
+		if numErr, ok := errors.AsType[*strconv.NumError](err); ok && errors.Is(numErr.Err, strconv.ErrRange) {
 			// Python returns inf for overflow (and 0 for underflow), which is
 			// what ParseFloat reported alongside ErrRange.
 			return value, nil

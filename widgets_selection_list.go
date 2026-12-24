@@ -476,39 +476,39 @@ func (m *SelectionList) initSelectionList(owner any, items []any, widgetOptions 
 		if _, err := m.AddOptions(content); err != nil {
 			return err
 		}
-		m.OptionList.ActionFirst()
+		m.ActionFirst()
 	}
 
 	// SelectionList.__init__ sets compact after the OptionList constructor.
-	_ = m.OptionList.SetCompact(config.compact)
+	_ = m.SetCompact(config.compact)
 	return nil
 }
 
 // initOptionListEmbedded initializes the embedded OptionList (mirroring
 // initOptionList) with the given widget options.
 func (m *SelectionList) initOptionListEmbedded(owner any, widgetOptions []WidgetOption) {
-	m.OptionList.markup = true
-	m.OptionList.idToOption = map[string]*Option{}
-	m.OptionList.optionToIndex = map[*Option]int{}
-	m.OptionList.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*txrender.Strip](1024 * 2)
-	m.OptionList.lineCache = newOptionListLineCache()
-	m.OptionList.Widget.Init(owner, widgetOptions...)
+	m.markup = true
+	m.idToOption = map[string]*Option{}
+	m.optionToIndex = map[*Option]int{}
+	m.optionRenderCache = txpycompat.NewLRUCache[optionRenderCacheKey, []*txrender.Strip](1024 * 2)
+	m.lineCache = newOptionListLineCache()
+	m.Widget.Init(owner, widgetOptions...)
 
-	m.OptionList.highlightedReactive = txreactive.NewReactive[*int](nil)
-	m.OptionList.highlightedReactive.Validate(func(value *int) *int {
-		return m.OptionList.dispatchValidateHighlighted(value)
+	m.highlightedReactive = txreactive.NewReactive[*int](nil)
+	m.highlightedReactive.Validate(func(value *int) *int {
+		return m.dispatchValidateHighlighted(value)
 	})
-	m.OptionList.highlightedReactive.Watch(func(oldValue, value *int) {
-		m.OptionList.dispatchWatchHighlighted(value)
+	m.highlightedReactive.Watch(func(oldValue, value *int) {
+		m.dispatchWatchHighlighted(value)
 	})
-	_ = m.OptionList.highlightedReactive.Bind(&m.OptionList, "highlighted")
+	_ = m.highlightedReactive.Bind(&m.OptionList, "highlighted")
 
-	m.OptionList.mouseHoveringOverReactive = txreactive.NewReactive[*int](nil)
-	_ = m.OptionList.mouseHoveringOverReactive.Bind(&m.OptionList, "_mouse_hovering_over")
+	m.mouseHoveringOverReactive = txreactive.NewReactive[*int](nil)
+	_ = m.mouseHoveringOverReactive.Bind(&m.OptionList, "_mouse_hovering_over")
 
-	m.OptionList.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
-	_ = m.OptionList.compactReactive.Bind(&m.OptionList, "compact")
-	_ = m.OptionList.compactReactive.Set(false)
+	m.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("-textual-compact"))
+	_ = m.compactReactive.Bind(&m.OptionList, "compact")
+	_ = m.compactReactive.Set(false)
 }
 
 // DOMCSSTypeName returns the Python class name used for CSS selectors.
@@ -700,7 +700,7 @@ func (m *SelectionList) applyToAll(stateChange func(any) bool) *SelectionList {
 
 // selectionValues returns the values of all selections in option order.
 func (m *SelectionList) selectionValues() []any {
-	options := m.OptionList.Options()
+	options := m.Options()
 	m.stateMu.Lock()
 	defer m.stateMu.Unlock()
 	values := make([]any, 0, len(options))
@@ -743,7 +743,7 @@ func (m *SelectionList) messageToggled(optionIndex int) {
 // toggleHighlightedSelection toggles the highlighted selection if there is one
 // (Python's _toggle_highlighted_selection).
 func (m *SelectionList) toggleHighlightedSelection() {
-	highlighted := m.OptionList.Highlighted()
+	highlighted := m.Highlighted()
 	if highlighted == nil {
 		return
 	}
@@ -812,7 +812,7 @@ func (m *SelectionList) AddOptions(items []any) (*SelectionList, error) {
 		cleaned = append(cleaned, selection)
 	}
 
-	start := m.OptionList.OptionCount()
+	start := m.OptionCount()
 	m.stateMu.Lock()
 	for index, selection := range cleaned {
 		m.values[selection.Value] = start + index
@@ -861,19 +861,19 @@ func (m *SelectionList) ClearOptions() *SelectionList {
 // SetOptions sets options, potentially clearing existing options (Python's
 // inherited set_options, dispatching through SelectionList.add_options).
 func (m *SelectionList) SetOptions(items []any) (*SelectionList, error) {
-	m.OptionList.mu.Lock()
-	m.OptionList.options = m.OptionList.options[:0]
-	m.OptionList.lineCache.clear()
-	clear(m.OptionList.idToOption)
-	clear(m.OptionList.optionToIndex)
-	m.OptionList.mu.Unlock()
-	m.OptionList.optionRenderCache.Clear()
+	m.mu.Lock()
+	m.options = m.options[:0]
+	m.lineCache.clear()
+	clear(m.idToOption)
+	clear(m.optionToIndex)
+	m.mu.Unlock()
+	m.optionRenderCache.Clear()
 	m.stateMu.Lock()
 	m.selectionByOption = map[*Option]*SelectionListSelection{}
 	m.lastHighlighted = nil
 	m.stateMu.Unlock()
 	_ = m.OptionList.SetHighlighted(nil)
-	_ = m.OptionList.SetScrollY(0)
+	_ = m.SetScrollY(0)
 	return m.AddOptions(items)
 }
 
@@ -883,7 +883,7 @@ func (m *SelectionList) RemoveOption(optionID string) (*SelectionList, error) {
 	if _, err := m.OptionList.RemoveOption(optionID); err != nil {
 		return m, err
 	}
-	if m.OptionList.Highlighted() == nil {
+	if m.Highlighted() == nil {
 		m.resetHighlightTracking()
 	}
 	m.selectionUpdateLines()
@@ -896,7 +896,7 @@ func (m *SelectionList) RemoveOptionAtIndex(index int) (*SelectionList, error) {
 	if _, err := m.OptionList.RemoveOptionAtIndex(index); err != nil {
 		return m, err
 	}
-	if m.OptionList.Highlighted() == nil {
+	if m.Highlighted() == nil {
 		m.resetHighlightTracking()
 	}
 	m.selectionUpdateLines()
@@ -1048,13 +1048,13 @@ func (m *SelectionList) selectionUpdateLines() {
 	if width < 0 {
 		width = 0
 	}
-	padding := m.OptionList.optionComponentPadding()
+	padding := m.optionComponentPadding()
 	rules := m.Styles().GetRenderRules()
 
-	m.OptionList.mu.Lock()
-	lineCache := &m.OptionList.lineCache
+	m.mu.Lock()
+	lineCache := &m.lineCache
 	lineCache.clear()
-	for index, option := range m.OptionList.options {
+	for index, option := range m.options {
 		lineCache.indexToLine[index] = len(lineCache.lines)
 		lineCount := m.OptionList.getVisualLocked(option).GetHeight(rules, width-padding.Width())
 		if option.divider {
@@ -1065,12 +1065,12 @@ func (m *SelectionList) selectionUpdateLines() {
 			lineCache.lines = append(lineCache.lines, optionLine{optionIndex: index, lineOffset: lineNumber})
 		}
 	}
-	lastDivider := len(m.OptionList.options) > 0 && m.OptionList.options[len(m.OptionList.options)-1].divider
+	lastDivider := len(m.options) > 0 && m.OptionList.options[len(m.OptionList.options)-1].divider
 	height := len(lineCache.lines)
 	if lastDivider {
 		height--
 	}
-	m.OptionList.mu.Unlock()
+	m.mu.Unlock()
 
 	virtualSize := txgeom.Size{Width: width, Height: height}
 	if virtualSize != m.VirtualSize() {
@@ -1082,24 +1082,24 @@ func (m *SelectionList) selectionUpdateLines() {
 // selectionListGetOptionRender renders an option with width reduced by the
 // gutter (Python's OptionList._get_option_render with SelectionList's gutter).
 func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style) []*txrender.Strip {
-	padding := m.OptionList.optionComponentPadding()
+	padding := m.optionComponentPadding()
 	renderWidth := m.ScrollableContentRegion().Width
 	width := renderWidth - selectionListGutterWidth
 	if width < 0 {
 		width = 0
 	}
 	cacheKey := optionRenderCacheKey{option: option, styleHash: style.Hash(), padding: padding}
-	if strips, ok := m.OptionList.optionRenderCache.Get(cacheKey); ok {
+	if strips, ok := m.optionRenderCache.Get(cacheKey); ok {
 		return strips
 	}
-	m.OptionList.mu.Lock()
-	visual := m.OptionList.getVisualLocked(option)
+	m.mu.Lock()
+	visual := m.getVisualLocked(option)
 	metaIndex := 0
-	if index, known := m.OptionList.optionToIndex[option]; known {
+	if index, known := m.optionToIndex[option]; known {
 		metaIndex = index
 	}
 	divider := option.divider
-	m.OptionList.mu.Unlock()
+	m.mu.Unlock()
 
 	if !padding.IsZero() {
 		visual = NewPadding(visual, padding)
@@ -1121,7 +1121,7 @@ func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style
 		ruleSegments := []rich.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
 		strips = append(strips, txrender.NewStrip(ruleSegments, width))
 	}
-	m.OptionList.optionRenderCache.Set(cacheKey, strips)
+	m.optionRenderCache.Set(cacheKey, strips)
 	return strips
 }
 
@@ -1134,23 +1134,23 @@ func (m *SelectionList) selectionListOptionRenderLine(y int) *txrender.Strip {
 	blank := func() *txrender.Strip {
 		return txrender.StripBlank(scrollWidth, m.OptionList.GetVisualStyle(OptionListOptionComponent).RichStyle())
 	}
-	m.OptionList.mu.Lock()
-	if lineNumber < 0 || lineNumber >= len(m.OptionList.lineCache.lines) {
-		m.OptionList.mu.Unlock()
+	m.mu.Lock()
+	if lineNumber < 0 || lineNumber >= len(m.lineCache.lines) {
+		m.mu.Unlock()
 		return blank()
 	}
-	entry := m.OptionList.lineCache.lines[lineNumber]
-	if entry.optionIndex < 0 || entry.optionIndex >= len(m.OptionList.options) {
-		m.OptionList.mu.Unlock()
+	entry := m.lineCache.lines[lineNumber]
+	if entry.optionIndex < 0 || entry.optionIndex >= len(m.options) {
+		m.mu.Unlock()
 		return blank()
 	}
-	option := m.OptionList.options[entry.optionIndex]
+	option := m.options[entry.optionIndex]
 	disabled := option.Disabled
-	m.OptionList.mu.Unlock()
+	m.mu.Unlock()
 
-	highlighted := m.OptionList.Highlighted()
+	highlighted := m.Highlighted()
 	mouseOver := false
-	if hover := m.OptionList.MouseHoveringOver(); hover != nil && *hover == entry.optionIndex {
+	if hover := m.MouseHoveringOver(); hover != nil && *hover == entry.optionIndex {
 		mouseOver = true
 	}
 	componentClass := ""
@@ -1181,7 +1181,7 @@ func (m *SelectionList) selectionListOptionRenderLine(y int) *txrender.Strip {
 // preceded by OptionList._update_lines with the gutter-aware width).
 func (m *SelectionList) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	m.selectionUpdateLines()
-	return m.OptionList.ScrollView.RenderLines(crop)
+	return m.ScrollView.RenderLines(crop)
 }
 
 // RenderLine renders a line of the selection list, prefixing the OptionList
@@ -1203,7 +1203,7 @@ func (m *SelectionList) RenderLine(y int) *txrender.Strip {
 	if selected {
 		componentStyle += "-selected"
 	}
-	if highlighted := m.OptionList.Highlighted(); highlighted != nil && *highlighted == selectionIndex {
+	if highlighted := m.Highlighted(); highlighted != nil && *highlighted == selectionIndex {
 		componentStyle += "-highlighted"
 	}
 
@@ -1238,7 +1238,7 @@ func (m *SelectionList) RenderLine(y int) *txrender.Strip {
 // GetContentWidth gets the maximum width of options, including the left gutter
 // (Python's OptionList.get_content_width with SelectionList's gutter).
 func (m *SelectionList) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
-	if m.OptionList.OptionCount() == 0 {
+	if m.OptionCount() == 0 {
 		return 0
 	}
 	return m.OptionList.GetContentWidth(container, viewport) + selectionListGutterWidth

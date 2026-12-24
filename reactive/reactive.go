@@ -1622,7 +1622,7 @@ func ReactiveTruthy(value any) bool {
 		return reflected.Complex() != 0
 	case reflect.Slice, reflect.Map, reflect.Array, reflect.Chan:
 		return reflected.Len() > 0
-	case reflect.Ptr, reflect.Interface, reflect.Func, reflect.UnsafePointer:
+	case reflect.Pointer, reflect.Interface, reflect.Func, reflect.UnsafePointer:
 		return !reflected.IsNil()
 	default:
 		// Structs and other objects are truthy unless a type defines its own

@@ -2424,10 +2424,10 @@ func callFromThread[R any](a *App, fn func() (R, error)) (R, error) {
 	if a == nil {
 		return zero, errors.New("App is not running")
 	}
-	if a.MessagePump.loopGoroutine.Load() == 0 || !a.IsRunning() {
+	if a.loopGoroutine.Load() == 0 || !a.IsRunning() {
 		return zero, errors.New("App is not running")
 	}
-	if loopID := a.MessagePump.loopGoroutine.Load(); currentGoroutineID() == loopID {
+	if loopID := a.loopGoroutine.Load(); currentGoroutineID() == loopID {
 		return zero, errors.New("The `call_from_thread` method must run in a different thread from the app")
 	}
 	type callResult struct {
@@ -3924,7 +3924,7 @@ func (a *App) registerChild(parent any, child any, before *int, after *int) erro
 		}
 	}
 	a.addRegistry(child)
-	childDOM.MessagePump.Attach(&parentDOM.MessagePump)
+	childDOM.Attach(&parentDOM.MessagePump)
 	// Python: child._post_register(self)
 	if poster, ok := child.(interface{ PostRegister(any) }); ok {
 		poster.PostRegister(a)
@@ -3950,7 +3950,7 @@ func (a *App) Unregister(widget any) {
 		if parent.nodes != nil {
 			parent.nodes.Remove(domOuterOf(dn))
 		}
-		dn.MessagePump.Detach()
+		dn.Detach()
 	}
 	a.removeRegistry(widget)
 }
@@ -3962,7 +3962,7 @@ func (a *App) StartWidget(parent any, widget any) {
 		return
 	}
 	if parentDOM := domNodeOf(parent); parentDOM != nil {
-		dn.MessagePump.Attach(&parentDOM.MessagePump)
+		dn.Attach(&parentDOM.MessagePump)
 	}
 	dn.StartMessages()
 	a.addRegistry(widget)
@@ -5229,8 +5229,7 @@ func (a *App) DelayUpdate(delay ...float64) {
 		seconds = delay[0]
 	}
 	a.BeginBatch()
-	var endBatch func()
-	endBatch = func() {
+	var endBatch func() = func() {
 		a.EndBatch()
 		a.mu.Lock()
 		count := a.batchCount
@@ -5682,7 +5681,7 @@ func (a *App) Display(screen any, update any) {
 		return
 	}
 	driver := a.currentDriver()
-	if driver == nil || driver.IsHeadless() || !a.IsRunning() || a.MessagePump.IsClosed() {
+	if driver == nil || driver.IsHeadless() || !a.IsRunning() || a.IsClosed() {
 		return
 	}
 	console := a.console
@@ -6250,13 +6249,13 @@ func (a *App) DispatchAction(namespace any, actionName string, params []any) (bo
 		}
 		results, err := appCallMethodWithParams(method, params)
 		if err != nil {
-			if _, isSkip := err.(*txbinding.SkipAction); isSkip {
+			if _, isSkip := errors.AsType[*txbinding.SkipAction](err); isSkip {
 				return false, nil
 			}
 			return false, err
 		}
 		if err := firstErrorResult(results); err != nil {
-			if _, isSkip := err.(*txbinding.SkipAction); isSkip {
+			if _, isSkip := errors.AsType[*txbinding.SkipAction](err); isSkip {
 				return false, nil
 			}
 			return false, err
@@ -6270,7 +6269,7 @@ func (a *App) DispatchAction(namespace any, actionName string, params []any) (bo
 func appConvertArg(value any, target reflect.Type) (reflect.Value, bool) {
 	if value == nil {
 		switch target.Kind() {
-		case reflect.Ptr, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
+		case reflect.Pointer, reflect.Interface, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
 			return reflect.Zero(target), true
 		}
 		return reflect.Value{}, false
@@ -7790,10 +7789,10 @@ func (a *App) runWithConfig(config runConfig, pilotFn func(*Pilot) error) error 
 	a.startupFinished = false
 	a.deferredStartMu.Unlock()
 	a.mu.Unlock()
-	a.MessagePump.SetClosed(false)
-	a.MessagePump.SetClosing(false)
-	a.MessagePump.SetRunning(false)
-	a.MessagePump.queue = newMessageQueue()
+	a.SetClosed(false)
+	a.SetClosing(false)
+	a.SetRunning(false)
+	a.queue = newMessageQueue()
 
 	if config.messageHook != nil {
 		hook := config.messageHook
@@ -8040,7 +8039,7 @@ func (a *App) runStartupSequence() error {
 	mounted := false
 	defer func() {
 		if !mounted {
-			a.MessagePump.setMounted()
+			a.setMounted()
 		}
 	}()
 
@@ -8070,7 +8069,7 @@ func (a *App) runStartupSequence() error {
 		return err
 	}
 	a.CheckIdle()
-	a.MessagePump.setMounted()
+	a.setMounted()
 	mounted = true
 	// App.OnMount has run; release the screen Mount gate and wait for the
 	// screen to finish mounting before ScreenResume.
@@ -8098,7 +8097,7 @@ func (a *App) runStartupSequence() error {
 	}
 	a.flushDeferredStarts()
 	a.waitForStartupMounts()
-	a.MessagePump.SetRunning(true)
+	a.SetRunning(true)
 	a.onReady()
 	if callback := a.runConfig.readyCallback; callback != nil {
 		callback()
@@ -8169,13 +8168,13 @@ func (a *App) Shutdown() {
 	a.shutdownOnce.Do(func() {
 		a.shuttingDown.Store(true)
 		a.BeginBatch()
-		a.MessagePump.SetRunning(false)
+		a.SetRunning(false)
 		driver := a.currentDriver()
 		if driver != nil {
 			driver.DisableInput()
 		}
 		a.CloseMessages(false)
-		if a.loopDone != nil && a.MessagePump.loopGoroutine.Load() != currentGoroutineID() {
+		if a.loopDone != nil && a.loopGoroutine.Load() != currentGoroutineID() {
 			select {
 			case <-a.loopDone:
 			case <-time.After(5 * time.Second):
@@ -8187,8 +8186,8 @@ func (a *App) Shutdown() {
 			driver.StopApplicationMode()
 			driver.Close()
 		}
-		if a.DOMNode.nodes != nil {
-			a.DOMNode.nodes.Clear()
+		if a.nodes != nil {
+			a.nodes.Clear()
 		}
 		if a.devtools != nil {
 			if disconnector, ok := a.devtools.(interface{ Disconnect() error }); ok {
@@ -8226,10 +8225,10 @@ func (a *App) closeAll() {
 			}
 			dn := domNodeOf(screen)
 			if dn != nil {
-				if a.DOMNode.nodes != nil {
-					a.DOMNode.nodes.Remove(domOuterOf(dn))
+				if a.nodes != nil {
+					a.nodes.Remove(domOuterOf(dn))
 				}
-				dn.MessagePump.Detach()
+				dn.Detach()
 				appClosePump(dn)
 			}
 			a.removeRegistry(screen)
@@ -8255,7 +8254,7 @@ func appClosePump(dn *DOMNode) {
 		return
 	}
 	dn.CloseMessages(false)
-	if task := dn.Task(); task != nil && dn.MessagePump.loopGoroutine.Load() != currentGoroutineID() {
+	if task := dn.Task(); task != nil && dn.loopGoroutine.Load() != currentGoroutineID() {
 		select {
 		case <-task:
 		case <-time.After(2 * time.Second):

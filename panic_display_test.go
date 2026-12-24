@@ -146,7 +146,8 @@ func TestTextualPanicErrorTable(t *testing.T) {
 			if err == nil {
 				t.Fatal("textualPanicError returned nil")
 			}
-			panicErr, ok := err.(*rich.PanicError)
+			panicErr := &rich.PanicError{}
+			ok := errors.As(err, &panicErr)
 			if !ok {
 				t.Fatalf("error type = %T, want *rich.PanicError", err)
 			}
@@ -160,7 +161,7 @@ func TestTextualPanicErrorTable(t *testing.T) {
 				if !errors.Is(err, tc.wantCause) {
 					t.Errorf("errors.Is(err, cause) = false")
 				}
-				if got := panicErr.Unwrap(); got != tc.wantCause {
+				if got := panicErr.Unwrap(); !errors.Is(got, tc.wantCause) {
 					t.Errorf("Unwrap() = %v, want %v", got, tc.wantCause)
 				}
 			} else if panicErr.Unwrap() != nil {
@@ -213,7 +214,7 @@ func TestAppErrorRenderableTable(t *testing.T) {
 				return
 			}
 			if tc.sameValue != nil {
-				if got != tc.sameValue {
+				if !errors.Is(tc.sameValue, got) {
 					t.Fatalf("appErrorRenderable(renderable) = %#v, want the original error", got)
 				}
 				return
@@ -303,7 +304,7 @@ func (a *pdHandleApp) Compose() []any { return nil }
 
 func TestHandleExceptionRendersRichTraceback(t *testing.T) {
 	app := &pdHandleApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := pdTextualPanicHelper("handle-boom")
@@ -340,7 +341,7 @@ func TestHandleExceptionRendersRichTraceback(t *testing.T) {
 
 func TestHandleExceptionPassesThroughRenderableError(t *testing.T) {
 	app := &pdHandleApp{}
-	app.App.Init(app)
+	app.Init(app)
 	renderable := &pdRenderableError{text: "renderable-boom"}
 	app.HandleException(renderable)
 	renderables := pdExitRenderables(&app.App)
@@ -355,7 +356,7 @@ func TestHandleExceptionPassesThroughRenderableError(t *testing.T) {
 func TestFatalErrorRendersRecordedException(t *testing.T) {
 	t.Run("with recorded exception", func(t *testing.T) {
 		app := &pdHandleApp{}
-		app.App.Init(app)
+		app.Init(app)
 		buf := pdCaptureErrorConsole(&app.App)
 		app.mu.Lock()
 		app.exception = pdTextualPanicHelper("fatal-boom")
@@ -378,7 +379,7 @@ func TestFatalErrorRendersRecordedException(t *testing.T) {
 
 	t.Run("without recorded exception", func(t *testing.T) {
 		app := &pdHandleApp{}
-		app.App.Init(app)
+		app.Init(app)
 		app.FatalError()
 		renderables := pdExitRenderables(&app.App)
 		if len(renderables) != 1 || renderables[0] != "An unrecoverable error occurred" {
@@ -420,7 +421,7 @@ func (a *pdOnMountPanicApp) Compose() []any {
 
 func TestPanicInWidgetOnMountRendersTraceback(t *testing.T) {
 	app := &pdOnMountPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := app.RunTest(func(pilot *Pilot) error { return nil })
@@ -501,7 +502,7 @@ func (a *pdKeyPanicApp) OnMount(event *Mount) {
 
 func TestPanicInWidgetEventHandlerRendersTraceback(t *testing.T) {
 	app := &pdKeyPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := app.RunTest(func(pilot *Pilot) error {
@@ -552,7 +553,7 @@ func pdTimerPanicHelper() {
 
 func TestPanicInTimerCallbackRendersTraceback(t *testing.T) {
 	app := &pdTimerPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := app.RunTest(func(pilot *Pilot) error {
@@ -565,7 +566,7 @@ func TestPanicInTimerCallbackRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the timer panic")
 	}
-	if _, ok := err.(*rich.PanicError); !ok {
+	if _, ok := errors.AsType[*rich.PanicError](err); !ok {
 		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdTimerPanicHelper") {
@@ -663,7 +664,7 @@ func pdAutoPilotPanicHelper() {
 
 func TestAutoPilotPanicRendersTraceback(t *testing.T) {
 	app := &pdAutoPilotPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := app.Run(
@@ -749,7 +750,7 @@ func TestAutoPilotPanicDuringStartupRendersTraceback(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			app := &pdStartupPanicApp{}
-			app.App.Init(app)
+			app.Init(app)
 			buf := pdCaptureErrorConsole(&app.App)
 
 			err := pdRunAppWithTimeout(t, func() error {
@@ -801,7 +802,7 @@ func (a *pdPilotKeyPanicApp) OnKey(event *Key) {
 // pump, so Pilot must stop waiting once the app pump closes.
 func TestAutoPilotKeyPanicRendersTraceback(t *testing.T) {
 	app := &pdPilotKeyPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := pdRunAppWithTimeout(t, func() error {
@@ -854,7 +855,7 @@ func TestAwaitCompletePanicReturnsPanicError(t *testing.T) {
 
 func TestPanicInCallbackMessageRendersTraceback(t *testing.T) {
 	app := &pdCallbackPanicApp{}
-	app.App.Init(app)
+	app.Init(app)
 	buf := pdCaptureErrorConsole(&app.App)
 
 	err := app.RunTest(func(pilot *Pilot) error {
@@ -867,7 +868,7 @@ func TestPanicInCallbackMessageRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the callback panic")
 	}
-	if _, ok := err.(*rich.PanicError); !ok {
+	if _, ok := errors.AsType[*rich.PanicError](err); !ok {
 		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdCallbackPanicHelper") {

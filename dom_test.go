@@ -26,7 +26,7 @@ type DomTestNode struct {
 
 func newDOMTestNode(options ...DOMNodeOption) *DomTestNode {
 	node := &DomTestNode{}
-	node.DOMNode.Init(node, nil, options...)
+	node.Init(node, nil, options...)
 	return node
 }
 
@@ -56,7 +56,7 @@ type DomTestScreen struct {
 
 func newDOMTestScreen() *DomTestScreen {
 	screen := &DomTestScreen{}
-	screen.DOMNode.Init(screen, nil)
+	screen.Init(screen, nil)
 	return screen
 }
 
@@ -74,7 +74,7 @@ func newDOMTestOrderNode(order int, id string) *DomTestOrderNode {
 	if id != "" {
 		options = append(options, WithDOMID(id))
 	}
-	node.DOMNode.Init(node, nil, options...)
+	node.Init(node, nil, options...)
 	return node
 }
 
@@ -87,7 +87,7 @@ type DomTestPseudoNode struct {
 
 func newDOMTestPseudoNode(options ...DOMNodeOption) *DomTestPseudoNode {
 	node := &DomTestPseudoNode{}
-	node.DOMNode.Init(node, nil, options...)
+	node.Init(node, nil, options...)
 	return node
 }
 
@@ -136,7 +136,7 @@ type DomTestC struct {
 
 func newDOMTestC() *DomTestC {
 	node := &DomTestC{}
-	node.DOMNode.Init(node, nil)
+	node.Init(node, nil)
 	return node
 }
 
@@ -155,7 +155,7 @@ func (n *DomTestD) DOMInheritComponentClasses() bool { return false }
 
 func newDOMTestD() *DomTestD {
 	node := &DomTestD{}
-	node.DOMNode.Init(node, nil)
+	node.Init(node, nil)
 	return node
 }
 
@@ -165,7 +165,7 @@ type DomTestE struct {
 
 func newDOMTestE() *DomTestE {
 	node := &DomTestE{}
-	node.DOMNode.Init(node, nil)
+	node.Init(node, nil)
 	return node
 }
 
@@ -178,7 +178,7 @@ type DomTestRefreshWidget struct {
 
 func newDOMTestRefreshWidget() *DomTestRefreshWidget {
 	widget := &DomTestRefreshWidget{}
-	widget.DOMNode.Init(widget, nil)
+	widget.Init(widget, nil)
 	return widget
 }
 
@@ -203,7 +203,7 @@ type DomTestBaseWidget struct {
 
 func newDOMTestBaseWidget(base *DOMNode) *DomTestBaseWidget {
 	widget := &DomTestBaseWidget{base: base}
-	widget.DOMNode.Init(widget, nil)
+	widget.Init(widget, nil)
 	return widget
 }
 
@@ -227,7 +227,7 @@ func newDOMTestReactiveWidget() *DomTestReactiveWidget {
 		enabled: NewReactive(false),
 		items:   NewReactive([]string{}),
 	}
-	widget.DOMNode.Init(widget, nil)
+	widget.Init(widget, nil)
 	for name, reactive := range map[string]interface {
 		Bind(ReactiveHost, string) error
 	}{
@@ -261,7 +261,7 @@ type DomTestApp struct {
 
 func newDOMTestApp() *DomTestApp {
 	app := &DomTestApp{count: NewReactive(0)}
-	app.DOMNode.Init(app, nil)
+	app.Init(app, nil)
 	app.SetDOMRoot(true)
 	app.manager = NewWorkerManager(app)
 	if err := app.count.Bind(app, "count"); err != nil {
@@ -287,7 +287,7 @@ type DomTestPostNode struct {
 
 func newDOMTestPostNode(options ...DOMNodeOption) *DomTestPostNode {
 	node := &DomTestPostNode{}
-	node.DOMNode.Init(node, nil, options...)
+	node.Init(node, nil, options...)
 	return node
 }
 
@@ -456,7 +456,7 @@ func TestDOMNodeIdentifierValidation(t *testing.T) {
 
 	// Configure returns errors instead of panicking.
 	node := &DomTestNode{}
-	node.DOMNode.Init(node, nil)
+	node.Init(node, nil)
 	if err := node.Configure(WithDOMName("nm"), WithDOMID("id1"), WithDOMClasses("c1 c2")); err != nil {
 		t.Fatalf("Configure: %v", err)
 	}
@@ -772,7 +772,7 @@ func TestDOMNodeTreeAndAncestors(t *testing.T) {
 	if b.ParentDOMNode() != &a.DOMNode {
 		t.Fatalf("b.ParentDOMNode() = %p, want %p", b.ParentDOMNode(), &a.DOMNode)
 	}
-	if b.ParentMessagePump() != &a.DOMNode.MessagePump {
+	if b.ParentMessagePump() != &a.MessagePump {
 		t.Fatalf("b.ParentMessagePump() = %p, want a's pump", b.ParentMessagePump())
 	}
 	if c.ParentDOMNode() != &a.DOMNode {
@@ -1004,7 +1004,7 @@ func TestDOMNodeSortChildren(t *testing.T) {
 	}
 	makeKeyed := func(id string, key int) *keyedNode {
 		node := &keyedNode{key: key}
-		node.DOMNode.Init(node, nil, WithDOMID(id))
+		node.Init(node, nil, WithDOMID(id))
 		return node
 	}
 	first := makeKeyed("first", 3)
@@ -1512,7 +1512,7 @@ func TestDOMNodeDefaultCSSAndHierarchy(t *testing.T) {
 		BindingGroupTitle: stringPtr("Registered"),
 	})
 	reg := &registeredNode{}
-	reg.DOMNode.Init(reg, nil, WithDOMClasses("pressed"))
+	reg.Init(reg, nil, WithDOMClasses("pressed"))
 	if got := reg.CSSTypeName(); got != "registered-node" {
 		t.Fatalf("registered CSSTypeName() = %q", got)
 	}
@@ -2067,7 +2067,7 @@ func TestDOMNodeReactiveIntegration(t *testing.T) {
 		t.Fatalf("SetReactive(unbound) message = %q", err.Error())
 	}
 	foreign := &DomTestReactiveWidget{count: NewReactive(0)}
-	foreign.DOMNode.Init(foreign, nil)
+	foreign.Init(foreign, nil)
 	if err := foreign.count.Bind(foreign, "other"); err != nil {
 		t.Fatal(err)
 	}
@@ -2188,9 +2188,9 @@ func TestDOMNodeDataBind(t *testing.T) {
 		t.Fatal(err)
 	}
 	child := newDOMTestReactiveWidget()
-	child.MessagePump.setMounted()
+	child.setMounted()
 	// Bind while the app is the active message pump (as in compose).
-	pop := pushActiveMessagePump(&app.DOMNode.MessagePump)
+	pop := pushActiveMessagePump(&app.MessagePump)
 	err := child.DataBind(app.count)
 	pop()
 	if err != nil {
@@ -2209,7 +2209,7 @@ func TestDOMNodeDataBind(t *testing.T) {
 	// Literal bindings are applied via CallLater once the message loop runs.
 	literal := newDOMTestReactiveWidget()
 	startPump(t, &literal.MessagePump)
-	pop = pushActiveMessagePump(&app.DOMNode.MessagePump)
+	pop = pushActiveMessagePump(&app.MessagePump)
 	err = literal.DataBindVars(map[string]any{"label": "bound!"})
 	pop()
 	if err != nil {
@@ -2223,7 +2223,7 @@ func TestDOMNodeDataBind(t *testing.T) {
 	}
 
 	// Binding a non-reactive attribute fails.
-	pop = pushActiveMessagePump(&app.DOMNode.MessagePump)
+	pop = pushActiveMessagePump(&app.MessagePump)
 	err = child.DataBindVars(map[string]any{"nonexistent": 1})
 	pop()
 	if err == nil || !strings.Contains(err.Error(), "Unable to bind non-reactive attribute 'nonexistent'") {
@@ -2231,7 +2231,7 @@ func TestDOMNodeDataBind(t *testing.T) {
 	}
 	// Binding a reactive owned by an unrelated type fails.
 	other := newDOMTestReactiveWidget()
-	pop = pushActiveMessagePump(&app.DOMNode.MessagePump)
+	pop = pushActiveMessagePump(&app.MessagePump)
 	err = child.DataBindVars(map[string]any{"label": other.label})
 	pop()
 	if err == nil || !strings.Contains(err.Error(), "Unable to bind data; DomTestReactiveWidget is not defined on DomTestApp.") {
@@ -2239,8 +2239,8 @@ func TestDOMNodeDataBind(t *testing.T) {
 	}
 	// DataBind positional reactives resolve their own name.
 	positional := newDOMTestReactiveWidget()
-	positional.MessagePump.setMounted()
-	pop = pushActiveMessagePump(&app.DOMNode.MessagePump)
+	positional.setMounted()
+	pop = pushActiveMessagePump(&app.MessagePump)
 	err = positional.DataBind(app.count)
 	pop()
 	if err != nil {
@@ -2320,7 +2320,7 @@ func TestDOMNodeRegistryIsolation(t *testing.T) {
 	inherited := false
 	RegisterDOMNodeClass(&isolatedNode{}, DOMNodeClassConfig{InheritCSS: &inherited})
 	node := &isolatedNode{}
-	node.DOMNode.Init(node, nil)
+	node.Init(node, nil)
 	if node.InheritCSS() {
 		t.Fatalf("isolatedNode should inherit CSS=false")
 	}
@@ -3083,19 +3083,20 @@ func TestWorkerErrorsAndExitOnError(t *testing.T) {
 	if !errors.As(err, &failed) {
 		t.Fatalf("Wait() = %v, want *WorkerFailed", err)
 	}
-	if !errors.Is(err, boom) || failed.Err != boom {
+	if !errors.Is(err, boom) || !errors.Is(failed.Err, boom) {
 		t.Fatalf("WorkerFailed error wrapping failed: %v", err)
 	}
 	if want := "Worker raised exception: boom"; err.Error() != want {
 		t.Fatalf("WorkerFailed message = %q, want %q", err.Error(), want)
 	}
-	if worker.State() != WorkerStateError || worker.Error() != boom {
+	if worker.State() != WorkerStateError || !errors.Is(worker.Error(), boom) {
 		t.Fatalf("error worker state = %v error=%v", worker.State(), worker.Error())
 	}
 	if len(app.handled) != 1 {
 		t.Fatalf("app handled %d errors, want 1", len(app.handled))
 	}
-	handledFailed, ok := app.handled[0].(*WorkerFailed)
+	handledFailed := &WorkerFailed{}
+	ok := errors.As(app.handled[0], &handledFailed)
 	if !ok || !errors.Is(handledFailed, boom) {
 		t.Fatalf("handled error = %#v", app.handled[0])
 	}
@@ -3654,7 +3655,7 @@ type domTestActionWidget struct {
 
 func newDomTestActionWidget() *domTestActionWidget {
 	widget := &domTestActionWidget{}
-	widget.DOMNode.Init(widget, nil)
+	widget.Init(widget, nil)
 	return widget
 }
 
@@ -3678,7 +3679,7 @@ type domTestOnScreenWidget struct {
 
 func newDomTestOnScreenWidget() *domTestOnScreenWidget {
 	widget := &domTestOnScreenWidget{}
-	widget.DOMNode.Init(widget, nil)
+	widget.Init(widget, nil)
 	return widget
 }
 
@@ -3710,7 +3711,7 @@ type domTestPlainApp struct {
 
 func newDomTestPlainApp() *domTestPlainApp {
 	app := &domTestPlainApp{}
-	app.DOMNode.Init(app, nil)
+	app.Init(app, nil)
 	return app
 }
 
@@ -3795,7 +3796,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 
 	// UpdateStyles dispatch with a variadic and a single-argument app hook.
 	variadicApp := &domTestVariadicStylesApp{}
-	variadicApp.DOMNode.Init(variadicApp, nil)
+	variadicApp.Init(variadicApp, nil)
 	variadicWidget := newDOMTestRefreshWidget()
 	if err := variadicApp.AddChild(variadicWidget); err != nil {
 		t.Fatal(err)
@@ -3805,7 +3806,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 		t.Fatalf("variadic UpdateStyles calls = %d, lastAnimate = %v", variadicApp.variadicCalls, variadicApp.lastAnimate)
 	}
 	singleApp := &domTestSingleArgStylesApp{}
-	singleApp.DOMNode.Init(singleApp, nil)
+	singleApp.Init(singleApp, nil)
 	singleWidget := newDOMTestRefreshWidget()
 	if err := singleApp.AddChild(singleWidget); err != nil {
 		t.Fatal(err)
@@ -4079,7 +4080,7 @@ func TestWorkerCoverageEdges(t *testing.T) {
 		t.Fatalf("workerPostMessage(unsupported node) should be false")
 	}
 	pumpNode := newDOMTestNode()
-	if !workerPostMessage(&pumpNode.DOMNode.MessagePump, stateMessage) {
+	if !workerPostMessage(&pumpNode.MessagePump, stateMessage) {
 		t.Fatalf("workerPostMessage(*MessagePump) should be true")
 	}
 
@@ -4262,13 +4263,13 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 
 	// domMarkDirty calls SetDirty, SetLayoutRequired or sets LayoutRequired.
 	dirty := &domTestDirtyWidget{}
-	dirty.DOMNode.Init(dirty, nil)
+	dirty.Init(dirty, nil)
 	domMarkDirty(dirty)
 	if !dirty.dirty {
 		t.Fatalf("domMarkDirty did not call SetDirty")
 	}
 	setLayoutWidget := &domTestSetLayoutWidget{}
-	setLayoutWidget.DOMNode.Init(setLayoutWidget, nil)
+	setLayoutWidget.Init(setLayoutWidget, nil)
 	domMarkDirty(setLayoutWidget)
 	if !setLayoutWidget.layoutRequired {
 		t.Fatalf("domMarkDirty did not call SetLayoutRequired")
@@ -4293,7 +4294,7 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 		t.Fatalf("domIsScreenNode results unexpected")
 	}
 	modal := &domTestModalNode{}
-	modal.DOMNode.Init(modal, nil)
+	modal.Init(modal, nil)
 	if !modal.DOMNode.IsModal() {
 		t.Fatalf("modal override IsModal() should be true")
 	}
@@ -4305,7 +4306,7 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 	root := newDOMTestNode()
 	pendingChild := newDOMTestNode(WithDOMID("pending"))
 	parent := &domTestPendingParent{pending: []any{pendingChild}}
-	parent.DOMNode.Init(parent, nil)
+	parent.Init(parent, nil)
 	if err := root.AddChildren(nil, parent); err != nil {
 		t.Fatalf("AddChildren: %v", err)
 	}
@@ -4381,7 +4382,7 @@ func (d *domTestTimerDigits) DOMCSSTypeName() string { return "DomTestTimer" }
 
 func newDOMTestTimerDigits(options ...WidgetOption) *domTestTimerDigits {
 	digits := &domTestTimerDigits{}
-	digits.DigitsWidget.Init(digits, options...)
+	digits.Init(digits, options...)
 	return digits
 }
 

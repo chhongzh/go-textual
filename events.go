@@ -516,7 +516,7 @@ func NewMouseMove(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseMove) ApplyOffset(x, y int) *MouseMove {
-	event := &MouseMove{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseMove{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -543,7 +543,7 @@ func NewMouseDown(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseDown) ApplyOffset(x, y int) *MouseDown {
-	event := &MouseDown{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseDown{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -570,7 +570,7 @@ func NewMouseUp(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseUp) ApplyOffset(x, y int) *MouseUp {
-	event := &MouseUp{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseUp{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -597,7 +597,7 @@ func NewMouseScrollDown(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseScrollDown) ApplyOffset(x, y int) *MouseScrollDown {
-	event := &MouseScrollDown{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseScrollDown{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -624,7 +624,7 @@ func NewMouseScrollUp(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseScrollUp) ApplyOffset(x, y int) *MouseScrollUp {
-	event := &MouseScrollUp{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseScrollUp{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -651,7 +651,7 @@ func NewMouseScrollRight(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseScrollRight) ApplyOffset(x, y int) *MouseScrollRight {
-	event := &MouseScrollRight{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseScrollRight{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -678,7 +678,7 @@ func NewMouseScrollLeft(
 
 // ApplyOffset returns a translated copy of the event.
 func (m *MouseScrollLeft) ApplyOffset(x, y int) *MouseScrollLeft {
-	event := &MouseScrollLeft{MouseEvent: *m.MouseEvent.applyOffset(x, y)}
+	event := &MouseScrollLeft{MouseEvent: *m.applyOffset(x, y)}
 	InitMessage(event)
 	return event
 }
@@ -815,8 +815,8 @@ func newTimerEventMessage(payload *TimerEvent) *timerEventMessage {
 	message := &timerEventMessage{Payload: payload}
 	registerInternalMessageMeta(message, MessageMeta{Bubble: false, Verbose: true, HandlerName: "on_timer"})
 	InitMessage(message)
-	message.Event.Message.Time = payload.Time
-	message.Event.Message.timeSet = true
+	message.Time = payload.Time
+	message.timeSet = true
 	return message
 }
 

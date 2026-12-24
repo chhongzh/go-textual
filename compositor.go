@@ -148,7 +148,7 @@ func (u *InlineUpdate) RenderSegments(console *rich.Console) string {
 		if u.Clear {
 			backLines = len(u.Strips)
 		}
-		builder.WriteString(fmt.Sprintf("\x1b[%dA\r", backLines)) // Move cursor back.
+		fmt.Fprintf(&builder, "\x1b[%dA\r", backLines) // Move cursor back.
 	} else {
 		builder.WriteString("\r")
 	}
@@ -1163,7 +1163,7 @@ func (c *Compositor) Layers() []CompositorLayer {
 		})
 		c.layers = make([]CompositorLayer, len(entries))
 		for index, entry := range entries {
-			c.layers[index] = CompositorLayer{Widget: entry.Widget, Geometry: entry.Geometry}
+			c.layers[index] = CompositorLayer(entry)
 		}
 		c.layersSet = true
 	}

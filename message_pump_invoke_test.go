@@ -175,7 +175,7 @@ func TestMessagePumpHooksAndExceptions(t *testing.T) {
 
 	// Owner methods take precedence over the base implementations and hooks.
 	host := &pumpExtraHost{preResult: true}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	if !host.callPreProcess() {
 		t.Errorf("owner PreProcess should return true")
 	}
@@ -240,7 +240,7 @@ func TestMessagePumpTimers(t *testing.T) {
 	// SetInterval with a callback argument: the callback is invoked through
 	// invokeCallable, and errors are passed to the owner's HandleException.
 	host := &pumpTimerHost{}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	startPump(t, &host.MessagePump)
 	defer stopPump(t, &host.MessagePump)
 	var callbackTicks int32
@@ -324,7 +324,7 @@ func (h *panicHookHost) HandleException(err error) {
 
 func TestMessagePumpOwnerHookPanics(t *testing.T) {
 	host := &panicHookHost{}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	host.callPostMount()
 	if len(host.handled) != 1 || !strings.Contains(host.handled[0].Error(), "post-mount-panic") {
 		t.Errorf("PostMount panic handled = %v", host.handled)

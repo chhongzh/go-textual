@@ -31,17 +31,17 @@ var Easing = map[string]func(float64) float64{
 		if x < 0.5 {
 			return 2 * x * x
 		}
-		return 1 - math.Pow(-2*x+2, 2)/2
+		return 1 - (-2*x+2)*(-2*x+2)/2
 	},
-	"out_quad": func(x float64) float64 { return 1 - math.Pow(1-x, 2) },
+	"out_quad": func(x float64) float64 { return 1 - (1-x)*(1-x) },
 	"in_cubic": func(x float64) float64 { return x * x * x },
 	"in_out_cubic": func(x float64) float64 {
 		if x < 0.5 {
 			return 4 * x * x * x
 		}
-		return 1 - math.Pow(-2*x+2, 3)/2
+		return 1 - (-2*x+2)*(-2*x+2)*(-2*x+2)/2
 	},
-	"out_cubic": func(x float64) float64 { return 1 - math.Pow(1-x, 3) },
+	"out_cubic": func(x float64) float64 { return 1 - (1-x)*(1-x)*(1-x) },
 	"in_quart":  func(x float64) float64 { return math.Pow(x, 4) },
 	"in_out_quart": func(x float64) float64 {
 		if x < 0.5 {
@@ -71,15 +71,15 @@ var Easing = map[string]func(float64) float64{
 		}
 		return 1
 	},
-	"in_circ":     func(x float64) float64 { return 1 - math.Sqrt(1-math.Pow(x, 2)) },
+	"in_circ":     func(x float64) float64 { return 1 - math.Sqrt(1-x*x) },
 	"in_out_circ": easingInOutCirc,
-	"out_circ":    func(x float64) float64 { return math.Sqrt(1 - math.Pow(x-1, 2)) },
+	"out_circ":    func(x float64) float64 { return math.Sqrt(1 - (x-1)*(x-1)) },
 	"in_back": func(x float64) float64 {
-		return 2.70158*math.Pow(x, 3) - 1.70158*math.Pow(x, 2)
+		return 2.70158*x*x*x - 1.70158*x*x
 	},
 	"in_out_back": easingInOutBack,
 	"out_back": func(x float64) float64 {
-		return 1 + 2.70158*math.Pow(x-1, 3) + 1.70158*math.Pow(x-1, 2)
+		return 1 + 2.70158*(x-1)*(x-1)*(x-1) + 1.70158*(x-1)*(x-1)
 	},
 	"in_elastic":     easingInElastic,
 	"in_out_elastic": easingInOutElastic,
@@ -116,18 +116,18 @@ func easingInOutExpo(x float64) float64 {
 // easingInOutCirc implements https://easings.net/#easeInOutCirc.
 func easingInOutCirc(x float64) float64 {
 	if x < 0.5 {
-		return (1 - math.Sqrt(1-math.Pow(2*x, 2))) / 2
+		return (1 - math.Sqrt(1-2*x*2*x)) / 2
 	}
-	return (math.Sqrt(1-math.Pow(-2*x+2, 2)) + 1) / 2
+	return (math.Sqrt(1-(-2*x+2)*(-2*x+2)) + 1) / 2
 }
 
 // easingInOutBack implements https://easings.net/#easeInOutBack.
 func easingInOutBack(x float64) float64 {
 	c := 1.70158 * 1.525
 	if x < 0.5 {
-		return (math.Pow(2*x, 2) * ((c+1)*2*x - c)) / 2
+		return (2 * x * 2 * x * ((c+1)*2*x - c)) / 2
 	}
-	return (math.Pow(2*x-2, 2)*((c+1)*(x*2-2)+c) + 2) / 2
+	return ((2*x-2)*(2*x-2)*((c+1)*(x*2-2)+c) + 2) / 2
 }
 
 // easingInElastic implements https://easings.net/#easeInElastic.

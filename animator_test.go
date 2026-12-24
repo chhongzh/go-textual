@@ -3222,7 +3222,7 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 		exceptionApp := &animatorCovExceptionApp{}
 		boom := errors.New("boom")
 		animatorHandleException(exceptionApp, boom)
-		if exceptionApp.handled != boom {
+		if !errors.Is(exceptionApp.handled, boom) {
 			t.Errorf("reflection HandleException handled = %v", exceptionApp.handled)
 		}
 

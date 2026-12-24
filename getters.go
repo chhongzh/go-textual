@@ -205,7 +205,7 @@ func resolveAppFromNode(node any) any {
 			continue
 		}
 		if dom := domNodeOf(node); dom != nil {
-			if app := dom.MessagePump.App(); app != nil {
+			if app := dom.App(); app != nil {
 				return app
 			}
 			node = dom.ParentNode()

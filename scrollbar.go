@@ -769,7 +769,7 @@ func NewScrollBar(options ...ScrollBarOption) *ScrollBar {
 	if config.parent != nil {
 		widgetOptions = append(widgetOptions, WithWidgetParent(config.parent))
 	}
-	scrollbar.Widget.Init(scrollbar, widgetOptions...)
+	scrollbar.Init(scrollbar, widgetOptions...)
 	bindings := []struct {
 		name     string
 		reactive interface {
@@ -1256,7 +1256,7 @@ type ScrollBarCorner struct {
 // (name, id, classes, parent).
 func NewScrollBarCorner(options ...WidgetOption) *ScrollBarCorner {
 	corner := &ScrollBarCorner{}
-	corner.Widget.Init(corner, options...)
+	corner.Init(corner, options...)
 	return corner
 }
 

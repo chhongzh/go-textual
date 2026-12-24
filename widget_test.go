@@ -71,7 +71,7 @@ func (d *wtInlineDriver) IsInline() bool { return true }
 
 func newWTApp() *wtApp {
 	app := &wtApp{running: true, size: Size{Width: 80, Height: 24}}
-	app.DOMNode.Init(app, nil)
+	app.Init(app, nil)
 	app.SetDOMRoot(true)
 	return app
 }
@@ -252,7 +252,7 @@ func newWTScreen(size Size) *wtScreen {
 		allowSelect:  true,
 		active:       true,
 	}
-	screen.Widget.Init(screen, WithName("screen"))
+	screen.Init(screen, WithName("screen"))
 	return screen
 }
 
@@ -2242,7 +2242,7 @@ func TestWidgetScrollActions(t *testing.T) {
 	}
 	for index, fn := range plainActions {
 		err := fn()
-		if _, ok := err.(*SkipAction); !ok {
+		if _, ok := errors.AsType[*SkipAction](err); !ok {
 			t.Errorf("plain action %d error = %v, want *SkipAction", index, err)
 		}
 	}

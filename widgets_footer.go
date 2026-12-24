@@ -449,7 +449,7 @@ func (l *FooterLabel) Init(owner any, options ...WidgetOption) {
 func NewFooterLabel(content any, options ...any) *FooterLabel {
 	config, static, widgetOptions := applyLabelOptions(options)
 	label := &FooterLabel{}
-	initStaticWidget(label, &label.Label.Static, content, static, widgetOptions)
+	initStaticWidget(label, &label.Static, content, static, widgetOptions)
 	if config.variant != "" {
 		_ = label.AddClass(config.variant)
 	}
@@ -459,7 +459,7 @@ func NewFooterLabel(content any, options ...any) *FooterLabel {
 // initFooterLabel initialises a FooterLabel (or a type embedding it).
 func (l *FooterLabel) initFooterLabel(owner any, content any, options ...any) {
 	config, static, widgetOptions := applyLabelOptions(options)
-	initStaticWidget(owner, &l.Label.Static, content, static, widgetOptions)
+	initStaticWidget(owner, &l.Static, content, static, widgetOptions)
 	if config.variant != "" {
 		_ = l.AddClass(config.variant)
 	}

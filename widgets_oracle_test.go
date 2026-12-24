@@ -324,7 +324,7 @@ func (a *woSnapshotApp) ActionBeta()  {}
 
 func woNewSnapshotApp(items ...any) *woSnapshotApp {
 	app := &woSnapshotApp{items: items}
-	app.App.Init(app,
+	app.Init(app,
 		WithAppTitle("Oracle"),
 		WithAppEnableCommandPalette(false),
 		WithAppBindings(

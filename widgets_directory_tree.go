@@ -228,7 +228,7 @@ func (d *DirectoryTree) initDirectoryTree(owner any, path string, options []any)
 		treeOptions = append(treeOptions, WithTreeDisabled(true))
 	}
 
-	d.Tree.InitTree(owner, path, &DirEntry{Path: path}, treeOptions...)
+	d.InitTree(owner, path, &DirEntry{Path: path}, treeOptions...)
 	d.IconNode = DirectoryTreeIconNode
 	d.IconNodeExpanded = DirectoryTreeIconNodeExpanded
 	d.IconFile = DirectoryTreeIconFile

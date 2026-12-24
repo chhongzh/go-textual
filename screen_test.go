@@ -89,7 +89,7 @@ type ScreenTestTypedWidget struct {
 
 func newScreenTestTypedWidget(id string) *ScreenTestTypedWidget {
 	widget := &ScreenTestTypedWidget{}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	widget.CanFocus = true
 	return widget
 }
@@ -102,7 +102,7 @@ type screenTestSortedWidget struct {
 
 func newScreenTestSortedWidget(id string, y, x int) *screenTestSortedWidget {
 	widget := &screenTestSortedWidget{key: [2]int{y, x}}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	widget.CanFocus = true
 	return widget
 }
@@ -120,7 +120,7 @@ type screenTestBindingWidget struct {
 
 func newScreenTestBindingWidget(id string, bindings ...BindingType) *screenTestBindingWidget {
 	widget := &screenTestBindingWidget{bindings: bindings, states: map[string]*bool{}}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	widget.CanFocus = true
 	return widget
 }
@@ -146,7 +146,7 @@ type screenTestSelectionWidget struct {
 
 func newScreenTestSelectionWidget(id, text, ending string) *screenTestSelectionWidget {
 	widget := &screenTestSelectionWidget{text: text, ending: ending, attached: true}
-	widget.Widget.Init(widget, WithID(id))
+	widget.Init(widget, WithID(id))
 	return widget
 }
 
@@ -2493,7 +2493,7 @@ func TestScreenHostAppHelpers(t *testing.T) {
 		mousePosition:          Offset{X: 4, Y: 5},
 		mouseCaptured:          widget,
 	}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 
 	if !screenAppIsInline(host) {
 		t.Error("screenAppIsInline = false, want true")
@@ -2693,7 +2693,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 		},
 	}
 	screen := newScreenTestScreen()
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 
 	active := screen.ActiveBindings()
@@ -2720,7 +2720,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 		actionStates: map[string]*bool{"app.custom_tab": &enabled, "app.focus_next": &enabled},
 	}
 	priorityScreen := newScreenTestScreen()
-	priorityScreen.MessagePump.SetApp(priorityHost)
+	priorityScreen.SetApp(priorityHost)
 	priorityHost.screen = priorityScreen
 	active = priorityScreen.ActiveBindings()
 	if binding, ok := active["tab"]; !ok || binding.Binding.Action != "app.custom_tab" || binding.Node != priorityHost {
@@ -2733,7 +2733,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 		actionStates: map[string]*bool{"app.other_tab": &enabled, "app.focus_next": &enabled},
 	}
 	nonPriorityScreen := newScreenTestScreen()
-	nonPriorityScreen.MessagePump.SetApp(nonPriorityHost)
+	nonPriorityScreen.SetApp(nonPriorityHost)
 	nonPriorityHost.screen = nonPriorityScreen
 	active = nonPriorityScreen.ActiveBindings()
 	if binding, ok := active["tab"]; !ok || binding.Binding.Action != "app.focus_next" {
@@ -2750,7 +2750,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 		actionStates: map[string]*bool{},
 	}
 	clashScreen := newScreenTestScreen()
-	clashScreen.MessagePump.SetApp(clashHost)
+	clashScreen.SetApp(clashHost)
 	clashHost.screen = clashScreen
 	chain := clashScreen.BindingChain()
 	if len(chain) != 2 {
@@ -2776,10 +2776,10 @@ func TestScreenHostActiveBindings(t *testing.T) {
 	// Namespace check_action fallback when the app has no CheckActionState.
 	minimal := &screenTestMinimalHost{bindings: NewBindingsMapFromBindings(NewBinding("q", "app.q"))}
 	fallbackScreen := newScreenTestScreen()
-	fallbackScreen.MessagePump.SetApp(minimal)
+	fallbackScreen.SetApp(minimal)
 	minimal.screen = fallbackScreen
 	widget := newScreenTestBindingWidget("widget", NewBinding("x", "do_x"), NewBinding("y", "do_y"))
-	fallbackScreen.MessagePump.SetApp(minimal)
+	fallbackScreen.SetApp(minimal)
 	screenTestAddChildren(t, fallbackScreen, widget)
 	fallbackScreen.SetFocus(widget)
 	widget.states["do_x"] = &disabled
@@ -2810,7 +2810,7 @@ func TestScreenConsumeKeyAndBindingChain(t *testing.T) {
 	screen := &screenTestBindingsScreen{}
 	screen.Init(screen)
 	widget := &screenTestConsumeWidget{}
-	widget.Widget.Init(widget, WithID("consume"))
+	widget.Init(widget, WithID("consume"))
 	widget.CanFocus = true
 	screenTestAddChildren(t, screen, widget)
 	screen.SetFocus(widget)
@@ -2858,7 +2858,7 @@ func TestScreenConsumeKeyAndBindingChain(t *testing.T) {
 func TestScreenTooltipLifecycle(t *testing.T) {
 	screen := newScreenTestScreen()
 	tooltip := &screenTestTooltipWidget{}
-	tooltip.Widget.Init(tooltip, WithID("textual-tooltip"))
+	tooltip.Init(tooltip, WithID("textual-tooltip"))
 	target := screenTestFocusWidget("target", true)
 	target.SetTooltip("hello")
 	screenTestAddChildren(t, screen, tooltip, target)
@@ -2888,7 +2888,7 @@ func TestScreenTooltipLifecycle(t *testing.T) {
 
 	// The app mouse position is used as the absolute offset.
 	host := &screenTestHostApp{mousePosition: Offset{X: 5, Y: 6}}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 	screen.handleTooltipTimer(target)
 	if tooltip.AbsoluteOffset == nil || *tooltip.AbsoluteOffset != (Offset{X: 5, Y: 6}) {
@@ -2932,14 +2932,13 @@ func TestScreenTooltipLifecycle(t *testing.T) {
 	}
 	screen.ClearTooltip()
 	screen.tooltipTimer = nil
-
 }
 
 func TestScreenAutoScrollHelpers(t *testing.T) {
 	screen := newScreenTestScreen()
 	plain := screenTestFocusWidget("plain", true)
 	scroll := &screenTestScrollWidget{contentRegion: Region{X: 0, Y: 0, Width: 10, Height: 10}, maxScrollY: 10}
-	scroll.Widget.Init(scroll, WithID("scroll"))
+	scroll.Init(scroll, WithID("scroll"))
 	scroll.SetVirtualSize(Size{Width: 10, Height: 20})
 	scroll.containerSize = Size{Width: 10, Height: 5}
 	if err := scroll.SetScrollY(5); err != nil {
@@ -3082,7 +3081,7 @@ func TestScreenAutoScrollHelpers(t *testing.T) {
 
 	// Disabled auto scroll on the app returns early.
 	host := &screenTestHostApp{enableSelectAutoScroll: false}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 	screen.checkAutoScroll(scroll, 1, 0, 2)
 	if screen.autoScrollTimer != nil {
@@ -3198,7 +3197,7 @@ func TestScreenForwardEventHelpers(t *testing.T) {
 	}
 
 	forward := &screenTestForwardWidget{}
-	forward.Widget.Init(forward, WithID("forward"))
+	forward.Init(forward, WithID("forward"))
 	key := NewKey("a", nil)
 	screenForwardEventTo(forward, key)
 	if len(forward.forwarded) != 1 || forward.forwarded[0] != key {
@@ -3457,12 +3456,12 @@ func TestScreenWatchSelectState(t *testing.T) {
 func TestScreenFocusHelpers(t *testing.T) {
 	// Focus sort key variants.
 	pair := &screenTestSortKeyPair{key: [2]int{3, 4}}
-	pair.Widget.Init(pair)
+	pair.Init(pair)
 	if y, x := screenFocusSortKey(pair); y != 3 || x != 4 {
 		t.Errorf("screenFocusSortKey(pair) = %d, %d; want 3, 4", y, x)
 	}
 	offset := &screenTestSortKeyOffset{key: Offset{X: 5, Y: 6}}
-	offset.Widget.Init(offset)
+	offset.Init(offset)
 	if y, x := screenFocusSortKey(offset); y != 6 || x != 5 {
 		t.Errorf("screenFocusSortKey(offset) = %d, %d; want 6, 5", y, x)
 	}
@@ -3745,9 +3744,9 @@ func TestScreenCanViewPartialHelpers(t *testing.T) {
 
 	// Without a screen in the ancestor chain the containment loop runs.
 	parent := &screenTestRegionWidget{region: Region{X: 0, Y: 0, Width: 10, Height: 10}}
-	parent.Widget.Init(parent, WithID("parent"))
+	parent.Init(parent, WithID("parent"))
 	visibleChild := &screenTestRegionWidget{region: Region{X: 1, Y: 1, Width: 2, Height: 2}}
-	visibleChild.Widget.Init(visibleChild, WithID("visible"))
+	visibleChild.Init(visibleChild, WithID("visible"))
 	screenTestAddChildren(t, parent, visibleChild)
 	if !screenWidgetCanViewEntire(parent, visibleChild, nil) {
 		t.Error("screenWidgetCanViewEntire(parent, child) = false")
@@ -3767,7 +3766,7 @@ func TestScreenCanViewPartialHelpers(t *testing.T) {
 func TestScreenRefreshRegionsHelper(t *testing.T) {
 	regions := []Region{{X: 1, Y: 2, Width: 3, Height: 4}}
 	widget := &screenTestRefreshRegionsWidget{}
-	widget.Widget.Init(widget, WithID("refresh"))
+	widget.Init(widget, WithID("refresh"))
 	screenRefreshRegions(widget, regions)
 	if !reflect.DeepEqual(widget.regions, regions) {
 		t.Errorf("RefreshRegions regions = %v, want %v", widget.regions, regions)
@@ -3893,7 +3892,7 @@ func (n *screenTestChildrenNode) DisplayedChildren() []any {
 func TestScreenCompositorRefreshAndBackgroundResize(t *testing.T) {
 	screen := newScreenTestScreen()
 	host := &screenTestHostApp{screen: screen}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 
 	// Non-inline active screen.
@@ -3927,9 +3926,9 @@ func TestScreenCompositorRefreshAndBackgroundResize(t *testing.T) {
 		t.Fatalf("compositor type = %T, want *screenCompositorAdapter", screen.compositor)
 	}
 	region := Region{X: 0, Y: 0, Width: 2, Height: 1}
-	adapter.Compositor.dirtyRegions = map[Region]struct{}{region: {}}
+	adapter.dirtyRegions = map[Region]struct{}{region: {}}
 	screen.compositorRefresh()
-	if _, dirty := adapter.Compositor.dirtyRegions[region]; dirty {
+	if _, dirty := adapter.dirtyRegions[region]; dirty {
 		t.Error("inline background refresh should clear compositor dirty regions")
 	}
 	if _, dirty := screen.dirtyRegions[region]; dirty {
@@ -3938,12 +3937,12 @@ func TestScreenCompositorRefreshAndBackgroundResize(t *testing.T) {
 
 	// Background screen refresh (non-inline).
 	host.isInline = false
-	adapter.Compositor.dirtyRegions = map[Region]struct{}{region: {}}
+	adapter.dirtyRegions = map[Region]struct{}{region: {}}
 	screen.compositorRefresh()
 	if _, dirty := screen.dirtyRegions[region]; !dirty {
 		t.Errorf("non-inline background dirtyRegions = %v, want %v", screen.dirtyRegions, region)
 	}
-	if _, dirty := adapter.Compositor.dirtyRegions[region]; dirty {
+	if _, dirty := adapter.dirtyRegions[region]; dirty {
 		t.Error("non-inline background refresh should clear compositor dirty regions")
 	}
 	if !screen.repaintRequired {
@@ -3960,7 +3959,7 @@ func TestScreenBackgroundResizeAndBreakpoints(t *testing.T) {
 		backgroundScreens:     []any{background},
 		horizontalBreakpoints: []ScreenBreakpoint{{Dimension: 50, ClassName: "small"}},
 	}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 
 	event := NewResize(Size{Width: 60, Height: 20}, Size{Width: 60, Height: 20}, nil, nil)
@@ -4079,7 +4078,7 @@ func TestScreenFocusSortKeyFallbacksAndVisibleSiblings(t *testing.T) {
 		t.Errorf("screenFocusSortKey(struct) = %d, %d; want 0, 0", y, x)
 	}
 	single := &screenTestSortKeySingle{}
-	single.Widget.Init(single)
+	single.Init(single)
 	_, _ = screenFocusSortKey(single)
 
 	parentNode := &screenTestChildrenNode{}
@@ -4326,7 +4325,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if err != nil || hover == nil || !screenSameWidget(hover.MouseOver.Widget, widget) || hover.HoverOver != nil {
 		t.Errorf("GetHoverWidgetsAt no hover = %+v, %v", hover, err)
 	}
-	other.DOMNode.hasHoverStyle = true
+	other.hasHoverStyle = true
 	hover, err = screen.GetHoverWidgetsAt(1, 2)
 	if err != nil || hover == nil || hover.HoverOver == nil || !screenSameWidget(hover.HoverOver.Widget, other) {
 		t.Errorf("GetHoverWidgetsAt second hover = %+v, %v", hover, err)
@@ -4335,7 +4334,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if err != nil || hover == nil || hover.HoverOver == nil || !screenSameWidget(hover.HoverOver.Widget, other) {
 		t.Errorf("GetHoverWidgetsAt top hover = %+v, %v", hover, err)
 	}
-	other.DOMNode.hasHoverStyle = false
+	other.hasHoverStyle = false
 	hover, err = screen.GetHoverWidgetsAt(3, 4)
 	if err != nil || hover == nil || hover.HoverOver != nil {
 		t.Errorf("GetHoverWidgetsAt no hover anywhere = %+v, %v", hover, err)
@@ -4371,7 +4370,7 @@ func TestScreenForwardEventMouseWithCompositor(t *testing.T) {
 	fake := newScreenTestCompositor()
 	screen.compositor = fake
 	host := &screenTestHostApp{screen: screen, allowSelect: true}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 
 	widget := screenTestFocusWidget("widget", true)
@@ -4526,13 +4525,13 @@ func TestScreenHandleMouseMoveTooltipBranches(t *testing.T) {
 	fake := newScreenTestCompositor()
 	screen.compositor = fake
 	tooltip := &screenTestTooltipWidget{}
-	tooltip.Widget.Init(tooltip, WithID("textual-tooltip"))
+	tooltip.Init(tooltip, WithID("textual-tooltip"))
 	widget := screenTestFocusWidget("widget", true)
 	other := screenTestFocusWidget("other", true)
 	screenTestAddChildren(t, screen, tooltip, widget, other)
 
 	host := &screenTestHostApp{screen: screen, tooltipDelay: 10}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 
 	region := Region{X: 1, Y: 2, Width: 3, Height: 3}
@@ -4613,7 +4612,7 @@ func TestScreenHandleMouseMoveTooltipBranches(t *testing.T) {
 	host.mouseCaptured = nil
 
 	// A hover-style widget under the cursor is reported to the app.
-	other.DOMNode.hasHoverStyle = true
+	other.hasHoverStyle = true
 	fake.widgetsAt[[2]int{1, 2}] = []WidgetRegion{
 		{Widget: widget, Region: region},
 		{Widget: other, Region: region},
@@ -4626,7 +4625,7 @@ func TestScreenHandleMouseMoveTooltipBranches(t *testing.T) {
 		screen.tooltipTimer.Stop()
 		screen.tooltipTimer = nil
 	}
-	other.DOMNode.hasHoverStyle = false
+	other.hasHoverStyle = false
 }
 
 func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
@@ -4697,7 +4696,7 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 
 	// Error paths report exceptions through the app.
 	host := &screenTestHostApp{screen: screen}
-	screen.MessagePump.SetApp(host)
+	screen.SetApp(host)
 	host.screen = screen
 	fake.reflowErr = errors.New("reflow failed")
 	screen.RefreshLayout(Size{Width: 10, Height: 4})
@@ -4840,9 +4839,9 @@ func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 		{X: 1, Y: 1, Width: 1, Height: 2},
 		{X: 0, Y: 1, Width: 1, Height: 5},
 	}
-	adapter.Compositor.dirtyRegions = map[Region]struct{}{}
+	adapter.dirtyRegions = map[Region]struct{}{}
 	for _, region := range regions {
-		adapter.Compositor.dirtyRegions[region] = struct{}{}
+		adapter.dirtyRegions[region] = struct{}{}
 	}
 	want := []Region{
 		{X: 0, Y: 1, Width: 1, Height: 5},

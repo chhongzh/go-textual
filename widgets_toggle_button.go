@@ -214,7 +214,7 @@ func (t *ToggleButton) initToggleButton(owner any, label any, options []any) {
 	config, widgetOptions := parseToggleButtonOptions(options)
 
 	// Static.__init__ (which calls Widget.__init__).
-	t.Static.Widget.Init(owner, widgetOptions...)
+	t.Widget.Init(owner, widgetOptions...)
 
 	t.buttonFirst = config.buttonFirst
 	t.labelContent = t.makeLabel(label)

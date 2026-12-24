@@ -31,14 +31,14 @@ func (r *RadioButton) Init(owner any, options ...WidgetOption) {
 	if owner == nil {
 		owner = r
 	}
-	r.ToggleButton.initToggleButton(owner, nil, widgetOptionsAny(options))
+	r.initToggleButton(owner, nil, widgetOptionsAny(options))
 }
 
 // NewRadioButton creates a RadioButton. Options may be ToggleButtonOption,
 // WidgetOption values or a bool initial value.
 func NewRadioButton(label any, options ...any) *RadioButton {
 	radioButton := &RadioButton{}
-	radioButton.ToggleButton.initToggleButton(radioButton, label, options)
+	radioButton.initToggleButton(radioButton, label, options)
 	return radioButton
 }
 

@@ -52,7 +52,7 @@ type Sidebar struct {
 // NewSidebar creates a Sidebar.
 func NewSidebar() *Sidebar {
 	sidebar := &Sidebar{}
-	sidebar.Widget.Init(sidebar)
+	sidebar.Init(sidebar)
 	return sidebar
 }
 
@@ -84,7 +84,7 @@ type SidebarApp struct {
 // NewSidebarApp creates a SidebarApp.
 func NewSidebarApp() *SidebarApp {
 	app := &SidebarApp{}
-	app.App.Init(app)
+	app.Init(app)
 
 	app.ShowSidebar = textual.NewReactive(false)
 	if err := app.ShowSidebar.Bind(app, "show_sidebar"); err != nil {

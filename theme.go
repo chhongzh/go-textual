@@ -872,7 +872,7 @@ func themeProviderAvailableThemes(app any) []*Theme {
 	if !value.IsValid() {
 		return nil
 	}
-	for value.Kind() == reflect.Interface || value.Kind() == reflect.Ptr {
+	for value.Kind() == reflect.Interface || value.Kind() == reflect.Pointer {
 		if value.IsNil() {
 			return nil
 		}
@@ -910,7 +910,7 @@ func themeProviderMapValues(themes map[string]*Theme) []*Theme {
 }
 
 func themeProviderThemeFromValue(value reflect.Value) *Theme {
-	for value.IsValid() && (value.Kind() == reflect.Interface || value.Kind() == reflect.Ptr) {
+	for value.IsValid() && (value.Kind() == reflect.Interface || value.Kind() == reflect.Pointer) {
 		if value.IsNil() {
 			return nil
 		}

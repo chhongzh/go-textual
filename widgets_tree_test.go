@@ -34,7 +34,7 @@ import (
 func wtDrainQueue(tree *Tree) []MessageItem {
 	var items []MessageItem
 	for {
-		item, ok := tree.MessagePump.queue.tryGet()
+		item, ok := tree.queue.tryGet()
 		if !ok {
 			break
 		}
@@ -108,7 +108,7 @@ type treeTestApp struct {
 
 func newTreeTestApp(makeTree func() *Tree, onMount func(app *treeTestApp)) *treeTestApp {
 	app := &treeTestApp{makeTree: makeTree, onMount: onMount}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -432,7 +432,7 @@ func (a *wtRenderApp) Compose() []any {
 func wtRunRenderScenario(t *testing.T, name string) wtOracleScenario {
 	t.Helper()
 	app := &wtRenderApp{scenario: name}
-	app.App.Init(app)
+	app.Init(app)
 	var dump wtOracleScenario
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {
@@ -2862,7 +2862,7 @@ func (a *wtSubApp) Compose() []any {
 
 func TestTreeSubclassRendering(t *testing.T) {
 	app := &wtSubApp{}
-	app.App.Init(app)
+	app.Init(app)
 	var dump wtOracleScenario
 	err := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Pause(); err != nil {

@@ -148,7 +148,7 @@ func (w *Widget) DOMDefaultCSS() string { return widgetDefaultCSS }
 // RegisterWidgetClass, which are stored in the widget class registry rather
 // than the DOM node class registry.
 func (w *Widget) GetDefaultCSS() []DefaultCSSRule {
-	chain := w.DOMNode.classChain()
+	chain := w.classChain()
 	rules := make([]DefaultCSSRule, 0, len(chain))
 	for tieBreaker, node := range chain {
 		css, ok := domTypeDefaultCSS(node)
@@ -1314,7 +1314,7 @@ func (w *Widget) WatchDisabled(disabled bool) {
 		}
 		if mouseOver != nil {
 			// Ensure the widget gets a Leave if it is disabled while hovered.
-			w.MessagePump.queue.put(NewLeave(mouseOver))
+			w.queue.put(NewLeave(mouseOver))
 		}
 	}
 	if disabled {
@@ -2004,7 +2004,7 @@ func (w *Widget) Cover(widget any) {
 		return
 	}
 	if dn := domNodeOf(widget); dn != nil {
-		dn.MessagePump.Attach(&w.MessagePump)
+		dn.Attach(&w.MessagePump)
 		if w.App() != nil {
 			dn.StartMessages()
 		}
@@ -2852,7 +2852,7 @@ func widgetLocalRegister(app any, parent any, widgets []any, before *int, after 
 					return err
 				}
 			}
-			wd.DOMNode.MessagePump.Attach(&parentDOM.MessagePump)
+			wd.Attach(&parentDOM.MessagePump)
 			if app != nil {
 				wd.callPostRegister(app)
 			}
@@ -2931,7 +2931,7 @@ func (w *Widget) Mount(widgets []any, options ...MountOption) (*AwaitMount, erro
 		return nil, NewMountError("Only one of `before` or `after` can be handled -- not both")
 	}
 	var insertBefore, insertAfter *int
-	var parent any = w.outerSelf()
+	var parent = w.outerSelf()
 	if config.Before != nil {
 		foundParent, index, err := w.FindMountPoint(config.Before)
 		if err != nil {
@@ -2969,7 +2969,7 @@ func (w *Widget) Mount(widgets []any, options ...MountOption) (*AwaitMount, erro
 		}
 	})
 	awaitMount := NewAwaitMount(w, mounted)
-	w.MessagePump.CallNext(func() { _ = awaitMount.Await() })
+	w.CallNext(func() { _ = awaitMount.Await() })
 	return awaitMount, nil
 }
 
@@ -3488,7 +3488,7 @@ func (w *Widget) startWidget(widget any) {
 		return
 	}
 	if dn := domNodeOf(widget); dn != nil {
-		dn.MessagePump.Attach(&w.MessagePump)
+		dn.Attach(&w.MessagePump)
 	}
 }
 
@@ -3600,7 +3600,7 @@ func (w *Widget) RefreshScrollbars() {
 
 	originalHorizontal, originalVertical := showHorizontal, showVertical
 	_, seen := w.scrollbarChanges[[2]bool{originalHorizontal, originalVertical}]
-	if !(overflowX == txcsstypes.OverflowAuto && overflowY == txcsstypes.OverflowAuto && seen) {
+	if overflowX != txcsstypes.OverflowAuto || overflowY != txcsstypes.OverflowAuto || !seen {
 		// When a single scrollbar is shown, the other dimension changes, so we
 		// need to recalculate.
 		if overflowX == txcsstypes.OverflowAuto && showVertical && !showHorizontal {
@@ -5183,9 +5183,10 @@ func parseScrollOptionsAny(options []any) scrollConfig {
 				value(&config)
 			}
 		case bool:
-			if boolIndex == 0 {
+			switch boolIndex {
+			case 0:
 				config.animate = value
-			} else if boolIndex == 1 {
+			case 1:
 				config.center = value
 			}
 			boolIndex++
@@ -5636,7 +5637,7 @@ func (w *Widget) ScrollToRegion(region txgeom.Region, options ...ScrollOption) t
 	if config.spacing != nil {
 		window = window.Shrink(*config.spacing)
 	}
-	if window.ContainsRegion(region) && !(config.top || config.center) {
+	if window.ContainsRegion(region) && (!config.top && !config.center) {
 		if config.onComplete != nil {
 			w.CallAfterRefresh(config.onComplete)
 		}
@@ -5999,7 +6000,7 @@ func (w *Widget) CheckMessageEnabled(message any) bool {
 	if !ok {
 		return false
 	}
-	if !w.MessagePump.CheckMessageEnabled(item) || w.MessagePump.IsPrevented(reflect.TypeOf(message)) {
+	if !w.MessagePump.CheckMessageEnabled(item) || w.IsPrevented(reflect.TypeOf(message)) {
 		return false
 	}
 	switch message.(type) {
@@ -6473,7 +6474,7 @@ func (w *Widget) MessageLoopExit() {
 	if app := appOf(w.App()); app != nil {
 		app.Unregister(w.outerSelf())
 	}
-	w.MessagePump.Detach()
+	w.Detach()
 	if w.arrangementCache != nil {
 		w.arrangementCache.Clear()
 	}
@@ -6600,9 +6601,10 @@ func (w *Widget) ActionNotify(message string, args ...any) {
 				value(&config)
 			}
 		case string:
-			if stringIndex == 0 {
+			switch stringIndex {
+			case 0:
 				config.title = value
-			} else if stringIndex == 1 {
+			case 1:
 				config.severity = value
 			}
 			stringIndex++

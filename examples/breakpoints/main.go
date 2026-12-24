@@ -60,7 +60,7 @@ func (a *BreakpointApp) DOMHorizontalBreakpoints() []textual.ScreenBreakpoint {
 // NewBreakpointApp creates a BreakpointApp.
 func NewBreakpointApp() *BreakpointApp {
 	app := &BreakpointApp{}
-	app.App.Init(app, textual.WithAppCSS(breakpointsCSS))
+	app.Init(app, textual.WithAppCSS(breakpointsCSS))
 	return app
 }
 

@@ -20,7 +20,7 @@ type typedDispatchHost struct {
 
 func newTypedDispatchHost() *typedDispatchHost {
 	host := &typedDispatchHost{}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 
@@ -198,7 +198,7 @@ type selectorHost struct {
 
 func newSelectorHost() *selectorHost {
 	host := &selectorHost{}
-	host.MessagePump.Init(host, nil)
+	host.Init(host, nil)
 	return host
 }
 

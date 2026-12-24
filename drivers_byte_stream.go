@@ -13,6 +13,7 @@ package textual
 
 import (
 	"encoding/binary"
+	"errors"
 	"strings"
 )
 
@@ -284,6 +285,7 @@ func byteStreamDecodeType(b byte) string {
 
 // byteStreamParseErrorIsEOF reports whether err is a ParseEOF.
 func byteStreamParseErrorIsEOF(err error) bool {
-	_, ok := err.(*ParseEOF)
+	parseEOF := &ParseEOF{}
+	ok := errors.As(err, &parseEOF)
 	return ok
 }

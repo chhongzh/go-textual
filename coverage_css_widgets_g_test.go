@@ -83,11 +83,11 @@ func TestCoverageListViewHelpersAndNil(t *testing.T) {
 
 	// Typed override dispatch.
 	override := &ccwLVOverride{}
-	override.ListView.Init(override)
-	if got := override.ListView.dispatchValidateIndex(widgetOptIntOf(2)); !got.valid || got.value != 2 {
+	override.Init(override)
+	if got := override.dispatchValidateIndex(widgetOptIntOf(2)); !got.valid || got.value != 2 {
 		t.Errorf("dispatched ValidateIndex override = %+v", got)
 	}
-	override.ListView.dispatchWatchIndex(widgetOptInt{}, widgetOptIntOf(1))
+	override.dispatchWatchIndex(widgetOptInt{}, widgetOptIntOf(1))
 
 	// appendWidgetChildren flattens supported slice types.
 	children := appendWidgetChildren(nil, []any{"a", []any{"b"}})
@@ -225,10 +225,10 @@ func TestCoverageListViewHelpersAndNil(t *testing.T) {
 
 	// Compose error handling on unmounted widgets (no app, so handled quietly).
 	badCompose := &ccwBadComposeList{}
-	badCompose.ListView.Init(badCompose)
+	badCompose.Init(badCompose)
 	widgetComposeOnScreenPump(badCompose)
 	oneCompose := &ccwOneComposeList{}
-	oneCompose.ListView.Init(oneCompose)
+	oneCompose.Init(oneCompose)
 	widgetComposeOnScreenPump(oneCompose)
 
 	// Action/message edge cases.

@@ -710,7 +710,7 @@ func TestScalarOffsetBool(t *testing.T) {
 		want   bool
 	}{
 		{name: "zero", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
-		{name: "negative zero", offset: ScalarOffset{X: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -0.0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
+		{name: "negative zero", offset: ScalarOffset{X: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
 		{name: "x only", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
 		{name: "y only", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -1, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
 		{name: "both", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
@@ -1465,7 +1465,7 @@ func TestCSSTypesLiterals(t *testing.T) {
 
 func TestCSSConstrainedTypes(t *testing.T) {
 	// Constrain is an alias of ConstrainAxis and reuses its constants.
-	var constrain Constrain = ConstrainNone
+	var constrain = ConstrainNone
 	if constrain != "none" {
 		t.Errorf("ConstrainNone = %q, want none", constrain)
 	}

@@ -535,7 +535,7 @@ func (o *SelectOverlay) WatchHasFocus(value bool) {
 			o.searchResetTimer.Stop()
 		}
 	}
-	o.OptionList.Widget.WatchHasFocus(value)
+	o.WatchHasFocus(value)
 }
 
 // OnKey implements type-to-search (Python's SelectOverlay._on_key).

@@ -422,7 +422,7 @@ func (s *PercentageStatus) initPercentageStatus(owner any, options ...any) {
 			widgetOptions = append(widgetOptions, value)
 		}
 	}
-	initStaticWidget(owner, &s.Label.Static, "", staticConfig{}, widgetOptions)
+	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptions)
 	s.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	s.percentageReactive.PrivateValidate(s.ValidatePercentage)
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
@@ -532,7 +532,7 @@ func (s *ETAStatus) initETAStatus(owner any, options ...any) {
 			widgetOptions = append(widgetOptions, value)
 		}
 	}
-	initStaticWidget(owner, &s.Label.Static, "", staticConfig{}, widgetOptions)
+	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptions)
 	s.etaReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = s.etaReactive.Bind(host, "eta")

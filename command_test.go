@@ -895,7 +895,7 @@ func TestCommandProviderStartupFailure(t *testing.T) {
 	if provider.WaitInit(context.Background()) {
 		t.Fatal("WaitInit() = true, want false after startup error")
 	}
-	if provider.InitError() != startupErr {
+	if !errors.Is(provider.InitError(), startupErr) {
 		t.Errorf("InitError() = %v, want %v", provider.InitError(), startupErr)
 	}
 	if hits := collectHits(provider.Base().SearchHits(context.Background(), provider, "x")); len(hits) != 0 {
@@ -1176,7 +1176,7 @@ func TestCommandSystemCommandsAdapter(t *testing.T) {
 		},
 	}
 	screen := &commandTestScreen{app: app}
-	app.commandTestApp.screen = screen
+	app.screen = screen
 
 	factory := NewSystemCommandsProviderFactory()
 	style := NewStyle(WithStyleItalic(true))
@@ -1356,7 +1356,7 @@ func TestCommandListOptions(t *testing.T) {
 	}
 	if _, err := list.GetOption("missing"); err == nil {
 		t.Error("GetOption(missing) returned no error")
-	} else if _, ok := err.(*CommandOptionDoesNotExistError); !ok {
+	} else if _, ok := errors.AsType[*CommandOptionDoesNotExistError](err); !ok {
 		t.Errorf("GetOption error type = %T, want *CommandOptionDoesNotExistError", err)
 	}
 	if _, err := list.GetOptionAtIndex(10); err == nil {
@@ -1433,7 +1433,7 @@ func TestCommandListDuplicateIDs(t *testing.T) {
 	list := NewCommandList()
 	if err := list.AddOptionsChecked(first, second); err == nil {
 		t.Fatal("AddOptionsChecked with duplicate IDs returned no error")
-	} else if _, ok := err.(*CommandDuplicateIDError); !ok {
+	} else if _, ok := errors.AsType[*CommandDuplicateIDError](err); !ok {
 		t.Errorf("error type = %T, want *CommandDuplicateIDError", err)
 	}
 	if list.OptionCount() != 0 {
@@ -1446,7 +1446,7 @@ func TestCommandListDuplicateIDs(t *testing.T) {
 	// leaves the list usable.
 	if err := list.AddOptionsChecked(other, NewCommand("again", NewHit(1, "again", callback), WithCommandID("dup"))); err == nil {
 		t.Fatal("AddOptionsChecked against an existing ID returned no error")
-	} else if _, ok := err.(*CommandDuplicateIDError); !ok {
+	} else if _, ok := errors.AsType[*CommandDuplicateIDError](err); !ok {
 		t.Errorf("error type = %T, want *CommandDuplicateIDError", err)
 	}
 	if list.OptionCount() == 0 {
@@ -2381,7 +2381,7 @@ func TestCommandAsOption(t *testing.T) {
 		t.Errorf("listCommandAsOption(string) = (%v, %v)", got, ok)
 	}
 	option := NewOption("opt")
-	if got, ok := listCommandAsOption(option); !ok || got.Prompt != "opt" || got.Option.Prompt != "opt" {
+	if got, ok := listCommandAsOption(option); !ok || got.Prompt != "opt" || got.Prompt != "opt" {
 		t.Errorf("listCommandAsOption(*Option) = (%v, %v)", got, ok)
 	}
 }
@@ -2516,12 +2516,12 @@ func newCommandAppHost(commands []CommandListItem) *commandAppHost {
 				return nil
 			}
 			if matchStyle != nil {
-				provider.ProviderBase.SetMatchStyle(matchStyle)
+				provider.SetMatchStyle(matchStyle)
 			}
 			return provider
 		}),
 	}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -2973,7 +2973,7 @@ func TestCommandPalettePilotProviderPanicIsRecorded(t *testing.T) {
 func TestCommandPalettePilotSystemCommands(t *testing.T) {
 	app := &commandAppHost{}
 	app.sources = ProviderSource{NewSystemCommandsProviderFactory()}
-	app.App.Init(app)
+	app.Init(app)
 	testErr := app.RunTest(func(pilot *Pilot) error {
 		if err := pilot.Press("ctrl+p"); err != nil {
 			return err

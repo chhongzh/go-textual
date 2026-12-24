@@ -34,7 +34,7 @@ import (
 // package-level identifiers such as the Right container widget or Enter event.
 type Keys string
 
-// MARK: keys-constants
+// MARK: keys-constants.
 const (
 	KeysEscape               Keys = "escape"
 	KeysShiftEscape          Keys = "shift+escape"

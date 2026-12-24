@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -25,7 +26,7 @@ type taTestApp struct {
 
 func newTATestApp(widgets ...any) *taTestApp {
 	app := &taTestApp{widgets: widgets}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 
@@ -41,7 +42,7 @@ type taTestScreen struct {
 
 func newTATestScreen() *taTestScreen {
 	screen := &taTestScreen{}
-	screen.Screen.Init(screen, WithID("_default"))
+	screen.Init(screen, WithID("_default"))
 	return screen
 }
 
@@ -628,7 +629,7 @@ func TestTextAreaSyntaxAwareDocument(t *testing.T) {
 		// When tree-sitter is unavailable, constructing should fail.
 		t.Errorf("expected SyntaxAwareDocumentError, got doc %v", doc)
 	}
-	if _, ok := err.(*SyntaxAwareDocumentError); !ok {
+	if _, ok := errors.AsType[*SyntaxAwareDocumentError](err); !ok {
 		t.Errorf("error type = %T, want *SyntaxAwareDocumentError", err)
 	}
 }
@@ -1169,7 +1170,7 @@ func TestTextAreaEditHistory(t *testing.T) {
 		if err == nil {
 			t.Fatalf("expected HistoryException")
 		}
-		if _, ok := err.(*HistoryException); !ok {
+		if _, ok := errors.AsType[*HistoryException](err); !ok {
 			t.Errorf("error type = %T", err)
 		}
 	})
@@ -1509,7 +1510,7 @@ func TestTextAreaThemesAndLanguages(t *testing.T) {
 		err := ta.SetTheme("unknown-theme")
 		if err == nil {
 			t.Errorf("expected error for unknown theme")
-		} else if _, ok := err.(*ThemeDoesNotExistError); !ok {
+		} else if _, ok := errors.AsType[*ThemeDoesNotExistError](err); !ok {
 			t.Errorf("error type = %T, want *ThemeDoesNotExistError", err)
 		}
 	})
@@ -2136,7 +2137,7 @@ func TestTextAreaClipboardActions(t *testing.T) {
 	// No selection: ActionCopy returns SkipAction.
 	_ = ta.SetSelection(TextAreaSelectionCursor(taLoc(0, 0)))
 	err := ta.ActionCopy()
-	if _, ok := err.(*SkipAction); !ok {
+	if _, ok := errors.AsType[*SkipAction](err); !ok {
 		t.Errorf("ActionCopy with no selection = %T, want *SkipAction", err)
 	}
 	// Cut with selection removes it.

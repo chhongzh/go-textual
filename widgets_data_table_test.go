@@ -160,7 +160,7 @@ func dtRun(t *testing.T, app *dtTestApp, size Size, css string, fn func(*Pilot))
 	if css != "" {
 		options = append(options, WithAppCSS(css))
 	}
-	app.App.Init(app, options...)
+	app.Init(app, options...)
 	err := app.RunTest(func(pilot *Pilot) error {
 		// The Go port's screen update timer runs on its own goroutine while
 		// tests also call DataTable methods directly; stop it so Pilot.Pause
@@ -3614,7 +3614,7 @@ func dtActionAllowed(t *testing.T, name string, err error) {
 	if err == nil {
 		return
 	}
-	if _, ok := err.(*SkipAction); ok {
+	if _, ok := errors.AsType[*SkipAction](err); ok {
 		return
 	}
 	t.Errorf("%s returned unexpected error: %v", name, err)

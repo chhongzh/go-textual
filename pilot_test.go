@@ -377,8 +377,8 @@ func TestPilotResizeTerminalUpdatesHeadlessDriver(t *testing.T) {
 	}
 
 	// The posted Resize message carries the new size.
-	app.MessagePump.ensureInit()
-	item, ok := app.MessagePump.queue.tryGet()
+	app.ensureInit()
+	item, ok := app.queue.tryGet()
 	if !ok {
 		t.Fatal("Resize message was not posted to the app")
 	}
@@ -398,8 +398,8 @@ func TestPilotResizeTerminalUpdatesHeadlessDriver(t *testing.T) {
 	if err := pilot2.ResizeTerminal(40, 10); !errors.Is(err, context.Canceled) {
 		t.Errorf("ResizeTerminal with cancelled context = %v", err)
 	}
-	app2.MessagePump.ensureInit()
-	item, ok = app2.MessagePump.queue.tryGet()
+	app2.ensureInit()
+	item, ok = app2.queue.tryGet()
 	if !ok {
 		t.Fatal("Resize message was not posted without a driver")
 	}
@@ -420,10 +420,10 @@ func TestPilotPressKeysViaDriver(t *testing.T) {
 		t.Fatalf("pressKeysViaDriver(%v) error = %v", keys, err)
 	}
 
-	app.MessagePump.ensureInit()
+	app.ensureInit()
 	var events []*Key
 	for {
-		item, ok := app.MessagePump.queue.tryGet()
+		item, ok := app.queue.tryGet()
 		if !ok {
 			break
 		}
@@ -485,7 +485,7 @@ type pilotTestButton struct {
 
 func newPilotTestButton(id string) *pilotTestButton {
 	button := &pilotTestButton{}
-	button.Widget.Init(button, WithID(id))
+	button.Init(button, WithID(id))
 	button.CanFocus = true
 	return button
 }
@@ -996,8 +996,8 @@ func TestPilotMiscHelperBranches(t *testing.T) {
 	// waitForScreen returns immediately when no pump accepts callbacks.
 	screen := newScreenTestScreen()
 	app := pilotTestFakeApp(screen)
-	app.MessagePump.SetClosed(true)
-	screen.MessagePump.SetClosed(true)
+	app.SetClosed(true)
+	screen.SetClosed(true)
 	start := time.Now()
 	ok, err := NewPilot(app).waitForScreen(1.0)
 	if !ok || err != nil {

@@ -568,7 +568,7 @@ func (s *Screen) DOMBindings() []txbinding.BindingType {
 
 // self returns the outer screen object (the concrete type embedding Screen).
 func (s *Screen) self() any {
-	return s.DOMNode.outerSelf()
+	return s.outerSelf()
 }
 
 // ---------------------------------------------------------------------------
@@ -1897,7 +1897,7 @@ func screenSelectorString(selector any) string {
 		return domClassName(value)
 	}
 	rv := reflect.ValueOf(selector)
-	if rv.IsValid() && rv.Kind() == reflect.Ptr && rv.IsNil() {
+	if rv.IsValid() && rv.Kind() == reflect.Pointer && rv.IsNil() {
 		return domClassName(rv.Type().Elem())
 	}
 	return domClassName(reflect.TypeOf(selector))
@@ -2713,7 +2713,7 @@ func (s *Screen) OnScreenResume(event *ScreenResume) {
 		if event != nil && event.RefreshStyles {
 			s.UpdateNodeStyles(false)
 		}
-		if s.Widget.size != size {
+		if s.size != size {
 			s.refreshLayout(&size, false)
 		}
 		s.refreshSelf()
@@ -3600,10 +3600,8 @@ func screenWidgetCanViewEntire(root any, widget any, screen *Screen) bool {
 	}
 	region := layoutWidgetRegion(widget)
 	node := widget
-	for {
-		if screenSameWidget(node, root) {
-			break
-		}
+	for !screenSameWidget(node, root) {
+
 		parent := layoutWidgetParent(node)
 		if parent == nil || widgetOf(parent) == nil {
 			break
@@ -3636,10 +3634,8 @@ func screenWidgetCanViewPartial(root any, widget any, screen *Screen) bool {
 	}
 	region := layoutWidgetRegion(widget)
 	node := widget
-	for {
-		if screenSameWidget(node, root) {
-			break
-		}
+	for !screenSameWidget(node, root) {
+
 		parent := layoutWidgetParent(node)
 		if parent == nil || widgetOf(parent) == nil {
 			break
@@ -3782,7 +3778,7 @@ func (s *Screen) outerSize() txgeom.Size {
 		}
 		return w.OuterSize()
 	}
-	return s.Widget.size
+	return s.size
 }
 
 // refreshSelf requests a repaint of the screen (Python self.refresh()).
@@ -4565,7 +4561,7 @@ func (a *screenCompositorAdapter) Reflow(parent any, size txgeom.Size) (screenRe
 	if err != nil {
 		return screenReflowResult{}, err
 	}
-	return screenReflowResult{Hidden: result.Hidden, Shown: result.Shown, Resized: result.Resized}, nil
+	return screenReflowResult(result), nil
 }
 
 func (a *screenCompositorAdapter) Layers() []screenLayer {

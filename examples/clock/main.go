@@ -23,7 +23,7 @@ type ClockApp struct {
 // NewClockApp creates a ClockApp.
 func NewClockApp() *ClockApp {
 	app := &ClockApp{}
-	app.App.Init(app, textual.WithAppCSS(clockCSS))
+	app.Init(app, textual.WithAppCSS(clockCSS))
 	return app
 }
 

@@ -1,8 +1,6 @@
 package textual
 
 import (
-	"math"
-
 	rich "github.com/chhongzh/go-rich"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
@@ -112,7 +110,7 @@ func (l *LoadingIndicator) Render() any {
 	indicator := rich.NewText("")
 	for dotNumber := 0; dotNumber < 5; dotNumber++ {
 		blend := txcolor.ColorPyMod(elapsed*speed-float64(dotNumber)/8, 1)
-		dotColor := gradient.GetColor(math.Pow(1-blend, 2))
+		dotColor := gradient.GetColor((1 - blend) * (1 - blend))
 		style := rich.StyleFromColor(richColorFromTextual(dotColor))
 		indicator.Append(dot+" ", style)
 	}

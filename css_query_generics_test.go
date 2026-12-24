@@ -175,7 +175,7 @@ func TestDOMQueryGenericAccessors(t *testing.T) {
 	var nilQuery *DOMQuery
 	if _, err := nilQuery.FirstAs[*DomTestNode](); err == nil {
 		t.Error("nil FirstAs returned no error")
-	} else if _, ok := err.(*QueryError); !ok {
+	} else if _, ok := errors.AsType[*QueryError](err); !ok {
 		t.Errorf("nil FirstAs error = %T, want *QueryError", err)
 	}
 	if _, err := nilQuery.OnlyOneAs[*DomTestNode](); err == nil {

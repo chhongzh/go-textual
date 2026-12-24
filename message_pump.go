@@ -1118,7 +1118,7 @@ func messageItemFromAny(message any) (MessageItem, bool) {
 	}
 	if item, ok := message.(MessageItem); ok {
 		value := reflect.ValueOf(item)
-		if value.IsValid() && value.Kind() == reflect.Ptr && value.IsNil() {
+		if value.IsValid() && value.Kind() == reflect.Pointer && value.IsNil() {
 			return nil, false
 		}
 		return item, true
@@ -1147,7 +1147,7 @@ func (p *MessagePump) PostMessage(message any) bool {
 		if message == nil {
 			return false
 		}
-		if value := reflect.ValueOf(message); value.IsValid() && value.Kind() == reflect.Ptr && value.IsNil() {
+		if value := reflect.ValueOf(message); value.IsValid() && value.Kind() == reflect.Pointer && value.IsNil() {
 			return false
 		}
 		// Catch the common error (forgetting to embed Message / call InitMessage).
@@ -1368,7 +1368,7 @@ func (p *MessagePump) DispatchMessage(message any) error {
 	}
 	item, ok := messageItemFromAny(message)
 	if !ok {
-		if value := reflect.ValueOf(message); value.IsValid() && value.Kind() == reflect.Ptr && value.IsNil() {
+		if value := reflect.ValueOf(message); value.IsValid() && value.Kind() == reflect.Pointer && value.IsNil() {
 			return nil
 		}
 		return NewMessagePumpError("Message is missing attributes; did you forget to call InitMessage()?")
@@ -2331,7 +2331,7 @@ func buildTypeChain(owner any) []typeNode {
 	if !rv.IsValid() {
 		return nil
 	}
-	if rv.Kind() != reflect.Ptr && rv.Kind() != reflect.Interface {
+	if rv.Kind() != reflect.Pointer && rv.Kind() != reflect.Interface {
 		addressable := reflect.New(rv.Type())
 		addressable.Elem().Set(rv)
 		rv = addressable
@@ -2356,7 +2356,7 @@ func buildTypeChain(owner any) []typeNode {
 		nodes = append(nodes, typeNode{typ: value.Type(), val: value})
 
 		elem := value
-		if elem.Kind() == reflect.Ptr {
+		if elem.Kind() == reflect.Pointer {
 			if elem.IsNil() {
 				return
 			}
@@ -2386,7 +2386,7 @@ func buildTypeChain(owner any) []typeNode {
 				walk(fieldValue.Elem())
 				continue
 			}
-			if fieldInfo.Type.Kind() == reflect.Ptr {
+			if fieldInfo.Type.Kind() == reflect.Pointer {
 				if fieldValue.IsNil() {
 					continue
 				}
@@ -2484,7 +2484,7 @@ func firstErrorResult(results []reflect.Value) error {
 			continue
 		}
 		switch result.Kind() {
-		case reflect.Interface, reflect.Ptr, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
+		case reflect.Interface, reflect.Pointer, reflect.Map, reflect.Slice, reflect.Func, reflect.Chan:
 			if result.IsNil() {
 				continue
 			}

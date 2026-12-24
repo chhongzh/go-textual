@@ -136,7 +136,7 @@ func (t *CollapsibleTitle) Init(owner any, options ...WidgetOption) {
 }
 
 func (t *CollapsibleTitle) initCollapsibleTitle(owner any, label any, config collapsibleTitleConfig, options []WidgetOption) {
-	t.Static.Widget.Init(owner, options...)
+	t.Widget.Init(owner, options...)
 
 	t.CollapsedSymbol = config.collapsedSymbol
 	t.ExpandedSymbol = config.expandedSymbol

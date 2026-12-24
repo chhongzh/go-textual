@@ -45,7 +45,7 @@ func appendSlogAttr(builder *strings.Builder, prefix string, attr slog.Attr) {
 	builder.WriteString(prefix)
 	builder.WriteString(attr.Key)
 	builder.WriteByte('=')
-	builder.WriteString(fmt.Sprint(attr.Value.Any()))
+	fmt.Fprint(builder, attr.Value.Any())
 }
 
 // FormatLogRecord formats a slog record in Textual's log format: the message

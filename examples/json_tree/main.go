@@ -228,7 +228,7 @@ type TreeApp struct {
 // NewTreeApp creates a TreeApp.
 func NewTreeApp() *TreeApp {
 	app := &TreeApp{}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 

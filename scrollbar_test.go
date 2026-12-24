@@ -48,7 +48,7 @@ type scrollbarTestApp struct {
 
 func newScrollbarTestApp() *scrollbarTestApp {
 	app := &scrollbarTestApp{}
-	app.DOMNode.Init(app, nil)
+	app.Init(app, nil)
 	app.SetDOMRoot(true)
 	return app
 }
@@ -119,7 +119,7 @@ type scrollbarTestParent struct {
 
 func newScrollbarTestParent() *scrollbarTestParent {
 	parent := &scrollbarTestParent{}
-	parent.Widget.Init(parent, WithName("parent"))
+	parent.Init(parent, WithName("parent"))
 	return parent
 }
 
@@ -148,7 +148,7 @@ type scrollbarTestScreen struct {
 
 func newScrollbarTestScreen() *scrollbarTestScreen {
 	screen := &scrollbarTestScreen{}
-	screen.Widget.Init(screen, WithName("screen"))
+	screen.Init(screen, WithName("screen"))
 	return screen
 }
 
@@ -159,7 +159,7 @@ func (s *scrollbarTestScreen) IsScreen() bool { return true }
 func scrollbarDrainMessages(sb *ScrollBar) []MessageItem {
 	var messages []MessageItem
 	for {
-		item, ok := sb.MessagePump.queue.tryGet()
+		item, ok := sb.queue.tryGet()
 		if !ok {
 			break
 		}

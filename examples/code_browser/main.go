@@ -31,7 +31,7 @@ type CodeBrowser struct {
 // NewCodeBrowser creates the CodeBrowser app, rooted at path.
 func NewCodeBrowser(path string) *CodeBrowser {
 	app := &CodeBrowser{}
-	app.App.Init(app,
+	app.Init(app,
 		textual.WithAppCSS(codeBrowserCSS),
 		textual.WithAppBindings(
 			textual.NewBinding("f", "toggle_files", textual.WithBindingDescription("Toggle Files")),

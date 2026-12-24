@@ -1459,7 +1459,7 @@ func (i *Input) OnMount(event *Mount) {
 			}
 		}
 	}
-	pause := !(i.CursorBlink() && i.HasFocus())
+	pause := !i.CursorBlink() || !i.HasFocus()
 	i.blinkTimer = i.SetInterval(0.5, func() { i.toggleCursor() },
 		WithTimerPause(pause),
 		WithTimerName("cursor blink"),
@@ -1706,10 +1706,8 @@ func (i *Input) Replace(text string, start, end int) {
 	suffix := inputRuneSliceSuffix(runes, hi)
 	newValue := prefix + text + suffix
 
-	allowed := true
-	if i.MaxLength != 0 && utf8.RuneCountInString(newValue) > i.MaxLength {
-		allowed = false
-	}
+	allowed := !(i.MaxLength != 0 && utf8.RuneCountInString(newValue) > i.MaxLength)
+
 	if allowed && i.Restrict != nil && *i.Restrict != "" {
 		if !inputFullMatch(*i.Restrict, newValue) {
 			allowed = false

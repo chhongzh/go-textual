@@ -39,7 +39,7 @@ func NewMarkdownApp(path string) *MarkdownApp {
 // NewMarkdownAppFS creates a MarkdownApp that opens path from filesystem fsys.
 func NewMarkdownAppFS(path string, fsys fs.FS) *MarkdownApp {
 	app := &MarkdownApp{Path: path, FS: fsys}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 

@@ -2921,7 +2921,7 @@ func TestCoverageWidgetsMarkdownTableBlocksDirect(t *testing.T) {
 
 	// NewMarkdownTableContent and cell contents constructors.
 	content := NewMarkdownTableContent(headers, rows)
-	if content == nil || content.Widget.outerSelf() == nil {
+	if content == nil || content.outerSelf() == nil {
 		t.Errorf("NewMarkdownTableContent nil")
 	}
 	cell := NewMarkdownTableCellContents(NewContent("cell"))
@@ -3278,7 +3278,7 @@ func (a *cwbURLMarkdownApp) OpenURL(url string, newTab bool) {
 func TestCoverageWidgetsMarkdownOpenLinksAndBatch(t *testing.T) {
 	markdown := NewMarkdown("")
 	app := &cwbURLMarkdownApp{widgets: []any{markdown}}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err
@@ -3356,7 +3356,7 @@ func TestCoverageWidgetsMarkdownTableOfContents(t *testing.T) {
 	toc.OnTreeNodeSelected(NewTreeNodeSelected(&TreeNode{Data: map[string]any{"block_id": "abc"}}))
 
 	app := &cwbTOCApp{widgets: []any{toc}}
-	app.App.Init(app)
+	app.Init(app)
 	mdRunApp(t, app, func(pilot *Pilot) error {
 		if err := mdPause(pilot); err != nil {
 			return err

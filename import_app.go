@@ -132,11 +132,7 @@ func ImportApp(importName string) (any, error) {
 
 	drive, remainder := pySplitDrive(first)
 	lib, name, hasName := remainder, "", false
-	if colon := strings.Index(remainder, ":"); colon >= 0 {
-		lib = remainder[:colon]
-		name = remainder[colon+1:]
-		hasName = true
-	}
+	if lib, name, ok = strings.Cut(remainder, ":"); ok { ... }
 	if drive != "" {
 		lib = filepath.Join(drive+string(os.PathSeparator), lib)
 	}
@@ -362,14 +358,14 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 	runes := []rune(s)
 	for index := 0; index < len(runes); index++ {
 		character := runes[index]
-		switch {
-		case character == ' ' || character == '\t' || character == '\r' || character == '\n':
+		switch  character{
+		case ' ', '\t', '\r', '\n':
 			if inToken {
 				tokens = append(tokens, current.String())
 				current.Reset()
 				inToken = false
 			}
-		case character == '\'':
+		case '\'':
 			inToken = true
 			closed := false
 			for index++; index < len(runes); index++ {
@@ -382,7 +378,7 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 			if !closed {
 				return nil, fmt.Errorf("No closing quotation at position %d", tokenStart)
 			}
-		case character == '"':
+		case '"':
 			inToken = true
 			closed := false
 			for index++; index < len(runes); index++ {
@@ -404,7 +400,7 @@ func shlexSplit(s string, posix bool) ([]string, error) {
 			if !closed {
 				return nil, fmt.Errorf("No closing quotation at position %d", tokenStart)
 			}
-		case character == '\\':
+		case '\\':
 			inToken = true
 			if index+1 < len(runes) {
 				index++

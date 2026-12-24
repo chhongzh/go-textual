@@ -19,7 +19,7 @@ type PrideApp struct {
 // NewPrideApp creates a PrideApp.
 func NewPrideApp() *PrideApp {
 	app := &PrideApp{}
-	app.App.Init(app)
+	app.Init(app)
 	return app
 }
 

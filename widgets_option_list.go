@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -1064,7 +1065,7 @@ func (l *OptionList) RemoveOption(optionID string) (*OptionList, error) {
 func (l *OptionList) RemoveOptionAtIndex(index int) (*OptionList, error) {
 	option, err := l.GetOptionAtIndex(index)
 	if err != nil {
-		if _, isNotExist := err.(*OptionDoesNotExist); isNotExist {
+		if _, isNotExist := errors.AsType[*OptionDoesNotExist](err); isNotExist {
 			return l, NewOptionDoesNotExist(fmt.Sprintf("Unable to remove; there is no option at index %d", index))
 		}
 		return l, err

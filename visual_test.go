@@ -3,6 +3,7 @@ package textual
 // visual_test.go tests visual.go (a port of textual/visual.py).
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -245,7 +246,8 @@ func TestVisualize(t *testing.T) {
 
 	// Unsupported types produce a VisualError.
 	_, err = Visualize(widget, 42)
-	visualErr, ok := err.(*VisualError)
+	visualErr := &VisualError{}
+	ok := errors.As(err, &visualErr)
 	if !ok {
 		t.Fatalf("expected *VisualError, got %T (%v)", err, err)
 	}

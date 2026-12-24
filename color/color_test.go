@@ -1820,7 +1820,7 @@ func TestGradientPanics(t *testing.T) {
 	}
 
 	for _, quality := range []int{1, -1} {
-		quality := quality
+
 		func() {
 			defer func() {
 				if recover() == nil {

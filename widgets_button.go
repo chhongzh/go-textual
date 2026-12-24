@@ -436,7 +436,7 @@ func (b *Button) initButton(owner any, label any, config buttonConfig, options [
 
 	// Python: if label is None: label = self.css_identifier_styled
 	// (computed before variant/flat/compact add their classes).
-	var labelValue any = label
+	var labelValue = label
 	if label == nil {
 		labelValue = b.CSSIdentifierStyled()
 	}

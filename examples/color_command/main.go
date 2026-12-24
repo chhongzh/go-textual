@@ -108,7 +108,7 @@ func NewColorBlock(content any, options ...any) *ColorBlock {
 			widgetOptions = append(widgetOptions, widgetOption)
 		}
 	}
-	block.Static.Init(block, widgetOptions...)
+	block.Init(block, widgetOptions...)
 	if err := block.SetContent(content); err != nil {
 		panic(err)
 	}
@@ -123,7 +123,7 @@ type ColorApp struct {
 // NewColorApp creates the ColorApp.
 func NewColorApp() *ColorApp {
 	app := &ColorApp{}
-	app.App.Init(app, textual.WithAppTitle("Press ctrl + p and type a color"))
+	app.Init(app, textual.WithAppTitle("Press ctrl + p and type a color"))
 	// Python registers this handler with @on(SwitchColor); Go uses typed
 	// registration.
 	app.OnMessage(app.OnSwitchColor)

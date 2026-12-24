@@ -27,7 +27,7 @@ var rows = [][]any{
 	{10, "Darren Burns", "Scotland", 51.84},
 }
 
-const loremIpsum = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla facilisi. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem.
+const loremIpsum = `Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla facilities. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem. Sed euismod, nunc sit amet aliquam lacinia, nisl nisl aliquam nisl, nec aliquam nisl nisl sit amet lorem.
 `
 
 const exampleMarkdown = `# Markdown Viewer
@@ -227,7 +227,7 @@ type ThemeList struct {
 // ThemeList(id="theme-list")).
 func NewThemeList(options ...textual.WidgetOption) *ThemeList {
 	list := &ThemeList{}
-	list.OptionList.Init(list, options...)
+	list.Init(list, options...)
 	return list
 }
 
@@ -282,7 +282,7 @@ func NewColorSample(content any, options ...any) *ColorSample {
 			widgetOptions = append(widgetOptions, widgetOption)
 		}
 	}
-	sample.Label.Init(sample, widgetOptions...)
+	sample.Init(sample, widgetOptions...)
 	// Python: Label(content, classes=...); Label.Init has no content argument,
 	// so set the content after initializing the embedded Label.
 	if err := sample.SetContent(content); err != nil {
@@ -307,7 +307,7 @@ type ChangingThemeApp struct {
 // NewChangingThemeApp creates the theme sandbox app.
 func NewChangingThemeApp() *ChangingThemeApp {
 	app := &ChangingThemeApp{}
-	app.App.Init(app,
+	app.Init(app,
 		textual.WithAppCSS(changingThemeCSS),
 		textual.WithAppBindings(
 			textual.NewBinding("ctrl+d", "toggle_dark",
