@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -72,14 +76,14 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 	rowScalars := styles.GridRows()
 	if len(rowScalars) == 0 {
 		if size.Height != 0 && !styles.IsAutoHeight() {
-			rowScalars = []Scalar{mustParseGridScalar("1fr")}
+			rowScalars = []txcssscalar.Scalar{mustParseGridScalar("1fr")}
 		} else {
-			rowScalars = []Scalar{mustParseGridScalar("auto")}
+			rowScalars = []txcssscalar.Scalar{mustParseGridScalar("auto")}
 		}
 	}
 	columnScalars := styles.GridColumns()
 	if len(columnScalars) == 0 {
-		columnScalars = []Scalar{mustParseGridScalar("1fr")}
+		columnScalars = []txcssscalar.Scalar{mustParseGridScalar("1fr")}
 	}
 	gutterHorizontal := styles.GridGutterHorizontal()
 	gutterVertical := styles.GridGutterVertical()
@@ -296,7 +300,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 					width = float64(limited)
 				}
 			}
-			columnScalars[columnIndex] = ScalarFromNumber(width)
+			columnScalars[columnIndex] = txcssscalar.ScalarFromNumber(width)
 		}
 	}
 
@@ -382,7 +386,7 @@ func (g *GridLayout) Arrange(parent any, children []any, size txgeom.Size, greed
 					height = float64(limited)
 				}
 			}
-			rowScalars[rowIndex] = ScalarFromNumber(height)
+			rowScalars[rowIndex] = txcssscalar.ScalarFromNumber(height)
 		}
 	}
 
@@ -495,11 +499,11 @@ func gridWidgetCoords(columnStart, rowStart, columns, rows int) [][2]int {
 
 // gridRepeatScalars repeats an iterable of scalars as many times as required
 // to return a list of count values (Python's repeat_scalars).
-func gridRepeatScalars(scalars []Scalar, count int) []Scalar {
+func gridRepeatScalars(scalars []txcssscalar.Scalar, count int) []txcssscalar.Scalar {
 	if count <= 0 {
 		return nil
 	}
-	limited := append([]Scalar(nil), scalars...)
+	limited := append([]txcssscalar.Scalar(nil), scalars...)
 	if len(scalars) == 0 {
 		return limited
 	}
@@ -510,8 +514,8 @@ func gridRepeatScalars(scalars []Scalar, count int) []Scalar {
 }
 
 // mustParseGridScalar parses a constant scalar such as "1fr" or "auto".
-func mustParseGridScalar(text string) Scalar {
-	scalar, err := ParseScalar(text)
+func mustParseGridScalar(text string) txcssscalar.Scalar {
+	scalar, err := txcssscalar.ParseScalar(text)
 	if err != nil {
 		panic(err)
 	}

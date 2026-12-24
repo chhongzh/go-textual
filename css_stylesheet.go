@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -829,11 +833,11 @@ func (s *Stylesheet) Read(filename string) error {
 	if fsys != nil {
 		name, ok := cssFSValidPath(filename)
 		if !ok {
-			return NewStylesheetError("unable to read CSS file " + scalarPyReprString(filename))
+			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		read, err := fs.ReadFile(fsys, name)
 		if err != nil || !utf8.Valid(read) {
-			return NewStylesheetError("unable to read CSS file " + scalarPyReprString(filename))
+			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		data = read
 		locationPath = name
@@ -841,11 +845,11 @@ func (s *Stylesheet) Read(filename string) error {
 		filename = stylesheetExpandUser(filename)
 		read, err := os.ReadFile(filename)
 		if err != nil || !utf8.Valid(read) {
-			return NewStylesheetError("unable to read CSS file " + scalarPyReprString(filename))
+			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		absolute, err := filepath.Abs(filename)
 		if err != nil {
-			return NewStylesheetError("unable to read CSS file " + scalarPyReprString(filename))
+			return NewStylesheetError("unable to read CSS file " + txcssscalar.ScalarPyReprString(filename))
 		}
 		data = read
 		locationPath = absolute

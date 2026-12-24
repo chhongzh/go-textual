@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -905,7 +909,7 @@ func (s *StylesBase) Get(name string, defaultValue ...any) any {
 func (s *StylesBase) GetItem(name string) (any, error) {
 	property, ok := styleRuleProperties[name]
 	if !ok {
-		return nil, fmt.Errorf("%s", scalarPyReprString(name))
+		return nil, fmt.Errorf("%s", txcssscalar.ScalarPyReprString(name))
 	}
 	return property.GetProperty(s), nil
 }
@@ -1016,7 +1020,7 @@ func (s *StylesBase) Margin() txgeom.Spacing { return propMargin.Get(s) }
 func (s *StylesBase) SetMargin(value any) error { return propMargin.Set(s, value) }
 
 // Offset returns the widget offset.
-func (s *StylesBase) Offset() ScalarOffset { return propOffset.Get(s) }
+func (s *StylesBase) Offset() txcssscalar.ScalarOffset { return propOffset.Get(s) }
 
 // SetOffset sets the widget offset.
 func (s *StylesBase) SetOffset(value any) error { return propOffset.Set(s, value) }
@@ -1120,37 +1124,37 @@ func (s *StylesBase) BoxSizing() BoxSizing { return BoxSizing(propBoxSizing.Get(
 func (s *StylesBase) SetBoxSizing(value any) error { return propBoxSizing.Set(s, value) }
 
 // Width returns the width scalar, or nil when unset.
-func (s *StylesBase) Width() *Scalar { return propWidth.Get(s) }
+func (s *StylesBase) Width() *txcssscalar.Scalar { return propWidth.Get(s) }
 
 // SetWidth sets the width.
 func (s *StylesBase) SetWidth(value any) error { return propWidth.Set(s, value) }
 
 // Height returns the height scalar, or nil when unset.
-func (s *StylesBase) Height() *Scalar { return propHeight.Get(s) }
+func (s *StylesBase) Height() *txcssscalar.Scalar { return propHeight.Get(s) }
 
 // SetHeight sets the height.
 func (s *StylesBase) SetHeight(value any) error { return propHeight.Set(s, value) }
 
 // MinWidth returns the minimum width scalar, or nil when unset.
-func (s *StylesBase) MinWidth() *Scalar { return propMinWidth.Get(s) }
+func (s *StylesBase) MinWidth() *txcssscalar.Scalar { return propMinWidth.Get(s) }
 
 // SetMinWidth sets the minimum width.
 func (s *StylesBase) SetMinWidth(value any) error { return propMinWidth.Set(s, value) }
 
 // MinHeight returns the minimum height scalar, or nil when unset.
-func (s *StylesBase) MinHeight() *Scalar { return propMinHeight.Get(s) }
+func (s *StylesBase) MinHeight() *txcssscalar.Scalar { return propMinHeight.Get(s) }
 
 // SetMinHeight sets the minimum height.
 func (s *StylesBase) SetMinHeight(value any) error { return propMinHeight.Set(s, value) }
 
 // MaxWidth returns the maximum width scalar, or nil when unset.
-func (s *StylesBase) MaxWidth() *Scalar { return propMaxWidth.Get(s) }
+func (s *StylesBase) MaxWidth() *txcssscalar.Scalar { return propMaxWidth.Get(s) }
 
 // SetMaxWidth sets the maximum width.
 func (s *StylesBase) SetMaxWidth(value any) error { return propMaxWidth.Set(s, value) }
 
 // MaxHeight returns the maximum height scalar, or nil when unset.
-func (s *StylesBase) MaxHeight() *Scalar { return propMaxHeight.Get(s) }
+func (s *StylesBase) MaxHeight() *txcssscalar.Scalar { return propMaxHeight.Get(s) }
 
 // SetMaxHeight sets the maximum height.
 func (s *StylesBase) SetMaxHeight(value any) error { return propMaxHeight.Set(s, value) }
@@ -1360,13 +1364,13 @@ func (s *StylesBase) SetContentAlign(horizontal, vertical any) error {
 }
 
 // GridRows returns the grid row scalars, or nil when unset.
-func (s *StylesBase) GridRows() []Scalar { return propGridRows.Get(s) }
+func (s *StylesBase) GridRows() []txcssscalar.Scalar { return propGridRows.Get(s) }
 
 // SetGridRows sets the grid row scalars.
 func (s *StylesBase) SetGridRows(value any) error { return propGridRows.Set(s, value) }
 
 // GridColumns returns the grid column scalars, or nil when unset.
-func (s *StylesBase) GridColumns() []Scalar { return propGridColumns.Get(s) }
+func (s *StylesBase) GridColumns() []txcssscalar.Scalar { return propGridColumns.Get(s) }
 
 // SetGridColumns sets the grid column scalars.
 func (s *StylesBase) SetGridColumns(value any) error { return propGridColumns.Set(s, value) }
@@ -1640,32 +1644,32 @@ func (s *StylesBase) AutoDimensions() bool {
 // unit (Python's StylesBase.is_relative_width).
 func (s *StylesBase) IsRelativeWidth() bool {
 	width := s.Width()
-	return width != nil && (width.Unit == UnitFraction || width.Unit == UnitPercent)
+	return width != nil && (width.Unit == txcssscalar.UnitFraction || width.Unit == txcssscalar.UnitPercent)
 }
 
 // IsRelativeHeight reports whether the height uses a fraction or percentage
 // unit (Python's StylesBase.is_relative_height).
 func (s *StylesBase) IsRelativeHeight() bool {
 	height := s.Height()
-	return height != nil && (height.Unit == UnitFraction || height.Unit == UnitPercent)
+	return height != nil && (height.Unit == txcssscalar.UnitFraction || height.Unit == txcssscalar.UnitPercent)
 }
 
 // IsAutoWidth reports whether the width is "auto".
 func (s *StylesBase) IsAutoWidth() bool {
 	width := s.Width()
-	return width != nil && width.Unit == UnitAuto
+	return width != nil && width.Unit == txcssscalar.UnitAuto
 }
 
 // IsAutoHeight reports whether the height is "auto".
 func (s *StylesBase) IsAutoHeight() bool {
 	height := s.Height()
-	return height != nil && height.Unit == UnitAuto
+	return height != nil && height.Unit == txcssscalar.UnitAuto
 }
 
 // IsDynamicHeight reports whether the height uses a dynamic (not fixed) unit.
 func (s *StylesBase) IsDynamicHeight() bool {
 	height := s.Height()
-	return height != nil && (height.Unit == UnitAuto || height.Unit == UnitFraction || height.Unit == UnitPercent)
+	return height != nil && (height.Unit == txcssscalar.UnitAuto || height.Unit == txcssscalar.UnitFraction || height.Unit == txcssscalar.UnitPercent)
 }
 
 // IsDocked reports whether the widget is docked.
@@ -1823,7 +1827,7 @@ func (s *StylesBase) TextualAnimation(
 
 	scalarStart := false
 	switch startValue.(type) {
-	case Scalar, *Scalar, ScalarOffset, *ScalarOffset:
+	case txcssscalar.Scalar, *txcssscalar.Scalar, txcssscalar.ScalarOffset, *txcssscalar.ScalarOffset:
 		scalarStart = true
 	}
 	if !scalarStart {
@@ -1831,10 +1835,10 @@ func (s *StylesBase) TextualAnimation(
 	}
 
 	if number, ok := styleAsNumber(value); ok {
-		value = Scalar{Value: number, Unit: UnitCells, PercentUnit: UnitCells}
+		value = txcssscalar.Scalar{Value: number, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitCells}
 	}
 	switch value.(type) {
-	case Scalar, *Scalar, ScalarOffset, *ScalarOffset:
+	case txcssscalar.Scalar, *txcssscalar.Scalar, txcssscalar.ScalarOffset, *txcssscalar.ScalarOffset:
 	default:
 		return nil, nil
 	}
@@ -1943,14 +1947,14 @@ func (s *StylesBase) borderCSSLines(rules RulesMap, name string) []styleCSSPair 
 	return result
 }
 
-func styleScalarPtrString(scalar *Scalar) string {
+func styleScalarPtrString(scalar *txcssscalar.Scalar) string {
 	if scalar == nil {
 		return "None"
 	}
 	return scalar.String()
 }
 
-func styleJoinScalars(scalars []Scalar) string {
+func styleJoinScalars(scalars []txcssscalar.Scalar) string {
 	parts := make([]string, len(scalars))
 	for index, scalar := range scalars {
 		parts[index] = scalar.String()

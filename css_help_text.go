@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -136,7 +140,7 @@ func PropertyInvalidValueHelpText(propertyName string, context StylingContext, o
 		}
 	}
 	propertyName = contextualizePropertyName(propertyName, context)
-	summary := "Invalid CSS property " + scalarPyReprString(propertyName)
+	summary := "Invalid CSS property " + txcssscalar.ScalarPyReprString(propertyName)
 	if config.suggestedPropertyName != "" {
 		suggested := contextualizePropertyName(config.suggestedPropertyName, context)
 		summary += ". Did you mean '" + suggested + "'?"
@@ -177,7 +181,7 @@ func ScalarHelpText(propertyName string, context StylingContext) *HelpText {
 	propertyName = contextualizePropertyName(propertyName, context)
 	bullets := []Bullet{
 		*NewBullet("Scalar properties like [i]" + propertyName + "[/] require numerical values and an optional unit"),
-		*NewBullet("Valid units are " + FriendlyList(mapKeys(SymbolUnit))),
+		*NewBullet("Valid units are " + FriendlyList(mapKeys(txcssscalar.SymbolUnit))),
 	}
 	bullets = append(bullets, ContextSpecificBullets{
 		Inline: []Bullet{
@@ -264,7 +268,7 @@ func ColorPropertyHelpText(propertyName string, context StylingContext, options 
 	if !config.hasValue {
 		summary = "Invalid value for the [i]" + propertyName + "[/] property"
 	} else {
-		summary = "Invalid value (" + scalarPyReprString(config.value) + ") for the [i]" + propertyName + "[/] property"
+		summary = "Invalid value (" + txcssscalar.ScalarPyReprString(config.value) + ") for the [i]" + propertyName + "[/] property"
 	}
 	if config.err != nil {
 		var colorError *txcolor.ColorParseError
@@ -532,7 +536,7 @@ func OffsetSingleAxisHelpText(propertyName string) *HelpText {
 			*NewExample(propertyName + ": 10;"),
 			*NewExample(propertyName + ": 50%;"),
 		),
-		*NewBullet("Valid scalar units are " + FriendlyList(mapKeys(SymbolUnit))),
+		*NewBullet("Valid scalar units are " + FriendlyList(mapKeys(txcssscalar.SymbolUnit))),
 	)
 }
 

@@ -1,4 +1,4 @@
-package textual
+package cssscalar
 
 import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -300,13 +300,13 @@ func NewScalar(value float64, unit Unit, percentUnit Unit) Scalar {
 
 // scalarIsInteger reports whether value is finite and has no fractional part
 // (Python's float.is_integer).
-func scalarIsInteger(value float64) bool {
+func ScalarIsInteger(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0) && math.Trunc(value) == value
 }
 
 // scalarFormatInt formats a finite, integral float as a Python int (truncating
 // toward zero, with arbitrary precision).
-func scalarFormatInt(value float64) string {
+func ScalarFormatInt(value float64) string {
 	if value == 0 {
 		return "0"
 	}
@@ -317,7 +317,7 @@ func scalarFormatInt(value float64) string {
 // scalarFormatFloat formats a float the way Python's str(float) / repr(float)
 // does: the shortest round-tripping decimal digits, using exponential notation
 // when the decimal exponent is less than -4 or greater than or equal to 16.
-func scalarFormatFloat(value float64) string {
+func ScalarFormatFloat(value float64) string {
 	switch {
 	case math.IsNaN(value):
 		return "nan"
@@ -388,10 +388,10 @@ func (s Scalar) String() string {
 		return "auto"
 	}
 	var value string
-	if scalarIsInteger(s.Value) {
-		value = scalarFormatInt(s.Value)
+	if ScalarIsInteger(s.Value) {
+		value = ScalarFormatInt(s.Value)
 	} else {
-		value = scalarFormatFloat(s.Value)
+		value = ScalarFormatFloat(s.Value)
 	}
 	return value + s.Symbol()
 }
@@ -416,7 +416,7 @@ func (s Scalar) Symbol() string { return UnitSymbol[s.Unit] }
 // scalarIntValue converts a float to an int by truncating toward zero, as
 // Python's int(float) does. Out-of-range values saturate at the limits of Go's
 // int and NaN becomes 0.
-func scalarIntValue(value float64) int {
+func ScalarIntValue(value float64) int {
 	switch {
 	case math.IsNaN(value):
 		return 0
@@ -435,7 +435,7 @@ func (s Scalar) Cells() (int, bool) {
 	if s.Unit != UnitCells {
 		return 0, false
 	}
-	return scalarIntValue(s.Value), true
+	return ScalarIntValue(s.Value), true
 }
 
 // Fraction returns the integer fraction value and true when the unit is a
@@ -445,7 +445,7 @@ func (s Scalar) Fraction() (int, bool) {
 	if s.Unit != UnitFraction {
 		return 0, false
 	}
-	return scalarIntValue(s.Value), true
+	return ScalarIntValue(s.Value), true
 }
 
 // ScalarFromNumber creates a scalar with cells unit (Python's
@@ -460,7 +460,7 @@ func ScalarFromNumber(value float64) Scalar {
 //
 // Every Unicode decimal digit range starts at digit zero and is contiguous, so
 // the digit value is the offset into the range modulo 10.
-func scalarDigitValue(r rune) int {
+func ScalarDigitValue(r rune) int {
 	if r < 0x10000 {
 		for _, digitRange := range unicode.Nd.R16 {
 			if rune(digitRange.Lo) <= r && r <= rune(digitRange.Hi) {
@@ -499,7 +499,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 	digitsStart := index
 	for index < len(token) {
 		r, size := utf8.DecodeRuneInString(token[index:])
-		digit := scalarDigitValue(r)
+		digit := ScalarDigitValue(r)
 		if digit < 0 {
 			break
 		}
@@ -515,7 +515,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 		index++
 		for index < len(token) {
 			r, size := utf8.DecodeRuneInString(token[index:])
-			digit := scalarDigitValue(r)
+			digit := ScalarDigitValue(r)
 			if digit < 0 {
 				break
 			}
@@ -566,7 +566,7 @@ func ParseScalar(token string, percentUnit ...Unit) (Scalar, error) {
 
 	valueText, unitName, ok := scalarMatch(token)
 	if !ok {
-		return Scalar{}, NewScalarParseError(scalarPyReprString(token) + " is not a valid scalar")
+		return Scalar{}, NewScalarParseError(ScalarPyReprString(token) + " is not a valid scalar")
 	}
 	// The matched text is always a valid decimal literal; scalarParseFloat
 	// only translates overflow into infinity, like Python's float().
@@ -590,7 +590,7 @@ func (s Scalar) Resolve(size txgeom.Size, viewport txgeom.Size, fractionUnit ...
 	}
 	resolver, ok := ResolveMap[unit]
 	if !ok {
-		return nil, NewScalarResolveError("expected dimensions; found " + scalarPyReprString(s.String()))
+		return nil, NewScalarResolveError("expected dimensions; found " + ScalarPyReprString(s.String()))
 	}
 	fraction := big.NewRat(1, 1)
 	if len(fractionUnit) > 0 {
@@ -601,7 +601,7 @@ func (s Scalar) Resolve(size txgeom.Size, viewport txgeom.Size, fractionUnit ...
 
 // scalarBigIntToInt converts a big.Int to an int, saturating at the limits of
 // Go's int.
-func scalarBigIntToInt(value *big.Int) int {
+func ScalarBigIntToInt(value *big.Int) int {
 	if value.IsInt64() {
 		integer := value.Int64()
 		if strconv.IntSize == 64 || (integer >= math.MinInt32 && integer <= math.MaxInt32) {
@@ -616,7 +616,7 @@ func scalarBigIntToInt(value *big.Int) int {
 
 // scalarRoundHalfEven rounds a rational number to the nearest integer, with
 // ties going to the even integer, exactly like Python's round(Fraction).
-func scalarRoundHalfEven(value *big.Rat) *big.Int {
+func ScalarRoundHalfEven(value *big.Rat) *big.Int {
 	quotient, remainder := new(big.Int).QuoRem(value.Num(), value.Denom(), new(big.Int))
 	twiceRemainder := new(big.Int).Abs(remainder)
 	twiceRemainder.Lsh(twiceRemainder, 1)
@@ -645,7 +645,7 @@ func (s Scalar) ResolveInt(size txgeom.Size, viewport txgeom.Size, fractionUnit 
 		return 0, err
 	}
 	truncated := new(big.Int).Quo(value.Num(), value.Denom())
-	return scalarBigIntToInt(truncated), nil
+	return ScalarBigIntToInt(truncated), nil
 }
 
 // ResolveRound resolves the scalar and rounds the result to the nearest
@@ -656,7 +656,7 @@ func (s Scalar) ResolveRound(size txgeom.Size, viewport txgeom.Size, fractionUni
 	if err != nil {
 		return 0, err
 	}
-	return scalarBigIntToInt(scalarRoundHalfEven(value)), nil
+	return ScalarBigIntToInt(ScalarRoundHalfEven(value)), nil
 }
 
 // ResolveFloat resolves the scalar and converts the exact result to the
@@ -766,15 +766,15 @@ func (so ScalarOffset) Resolve(size txgeom.Size, viewport txgeom.Size) (txgeom.O
 		return txgeom.Offset{}, err
 	}
 	return txgeom.Offset{
-		X: scalarBigIntToInt(scalarRoundHalfEven(x)),
-		Y: scalarBigIntToInt(scalarRoundHalfEven(y)),
+		X: ScalarBigIntToInt(ScalarRoundHalfEven(x)),
+		Y: ScalarBigIntToInt(ScalarRoundHalfEven(y)),
 	}, nil
 }
 
 // String returns a representation matching Python's rich repr, for example
 // "<ScalarOffset '1' '2.5%'>".
 func (so ScalarOffset) String() string {
-	return "<ScalarOffset " + scalarPyReprString(so.X.String()) + " " + scalarPyReprString(so.Y.String()) + ">"
+	return "<ScalarOffset " + ScalarPyReprString(so.X.String()) + " " + ScalarPyReprString(so.Y.String()) + ">"
 }
 
 // ---------------------------------------------------------------------------
@@ -790,21 +790,21 @@ func (so ScalarOffset) String() string {
 // Python raises ValueError when the number cannot be parsed; here an error with
 // a matching message is returned.
 func PercentageStringToFloat(value string) (float64, error) {
-	value = scalarPyStrip(value)
+	value = ScalarPyStrip(value)
 	if strings.HasSuffix(value, "%") {
-		number, err := scalarParsePyFloat(value[:len(value)-1])
+		number, err := ScalarParsePyFloat(value[:len(value)-1])
 		if err != nil {
 			return 0, err
 		}
 		return txgeom.Clamp(number/100.0, 0.0, 1.0), nil
 	}
-	return scalarParsePyFloat(value)
+	return ScalarParsePyFloat(value)
 }
 
 // scalarPyStrip strips leading and trailing whitespace as Python's str.strip()
 // does: Unicode white space plus the ASCII information separators U+001C to
 // U+001F (which Go's unicode.IsSpace does not include).
-func scalarPyStrip(text string) string {
+func ScalarPyStrip(text string) string {
 	return strings.TrimFunc(text, func(r rune) bool {
 		return unicode.IsSpace(r) || (r >= 0x1c && r <= 0x1f)
 	})
@@ -821,9 +821,9 @@ const (
 // whitespace is ignored and Unicode decimal digits are accepted.
 //
 // On failure it returns an error whose message matches Python's ValueError.
-func scalarParsePyFloat(text string) (float64, error) {
-	trimmed := scalarPyStrip(text)
-	invalid := fmt.Errorf("could not convert string to float: %s", scalarPyReprString(trimmed))
+func ScalarParsePyFloat(text string) (float64, error) {
+	trimmed := ScalarPyStrip(text)
+	invalid := fmt.Errorf("could not convert string to float: %s", ScalarPyReprString(trimmed))
 	lower := strings.ToLower(trimmed)
 	if lower == "+nan" || lower == "-nan" {
 		// Python accepts a signed NaN; strconv.ParseFloat does not.
@@ -837,7 +837,7 @@ func scalarParsePyFloat(text string) (float64, error) {
 		// hexadecimal floats that strconv.ParseFloat understands.
 		return 0, invalid
 	}
-	normalized, ok := scalarNormalizeDigits(trimmed)
+	normalized, ok := ScalarNormalizeDigits(trimmed)
 	if !ok {
 		return 0, invalid
 	}
@@ -855,7 +855,7 @@ func scalarParsePyFloat(text string) (float64, error) {
 // scalarNormalizeDigits replaces Unicode decimal digits in text with their
 // ASCII equivalents. It returns false when a non-ASCII character that is not a
 // decimal digit is found.
-func scalarNormalizeDigits(text string) (string, bool) {
+func ScalarNormalizeDigits(text string) (string, bool) {
 	needsConversion := false
 	for _, r := range text {
 		if r > 0x7f {
@@ -872,7 +872,7 @@ func scalarNormalizeDigits(text string) (string, bool) {
 			builder.WriteRune(r)
 			continue
 		}
-		digit := scalarDigitValue(r)
+		digit := ScalarDigitValue(r)
 		if digit < 0 {
 			return "", false
 		}
@@ -901,7 +901,7 @@ func scalarIsPyPrintable(r rune) bool {
 // scalarPyReprString returns the Python repr() of a string, used to build error
 // messages that match Python's output (for example "'foo' is not a valid
 // scalar").
-func scalarPyReprString(text string) string {
+func ScalarPyReprString(text string) string {
 	quote := byte('\'')
 	if strings.ContainsRune(text, '\'') && !strings.ContainsRune(text, '"') {
 		quote = '"'

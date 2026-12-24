@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -83,7 +87,7 @@ func ratFloorBigInt(r *big.Rat) *big.Int {
 
 // ratFloorInt returns floor(r) as an int (Python's Fraction.__floor__).
 func ratFloorInt(r *big.Rat) int {
-	return scalarBigIntToInt(ratFloorBigInt(r))
+	return txcssscalar.ScalarBigIntToInt(ratFloorBigInt(r))
 }
 
 // Resolve resolves a list of dimensions (Python's resolve).
@@ -95,7 +99,7 @@ func ratFloorInt(r *big.Rat) int {
 // It returns a list of offsets and lengths. Options mirror Python's keyword
 // arguments expand, shrink and minimums.
 func Resolve(
-	dimensions []Scalar,
+	dimensions []txcssscalar.Scalar,
 	total int,
 	gutter int,
 	size txgeom.Size,
@@ -110,7 +114,7 @@ func Resolve(
 	}
 
 	type resolvedScalar struct {
-		scalar   Scalar
+		scalar   txcssscalar.Scalar
 		fraction *big.Rat // nil means the scalar is a fraction (fr) unit
 	}
 	resolved := make([]resolvedScalar, len(dimensions))
@@ -283,7 +287,7 @@ func ResolveFractionUnit(
 	initialSpace := new(big.Rat).Set(remainingSpace)
 	space := new(big.Rat).Set(remainingSpace)
 
-	resolveScalar := func(scalar *Scalar) (*big.Rat, error) {
+	resolveScalar := func(scalar *txcssscalar.Scalar) (*big.Rat, error) {
 		if scalar == nil {
 			return nil, nil
 		}
@@ -291,7 +295,7 @@ func ResolveFractionUnit(
 	}
 
 	type resolveItem struct {
-		scalar   Scalar
+		scalar   txcssscalar.Scalar
 		minValue *big.Rat
 		maxValue *big.Rat
 	}
@@ -300,8 +304,8 @@ func ResolveFractionUnit(
 		if styles == nil || styles.Overlay() == OverlayScreen {
 			continue
 		}
-		var scalarPtr *Scalar
-		var minScalar, maxScalar *Scalar
+		var scalarPtr *txcssscalar.Scalar
+		var minScalar, maxScalar *txcssscalar.Scalar
 		if dimension == "width" {
 			scalarPtr = styles.Width()
 			minScalar = styles.MinWidth()
@@ -411,7 +415,7 @@ func WithResolveGreedy(greedy bool) ResolveBoxModelsOption {
 // in resolve, size is the container size, viewport is the viewport size and
 // margin is the total space occupied by margin.
 func ResolveBoxModels(
-	dimensions []*Scalar,
+	dimensions []*txcssscalar.Scalar,
 	widgets []BoxModelProvider,
 	size txgeom.Size,
 	viewport txgeom.Size,

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -287,7 +291,7 @@ func (b *StylesBuilder) processEnumMultiple(name string, tokens []Token, validVa
 			return nil, declarationError(
 				name,
 				token,
-				fmt.Sprintf("invalid token %s; expected %s", scalarPyReprString(token.Value), FriendlyList(mapKeys(validValues))),
+				fmt.Sprintf("invalid token %s; expected %s", txcssscalar.ScalarPyReprString(token.Value), FriendlyList(mapKeys(validValues))),
 			)
 		}
 		results = append(results, token.Value)
@@ -361,9 +365,9 @@ func (b *StylesBuilder) processScalar(name string, tokens []Token) error {
 		return declarationError(name, tokens[0], ScalarHelpText(name, StylingContextCSS))
 	}
 	if len(tokens) == 1 {
-		scalar, err := ParseScalar(tokens[0].Value)
+		scalar, err := txcssscalar.ParseScalar(tokens[0].Value)
 		if err != nil {
-			var parseError *ScalarParseError
+			var parseError *txcssscalar.ScalarParseError
 			if errors.As(err, &parseError) {
 				return scalarError()
 			}
@@ -486,14 +490,14 @@ func (b *StylesBuilder) processFractional(name string, tokens []Token) error {
 		ruleName := strings.ReplaceAll(name, "-", "_")
 		switch {
 		case token.Name == "scalar" && strings.HasSuffix(token.Value, "%"):
-			value, err := PercentageStringToFloat(token.Value)
+			value, err := txcssscalar.PercentageStringToFloat(token.Value)
 			if err != nil {
 				failed = true
 			} else {
 				b.ensureStyles().SetRule(ruleName, value)
 			}
 		case token.Name == "number":
-			value, err := scalarParsePyFloat(token.Value)
+			value, err := txcssscalar.ScalarParsePyFloat(token.Value)
 			if err != nil {
 				failed = true
 			} else {
@@ -612,7 +616,7 @@ func (b *StylesBuilder) processSpacePartial(name string, tokens []Token) error {
 	case "left":
 		current.Left = space
 	default:
-		return fmt.Errorf("%s", scalarPyReprString(edge))
+		return fmt.Errorf("%s", txcssscalar.ScalarPyReprString(edge))
 	}
 	b.setRule(styleName, current)
 	return nil
@@ -647,11 +651,11 @@ func (b *StylesBuilder) parseBorder(name string, tokens []Token) (EdgeStyle, err
 			}
 			borderColor = color
 		case "scalar":
-			alphaScalar, err := ParseScalar(token.Value)
+			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return EdgeStyle{}, err
 			}
-			if alphaScalar.Unit != UnitPercent {
+			if alphaScalar.Unit != txcssscalar.UnitPercent {
 				return EdgeStyle{}, declarationError(name, token, "alpha must be given as a percentage.")
 			}
 			alpha := alphaScalar.Value / 100.0
@@ -784,11 +788,11 @@ func (b *StylesBuilder) processKeyline(name string, tokens []Token) error {
 				}
 			}
 		case "scalar":
-			alphaScalar, err := ParseScalar(token.Value)
+			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return err
 			}
-			if alphaScalar.Unit != UnitPercent {
+			if alphaScalar.Unit != txcssscalar.UnitPercent {
 				return declarationError(name, token, "alpha must be given as a percentage.")
 			}
 			keylineAlpha = alphaScalar.Value / 100.0
@@ -815,15 +819,15 @@ func (b *StylesBuilder) processOffset(name string, tokens []Token) error {
 	if token2.Name != "scalar" && token2.Name != "number" {
 		return offsetError(token2)
 	}
-	scalarX, err := ParseScalar(token1.Value, UnitWidth)
+	scalarX, err := txcssscalar.ParseScalar(token1.Value, txcssscalar.UnitWidth)
 	if err != nil {
 		return err
 	}
-	scalarY, err := ParseScalar(token2.Value, UnitHeight)
+	scalarY, err := txcssscalar.ParseScalar(token2.Value, txcssscalar.UnitHeight)
 	if err != nil {
 		return err
 	}
-	b.setRule("offset", NewScalarOffset(scalarX, scalarY))
+	b.setRule("offset", txcssscalar.NewScalarOffset(scalarX, scalarY))
 	return nil
 }
 
@@ -838,12 +842,12 @@ func (b *StylesBuilder) processOffsetX(name string, tokens []Token) error {
 	if token.Name != "scalar" && token.Name != "number" {
 		return declarationError(name, token, OffsetSingleAxisHelpText(name))
 	}
-	x, err := ParseScalar(token.Value, UnitWidth)
+	x, err := txcssscalar.ParseScalar(token.Value, txcssscalar.UnitWidth)
 	if err != nil {
 		return err
 	}
 	y := b.ensureStyles().Offset().Y
-	b.setRule("offset", NewScalarOffset(x, y))
+	b.setRule("offset", txcssscalar.NewScalarOffset(x, y))
 	return nil
 }
 
@@ -858,12 +862,12 @@ func (b *StylesBuilder) processOffsetY(name string, tokens []Token) error {
 	if token.Name != "scalar" && token.Name != "number" {
 		return declarationError(name, token, OffsetSingleAxisHelpText(name))
 	}
-	y, err := ParseScalar(token.Value, UnitHeight)
+	y, err := txcssscalar.ParseScalar(token.Value, txcssscalar.UnitHeight)
 	if err != nil {
 		return err
 	}
 	x := b.ensureStyles().Offset().X
-	b.setRule("offset", NewScalarOffset(x, y))
+	b.setRule("offset", txcssscalar.NewScalarOffset(x, y))
 	return nil
 }
 
@@ -909,11 +913,11 @@ func (b *StylesBuilder) processColor(name string, tokens []Token) error {
 		if !strings.Contains(name, "background") && token.Name == "token" && token.Value == "auto" {
 			b.setRule("auto_"+name, true)
 		} else if token.Name == "scalar" {
-			alphaScalar, err := ParseScalar(token.Value)
+			alphaScalar, err := txcssscalar.ParseScalar(token.Value)
 			if err != nil {
 				return err
 			}
-			if alphaScalar.Unit != UnitPercent {
+			if alphaScalar.Unit != txcssscalar.UnitPercent {
 				return declarationError(name, token, "alpha must be given as a percentage.")
 			}
 			value := alphaScalar.Value / 100.0
@@ -1104,7 +1108,7 @@ func (b *StylesBuilder) processTransition(name string, tokens []Token) error {
 						return declarationError(name, token, "easing function expected")
 					}
 					if _, valid := stylesBuilderEasingNames[token.Value]; !valid {
-						return declarationError(name, token, "expected easing function; found "+scalarPyReprString(token.Value))
+						return declarationError(name, token, "expected easing function; found "+txcssscalar.ScalarPyReprString(token.Value))
 					}
 					easing = token.Value
 
@@ -1247,27 +1251,27 @@ func (b *StylesBuilder) processScrollbarSizeSingleAxis(name string, tokens []Tok
 }
 
 func (b *StylesBuilder) processGridRowsOrColumns(name string, tokens []Token) error {
-	scalars := make([]Scalar, 0, len(tokens))
-	percentUnit := UnitHeight
+	scalars := make([]txcssscalar.Scalar, 0, len(tokens))
+	percentUnit := txcssscalar.UnitHeight
 	if name == "grid-columns" {
-		percentUnit = UnitWidth
+		percentUnit = txcssscalar.UnitWidth
 	}
 	for _, token := range tokens {
 		switch {
 		case token.Name == "number":
-			value, err := scalarParsePyFloat(token.Value)
+			value, err := txcssscalar.ScalarParsePyFloat(token.Value)
 			if err != nil {
 				return err
 			}
-			scalars = append(scalars, ScalarFromNumber(value))
+			scalars = append(scalars, txcssscalar.ScalarFromNumber(value))
 		case token.Name == "scalar":
-			scalar, err := ParseScalar(token.Value, percentUnit)
+			scalar, err := txcssscalar.ParseScalar(token.Value, percentUnit)
 			if err != nil {
 				return err
 			}
 			scalars = append(scalars, scalar)
 		case token.Name == "token" && token.Value == "auto":
-			scalar, err := ParseScalar("auto")
+			scalar, err := txcssscalar.ParseScalar("auto")
 			if err != nil {
 				return err
 			}
@@ -1513,22 +1517,22 @@ func (b *StylesBuilder) processHatch(name string, tokens []Token) error {
 		}
 		color = parsed
 	} else {
-		return declarationError(name, colorToken, fmt.Sprintf("Expected a color; found %s", scalarPyReprString(colorToken.Value)))
+		return declarationError(name, colorToken, fmt.Sprintf("Expected a color; found %s", txcssscalar.ScalarPyReprString(colorToken.Value)))
 	}
 
 	if len(opacityTokens) > 0 {
 		opacityToken := opacityTokens[0]
 		if opacityToken.Name == "scalar" {
-			opacityScalar, err := ParseScalar(opacityToken.Value)
+			opacityScalar, err := txcssscalar.ParseScalar(opacityToken.Value)
 			if err != nil {
 				return err
 			}
-			if opacityScalar.Unit != UnitPercent {
+			if opacityScalar.Unit != txcssscalar.UnitPercent {
 				return declarationError(name, opacityToken, "hatch alpha must be given as a percentage.")
 			}
 			opacity = txgeom.Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
 		} else {
-			return declarationError(name, opacityToken, fmt.Sprintf("expected a percentage here; found %s", scalarPyReprString(opacityToken.Value)))
+			return declarationError(name, opacityToken, fmt.Sprintf("expected a percentage here; found %s", txcssscalar.ScalarPyReprString(opacityToken.Value)))
 		}
 	}
 
@@ -1623,7 +1627,7 @@ var stylesBuilderDurationRE = regexp.MustCompile(`^(-?[0-9]+\.?[0-9]*)(s|ms)$`)
 // stylesBuilderDurationAsSeconds parses a CSS duration (Python's
 // _duration_as_seconds). A string without a unit is assumed to be in seconds.
 func stylesBuilderDurationAsSeconds(duration string) (float64, error) {
-	normalized, ok := scalarNormalizeDigits(duration)
+	normalized, ok := txcssscalar.ScalarNormalizeDigits(duration)
 	if ok {
 		if match := stylesBuilderDurationRE.FindStringSubmatch(normalized); match != nil {
 			value, err := strconv.ParseFloat(match[1], 64)
@@ -1635,9 +1639,9 @@ func stylesBuilderDurationAsSeconds(duration string) (float64, error) {
 			}
 		}
 	}
-	value, err := scalarParsePyFloat(duration)
+	value, err := txcssscalar.ScalarParsePyFloat(duration)
 	if err != nil {
-		return 0, fmt.Errorf("%s is not a valid duration.", scalarPyReprString(duration))
+		return 0, fmt.Errorf("%s is not a valid duration.", txcssscalar.ScalarPyReprString(duration))
 	}
 	return value, nil
 }
@@ -1649,7 +1653,7 @@ func stylesBuilderIsPyDigits(value string) bool {
 		return false
 	}
 	for _, r := range value {
-		if scalarDigitValue(r) < 0 {
+		if txcssscalar.ScalarDigitValue(r) < 0 {
 			return false
 		}
 	}
@@ -1659,11 +1663,11 @@ func stylesBuilderIsPyDigits(value string) bool {
 // stylesBuilderPyInt parses an integer like Python's int(value) (base 10).
 // The error message matches Python's ValueError for invalid literals.
 func stylesBuilderPyInt(value string) (int, error) {
-	trimmed := scalarPyStrip(value)
+	trimmed := txcssscalar.ScalarPyStrip(value)
 	invalid := func() (int, error) {
-		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", scalarPyReprString(trimmed))
+		return 0, fmt.Errorf("invalid literal for int() with base 10: %s", txcssscalar.ScalarPyReprString(trimmed))
 	}
-	normalized, ok := scalarNormalizeDigits(trimmed)
+	normalized, ok := txcssscalar.ScalarNormalizeDigits(trimmed)
 	if !ok {
 		return invalid()
 	}

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -60,7 +64,7 @@ var durationMatchPattern = regexp.MustCompile(`^(-?[0-9]+\.?[0-9]*)(s|ms)$`)
 // duration string.
 func DurationAsSeconds(duration string) (float64, error) {
 	if match := durationMatchPattern.FindStringSubmatch(duration); match != nil {
-		value, err := scalarParsePyFloat(match[1])
+		value, err := txcssscalar.ScalarParsePyFloat(match[1])
 		if err == nil {
 			if match[2] == "ms" {
 				return value / 1000, nil
@@ -68,7 +72,7 @@ func DurationAsSeconds(duration string) (float64, error) {
 			return value, nil
 		}
 	}
-	value, err := scalarParsePyFloat(duration)
+	value, err := txcssscalar.ScalarParsePyFloat(duration)
 	if err != nil {
 		return 0, NewDurationParseError(fmt.Sprintf("%s is not a valid duration.", txpycompat.StrRepr(duration)))
 	}

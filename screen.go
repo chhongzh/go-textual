@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -2708,7 +2712,7 @@ func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
 func (s *Screen) GetInlineHeight(size txgeom.Size) int {
 	styles := s.Styles()
 	var inlineHeight int
-	heightScalar := (*Scalar)(nil)
+	heightScalar := (*txcssscalar.Scalar)(nil)
 	if styles != nil {
 		heightScalar = styles.Height()
 	}

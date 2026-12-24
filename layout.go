@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txansi "github.com/chhongzh/go-textualize/ansi"
 )
 
@@ -1612,7 +1616,7 @@ func layoutResolveExtrema(styles *RenderStyles, container txgeom.Size, viewport 
 	if styles.BoxSizing() == BoxSizingBorderBox {
 		gutterWidth, gutterHeight = styles.Gutter().Totals()
 	}
-	resolve := func(scalar *Scalar, fraction *big.Rat, gutter int) (*big.Rat, error) {
+	resolve := func(scalar *txcssscalar.Scalar, fraction *big.Rat, gutter int) (*big.Rat, error) {
 		if scalar == nil {
 			return nil, nil
 		}
@@ -1663,7 +1667,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 
 	stylesWidth := styles.Width()
 	if !greedy && stylesWidth != nil && stylesWidth.IsFraction() {
-		auto := NewScalar(1, UnitAuto, UnitWidth)
+		auto := txcssscalar.NewScalar(1, txcssscalar.UnitAuto, txcssscalar.UnitWidth)
 		stylesWidth = &auto
 	}
 	isAutoWidth := stylesWidth != nil && stylesWidth.IsAuto()
@@ -1785,7 +1789,7 @@ func layoutDefaultBoxModel(widget any, container txgeom.Size, viewport txgeom.Si
 
 // layoutScalarIsCells reports whether scalar is non-nil and uses the cells
 // unit.
-func layoutScalarIsCells(scalar *Scalar) bool {
+func layoutScalarIsCells(scalar *txcssscalar.Scalar) bool {
 	return scalar != nil && scalar.IsCells()
 }
 

@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -1793,7 +1797,7 @@ func (w *Widget) Offset() txgeom.Offset {
 
 // SetOffset sets the widget offset (Python's offset setter).
 func (w *Widget) SetOffset(offset txgeom.Offset) error {
-	return w.Styles().SetOffset(ScalarOffsetFromOffset(offset))
+	return w.Styles().SetOffset(txcssscalar.ScalarOffsetFromOffset(offset))
 }
 
 // Opacity returns the total opacity of the widget, multiplied with all

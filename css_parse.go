@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
 // This file is a faithful Go port of textual/css/parse.py.
 //
 // It parses TCSS (Textual CSS) into RuleSets: tokenizing, substituting CSS
@@ -171,7 +175,7 @@ func cssErrorToken(value any) Token {
 // ParseSelectors parses a CSS selector string into selector sets (Python's
 // parse_selectors). A blank string returns an empty result.
 func ParseSelectors(cssSelectors string) ([]SelectorSet, error) {
-	if scalarPyStrip(cssSelectors) == "" {
+	if txcssscalar.ScalarPyStrip(cssSelectors) == "" {
 		return []SelectorSet{}, nil
 	}
 	stream := newTCSSTokenStream(defaultTCSSState, cssSelectors, CSSLocation{})

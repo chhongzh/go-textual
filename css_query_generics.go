@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
 // css_query_generics.go provides typed, generic accessors for DOMQuery.
 //
 // Python's query results are dynamically typed (DOMQuery.first() returns Any);
@@ -30,7 +34,7 @@ func queryAs[T any](node any, context string) (T, error) {
 	if node == nil {
 		return zero, NewWrongType(fmt.Sprintf(
 			"%s is the wrong type; expected type %s, found None",
-			context, scalarPyReprString(targetType),
+			context, txcssscalar.ScalarPyReprString(targetType),
 		))
 	}
 	if value, ok := node.(T); ok {
@@ -38,7 +42,7 @@ func queryAs[T any](node any, context string) (T, error) {
 	}
 	return zero, NewWrongType(fmt.Sprintf(
 		"%s is the wrong type; expected type %s, found %s",
-		context, scalarPyReprString(targetType), queryNodeString(node),
+		context, txcssscalar.ScalarPyReprString(targetType), queryNodeString(node),
 	))
 }
 
@@ -131,6 +135,6 @@ func (q *DOMQuery) AtAs[T any](index int) (T, error) {
 	}
 	return zero, NewWrongType(fmt.Sprintf(
 		"Node at index %d is the wrong type; expected type %s, found %s",
-		index, scalarPyReprString(queryTypeName(reflect.TypeFor[T]())), queryNodeString(node),
+		index, txcssscalar.ScalarPyReprString(queryTypeName(reflect.TypeFor[T]())), queryNodeString(node),
 	))
 }

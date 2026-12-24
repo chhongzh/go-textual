@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -62,7 +66,7 @@ func (l *VerticalLayout) Arrange(parent any, children []any, size txgeom.Size, g
 		resolveMargin = txgeom.Size{Width: maxWidth, Height: height}
 	}
 
-	dimensions := make([]*Scalar, len(childStyles))
+	dimensions := make([]*txcssscalar.Scalar, len(childStyles))
 	for index, styles := range childStyles {
 		if styles != nil {
 			dimensions[index] = styles.Height()

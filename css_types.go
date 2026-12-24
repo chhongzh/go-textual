@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -315,5 +319,5 @@ type CSSLocation struct {
 // String returns the Python tuple representation of the location, e.g.
 // "('foo.tcss', ”)".
 func (l CSSLocation) String() string {
-	return "(" + scalarPyReprString(l.Path) + ", " + scalarPyReprString(l.Variable) + ")"
+	return "(" + txcssscalar.ScalarPyReprString(l.Path) + ", " + txcssscalar.ScalarPyReprString(l.Variable) + ")"
 }

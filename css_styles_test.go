@@ -502,7 +502,7 @@ func TestStylesPropertySetters(t *testing.T) {
 		{"text_opacity", 0.75, 0.75, func(s *StylesBase) any { return s.TextOpacity() }},
 		{"padding", []any{1, 2}, Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}, func(s *StylesBase) any { return s.Padding() }},
 		{"margin", 3, Spacing{Top: 3, Right: 3, Bottom: 3, Left: 3}, func(s *StylesBase) any { return s.Margin() }},
-		{"offset", []any{1, "2%"}, ScalarOffset{X: Scalar{1, UnitCells, UnitWidth}, Y: Scalar{2, UnitPercent, UnitHeight}}, func(s *StylesBase) any { return s.Offset() }},
+		{"offset", []any{1, "2%"}, ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitPercent, PercentUnit: UnitHeight}}, func(s *StylesBase) any { return s.Offset() }},
 		{"position", "absolute", "absolute", func(s *StylesBase) any { return string(s.Position()) }},
 		{"border_top", BorderSpec{Edge: "heavy", Color: "red"}, EdgeStyle{EdgeTypeHeavy, red}, func(s *StylesBase) any { return s.BorderTop() }},
 		{"border_right", EdgeStyle{EdgeTypeRound, green}, EdgeStyle{EdgeTypeRound, green}, func(s *StylesBase) any { return s.BorderRight() }},
@@ -516,12 +516,12 @@ func TestStylesPropertySetters(t *testing.T) {
 		{"outline_left", BorderSpec{Edge: "solid", Color: "red"}, EdgeStyle{EdgeTypeSolid, red}, func(s *StylesBase) any { return s.OutlineLeft() }},
 		{"keyline", EdgeStyle{EdgeType("thin"), red}, EdgeStyle{EdgeType("thin"), red}, func(s *StylesBase) any { return s.Keyline() }},
 		{"box_sizing", "content-box", "content-box", func(s *StylesBase) any { return string(s.BoxSizing()) }},
-		{"width", "50%", Scalar{50, UnitWidth, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Width() })},
-		{"height", 10, Scalar{10, UnitCells, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Height() })},
-		{"min_width", 5, Scalar{5, UnitCells, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinWidth() })},
-		{"min_height", "20%", Scalar{20, UnitHeight, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinHeight() })},
-		{"max_width", "1fr", Scalar{1, UnitFraction, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxWidth() })},
-		{"max_height", Scalar{30, UnitPercent, UnitHeight}, Scalar{30, UnitHeight, UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxHeight() })},
+		{"width", "50%", Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Width() })},
+		{"height", 10, Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Height() })},
+		{"min_width", 5, Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinWidth() })},
+		{"min_height", "20%", Scalar{Value: 20, Unit: UnitHeight, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinHeight() })},
+		{"max_width", "1fr", Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxWidth() })},
+		{"max_height", Scalar{Value: 30, Unit: UnitPercent, PercentUnit: UnitHeight}, Scalar{Value: 30, Unit: UnitHeight, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxHeight() })},
 		{"dock", "left", DockEdgeLeft, func(s *StylesBase) any { return s.Dock() }},
 		{"split", "bottom", DockEdgeBottom, func(s *StylesBase) any { return s.Split() }},
 		{"overflow_x", "scroll", "scroll", func(s *StylesBase) any { return string(s.OverflowX()) }},
@@ -544,8 +544,8 @@ func TestStylesPropertySetters(t *testing.T) {
 		{"align_vertical", "middle", "middle", func(s *StylesBase) any { return string(s.AlignVertical()) }},
 		{"content_align_horizontal", "right", "right", func(s *StylesBase) any { return string(s.ContentAlignHorizontal()) }},
 		{"content_align_vertical", "bottom", "bottom", func(s *StylesBase) any { return string(s.ContentAlignVertical()) }},
-		{"grid_rows", "10% 20", []Scalar{{10, UnitPercent, UnitHeight}, {20, UnitCells, UnitHeight}}, func(s *StylesBase) any { return s.GridRows() }},
-		{"grid_columns", "1fr 2 50%", []Scalar{{1, UnitFraction, UnitWidth}, {2, UnitCells, UnitWidth}, {50, UnitPercent, UnitWidth}}, func(s *StylesBase) any { return s.GridColumns() }},
+		{"grid_rows", "10% 20", []Scalar{{Value: 10, Unit: UnitPercent, PercentUnit: UnitHeight}, {Value: 20, Unit: UnitCells, PercentUnit: UnitHeight}}, func(s *StylesBase) any { return s.GridRows() }},
+		{"grid_columns", "1fr 2 50%", []Scalar{{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, {Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}}, func(s *StylesBase) any { return s.GridColumns() }},
 		{"grid_size_columns", 3, 3, func(s *StylesBase) any { return s.GridSizeColumns() }},
 		{"grid_size_rows", 2, 2, func(s *StylesBase) any { return s.GridSizeRows() }},
 		{"grid_gutter_horizontal", 1, 1, func(s *StylesBase) any { return s.GridGutterHorizontal() }},
@@ -653,7 +653,7 @@ func TestStylesDimensionHelpers(t *testing.T) {
 	}
 	// Python normalizes percent scalars to the percent unit, so "50%" becomes
 	// "50w" and is no longer considered a relative width.
-	if got := styles.Width(); got == nil || *got != (Scalar{50, UnitWidth, UnitWidth}) {
+	if got := styles.Width(); got == nil || *got != (Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}) {
 		t.Errorf("width 50%% = %#v", got)
 	}
 	if styles.IsRelativeWidth() || styles.AutoDimensions() || styles.IsAutoWidth() {
@@ -833,15 +833,15 @@ func TestScalarProperty(t *testing.T) {
 		value any
 		want  Scalar
 	}{
-		{"int", 5, Scalar{5, UnitCells, UnitWidth}},
-		{"float", 1.5, Scalar{1.5, UnitCells, UnitWidth}},
-		{"bool", true, Scalar{1, UnitCells, UnitWidth}},
-		{"string cells", "20", Scalar{20, UnitCells, UnitWidth}},
-		{"string percent", "25%", Scalar{25, UnitWidth, UnitWidth}},
-		{"scalar", Scalar{100, UnitCells, UnitWidth}, Scalar{100, UnitCells, UnitWidth}},
-		{"percent scalar normalized", Scalar{10.6, UnitPercent, UnitPercent}, Scalar{10.6, UnitWidth, UnitWidth}},
-		{"other unit scalar", Scalar{10.4, UnitCells, UnitHeight}, Scalar{10.4, UnitCells, UnitHeight}},
-		{"auto", "auto", Scalar{1, UnitAuto, UnitAuto}},
+		{"int", 5, Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{"float", 1.5, Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{"bool", true, Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{"string cells", "20", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{"string percent", "25%", Scalar{Value: 25, Unit: UnitWidth, PercentUnit: UnitWidth}},
+		{"scalar", Scalar{Value: 100, Unit: UnitCells, PercentUnit: UnitWidth}, Scalar{Value: 100, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{"percent scalar normalized", Scalar{Value: 10.6, Unit: UnitPercent, PercentUnit: UnitPercent}, Scalar{Value: 10.6, Unit: UnitWidth, PercentUnit: UnitWidth}},
+		{"other unit scalar", Scalar{Value: 10.4, Unit: UnitCells, PercentUnit: UnitHeight}, Scalar{Value: 10.4, Unit: UnitCells, PercentUnit: UnitHeight}},
+		{"auto", "auto", Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -858,7 +858,7 @@ func TestScalarProperty(t *testing.T) {
 	if err := styles.SetHeight("10%"); err != nil {
 		t.Fatal(err)
 	}
-	if height := styles.Height(); height == nil || *height != (Scalar{10, UnitHeight, UnitWidth}) {
+	if height := styles.Height(); height == nil || *height != (Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}) {
 		t.Errorf("Height() = %#v", height)
 	}
 	// Unit restrictions on a custom descriptor.
@@ -882,21 +882,21 @@ func TestScalarListProperty(t *testing.T) {
 	if err := styles.SetGridColumns("1fr 2 50%"); err != nil {
 		t.Fatal(err)
 	}
-	want := []Scalar{{1, UnitFraction, UnitWidth}, {2, UnitCells, UnitWidth}, {50, UnitPercent, UnitWidth}}
+	want := []Scalar{{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, {Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}}
 	if got := styles.GridColumns(); !reflect.DeepEqual(got, want) {
 		t.Errorf("GridColumns() = %#v, want %#v", got, want)
 	}
 	if err := styles.SetGridColumns([]any{1, 2.5, "3fr"}); err != nil {
 		t.Fatal(err)
 	}
-	want = []Scalar{{1, UnitCells, UnitWidth}, {2.5, UnitCells, UnitWidth}, {3, UnitFraction, UnitWidth}}
+	want = []Scalar{{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 3, Unit: UnitFraction, PercentUnit: UnitWidth}}
 	if got := styles.GridColumns(); !reflect.DeepEqual(got, want) {
 		t.Errorf("GridColumns() from slice = %#v, want %#v", got, want)
 	}
 	if err := styles.SetGridRows("10%"); err != nil {
 		t.Fatal(err)
 	}
-	wantRows := []Scalar{{10, UnitPercent, UnitHeight}}
+	wantRows := []Scalar{{Value: 10, Unit: UnitPercent, PercentUnit: UnitHeight}}
 	if got := styles.GridRows(); !reflect.DeepEqual(got, wantRows) {
 		t.Errorf("GridRows() = %#v, want %#v", got, wantRows)
 	}
@@ -947,16 +947,16 @@ func TestSpacingAndOffsetProperties(t *testing.T) {
 		want  ScalarOffset
 	}{
 		{Offset{X: 1, Y: 2}, ScalarOffset{
-			X: Scalar{1, UnitCells, UnitWidth},
-			Y: Scalar{2, UnitCells, UnitHeight},
+			X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth},
+			Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitHeight},
 		}},
 		{[]any{"1vw", "2vh"}, ScalarOffset{
-			X: Scalar{1, UnitViewWidth, UnitWidth},
-			Y: Scalar{2, UnitViewHeight, UnitHeight},
+			X: Scalar{Value: 1, Unit: UnitViewWidth, PercentUnit: UnitWidth},
+			Y: Scalar{Value: 2, Unit: UnitViewHeight, PercentUnit: UnitHeight},
 		}},
-		{ScalarOffset{X: Scalar{3, UnitCells, UnitWidth}, Y: Scalar{4, UnitCells, UnitHeight}}, ScalarOffset{
-			X: Scalar{3, UnitCells, UnitWidth},
-			Y: Scalar{4, UnitCells, UnitHeight},
+		{ScalarOffset{X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight}}, ScalarOffset{
+			X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
+			Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight},
 		}},
 	}
 	for _, testCase := range offsetCases {
@@ -2771,7 +2771,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 		t.Errorf("Call(1.0) completed early")
 	}
 	height := styles.Height()
-	if height == nil || *height != (Scalar{15, UnitCells, UnitWidth}) {
+	if height == nil || *height != (Scalar{Value: 15, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height at halfway = %#v", height)
 	}
 	// At t=3 (past the end): completes and applies FinalValue.
@@ -2779,7 +2779,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 		t.Errorf("Call(3.0) not complete")
 	}
 	height = styles.Height()
-	if height == nil || *height != (Scalar{20, UnitCells, UnitWidth}) {
+	if height == nil || *height != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after completion = %#v", height)
 	}
 
@@ -2788,7 +2788,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if err := styles2.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	basicAnimation, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{20, UnitCells, UnitWidth}, ScalarAnimationOptions{
+	basicAnimation, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
 		Duration: float64Ptr(1),
 		Easing:   easing,
 		Level:    "full",
@@ -2799,7 +2799,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if !basicAnimation.Call(0.1, "basic") {
 		t.Errorf("level basic with full animation should complete")
 	}
-	if got := styles2.Height(); got == nil || *got != (Scalar{20, UnitCells, UnitWidth}) {
+	if got := styles2.Height(); got == nil || *got != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after basic skip = %#v", got)
 	}
 
@@ -2807,7 +2807,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if err := styles3.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	noneAnimation, err := NewScalarAnimation(widget, styles3, 0, "height", Scalar{20, UnitCells, UnitWidth}, ScalarAnimationOptions{
+	noneAnimation, err := NewScalarAnimation(widget, styles3, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
 		Duration: float64Ptr(1),
 		Easing:   easing,
 	})
@@ -2817,7 +2817,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if !noneAnimation.Call(0.1, "none") {
 		t.Errorf("level none should complete")
 	}
-	if got := styles3.Height(); got == nil || *got != (Scalar{20, UnitCells, UnitWidth}) {
+	if got := styles3.Height(); got == nil || *got != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after none skip = %#v", got)
 	}
 
@@ -2826,7 +2826,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if err := styles4.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	runAnimation, err := NewScalarAnimation(widget, styles4, 0, "height", Scalar{20, UnitCells, UnitWidth}, ScalarAnimationOptions{
+	runAnimation, err := NewScalarAnimation(widget, styles4, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
 		Duration: float64Ptr(2),
 		Easing:   easing,
 		Level:    "basic",
@@ -2837,7 +2837,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if runAnimation.Call(1, "basic") {
 		t.Errorf("level basic animation skipped")
 	}
-	if got := styles4.Height(); got == nil || *got != (Scalar{15, UnitCells, UnitWidth}) {
+	if got := styles4.Height(); got == nil || *got != (Scalar{Value: 15, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height at basic halfway = %#v", got)
 	}
 }
@@ -2880,8 +2880,8 @@ func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 		t.Errorf("offset animation completed early")
 	}
 	wantOffset := ScalarOffset{
-		X: Scalar{3, UnitCells, UnitWidth},
-		Y: Scalar{4, UnitCells, UnitHeight},
+		X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
+		Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight},
 	}
 	if got := styles.Offset(); got != wantOffset {
 		t.Errorf("offset at halfway = %#v, want %#v", got, wantOffset)
@@ -2890,8 +2890,8 @@ func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 		t.Errorf("offset animation not complete at end")
 	}
 	wantFinal := ScalarOffset{
-		X: Scalar{6, UnitCells, UnitWidth},
-		Y: Scalar{8, UnitCells, UnitHeight},
+		X: Scalar{Value: 6, Unit: UnitCells, PercentUnit: UnitWidth},
+		Y: Scalar{Value: 8, Unit: UnitCells, PercentUnit: UnitHeight},
 	}
 	if got := styles.Offset(); got != wantFinal {
 		t.Errorf("offset final = %#v, want %#v", got, wantFinal)
@@ -2905,7 +2905,7 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 		t.Fatal(err)
 	}
 	completed := 0
-	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{10, UnitCells, UnitWidth}, ScalarAnimationOptions{
+	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
 		Duration:   float64Ptr(1),
 		OnComplete: func() { completed++ },
 	})
@@ -2920,7 +2920,7 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	if completed != 1 {
 		t.Errorf("callback count = %d, want 1", completed)
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{0, UnitCells, UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height changed on incomplete stop: %#v", got)
 	}
 	// Stop with completion applies the final value.
@@ -2928,7 +2928,7 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	if completed != 2 {
 		t.Errorf("callback count = %d, want 2", completed)
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{10, UnitCells, UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after complete stop = %#v", got)
 	}
 	if !animation.Equal(animation) {
@@ -2944,19 +2944,19 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	}
 
 	// Validation errors.
-	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{1, UnitCells, UnitWidth}, ScalarAnimationOptions{}); err == nil {
+	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{}); err == nil {
 		t.Errorf("expected error without duration or speed")
 	}
 	if _, err := NewScalarAnimation(widget, styles, 0, "height", 5, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for numeric destination")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", Scalar{1, UnitCells, UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if _, err := NewScalarAnimation(widget, styles, 0, "width", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for unset start property")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{1, UnitCells, UnitWidth}, ScalarAnimationOptions{Speed: float64Ptr(1)}); err == nil {
+	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Speed: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error using speed with scalar property")
 	}
-	if _, err := NewScalarAnimation(nil, styles, 0, "height", Scalar{1, UnitCells, UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if _, err := NewScalarAnimation(nil, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error without widget")
 	}
 }
@@ -2964,14 +2964,14 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 func TestStylesTextualAnimation(t *testing.T) {
 	widget := newMockStyleNode()
 	styles := NewStyles(WithStylesNode(widget))
-	if err := styles.SetWidth(Scalar{10, UnitCells, UnitWidth}); err != nil {
+	if err := styles.SetWidth(Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}); err != nil {
 		t.Fatal(err)
 	}
 
 	onComplete := func() {}
 	animation, err := styles.TextualAnimation(
 		"width",
-		Scalar{10, UnitCells, UnitWidth},
+		Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth},
 		100,
 		1.0,
 		ScalarAnimationOptions{
@@ -3012,11 +3012,11 @@ func TestStylesTextualAnimation(t *testing.T) {
 	if err := detached.SetWidth(10); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := detached.TextualAnimation("width", Scalar{10, UnitCells, UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
+	if result, err := detached.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
 		t.Errorf("nil node returned %v, %v", result, err)
 	}
 	// Invalid destination type returns nil, nil.
-	if result, err := styles.TextualAnimation("width", Scalar{10, UnitCells, UnitWidth}, "bogus", 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
+	if result, err := styles.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, "bogus", 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
 		t.Errorf("invalid destination returned %v, %v", result, err)
 	}
 	// ScalarOffset start creates a scalar animation.
@@ -3024,8 +3024,8 @@ func TestStylesTextualAnimation(t *testing.T) {
 		t.Fatal(err)
 	}
 	if result, err := styles.TextualAnimation("offset", styles.Offset(), ScalarOffset{
-		X: Scalar{5, UnitCells, UnitWidth},
-		Y: Scalar{0, UnitCells, UnitHeight},
+		X: Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth},
+		Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitHeight},
 	}, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result == nil {
 		t.Errorf("offset TextualAnimation = %v, %v", result, err)
 	}
@@ -3035,7 +3035,7 @@ func TestStylesTextualAnimation(t *testing.T) {
 	if err := nonWidgetStyles.SetWidth(10); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := nonWidgetStyles.TextualAnimation("width", Scalar{10, UnitCells, UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if result, err := nonWidgetStyles.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for non-widget node, got %v", result)
 	}
 }
@@ -3247,7 +3247,7 @@ func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 		t.Fatal(err)
 	}
 	squared := func(factor float64) float64 { return factor * factor }
-	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{10, UnitCells, UnitWidth}, ScalarAnimationOptions{
+	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
 		Duration: float64Ptr(2),
 		Easing:   squared,
 	})
@@ -3258,14 +3258,14 @@ func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 	if animation.Call(1) {
 		t.Fatalf("animation completed early")
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{2.5, UnitCells, UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height with eased factor = %#v", got)
 	}
 	// Completion is based on eased factor >= 1. At t=2 factor is 1 and eased 1.
 	if !animation.Call(2) {
 		t.Errorf("animation not complete at end")
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{10, UnitCells, UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height at end = %#v", got)
 	}
 
@@ -3274,12 +3274,12 @@ func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 	if err := styles2.SetHeight(0); err != nil {
 		t.Fatal(err)
 	}
-	animation2, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{10, UnitCells, UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)})
+	animation2, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	animation2.Stop()
-	if got := styles2.Height(); got == nil || *got != (Scalar{10, UnitCells, UnitWidth}) {
+	if got := styles2.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("height after Stop() = %#v", got)
 	}
 }

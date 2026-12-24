@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -95,5 +99,5 @@ func ratTruncInt(value *big.Rat) int {
 		return 0
 	}
 	quotient := new(big.Int).Quo(value.Num(), value.Denom())
-	return scalarBigIntToInt(quotient)
+	return txcssscalar.ScalarBigIntToInt(quotient)
 }

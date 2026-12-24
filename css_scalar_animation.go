@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -92,16 +96,16 @@ func scalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) 
 	switch typed := value.(type) {
 	case nil:
 		return nil, fmt.Errorf("'NoneType' object has no attribute 'resolve'")
-	case Scalar:
+	case txcssscalar.Scalar:
 		return typed.Resolve(size, viewport)
-	case *Scalar:
+	case *txcssscalar.Scalar:
 		if typed == nil {
 			return nil, fmt.Errorf("'NoneType' object has no attribute 'resolve'")
 		}
 		return typed.Resolve(size, viewport)
-	case ScalarOffset:
+	case txcssscalar.ScalarOffset:
 		return typed.Resolve(size, viewport)
-	case *ScalarOffset:
+	case *txcssscalar.ScalarOffset:
 		if typed == nil {
 			return nil, fmt.Errorf("'NoneType' object has no attribute 'resolve'")
 		}
@@ -114,16 +118,16 @@ func scalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) 
 // scalarAnimationNormalizeValue dereferences pointers to Scalar/ScalarOffset.
 func scalarAnimationNormalizeValue(value any) (any, error) {
 	switch typed := value.(type) {
-	case Scalar:
+	case txcssscalar.Scalar:
 		return typed, nil
-	case *Scalar:
+	case *txcssscalar.Scalar:
 		if typed == nil {
 			return nil, fmt.Errorf("expected Scalar or ScalarOffset, got None")
 		}
 		return *typed, nil
-	case ScalarOffset:
+	case txcssscalar.ScalarOffset:
 		return typed, nil
-	case *ScalarOffset:
+	case *txcssscalar.ScalarOffset:
 		if typed == nil {
 			return nil, fmt.Errorf("expected Scalar or ScalarOffset, got None")
 		}

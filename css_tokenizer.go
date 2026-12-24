@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -577,7 +581,7 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 		if index := strings.IndexByte(found, ';'); index >= 0 {
 			found = found[:index]
 		}
-		errorMessage := expect.Description + " (found " + scalarPyReprString(found) + ")."
+		errorMessage := expect.Description + " (found " + txcssscalar.ScalarPyReprString(found) + ")."
 		if expect.expectSemicolon && !strings.HasSuffix(errorLine, ";") {
 			errorMessage += "; Did you forget a semicolon at the end of a line?"
 		}
@@ -616,14 +620,14 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 			if suggestion != "" {
 				message = fmt.Sprintf(
 					"unknown pseudo-class %s; did you mean %s?; %s",
-					scalarPyReprString(pseudoClass),
-					scalarPyReprString(suggestion),
+					txcssscalar.ScalarPyReprString(pseudoClass),
+					txcssscalar.ScalarPyReprString(suggestion),
 					allValid,
 				)
 			} else {
 				message = fmt.Sprintf(
 					"unknown pseudo-class %s; %s",
-					scalarPyReprString(pseudoClass),
+					txcssscalar.ScalarPyReprString(pseudoClass),
 					allValid,
 				)
 			}
@@ -710,7 +714,7 @@ func cssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 	})
 	quoted := make([]string, len(filtered))
 	for index, word := range filtered {
-		quoted[index] = scalarPyReprString(word)
+		quoted[index] = txcssscalar.ScalarPyReprString(word)
 	}
 	switch len(quoted) {
 	case 0:

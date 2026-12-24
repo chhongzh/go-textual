@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -929,11 +933,11 @@ func animatorParseValue(startValue, value any) (any, error) {
 		if typed != nil {
 			return typed.Parse(text)
 		}
-	case Scalar:
-		return ParseScalar(text)
-	case *Scalar:
+	case txcssscalar.Scalar:
+		return txcssscalar.ParseScalar(text)
+	case *txcssscalar.Scalar:
 		if typed != nil {
-			return ParseScalar(text)
+			return txcssscalar.ParseScalar(text)
 		}
 	}
 	method, found := animatorLookupMethod(startValue, "Parse", "parse")

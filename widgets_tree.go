@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -2640,9 +2644,9 @@ func treeJSONRepr(value any) string {
 	case uint64:
 		return strconv.FormatUint(typed, 10)
 	case float32:
-		return scalarFormatFloat(float64(typed))
+		return txcssscalar.ScalarFormatFloat(float64(typed))
 	case float64:
-		return scalarFormatFloat(typed)
+		return txcssscalar.ScalarFormatFloat(typed)
 	case json.Number:
 		return typed.String()
 	}

@@ -36,39 +36,39 @@ func TestParseScalar(t *testing.T) {
 		percentUnit []Unit
 		want        Scalar
 	}{
-		{name: "cells int", token: "10", want: Scalar{10, UnitCells, UnitWidth}},
-		{name: "cells float", token: "10.5", want: Scalar{10.5, UnitCells, UnitWidth}},
-		{name: "cells negative", token: "-3.25", want: Scalar{-3.25, UnitCells, UnitWidth}},
-		{name: "negative zero", token: "-0", want: Scalar{math.Copysign(0, -1), UnitCells, UnitWidth}},
-		{name: "zero", token: "0", want: Scalar{0, UnitCells, UnitWidth}},
-		{name: "trailing dot", token: "1.", want: Scalar{1, UnitCells, UnitWidth}},
-		{name: "trailing dot two digits", token: "12.", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "leading zeros", token: "007", want: Scalar{7, UnitCells, UnitWidth}},
-		{name: "fraction", token: "10fr", want: Scalar{10, UnitFraction, UnitWidth}},
-		{name: "fraction float", token: "1.5fr", want: Scalar{1.5, UnitFraction, UnitWidth}},
-		{name: "percent", token: "50%", want: Scalar{50, UnitPercent, UnitWidth}},
-		{name: "percent negative", token: "-5.5%", want: Scalar{-5.5, UnitPercent, UnitWidth}},
-		{name: "width", token: "10w", want: Scalar{10, UnitWidth, UnitWidth}},
-		{name: "height", token: "10h", want: Scalar{10, UnitHeight, UnitWidth}},
-		{name: "view width", token: "25vw", want: Scalar{25, UnitViewWidth, UnitWidth}},
-		{name: "view height", token: "25vh", want: Scalar{25, UnitViewHeight, UnitWidth}},
-		{name: "auto lower", token: "auto", want: Scalar{1, UnitAuto, UnitAuto}},
-		{name: "auto upper", token: "AUTO", want: Scalar{1, UnitAuto, UnitAuto}},
-		{name: "auto mixed", token: "Auto", want: Scalar{1, UnitAuto, UnitAuto}},
-		{name: "trailing newline cells", token: "12\n", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "trailing newline fraction", token: "12fr\n", want: Scalar{12, UnitFraction, UnitWidth}},
-		{name: "dot then unit", token: "5.fr", want: Scalar{5, UnitFraction, UnitWidth}},
-		{name: "dot then vw", token: "5.vw", want: Scalar{5, UnitViewWidth, UnitWidth}},
-		{name: "fullwidth digits", token: "１２", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "arabic indic digits", token: "١٢", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "devanagari digits", token: "१२", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "math bold digits", token: "𝟙𝟚", want: Scalar{12, UnitCells, UnitWidth}},
-		{name: "math bold digits fraction", token: "𝟙𝟚fr", want: Scalar{12, UnitFraction, UnitWidth}},
-		{name: "percent unit height", token: "50%", percentUnit: []Unit{UnitHeight}, want: Scalar{50, UnitPercent, UnitHeight}},
-		{name: "cells percent unit height", token: "10", percentUnit: []Unit{UnitHeight}, want: Scalar{10, UnitCells, UnitHeight}},
-		{name: "auto ignores percent unit", token: "auto", percentUnit: []Unit{UnitHeight}, want: Scalar{1, UnitAuto, UnitAuto}},
-		{name: "overflow to infinity", token: "1" + stringRepeat("0", 400), want: Scalar{math.Inf(1), UnitCells, UnitWidth}},
-		{name: "negative overflow to infinity", token: "-1" + stringRepeat("0", 400), want: Scalar{math.Inf(-1), UnitCells, UnitWidth}},
+		{name: "cells int", token: "10", want: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "cells float", token: "10.5", want: Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "cells negative", token: "-3.25", want: Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "negative zero", token: "-0", want: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "zero", token: "0", want: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "trailing dot", token: "1.", want: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "trailing dot two digits", token: "12.", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "leading zeros", token: "007", want: Scalar{Value: 7, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "fraction", token: "10fr", want: Scalar{Value: 10, Unit: UnitFraction, PercentUnit: UnitWidth}},
+		{name: "fraction float", token: "1.5fr", want: Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}},
+		{name: "percent", token: "50%", want: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}},
+		{name: "percent negative", token: "-5.5%", want: Scalar{Value: -5.5, Unit: UnitPercent, PercentUnit: UnitWidth}},
+		{name: "width", token: "10w", want: Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}},
+		{name: "height", token: "10h", want: Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}},
+		{name: "view width", token: "25vw", want: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}},
+		{name: "view height", token: "25vh", want: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}},
+		{name: "auto lower", token: "auto", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
+		{name: "auto upper", token: "AUTO", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
+		{name: "auto mixed", token: "Auto", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
+		{name: "trailing newline cells", token: "12\n", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "trailing newline fraction", token: "12fr\n", want: Scalar{Value: 12, Unit: UnitFraction, PercentUnit: UnitWidth}},
+		{name: "dot then unit", token: "5.fr", want: Scalar{Value: 5, Unit: UnitFraction, PercentUnit: UnitWidth}},
+		{name: "dot then vw", token: "5.vw", want: Scalar{Value: 5, Unit: UnitViewWidth, PercentUnit: UnitWidth}},
+		{name: "fullwidth digits", token: "１２", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "arabic indic digits", token: "١٢", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "devanagari digits", token: "१२", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "math bold digits", token: "𝟙𝟚", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "math bold digits fraction", token: "𝟙𝟚fr", want: Scalar{Value: 12, Unit: UnitFraction, PercentUnit: UnitWidth}},
+		{name: "percent unit height", token: "50%", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}},
+		{name: "cells percent unit height", token: "10", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitHeight}},
+		{name: "auto ignores percent unit", token: "auto", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
+		{name: "overflow to infinity", token: "1" + stringRepeat("0", 400), want: Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "negative overflow to infinity", token: "-1" + stringRepeat("0", 400), want: Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -164,40 +164,40 @@ func TestScalarString(t *testing.T) {
 		scalar Scalar
 		want   string
 	}{
-		{Scalar{10, UnitCells, UnitWidth}, "10"},
-		{Scalar{10.5, UnitCells, UnitWidth}, "10.5"},
-		{Scalar{-3.25, UnitCells, UnitWidth}, "-3.25"},
-		{Scalar{0, UnitCells, UnitWidth}, "0"},
-		{Scalar{math.Copysign(0, -1), UnitCells, UnitWidth}, "0"},
-		{Scalar{1, UnitFraction, UnitWidth}, "1fr"},
-		{Scalar{1.5, UnitFraction, UnitWidth}, "1.5fr"},
-		{Scalar{50, UnitPercent, UnitWidth}, "50%"},
-		{Scalar{-5.5, UnitPercent, UnitWidth}, "-5.5%"},
-		{Scalar{10, UnitWidth, UnitWidth}, "10w"},
-		{Scalar{10, UnitHeight, UnitWidth}, "10h"},
-		{Scalar{25, UnitViewWidth, UnitWidth}, "25vw"},
-		{Scalar{25, UnitViewHeight, UnitWidth}, "25vh"},
-		{Scalar{1, UnitAuto, UnitAuto}, "auto"},
-		{Scalar{1000000.5, UnitCells, UnitWidth}, "1000000.5"},
-		{Scalar{0.0001, UnitCells, UnitWidth}, "0.0001"},
-		{Scalar{1e-5, UnitCells, UnitWidth}, "1e-05"},
-		{Scalar{1.5e-5, UnitCells, UnitWidth}, "1.5e-05"},
-		{Scalar{1e-7, UnitCells, UnitWidth}, "1e-07"},
-		{Scalar{0.30000000000000004, UnitCells, UnitWidth}, "0.30000000000000004"},
-		{Scalar{1234567890123456.5, UnitCells, UnitWidth}, "1234567890123456.5"},
-		{Scalar{1000000000000000.5, UnitCells, UnitWidth}, "1000000000000000.5"},
-		{Scalar{999999999999999.9, UnitCells, UnitWidth}, "999999999999999.9"},
-		{Scalar{0.00012345678901234567, UnitCells, UnitWidth}, "0.00012345678901234567"},
-		{Scalar{-0.5, UnitCells, UnitWidth}, "-0.5"},
-		{Scalar{5e-324, UnitCells, UnitWidth}, "5e-324"},
-		{Scalar{1e16, UnitCells, UnitWidth}, "10000000000000000"},
-		{Scalar{1e16 + 2, UnitCells, UnitWidth}, "10000000000000002"},
-		{Scalar{1e20, UnitCells, UnitWidth}, "100000000000000000000"},
-		{Scalar{9999999999999998.0, UnitCells, UnitWidth}, "9999999999999998"},
-		{Scalar{math.Inf(1), UnitCells, UnitWidth}, "inf"},
-		{Scalar{math.Inf(-1), UnitFraction, UnitWidth}, "-inffr"},
-		{Scalar{math.NaN(), UnitCells, UnitWidth}, "nan"},
-		{Scalar{math.NaN(), UnitPercent, UnitWidth}, "nan%"},
+		{Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, "10"},
+		{Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}, "10.5"},
+		{Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}, "-3.25"},
+		{Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, "0"},
+		{Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, "0"},
+		{Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, "1fr"},
+		{Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}, "1.5fr"},
+		{Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, "50%"},
+		{Scalar{Value: -5.5, Unit: UnitPercent, PercentUnit: UnitWidth}, "-5.5%"},
+		{Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}, "10w"},
+		{Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}, "10h"},
+		{Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, "25vw"},
+		{Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}, "25vh"},
+		{Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, "auto"},
+		{Scalar{Value: 1000000.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1000000.5"},
+		{Scalar{Value: 0.0001, Unit: UnitCells, PercentUnit: UnitWidth}, "0.0001"},
+		{Scalar{Value: 1e-5, Unit: UnitCells, PercentUnit: UnitWidth}, "1e-05"},
+		{Scalar{Value: 1.5e-5, Unit: UnitCells, PercentUnit: UnitWidth}, "1.5e-05"},
+		{Scalar{Value: 1e-7, Unit: UnitCells, PercentUnit: UnitWidth}, "1e-07"},
+		{Scalar{Value: 0.30000000000000004, Unit: UnitCells, PercentUnit: UnitWidth}, "0.30000000000000004"},
+		{Scalar{Value: 1234567890123456.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1234567890123456.5"},
+		{Scalar{Value: 1000000000000000.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1000000000000000.5"},
+		{Scalar{Value: 999999999999999.9, Unit: UnitCells, PercentUnit: UnitWidth}, "999999999999999.9"},
+		{Scalar{Value: 0.00012345678901234567, Unit: UnitCells, PercentUnit: UnitWidth}, "0.00012345678901234567"},
+		{Scalar{Value: -0.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-0.5"},
+		{Scalar{Value: 5e-324, Unit: UnitCells, PercentUnit: UnitWidth}, "5e-324"},
+		{Scalar{Value: 1e16, Unit: UnitCells, PercentUnit: UnitWidth}, "10000000000000000"},
+		{Scalar{Value: 1e16 + 2, Unit: UnitCells, PercentUnit: UnitWidth}, "10000000000000002"},
+		{Scalar{Value: 1e20, Unit: UnitCells, PercentUnit: UnitWidth}, "100000000000000000000"},
+		{Scalar{Value: 9999999999999998.0, Unit: UnitCells, PercentUnit: UnitWidth}, "9999999999999998"},
+		{Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}, "inf"},
+		{Scalar{Value: math.Inf(-1), Unit: UnitFraction, PercentUnit: UnitWidth}, "-inffr"},
+		{Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, "nan"},
+		{Scalar{Value: math.NaN(), Unit: UnitPercent, PercentUnit: UnitWidth}, "nan%"},
 	}
 	for _, test := range tests {
 		if got := test.scalar.String(); got != test.want {
@@ -207,7 +207,7 @@ func TestScalarString(t *testing.T) {
 }
 
 func TestScalarProperties(t *testing.T) {
-	cells := Scalar{10, UnitCells, UnitWidth}
+	cells := Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}
 	if !cells.IsCells() || cells.IsPercent() || cells.IsFraction() || cells.IsAuto() {
 		t.Errorf("cell scalar predicate flags are wrong: %+v", cells)
 	}
@@ -221,7 +221,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("cells.Symbol() = %q, want empty", cells.Symbol())
 	}
 
-	fraction := Scalar{1.5, UnitFraction, UnitWidth}
+	fraction := Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}
 	if !fraction.IsFraction() || fraction.IsCells() || fraction.IsPercent() || fraction.IsAuto() {
 		t.Errorf("fraction scalar predicate flags are wrong: %+v", fraction)
 	}
@@ -235,7 +235,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("fraction.Symbol() = %q, want %q", fraction.Symbol(), "fr")
 	}
 
-	percent := Scalar{50, UnitPercent, UnitWidth}
+	percent := Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}
 	if !percent.IsPercent() || percent.IsCells() || percent.IsFraction() || percent.IsAuto() {
 		t.Errorf("percent scalar predicate flags are wrong: %+v", percent)
 	}
@@ -243,7 +243,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("percent.Symbol() = %q, want %q", percent.Symbol(), "%")
 	}
 
-	auto := Scalar{1, UnitAuto, UnitAuto}
+	auto := Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}
 	if !auto.IsAuto() || auto.IsCells() || auto.IsPercent() || auto.IsFraction() {
 		t.Errorf("auto scalar predicate flags are wrong: %+v", auto)
 	}
@@ -255,22 +255,22 @@ func TestScalarProperties(t *testing.T) {
 	}
 
 	// int(value) truncates toward zero, like Python.
-	negative := Scalar{-10.7, UnitCells, UnitWidth}
+	negative := Scalar{Value: -10.7, Unit: UnitCells, PercentUnit: UnitWidth}
 	if value, ok := negative.Cells(); !ok || value != -10 {
 		t.Errorf("negative.Cells() = %d, %v; want -10, true", value, ok)
 	}
-	negativeFraction := Scalar{-2.9, UnitFraction, UnitWidth}
+	negativeFraction := Scalar{Value: -2.9, Unit: UnitFraction, PercentUnit: UnitWidth}
 	if value, ok := negativeFraction.Fraction(); !ok || value != -2 {
 		t.Errorf("negativeFraction.Fraction() = %d, %v; want -2, true", value, ok)
 	}
 	// NaN/infinity are safe to convert.
-	if value, ok := (Scalar{math.NaN(), UnitCells, UnitWidth}).Cells(); !ok || value != 0 {
+	if value, ok := (Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != 0 {
 		t.Errorf("NaN.Cells() = %d, %v; want 0, true", value, ok)
 	}
-	if value, ok := (Scalar{math.Inf(1), UnitCells, UnitWidth}).Cells(); !ok || value != math.MaxInt {
+	if value, ok := (Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != math.MaxInt {
 		t.Errorf("Inf.Cells() = %d, %v; want MaxInt, true", value, ok)
 	}
-	if value, ok := (Scalar{math.Inf(-1), UnitCells, UnitWidth}).Cells(); !ok || value != math.MinInt {
+	if value, ok := (Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != math.MinInt {
 		t.Errorf("-Inf.Cells() = %d, %v; want MinInt, true", value, ok)
 	}
 }
@@ -285,37 +285,37 @@ func TestNewScalar(t *testing.T) {
 
 func TestScalarFromNumber(t *testing.T) {
 	got := ScalarFromNumber(3)
-	want := Scalar{3, UnitCells, UnitWidth}
+	want := Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth}
 	if got != want {
 		t.Errorf("ScalarFromNumber(3) = %+v, want %+v", got, want)
 	}
-	if got := ScalarFromNumber(2.5); got != (Scalar{2.5, UnitCells, UnitWidth}) {
+	if got := ScalarFromNumber(2.5); got != (Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}) {
 		t.Errorf("ScalarFromNumber(2.5) = %+v", got)
 	}
 }
 
 func TestScalarCopyWith(t *testing.T) {
-	original := Scalar{1, UnitHeight, UnitCells}
+	original := Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitCells}
 
-	if got := original.CopyWith(WithScalarValue(2)); got != (Scalar{2, UnitHeight, UnitCells}) {
+	if got := original.CopyWith(WithScalarValue(2)); got != (Scalar{Value: 2, Unit: UnitHeight, PercentUnit: UnitCells}) {
 		t.Errorf("CopyWith(value) = %+v", got)
 	}
-	if got := original.CopyWith(WithScalarUnit(UnitWidth)); got != (Scalar{1, UnitWidth, UnitCells}) {
+	if got := original.CopyWith(WithScalarUnit(UnitWidth)); got != (Scalar{Value: 1, Unit: UnitWidth, PercentUnit: UnitCells}) {
 		t.Errorf("CopyWith(unit) = %+v", got)
 	}
-	if got := original.CopyWith(WithScalarPercentUnit(UnitFraction)); got != (Scalar{1, UnitHeight, UnitFraction}) {
+	if got := original.CopyWith(WithScalarPercentUnit(UnitFraction)); got != (Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitFraction}) {
 		t.Errorf("CopyWith(percent_unit) = %+v", got)
 	}
 	if got := original.CopyWith(); got != original {
 		t.Errorf("CopyWith() = %+v, want %+v", got, original)
 	}
-	if got := original.CopyWith(WithScalarValue(5), WithScalarUnit(UnitWidth), WithScalarPercentUnit(UnitHeight)); got != (Scalar{5, UnitWidth, UnitHeight}) {
+	if got := original.CopyWith(WithScalarValue(5), WithScalarUnit(UnitWidth), WithScalarPercentUnit(UnitHeight)); got != (Scalar{Value: 5, Unit: UnitWidth, PercentUnit: UnitHeight}) {
 		t.Errorf("CopyWith(all) = %+v", got)
 	}
-	if got := original.CopyWith(nil, WithScalarValue(2)); got != (Scalar{2, UnitHeight, UnitCells}) {
+	if got := original.CopyWith(nil, WithScalarValue(2)); got != (Scalar{Value: 2, Unit: UnitHeight, PercentUnit: UnitCells}) {
 		t.Errorf("CopyWith(nil, value) = %+v", got)
 	}
-	if original != (Scalar{1, UnitHeight, UnitCells}) {
+	if original != (Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitCells}) {
 		t.Errorf("CopyWith mutated the original: %+v", original)
 	}
 }
@@ -329,26 +329,26 @@ func TestScalarResolve(t *testing.T) {
 		fractionUnit *big.Rat
 		want         string
 	}{
-		{name: "cells", scalar: Scalar{10, UnitCells, UnitWidth}, want: "10"},
-		{name: "cells float", scalar: Scalar{10.5, UnitCells, UnitWidth}, want: "21/2"},
-		{name: "cells negative", scalar: Scalar{-3.25, UnitCells, UnitWidth}, want: "-13/4"},
-		{name: "fraction default", scalar: Scalar{1, UnitFraction, UnitWidth}, want: "1"},
-		{name: "fraction explicit", scalar: Scalar{1, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(3, 1), want: "3"},
-		{name: "fraction 2.5 * 3/2", scalar: Scalar{2.5, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(3, 2), want: "15/4"},
-		{name: "fraction zero", scalar: Scalar{0, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "0"},
-		{name: "fraction negative value", scalar: Scalar{-1, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "-5"},
-		{name: "fraction zero unit behaves as one", scalar: Scalar{1, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(0, 1), want: "1"},
-		{name: "fraction negative unit", scalar: Scalar{2, UnitFraction, UnitWidth}, fractionUnit: scalarTestRat(-1, 2), want: "-1"},
-		{name: "percent width", scalar: Scalar{50, UnitPercent, UnitWidth}, want: "10"},
-		{name: "percent height", scalar: Scalar{50, UnitPercent, UnitHeight}, want: "5"},
-		{name: "percent cells", scalar: Scalar{50, UnitPercent, UnitCells}, want: "50"},
-		{name: "percent fraction", scalar: Scalar{50, UnitPercent, UnitFraction}, fractionUnit: scalarTestRat(3, 1), want: "150"},
-		{name: "percent view width", scalar: Scalar{50, UnitPercent, UnitViewWidth}, want: "40"},
-		{name: "percent view height", scalar: Scalar{50, UnitPercent, UnitViewHeight}, want: "12"},
-		{name: "width", scalar: Scalar{50, UnitWidth, UnitWidth}, want: "10"},
-		{name: "height", scalar: Scalar{50, UnitHeight, UnitWidth}, want: "5"},
-		{name: "view width", scalar: Scalar{25, UnitViewWidth, UnitWidth}, want: "20"},
-		{name: "view height", scalar: Scalar{25, UnitViewHeight, UnitWidth}, want: "6"},
+		{name: "cells", scalar: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, want: "10"},
+		{name: "cells float", scalar: Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}, want: "21/2"},
+		{name: "cells negative", scalar: Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}, want: "-13/4"},
+		{name: "fraction default", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, want: "1"},
+		{name: "fraction explicit", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(3, 1), want: "3"},
+		{name: "fraction 2.5 * 3/2", scalar: Scalar{Value: 2.5, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(3, 2), want: "15/4"},
+		{name: "fraction zero", scalar: Scalar{Value: 0, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "0"},
+		{name: "fraction negative value", scalar: Scalar{Value: -1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "-5"},
+		{name: "fraction zero unit behaves as one", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(0, 1), want: "1"},
+		{name: "fraction negative unit", scalar: Scalar{Value: 2, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(-1, 2), want: "-1"},
+		{name: "percent width", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, want: "10"},
+		{name: "percent height", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}, want: "5"},
+		{name: "percent cells", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitCells}, want: "50"},
+		{name: "percent fraction", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitFraction}, fractionUnit: scalarTestRat(3, 1), want: "150"},
+		{name: "percent view width", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitViewWidth}, want: "40"},
+		{name: "percent view height", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitViewHeight}, want: "12"},
+		{name: "width", scalar: Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}, want: "10"},
+		{name: "height", scalar: Scalar{Value: 50, Unit: UnitHeight, PercentUnit: UnitWidth}, want: "5"},
+		{name: "view width", scalar: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, want: "20"},
+		{name: "view height", scalar: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}, want: "6"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -379,18 +379,18 @@ func TestScalarResolveOddSizes(t *testing.T) {
 		wantIn int
 		wantRd int
 	}{
-		{Scalar{13, UnitPercent, UnitWidth}, "273/100", 2, 3},
-		{Scalar{13, UnitPercent, UnitHeight}, "143/100", 1, 1},
-		{Scalar{33, UnitWidth, UnitWidth}, "693/100", 6, 7},
-		{Scalar{33, UnitHeight, UnitWidth}, "363/100", 3, 4},
-		{Scalar{33, UnitViewWidth, UnitWidth}, "2673/100", 26, 27},
-		{Scalar{33, UnitViewHeight, UnitWidth}, "33/4", 8, 8},
-		{Scalar{-2.5, UnitCells, UnitWidth}, "-5/2", -2, -2},
-		{Scalar{-3.5, UnitCells, UnitWidth}, "-7/2", -3, -4},
-		{Scalar{0.5, UnitCells, UnitWidth}, "1/2", 0, 0},
-		{Scalar{1.5, UnitCells, UnitWidth}, "3/2", 1, 2},
-		{Scalar{2.5, UnitCells, UnitWidth}, "5/2", 2, 2},
-		{Scalar{3.5, UnitCells, UnitWidth}, "7/2", 3, 4},
+		{Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitWidth}, "273/100", 2, 3},
+		{Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitHeight}, "143/100", 1, 1},
+		{Scalar{Value: 33, Unit: UnitWidth, PercentUnit: UnitWidth}, "693/100", 6, 7},
+		{Scalar{Value: 33, Unit: UnitHeight, PercentUnit: UnitWidth}, "363/100", 3, 4},
+		{Scalar{Value: 33, Unit: UnitViewWidth, PercentUnit: UnitWidth}, "2673/100", 26, 27},
+		{Scalar{Value: 33, Unit: UnitViewHeight, PercentUnit: UnitWidth}, "33/4", 8, 8},
+		{Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-5/2", -2, -2},
+		{Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-7/2", -3, -4},
+		{Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1/2", 0, 0},
+		{Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}, "3/2", 1, 2},
+		{Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, "5/2", 2, 2},
+		{Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}, "7/2", 3, 4},
 	}
 	for _, test := range tests {
 		got, err := test.scalar.Resolve(size, viewport)
@@ -404,7 +404,7 @@ func TestScalarResolveOddSizes(t *testing.T) {
 
 	// Exact float conversion: Python Fraction(float) keeps the exact binary
 	// value, so 0.1w of a 20-cell width is the exact rational below.
-	got, err := (Scalar{0.1, UnitWidth, UnitWidth}).Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
+	got, err := (Scalar{Value: 0.1, Unit: UnitWidth, PercentUnit: UnitWidth}).Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatalf("Resolve(0.1w) error: %v", err)
 	}
@@ -424,15 +424,15 @@ func TestScalarResolveIntFloatRound(t *testing.T) {
 		wantRound int
 		wantFloat float64
 	}{
-		{scalar: Scalar{13, UnitPercent, UnitWidth}, wantInt: 2, wantRound: 3, wantFloat: 2.73},
-		{scalar: Scalar{33, UnitPercent, UnitHeight}, wantInt: 3, wantRound: 4, wantFloat: 3.63},
-		{scalar: Scalar{-2.5, UnitCells, UnitWidth}, wantInt: -2, wantRound: -2, wantFloat: -2.5},
-		{scalar: Scalar{-3.5, UnitCells, UnitWidth}, wantInt: -3, wantRound: -4, wantFloat: -3.5},
-		{scalar: Scalar{0.5, UnitCells, UnitWidth}, wantInt: 0, wantRound: 0, wantFloat: 0.5},
-		{scalar: Scalar{1.5, UnitCells, UnitWidth}, wantInt: 1, wantRound: 2, wantFloat: 1.5},
-		{scalar: Scalar{2.5, UnitCells, UnitWidth}, wantInt: 2, wantRound: 2, wantFloat: 2.5},
-		{scalar: Scalar{3.5, UnitCells, UnitWidth}, wantInt: 3, wantRound: 4, wantFloat: 3.5},
-		{scalar: Scalar{2.5, UnitFraction, UnitWidth}, fraction: scalarTestRat(3, 2), wantInt: 3, wantRound: 4, wantFloat: 3.75},
+		{scalar: Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitWidth}, wantInt: 2, wantRound: 3, wantFloat: 2.73},
+		{scalar: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitHeight}, wantInt: 3, wantRound: 4, wantFloat: 3.63},
+		{scalar: Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: -2, wantRound: -2, wantFloat: -2.5},
+		{scalar: Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: -3, wantRound: -4, wantFloat: -3.5},
+		{scalar: Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 0, wantRound: 0, wantFloat: 0.5},
+		{scalar: Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 1, wantRound: 2, wantFloat: 1.5},
+		{scalar: Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 2, wantRound: 2, wantFloat: 2.5},
+		{scalar: Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 3, wantRound: 4, wantFloat: 3.5},
+		{scalar: Scalar{Value: 2.5, Unit: UnitFraction, PercentUnit: UnitWidth}, fraction: scalarTestRat(3, 2), wantInt: 3, wantRound: 4, wantFloat: 3.75},
 	}
 	for _, test := range tests {
 		var intGot, roundGot int
@@ -485,12 +485,12 @@ func TestScalarResolveErrors(t *testing.T) {
 		scalar  Scalar
 		wantMsg string
 	}{
-		{name: "auto", scalar: Scalar{1, UnitAuto, UnitAuto}, wantMsg: "expected dimensions; found 'auto'"},
-		{name: "percent of percent", scalar: Scalar{10, UnitPercent, UnitPercent}, wantMsg: "expected dimensions; found '10%'"},
-		{name: "percent of auto", scalar: Scalar{10, UnitPercent, UnitAuto}, wantMsg: "expected dimensions; found '10%'"},
-		{name: "auto with value", scalar: Scalar{10, UnitAuto, UnitWidth}, wantMsg: "expected dimensions; found 'auto'"},
-		{name: "unknown unit", scalar: Scalar{10, Unit(99), UnitWidth}, wantMsg: "expected dimensions; found '10'"},
-		{name: "zero unit", scalar: Scalar{10, Unit(0), UnitWidth}, wantMsg: "expected dimensions; found '10'"},
+		{name: "auto", scalar: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, wantMsg: "expected dimensions; found 'auto'"},
+		{name: "percent of percent", scalar: Scalar{Value: 10, Unit: UnitPercent, PercentUnit: UnitPercent}, wantMsg: "expected dimensions; found '10%'"},
+		{name: "percent of auto", scalar: Scalar{Value: 10, Unit: UnitPercent, PercentUnit: UnitAuto}, wantMsg: "expected dimensions; found '10%'"},
+		{name: "auto with value", scalar: Scalar{Value: 10, Unit: UnitAuto, PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found 'auto'"},
+		{name: "unknown unit", scalar: Scalar{Value: 10, Unit: Unit(99), PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found '10'"},
+		{name: "zero unit", scalar: Scalar{Value: 10, Unit: Unit(0), PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found '10'"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -531,12 +531,12 @@ func TestScalarResolveNonFinite(t *testing.T) {
 		scalar  Scalar
 		wantMsg string
 	}{
-		{name: "cells infinity", scalar: Scalar{math.Inf(1), UnitCells, UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "cells negative infinity", scalar: Scalar{math.Inf(-1), UnitCells, UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "width infinity", scalar: Scalar{math.Inf(1), UnitWidth, UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "fraction infinity", scalar: Scalar{math.Inf(1), UnitFraction, UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "cells nan", scalar: Scalar{math.NaN(), UnitCells, UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
-		{name: "width nan", scalar: Scalar{math.NaN(), UnitWidth, UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
+		{name: "cells infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "cells negative infinity", scalar: Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "width infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitWidth, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "fraction infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitFraction, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "cells nan", scalar: Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
+		{name: "width nan", scalar: Scalar{Value: math.NaN(), Unit: UnitWidth, PercentUnit: UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -633,14 +633,14 @@ func TestResolveHelpersNonFinite(t *testing.T) {
 func TestScalarResolveSaturation(t *testing.T) {
 	size := Size{Width: 20, Height: 10}
 	viewport := Size{Width: 80, Height: 24}
-	huge := Scalar{1e300, UnitCells, UnitWidth}
+	huge := Scalar{Value: 1e300, Unit: UnitCells, PercentUnit: UnitWidth}
 	if got, err := huge.ResolveInt(size, viewport); err != nil || got != math.MaxInt {
 		t.Errorf("ResolveInt(1e300) = %d, %v; want MaxInt", got, err)
 	}
 	if got, err := huge.ResolveRound(size, viewport); err != nil || got != math.MaxInt {
 		t.Errorf("ResolveRound(1e300) = %d, %v; want MaxInt", got, err)
 	}
-	negative := Scalar{-1e300, UnitCells, UnitWidth}
+	negative := Scalar{Value: -1e300, Unit: UnitCells, PercentUnit: UnitWidth}
 	if got, err := negative.ResolveInt(size, viewport); err != nil || got != math.MinInt {
 		t.Errorf("ResolveInt(-1e300) = %d, %v; want MinInt", got, err)
 	}
@@ -652,7 +652,7 @@ func TestScalarResolveSaturation(t *testing.T) {
 	}
 	// A fraction unit larger than the float64 range converts to infinity.
 	hugeUnit := new(big.Rat).SetInt(new(big.Int).Exp(big.NewInt(10), big.NewInt(400), nil))
-	if got, err := (Scalar{1, UnitFraction, UnitWidth}).ResolveFloat(size, viewport, hugeUnit); err != nil || !math.IsInf(got, 1) {
+	if got, err := (Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}).ResolveFloat(size, viewport, hugeUnit); err != nil || !math.IsInf(got, 1) {
 		t.Errorf("ResolveFloat(huge fraction unit) = %v, %v; want +Inf", got, err)
 	}
 }
@@ -660,8 +660,8 @@ func TestScalarResolveSaturation(t *testing.T) {
 func TestScalarOffsetFromOffset(t *testing.T) {
 	got := ScalarOffsetFromOffset(Offset{X: 3, Y: -4})
 	want := ScalarOffset{
-		X: Scalar{3, UnitCells, UnitWidth},
-		Y: Scalar{-4, UnitCells, UnitHeight},
+		X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
+		Y: Scalar{Value: -4, Unit: UnitCells, PercentUnit: UnitHeight},
 	}
 	if got != want {
 		t.Errorf("ScalarOffsetFromOffset = %+v, want %+v", got, want)
@@ -680,8 +680,8 @@ func TestScalarOffsetFromOffset(t *testing.T) {
 
 func TestScalarOffsetNull(t *testing.T) {
 	want := ScalarOffset{
-		X: Scalar{0, UnitCells, UnitWidth},
-		Y: Scalar{0, UnitCells, UnitWidth},
+		X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth},
+		Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth},
 	}
 	if NullScalar != want {
 		t.Errorf("NullScalar = %+v, want %+v", NullScalar, want)
@@ -698,7 +698,7 @@ func TestScalarOffsetNull(t *testing.T) {
 	if !NullScalar.IsZero() || NullScalar.Bool() {
 		t.Errorf("NullScalar should be zero/falsey")
 	}
-	if got := NewScalarOffset(Scalar{1, UnitCells, UnitWidth}, Scalar{2, UnitCells, UnitHeight}); got.X.Value != 1 || got.Y.Value != 2 {
+	if got := NewScalarOffset(Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitHeight}); got.X.Value != 1 || got.Y.Value != 2 {
 		t.Errorf("NewScalarOffset = %+v", got)
 	}
 }
@@ -709,12 +709,12 @@ func TestScalarOffsetBool(t *testing.T) {
 		offset ScalarOffset
 		want   bool
 	}{
-		{name: "zero", offset: ScalarOffset{Scalar{0, UnitCells, UnitWidth}, Scalar{0, UnitCells, UnitWidth}}, want: false},
-		{name: "negative zero", offset: ScalarOffset{Scalar{math.Copysign(0, -1), UnitCells, UnitWidth}, Scalar{-0.0, UnitCells, UnitWidth}}, want: false},
-		{name: "x only", offset: ScalarOffset{Scalar{1, UnitCells, UnitWidth}, Scalar{0, UnitCells, UnitWidth}}, want: true},
-		{name: "y only", offset: ScalarOffset{Scalar{0, UnitCells, UnitWidth}, Scalar{-1, UnitCells, UnitWidth}}, want: true},
-		{name: "both", offset: ScalarOffset{Scalar{1, UnitCells, UnitWidth}, Scalar{2, UnitCells, UnitWidth}}, want: true},
-		{name: "nan is truthy", offset: ScalarOffset{Scalar{math.NaN(), UnitCells, UnitWidth}, Scalar{0, UnitCells, UnitWidth}}, want: true},
+		{name: "zero", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
+		{name: "negative zero", offset: ScalarOffset{X: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -0.0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
+		{name: "x only", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
+		{name: "y only", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -1, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
+		{name: "both", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
+		{name: "nan is truthy", offset: ScalarOffset{X: Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -738,47 +738,47 @@ func TestScalarOffsetResolve(t *testing.T) {
 	}{
 		{
 			name:   "cells",
-			offset: ScalarOffset{Scalar{1, UnitCells, UnitWidth}, Scalar{2, UnitCells, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}},
 			want:   Offset{X: 1, Y: 2},
 		},
 		{
 			name:   "percent width and height",
-			offset: ScalarOffset{Scalar{50, UnitPercent, UnitWidth}, Scalar{50, UnitPercent, UnitHeight}},
+			offset: ScalarOffset{X: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, Y: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}},
 			want:   Offset{X: 10, Y: 6},
 		},
 		{
 			name:   "fraction uses one",
-			offset: ScalarOffset{Scalar{10, UnitFraction, UnitWidth}, Scalar{1, UnitFraction, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 10, Unit: UnitFraction, PercentUnit: UnitWidth}, Y: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}},
 			want:   Offset{X: 10, Y: 1},
 		},
 		{
 			name:   "width height units",
-			offset: ScalarOffset{Scalar{10, UnitWidth, UnitWidth}, Scalar{10, UnitHeight, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}, Y: Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}},
 			want:   Offset{X: 2, Y: 1},
 		},
 		{
 			name:   "view units",
-			offset: ScalarOffset{Scalar{25, UnitViewWidth, UnitWidth}, Scalar{25, UnitViewHeight, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, Y: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}},
 			want:   Offset{X: 20, Y: 6},
 		},
 		{
 			name:   "bankers rounding negative",
-			offset: ScalarOffset{Scalar{-2.5, UnitCells, UnitWidth}, Scalar{-3.5, UnitCells, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}},
 			want:   Offset{X: -2, Y: -4},
 		},
 		{
 			name:   "bankers rounding positive",
-			offset: ScalarOffset{Scalar{0.5, UnitCells, UnitWidth}, Scalar{1.5, UnitCells, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}},
 			want:   Offset{X: 0, Y: 2},
 		},
 		{
 			name:   "bankers rounding positive even",
-			offset: ScalarOffset{Scalar{2.5, UnitCells, UnitWidth}, Scalar{3.5, UnitCells, UnitWidth}},
+			offset: ScalarOffset{X: Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}},
 			want:   Offset{X: 2, Y: 4},
 		},
 		{
 			name:   "percent of odd size",
-			offset: ScalarOffset{Scalar{33, UnitPercent, UnitWidth}, Scalar{33, UnitPercent, UnitHeight}},
+			offset: ScalarOffset{X: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitWidth}, Y: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitHeight}},
 			want:   Offset{X: 7, Y: 4},
 		},
 	}
@@ -796,7 +796,7 @@ func TestScalarOffsetResolve(t *testing.T) {
 }
 
 func TestScalarOffsetResolveError(t *testing.T) {
-	offset := ScalarOffset{Scalar{1, UnitAuto, UnitAuto}, Scalar{10, UnitCells, UnitWidth}}
+	offset := ScalarOffset{X: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, Y: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}}
 	_, err := offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err == nil {
 		t.Fatalf("expected error resolving auto offset")
@@ -809,7 +809,7 @@ func TestScalarOffsetResolveError(t *testing.T) {
 		t.Errorf("error %T is not *ScalarResolveError", err)
 	}
 
-	offset = ScalarOffset{Scalar{10, UnitCells, UnitWidth}, Scalar{1, UnitPercent, UnitPercent}}
+	offset = ScalarOffset{X: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 1, Unit: UnitPercent, PercentUnit: UnitPercent}}
 	_, err = offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
 	if err == nil || err.Error() != "expected dimensions; found '1%'" {
 		t.Errorf("error = %v, want expected dimensions; found '1%%'", err)
@@ -817,11 +817,11 @@ func TestScalarOffsetResolveError(t *testing.T) {
 }
 
 func TestScalarOffsetString(t *testing.T) {
-	offset := ScalarOffset{Scalar{1, UnitCells, UnitWidth}, Scalar{2.5, UnitPercent, UnitHeight}}
+	offset := ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2.5, Unit: UnitPercent, PercentUnit: UnitHeight}}
 	if got := offset.String(); got != "<ScalarOffset '1' '2.5%'>" {
 		t.Errorf("String() = %q", got)
 	}
-	auto := ScalarOffset{Scalar{1, UnitAuto, UnitAuto}, Scalar{10, UnitCells, UnitWidth}}
+	auto := ScalarOffset{X: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, Y: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}}
 	if got := auto.String(); got != "<ScalarOffset 'auto' '10'>" {
 		t.Errorf("String() = %q", got)
 	}

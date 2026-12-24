@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
 // layout_resolve.go is a faithful Go port of textual/_layout_resolve.py.
 
 import (
@@ -140,7 +144,7 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 			value.Add(value, remainder)
 			quotient := ratFloorBigInt(value)
 			nextRemainder := new(big.Rat).Sub(value, new(big.Rat).SetInt(quotient))
-			size := scalarBigIntToInt(quotient)
+			size := txcssscalar.ScalarBigIntToInt(quotient)
 			sizes[item.index] = &size
 			remainder = nextRemainder
 		}

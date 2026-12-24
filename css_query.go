@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -191,7 +195,7 @@ func queryInvalidFilterMessage(filter string, hasFilter bool) string {
 	if !hasFilter {
 		return "Unable to parse filter None as query"
 	}
-	return "Unable to parse filter " + scalarPyReprString(filter) + " as query"
+	return "Unable to parse filter " + txcssscalar.ScalarPyReprString(filter) + " as query"
 }
 
 // NewDOMQuery creates a DOMQuery (Python's DOMQuery.__init__).
@@ -725,7 +729,7 @@ func (q *DOMQuery) Repr() string {
 	if q != nil {
 		if len(q.filters) > 0 {
 			builder.WriteString("query=")
-			builder.WriteString(scalarPyReprString(q.queryExpression()))
+			builder.WriteString(txcssscalar.ScalarPyReprString(q.queryExpression()))
 			wroteAttribute = true
 		}
 		if len(q.excludes) > 0 {
@@ -733,7 +737,7 @@ func (q *DOMQuery) Repr() string {
 				builder.WriteByte(' ')
 			}
 			builder.WriteString("exclude=")
-			builder.WriteString(scalarPyReprString(q.excludeExpression()))
+			builder.WriteString(txcssscalar.ScalarPyReprString(q.excludeExpression()))
 		}
 	}
 	builder.WriteString(">")
@@ -858,7 +862,7 @@ func (q *DOMQuery) First(expectType ...reflect.Type) (any, error) {
 	if len(expectType) > 0 && expectType[0] != nil && !queryIsInstance(first, expectType[0]) {
 		return nil, NewWrongType(fmt.Sprintf(
 			"Query value is the wrong type; expected type %s, found %s",
-			scalarPyReprString(queryTypeName(expectType[0])),
+			txcssscalar.ScalarPyReprString(queryTypeName(expectType[0])),
 			queryNodeString(first),
 		))
 	}
@@ -887,7 +891,7 @@ func (q *DOMQuery) Last(expectType ...reflect.Type) (any, error) {
 	if len(expectType) > 0 && expectType[0] != nil && !queryIsInstance(last, expectType[0]) {
 		return nil, NewWrongType(fmt.Sprintf(
 			"Query value is the wrong type; expected type %s, found %s",
-			scalarPyReprString(queryTypeName(expectType[0])),
+			txcssscalar.ScalarPyReprString(queryTypeName(expectType[0])),
 			queryNodeString(last),
 		))
 	}

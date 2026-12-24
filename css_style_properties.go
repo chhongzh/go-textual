@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+)
+
+import (
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -38,7 +42,7 @@ func stylePyRepr(value any) string {
 	case nil:
 		return "None"
 	case string:
-		return scalarPyReprString(v)
+		return txcssscalar.ScalarPyReprString(v)
 	case bool:
 		if v {
 			return "True"
@@ -57,7 +61,7 @@ func stylePyRepr(value any) string {
 	rv := reflect.ValueOf(value)
 	switch rv.Kind() {
 	case reflect.String:
-		return scalarPyReprString(rv.String())
+		return txcssscalar.ScalarPyReprString(rv.String())
 	case reflect.Bool:
 		if rv.Bool() {
 			return "True"
@@ -175,9 +179,9 @@ func styleAsIntValue(value any) (int, bool) {
 	case int:
 		return v, true
 	case float64:
-		return scalarIntValue(v), true
+		return txcssscalar.ScalarIntValue(v), true
 	case float32:
-		return scalarIntValue(float64(v)), true
+		return txcssscalar.ScalarIntValue(float64(v)), true
 	}
 	rv := reflect.ValueOf(value)
 	switch rv.Kind() {
@@ -191,7 +195,7 @@ func styleAsIntValue(value any) (int, bool) {
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		return int(rv.Uint()), true
 	case reflect.Float32, reflect.Float64:
-		return scalarIntValue(rv.Float()), true
+		return txcssscalar.ScalarIntValue(rv.Float()), true
 	}
 	return 0, false
 }
@@ -642,15 +646,15 @@ func (p *BooleanProperty) SetProperty(base *StylesBase, value any) error {
 
 // defaultScalarUnits returns the default allowed scalar units (all units with
 // CSS symbols, matching Python's {*UNIT_SYMBOL}).
-func defaultScalarUnits() []Unit {
-	return []Unit{
-		UnitCells,
-		UnitFraction,
-		UnitPercent,
-		UnitWidth,
-		UnitHeight,
-		UnitViewWidth,
-		UnitViewHeight,
+func defaultScalarUnits() []txcssscalar.Unit {
+	return []txcssscalar.Unit{
+		txcssscalar.UnitCells,
+		txcssscalar.UnitFraction,
+		txcssscalar.UnitPercent,
+		txcssscalar.UnitWidth,
+		txcssscalar.UnitHeight,
+		txcssscalar.UnitViewWidth,
+		txcssscalar.UnitViewHeight,
 	}
 }
 
@@ -659,8 +663,8 @@ type ScalarPropertyOption func(*ScalarProperty)
 
 // WithScalarUnits sets the units accepted by a ScalarProperty. Passing no
 // units restores the default (all symbol units).
-func WithScalarUnits(units ...Unit) ScalarPropertyOption {
-	return func(p *ScalarProperty) { p.Units = append([]Unit(nil), units...) }
+func WithScalarUnits(units ...txcssscalar.Unit) ScalarPropertyOption {
+	return func(p *ScalarProperty) { p.Units = append([]txcssscalar.Unit(nil), units...) }
 }
 
 // WithScalarAllowAuto sets whether the "auto" unit is permitted.
@@ -672,13 +676,13 @@ func WithScalarAllowAuto(allow bool) ScalarPropertyOption {
 // ScalarProperty).
 type ScalarProperty struct {
 	Name        string
-	Units       []Unit
-	PercentUnit Unit
+	Units       []txcssscalar.Unit
+	PercentUnit txcssscalar.Unit
 	AllowAuto   bool
 }
 
 // NewScalarProperty creates a ScalarProperty.
-func NewScalarProperty(name string, percentUnit Unit, options ...ScalarPropertyOption) *ScalarProperty {
+func NewScalarProperty(name string, percentUnit txcssscalar.Unit, options ...ScalarPropertyOption) *ScalarProperty {
 	property := &ScalarProperty{
 		Name:        name,
 		PercentUnit: percentUnit,
@@ -692,14 +696,14 @@ func NewScalarProperty(name string, percentUnit Unit, options ...ScalarPropertyO
 	return property
 }
 
-func (p *ScalarProperty) allowedUnits() []Unit {
+func (p *ScalarProperty) allowedUnits() []txcssscalar.Unit {
 	if len(p.Units) == 0 {
 		return defaultScalarUnits()
 	}
 	return p.Units
 }
 
-func (p *ScalarProperty) allows(unit Unit) bool {
+func (p *ScalarProperty) allows(unit txcssscalar.Unit) bool {
 	for _, allowed := range p.allowedUnits() {
 		if allowed == unit {
 			return true
@@ -711,25 +715,25 @@ func (p *ScalarProperty) allows(unit Unit) bool {
 // PropertyName returns the property name.
 func (p *ScalarProperty) PropertyName() string { return p.Name }
 
-func (p *ScalarProperty) scalarValue(base *StylesBase) (Scalar, bool) {
+func (p *ScalarProperty) scalarValue(base *StylesBase) (txcssscalar.Scalar, bool) {
 	raw, ok := base.rawRule(p.Name)
 	if !ok || raw == nil {
-		return Scalar{}, false
+		return txcssscalar.Scalar{}, false
 	}
 	switch value := raw.(type) {
-	case Scalar:
+	case txcssscalar.Scalar:
 		return value, true
-	case *Scalar:
+	case *txcssscalar.Scalar:
 		if value != nil {
 			return *value, true
 		}
 	}
-	return Scalar{}, false
+	return txcssscalar.Scalar{}, false
 }
 
 // Get returns the scalar value, or nil when unset (Python's
 // ScalarProperty.__get__ returns None when unset).
-func (p *ScalarProperty) Get(base *StylesBase) *Scalar {
+func (p *ScalarProperty) Get(base *StylesBase) *txcssscalar.Scalar {
 	value, ok := p.scalarValue(base)
 	if !ok {
 		return nil
@@ -754,20 +758,20 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 		return nil
 	}
 
-	var newValue Scalar
+	var newValue txcssscalar.Scalar
 	switch typed := value.(type) {
-	case Scalar:
+	case txcssscalar.Scalar:
 		newValue = typed
-	case *Scalar:
+	case *txcssscalar.Scalar:
 		if typed == nil {
 			return NewStyleValueError("expected float, int, Scalar, or None")
 		}
 		newValue = *typed
 	default:
 		if number, ok := styleAsNumber(value); ok {
-			newValue = Scalar{Value: number, Unit: UnitCells, PercentUnit: UnitWidth}
+			newValue = txcssscalar.Scalar{Value: number, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 		} else if text, ok := styleAsString(value); ok {
-			parsed, err := ParseScalar(text)
+			parsed, err := txcssscalar.ParseScalar(text)
 			if err != nil {
 				return NewStyleValueError("unable to parse scalar from " + stylePyRepr(text))
 			}
@@ -777,11 +781,11 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 		}
 	}
 
-	if newValue.Unit == UnitAuto && !p.AllowAuto {
+	if newValue.Unit == txcssscalar.UnitAuto && !p.AllowAuto {
 		return NewStyleValueError("'auto' not allowed here")
 	}
 
-	if newValue.Unit != UnitAuto {
+	if newValue.Unit != txcssscalar.UnitAuto {
 		if !p.allows(newValue.Unit) {
 			symbols := make([]string, 0, len(p.allowedUnits()))
 			for _, unit := range p.allowedUnits() {
@@ -792,7 +796,7 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 			)
 		}
 		if newValue.IsPercent() {
-			newValue = Scalar{Value: float64(newValue.Value), Unit: p.PercentUnit, PercentUnit: UnitWidth}
+			newValue = txcssscalar.Scalar{Value: float64(newValue.Value), Unit: p.PercentUnit, PercentUnit: txcssscalar.UnitWidth}
 		}
 	}
 
@@ -811,12 +815,12 @@ func (p *ScalarProperty) SetProperty(base *StylesBase, value any) error {
 // ScalarListProperty).
 type ScalarListProperty struct {
 	Name            string
-	PercentUnit     Unit
+	PercentUnit     txcssscalar.Unit
 	RefreshChildren bool
 }
 
 // NewScalarListProperty creates a ScalarListProperty.
-func NewScalarListProperty(name string, percentUnit Unit, options ...PropertyOption) *ScalarListProperty {
+func NewScalarListProperty(name string, percentUnit txcssscalar.Unit, options ...PropertyOption) *ScalarListProperty {
 	config := applyPropertyOptions(options)
 	return &ScalarListProperty{
 		Name:            name,
@@ -828,28 +832,28 @@ func NewScalarListProperty(name string, percentUnit Unit, options ...PropertyOpt
 // PropertyName returns the property name.
 func (p *ScalarListProperty) PropertyName() string { return p.Name }
 
-func (p *ScalarListProperty) getValues(base *StylesBase) ([]Scalar, bool) {
+func (p *ScalarListProperty) getValues(base *StylesBase) ([]txcssscalar.Scalar, bool) {
 	raw, ok := base.rawRule(p.Name)
 	if !ok || raw == nil {
 		return nil, false
 	}
 	switch values := raw.(type) {
-	case []Scalar:
-		return append([]Scalar{}, values...), true
-	case *[]Scalar:
+	case []txcssscalar.Scalar:
+		return append([]txcssscalar.Scalar{}, values...), true
+	case *[]txcssscalar.Scalar:
 		if values != nil {
-			return append([]Scalar{}, (*values)...), true
+			return append([]txcssscalar.Scalar{}, (*values)...), true
 		}
-	case [1]Scalar:
-		return []Scalar{values[0]}, true
+	case [1]txcssscalar.Scalar:
+		return []txcssscalar.Scalar{values[0]}, true
 	}
 	if items, ok := styleSliceValues(raw); ok {
-		result := make([]Scalar, 0, len(items))
+		result := make([]txcssscalar.Scalar, 0, len(items))
 		for _, item := range items {
 			switch scalar := item.(type) {
-			case Scalar:
+			case txcssscalar.Scalar:
 				result = append(result, scalar)
-			case *Scalar:
+			case *txcssscalar.Scalar:
 				if scalar != nil {
 					result = append(result, *scalar)
 				}
@@ -861,7 +865,7 @@ func (p *ScalarListProperty) getValues(base *StylesBase) ([]Scalar, bool) {
 }
 
 // Get returns the scalars, or nil when unset.
-func (p *ScalarListProperty) Get(base *StylesBase) []Scalar {
+func (p *ScalarListProperty) Get(base *StylesBase) []txcssscalar.Scalar {
 	values, ok := p.getValues(base)
 	if !ok {
 		return nil
@@ -901,21 +905,21 @@ func (p *ScalarListProperty) Set(base *StylesBase, value any) error {
 		return NewStyleValueError("expected a string or iterable of scalars")
 	}
 
-	scalars := make([]Scalar, 0, len(rawValues))
+	scalars := make([]txcssscalar.Scalar, 0, len(rawValues))
 	for _, rawValue := range rawValues {
 		switch typed := rawValue.(type) {
-		case Scalar:
+		case txcssscalar.Scalar:
 			scalars = append(scalars, typed)
-		case *Scalar:
+		case *txcssscalar.Scalar:
 			if typed == nil {
 				return NewStyleValueError("expected float, int, Scalar, or str")
 			}
 			scalars = append(scalars, *typed)
 		default:
 			if number, ok := styleAsNumber(rawValue); ok {
-				scalars = append(scalars, ScalarFromNumber(number))
+				scalars = append(scalars, txcssscalar.ScalarFromNumber(number))
 			} else if text, ok := styleAsString(rawValue); ok {
-				parsed, err := ParseScalar(text, p.PercentUnit)
+				parsed, err := txcssscalar.ParseScalar(text, p.PercentUnit)
 				if err != nil {
 					return err
 				}
@@ -1701,7 +1705,7 @@ func GetStyleLayout(name string) (any, error) {
 	factory := layoutFactories[name]
 	layoutFactoriesMu.RUnlock()
 	if factory == nil {
-		return nil, fmt.Errorf("no layout called %s, valid layouts", scalarPyReprString(name))
+		return nil, fmt.Errorf("no layout called %s, valid layouts", txcssscalar.ScalarPyReprString(name))
 	}
 	return factory(), nil
 }
@@ -1826,27 +1830,27 @@ func (p *OffsetProperty) PropertyName() string {
 	return p.Name
 }
 
-func (p *OffsetProperty) offsetValue(base *StylesBase) (ScalarOffset, bool) {
+func (p *OffsetProperty) offsetValue(base *StylesBase) (txcssscalar.ScalarOffset, bool) {
 	raw, ok := base.rawRule(p.PropertyName())
 	if !ok || raw == nil {
-		return NullScalar, false
+		return txcssscalar.NullScalar, false
 	}
 	switch value := raw.(type) {
-	case ScalarOffset:
+	case txcssscalar.ScalarOffset:
 		return value, true
-	case *ScalarOffset:
+	case *txcssscalar.ScalarOffset:
 		if value != nil {
 			return *value, true
 		}
 	}
-	return NullScalar, false
+	return txcssscalar.NullScalar, false
 }
 
 // Get returns the ScalarOffset (NullScalar when unset).
-func (p *OffsetProperty) Get(base *StylesBase) ScalarOffset {
+func (p *OffsetProperty) Get(base *StylesBase) txcssscalar.ScalarOffset {
 	value, ok := p.offsetValue(base)
 	if !ok {
-		return NullScalar
+		return txcssscalar.NullScalar
 	}
 	return value
 }
@@ -1878,18 +1882,18 @@ func styleOffsetComponents(value any) (any, any, bool) {
 	return nil, nil, false
 }
 
-func styleOffsetScalar(value any, percentUnit Unit) (Scalar, error) {
+func styleOffsetScalar(value any, percentUnit txcssscalar.Unit) (txcssscalar.Scalar, error) {
 	if text, ok := styleAsString(value); ok {
-		parsed, err := ParseScalar(text, percentUnit)
+		parsed, err := txcssscalar.ParseScalar(text, percentUnit)
 		if err != nil {
-			return Scalar{}, err
+			return txcssscalar.Scalar{}, err
 		}
 		return parsed, nil
 	}
 	if number, ok := styleAsNumber(value); ok {
-		return Scalar{Value: number, Unit: UnitCells, PercentUnit: percentUnit}, nil
+		return txcssscalar.Scalar{Value: number, Unit: txcssscalar.UnitCells, PercentUnit: percentUnit}, nil
 	}
-	return Scalar{}, fmt.Errorf("float() argument must be a string or a real number, not %s", stylePyRepr(value))
+	return txcssscalar.Scalar{}, fmt.Errorf("float() argument must be a string or a real number, not %s", stylePyRepr(value))
 }
 
 // Set sets the offset property (Python's OffsetProperty.__set__).
@@ -1901,11 +1905,11 @@ func (p *OffsetProperty) Set(base *StylesBase, value any) error {
 		return nil
 	}
 
-	var offset ScalarOffset
+	var offset txcssscalar.ScalarOffset
 	switch typed := value.(type) {
-	case ScalarOffset:
+	case txcssscalar.ScalarOffset:
 		offset = typed
-	case *ScalarOffset:
+	case *txcssscalar.ScalarOffset:
 		if typed == nil {
 			return NewStyleTypeError("cannot unpack non-iterable NoneType object")
 		}
@@ -1915,15 +1919,15 @@ func (p *OffsetProperty) Set(base *StylesBase, value any) error {
 		if !ok {
 			return NewStyleTypeError("cannot unpack " + stylePyRepr(value) + " object")
 		}
-		scalarX, err := styleOffsetScalar(x, UnitWidth)
+		scalarX, err := styleOffsetScalar(x, txcssscalar.UnitWidth)
 		if err != nil {
 			return NewStyleValueError(err.Error())
 		}
-		scalarY, err := styleOffsetScalar(y, UnitHeight)
+		scalarY, err := styleOffsetScalar(y, txcssscalar.UnitHeight)
 		if err != nil {
 			return NewStyleValueError(err.Error())
 		}
-		offset = ScalarOffset{X: scalarX, Y: scalarY}
+		offset = txcssscalar.ScalarOffset{X: scalarX, Y: scalarY}
 	}
 
 	if base.SetRule(p.PropertyName(), offset) {
@@ -2281,7 +2285,7 @@ func (p *ColorProperty) Set(base *StylesBase, value any) error {
 	parsedColor := txcolor.NewColor(255, 255, 255)
 	for _, token := range strings.Fields(text) {
 		if strings.HasSuffix(token, "%") {
-			parsedAlpha, err := PercentageStringToFloat(token)
+			parsedAlpha, err := txcssscalar.PercentageStringToFloat(token)
 			if err != nil {
 				return NewStyleValueError("invalid percentage value '" + token + "'")
 			}
@@ -2414,7 +2418,7 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 	for index, word := range words {
 		words[index] = strings.TrimSpace(word)
 		if _, valid := ValidStyleFlags[words[index]]; !valid {
-			return NewStyleValueError("unknown word " + scalarPyReprString(words[index]) + " in style flags")
+			return NewStyleValueError("unknown word " + txcssscalar.ScalarPyReprString(words[index]) + " in style flags")
 		}
 	}
 	style, err := rich.ParseStyle(text)
@@ -2551,7 +2555,7 @@ func (p *FractionalProperty) Set(base *StylesBase, value any) error {
 	if number, ok := styleAsNumber(value); ok {
 		floatValue = number
 	} else if text, ok := styleAsString(value); ok && strings.HasSuffix(text, "%") {
-		scalar, err := ParseScalar(text)
+		scalar, err := txcssscalar.ParseScalar(text)
 		if err != nil {
 			return err
 		}
@@ -2823,12 +2827,12 @@ var (
 
 	propKeyline   = NewKeylineProperty()
 	propBoxSizing = NewStringEnumProperty("box_sizing", ValidBoxSizing, "border-box", WithPropertyLayout())
-	propWidth     = NewScalarProperty("width", UnitWidth)
-	propHeight    = NewScalarProperty("height", UnitHeight)
-	propMinWidth  = NewScalarProperty("min_width", UnitWidth, WithScalarAllowAuto(false))
-	propMinHeight = NewScalarProperty("min_height", UnitHeight, WithScalarAllowAuto(false))
-	propMaxWidth  = NewScalarProperty("max_width", UnitWidth, WithScalarAllowAuto(false))
-	propMaxHeight = NewScalarProperty("max_height", UnitHeight, WithScalarAllowAuto(false))
+	propWidth     = NewScalarProperty("width", txcssscalar.UnitWidth)
+	propHeight    = NewScalarProperty("height", txcssscalar.UnitHeight)
+	propMinWidth  = NewScalarProperty("min_width", txcssscalar.UnitWidth, WithScalarAllowAuto(false))
+	propMinHeight = NewScalarProperty("min_height", txcssscalar.UnitHeight, WithScalarAllowAuto(false))
+	propMaxWidth  = NewScalarProperty("max_width", txcssscalar.UnitWidth, WithScalarAllowAuto(false))
+	propMaxHeight = NewScalarProperty("max_height", txcssscalar.UnitHeight, WithScalarAllowAuto(false))
 	propDock      = NewDockProperty()
 	propSplit     = NewSplitProperty()
 
@@ -2877,8 +2881,8 @@ var (
 	)
 	propContentAlign = NewAlignProperty("content_align")
 
-	propGridRows    = NewScalarListProperty("grid_rows", UnitHeight, WithPropertyRefreshChildren())
-	propGridColumns = NewScalarListProperty("grid_columns", UnitWidth, WithPropertyRefreshChildren())
+	propGridRows    = NewScalarListProperty("grid_rows", txcssscalar.UnitHeight, WithPropertyRefreshChildren())
+	propGridColumns = NewScalarListProperty("grid_columns", txcssscalar.UnitWidth, WithPropertyRefreshChildren())
 
 	propGridSizeColumns = NewIntegerProperty(
 		"grid_size_columns", 1,
