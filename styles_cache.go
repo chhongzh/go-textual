@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -468,7 +472,7 @@ func (c *StylesCache) renderLineWithContext(
 	post := func(segments []rich.Segment) []rich.Segment {
 		theme := ansiTheme
 		if ctx != nil {
-			if app, ok := ActiveAppOf(ctx); ok && app != nil {
+			if app, ok := txappctx.ActiveAppOf(ctx); ok && app != nil {
 				theme = layoutAppANSITheme(app)
 			}
 		}

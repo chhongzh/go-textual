@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
+import (
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
 
@@ -54,7 +58,7 @@ func NewApp(appType ...any) *AppGetter {
 func (g *AppGetter) Get(ctx context.Context, obj any) (any, error) {
 	var app any
 	if ctx != nil {
-		if active, ok := ActiveApp.Get(ctx); ok {
+		if active, ok := txappctx.ActiveApp.Get(ctx); ok {
 			app = active
 		}
 	}
@@ -62,7 +66,7 @@ func (g *AppGetter) Get(ctx context.Context, obj any) (any, error) {
 		app = resolveAppFromNode(obj)
 	}
 	if app == nil {
-		return nil, NewNoActiveAppError()
+		return nil, txappctx.NewNoActiveAppError()
 	}
 	if g != nil && g.AppType != nil && !getterIsInstance(app, g.AppType) {
 		return nil, fmt.Errorf("active app %T is not an instance of %s", app, domTypeName(g.AppType))

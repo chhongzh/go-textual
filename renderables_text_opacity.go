@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
+import (
 	txansi "github.com/chhongzh/go-textualize/ansi"
 )
 
@@ -51,7 +55,7 @@ func renderablesTextOpacityTheme() *rich.TerminalTheme {
 // renderablesTextOpacityThemeFromContext returns the ANSI theme of the active
 // app in ctx, or the default terminal theme when there is no active app.
 func renderablesTextOpacityThemeFromContext(ctx context.Context) *rich.TerminalTheme {
-	if app, ok := ActiveApp.Get(ctx); ok && app != nil {
+	if app, ok := txappctx.ActiveApp.Get(ctx); ok && app != nil {
 		switch value := app.(type) {
 		case interface{ ANSITheme() *rich.TerminalTheme }:
 			if theme := value.ANSITheme(); theme != nil {

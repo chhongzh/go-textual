@@ -1,5 +1,9 @@
 package textual
 
+import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
 // logging.go replaces the Python logging.Handler port (textual/logging.py)
 // with a log/slog.Handler.
 //
@@ -47,7 +51,7 @@ func (h *TextualHandler) Emit(ctx context.Context, message string) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if app, ok := ActiveApp.Get(ctx); ok && app != nil {
+	if app, ok := txappctx.ActiveApp.Get(ctx); ok && app != nil {
 		if provider, ok := app.(interface{ AppBase() *App }); ok && provider.AppBase() != nil {
 			provider.AppBase().SlogLogger().Info(message)
 			return

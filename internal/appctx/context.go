@@ -1,4 +1,4 @@
-package textual
+package appctx
 
 // context.go is a Go port of textual/_context.py.
 //

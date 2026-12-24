@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -1036,7 +1040,7 @@ func richTextActiveApp(ctx context.Context) any {
 	if ctx == nil {
 		return nil
 	}
-	app, ok := ActiveApp.Get(ctx)
+	app, ok := txappctx.ActiveApp.Get(ctx)
 	if !ok {
 		return nil
 	}

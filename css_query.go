@@ -1,6 +1,10 @@
 package textual
 
 import (
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+)
+
+import (
 	txcss "github.com/chhongzh/go-textualize/css"
 )
 
@@ -2078,9 +2082,9 @@ func (q *DOMQuery) RemoveContext(ctx context.Context) error {
 	if q == nil {
 		return nil
 	}
-	app, ok := ActiveApp.Get(ctx)
+	app, ok := txappctx.ActiveApp.Get(ctx)
 	if !ok || app == nil {
-		return NewNoActiveAppError()
+		return txappctx.NewNoActiveAppError()
 	}
 	if handled, err := queryCallPrune(app, q.Nodes(), q.node); handled {
 		return err
