@@ -1,0 +1,172 @@
+version: "2"
+
+run:
+  timeout: 10m
+  tests: true
+  relative-path-mode: gomod
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - copyloopvar
+    - dupl
+    - durationcheck
+    - errcheck
+    - errorlint
+    - exhaustive
+    - forcetypeassert
+    - funlen
+    - gocognit
+    - goconst
+    - gocritic
+    - gocyclo
+    - godot
+    - gosec
+    - govet
+    - ineffassign
+    - maintidx
+    - makezero
+    - misspell
+    - nakedret
+    - nestif
+    - nilerr
+    - nilnil
+    - noctx
+    - prealloc
+    - predeclared
+    - reassign
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - wastedassign
+    - whitespace
+    - wrapcheck
+  settings:
+    dupl:
+      threshold: 200
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+    exhaustive:
+      default-signifies-exhaustive: true
+    funlen:
+      lines: 200
+      statements: 100
+    gocognit:
+      min-complexity: 45
+    goconst:
+      min-occurrences: 5
+      min-len: 4
+    gocyclo:
+      min-complexity: 35
+    godot:
+      scope: declarations
+    gosec:
+      excludes:
+        - G204
+        - G304
+    govet:
+      enable:
+        - shadow
+        - nilness
+        - unusedwrite
+    nestif:
+      min-complexity: 8
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: var-naming
+    wrapcheck:
+      ignore-package-globs:
+        - github.com/chhongzh/go-rich*
+        - github.com/chhongzh/go-textualize*
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - ref/.*
+      - tools/.*
+      - third_party$
+      - builtin$
+    rules:
+      - path: _test\.go
+        linters:
+          - dupl
+          - errcheck
+          - forcetypeassert
+          - funlen
+          - gocognit
+          - goconst
+          - gocyclo
+          - godot
+          - gosec
+          - maintidx
+          - nestif
+          - noctx
+          - revive
+          - wrapcheck
+      - path: examples/
+        linters:
+          - dupl
+          - errcheck
+          - funlen
+          - gocognit
+          - goconst
+          - gocyclo
+          - godot
+          - maintidx
+          - nestif
+          - noctx
+          - revive
+          - wrapcheck
+      - linters:
+          - exhaustive
+        text: "reflect\\."
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - goimports
+  settings:
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/chhongzh)
+    goimports:
+      local-prefixes:
+        - github.com/chhongzh
