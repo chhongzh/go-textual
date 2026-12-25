@@ -11,13 +11,17 @@ import (
 	"reflect"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 func TestCoverageStylesSetters(t *testing.T) {
-	styles := NewStyles(
-		WithStylesImportant(nil),
-		WithStylesUpdates(7),
+	styles := txcss.NewStyles(
+		txcss.WithStylesImportant(nil),
+		txcss.WithStylesUpdates(7),
 	)
 	if styles.Important == nil {
 		t.Error("WithStylesImportant(nil) left nil map")
@@ -26,7 +30,7 @@ func TestCoverageStylesSetters(t *testing.T) {
 		t.Errorf("WithStylesUpdates = %d, want 7", styles.Updates)
 	}
 	// ensureImportant initialises the map.
-	var bare StylesBase
+	var bare txcss.StylesBase
 	bare.EnsureImportant()
 	if bare.Important == nil {
 		t.Error("ensureImportant left nil map")
@@ -35,91 +39,91 @@ func TestCoverageStylesSetters(t *testing.T) {
 	if err := styles.SetAutoColor(true); err != nil || !styles.AutoColor() {
 		t.Errorf("SetAutoColor = %v (%v)", styles.AutoColor(), err)
 	}
-	if err := styles.SetBackgroundTint("red 50%"); err != nil || styles.BackgroundTint() != NewColorAlpha(255, 0, 0, 0.5) {
+	if err := styles.SetBackgroundTint("red 50%"); err != nil || styles.BackgroundTint() != txcolor.NewColorAlpha(255, 0, 0, 0.5) {
 		t.Errorf("SetBackgroundTint = %v (%v)", styles.BackgroundTint(), err)
 	}
-	if err := styles.SetBorderRight(BorderSpec{Edge: EdgeTypeSolid, Color: "red"}); err != nil || styles.BorderRight().Edge != EdgeTypeSolid {
+	if err := styles.SetBorderRight(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeSolid, Color: "red"}); err != nil || styles.BorderRight().Edge != txcsstypes.EdgeTypeSolid {
 		t.Errorf("SetBorderRight = %+v (%v)", styles.BorderRight(), err)
 	}
-	if err := styles.SetBorderBottom(BorderSpec{Edge: EdgeTypeDouble, Color: "blue"}); err != nil || styles.BorderBottom().Edge != EdgeTypeDouble {
+	if err := styles.SetBorderBottom(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeDouble, Color: "blue"}); err != nil || styles.BorderBottom().Edge != txcsstypes.EdgeTypeDouble {
 		t.Errorf("SetBorderBottom = %+v (%v)", styles.BorderBottom(), err)
 	}
-	if err := styles.SetBorderTitleAlign("center"); err != nil || styles.BorderTitleAlign() != AlignHorizontalCenter {
+	if err := styles.SetBorderTitleAlign("center"); err != nil || styles.BorderTitleAlign() != txcsstypes.AlignHorizontalCenter {
 		t.Errorf("SetBorderTitleAlign = %q (%v)", styles.BorderTitleAlign(), err)
 	}
-	if err := styles.SetBorderSubtitleAlign("right"); err != nil || styles.BorderSubtitleAlign() != AlignHorizontalRight {
+	if err := styles.SetBorderSubtitleAlign("right"); err != nil || styles.BorderSubtitleAlign() != txcsstypes.AlignHorizontalRight {
 		t.Errorf("SetBorderSubtitleAlign = %q (%v)", styles.BorderSubtitleAlign(), err)
 	}
-	if err := styles.SetOutlineTop(BorderSpec{Edge: EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineTop().Edge != EdgeTypeSolid {
+	if err := styles.SetOutlineTop(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineTop().Edge != txcsstypes.EdgeTypeSolid {
 		t.Errorf("SetOutlineTop = %+v (%v)", styles.OutlineTop(), err)
 	}
-	if err := styles.SetOutlineRight(BorderSpec{Edge: EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineRight().Edge != EdgeTypeSolid {
+	if err := styles.SetOutlineRight(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineRight().Edge != txcsstypes.EdgeTypeSolid {
 		t.Errorf("SetOutlineRight = %+v (%v)", styles.OutlineRight(), err)
 	}
-	if err := styles.SetOutlineBottom(BorderSpec{Edge: EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineBottom().Edge != EdgeTypeSolid {
+	if err := styles.SetOutlineBottom(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineBottom().Edge != txcsstypes.EdgeTypeSolid {
 		t.Errorf("SetOutlineBottom = %+v (%v)", styles.OutlineBottom(), err)
 	}
-	if err := styles.SetOutlineLeft(BorderSpec{Edge: EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineLeft().Edge != EdgeTypeSolid {
+	if err := styles.SetOutlineLeft(txcss.BorderSpec{Edge: txcsstypes.EdgeTypeSolid, Color: "red"}); err != nil || styles.OutlineLeft().Edge != txcsstypes.EdgeTypeSolid {
 		t.Errorf("SetOutlineLeft = %+v (%v)", styles.OutlineLeft(), err)
 	}
-	if err := styles.SetBoxSizing("content-box"); err != nil || styles.BoxSizing() != BoxSizing("content-box") {
+	if err := styles.SetBoxSizing("content-box"); err != nil || styles.BoxSizing() != txcsstypes.BoxSizing("content-box") {
 		t.Errorf("SetBoxSizing = %q (%v)", styles.BoxSizing(), err)
 	}
-	if err := styles.SetScrollbarColorActive("red"); err != nil || styles.ScrollbarColorActive() != NewColor(255, 0, 0) {
+	if err := styles.SetScrollbarColorActive("red"); err != nil || styles.ScrollbarColorActive() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("SetScrollbarColorActive = %v (%v)", styles.ScrollbarColorActive(), err)
 	}
-	if err := styles.SetScrollbarCornerColor("#123456"); err != nil || styles.ScrollbarCornerColor() == (Color{}) {
+	if err := styles.SetScrollbarCornerColor("#123456"); err != nil || styles.ScrollbarCornerColor() == (txcolor.Color{}) {
 		t.Errorf("SetScrollbarCornerColor = %v (%v)", styles.ScrollbarCornerColor(), err)
 	}
-	if err := styles.SetScrollbarBackground("#222222"); err != nil || styles.ScrollbarBackground() == (Color{}) {
+	if err := styles.SetScrollbarBackground("#222222"); err != nil || styles.ScrollbarBackground() == (txcolor.Color{}) {
 		t.Errorf("SetScrollbarBackground = %v (%v)", styles.ScrollbarBackground(), err)
 	}
-	if err := styles.SetScrollbarBackgroundHover("#333333"); err != nil || styles.ScrollbarBackgroundHover() == (Color{}) {
+	if err := styles.SetScrollbarBackgroundHover("#333333"); err != nil || styles.ScrollbarBackgroundHover() == (txcolor.Color{}) {
 		t.Errorf("SetScrollbarBackgroundHover = %v (%v)", styles.ScrollbarBackgroundHover(), err)
 	}
-	if err := styles.SetScrollbarBackgroundActive("#444444"); err != nil || styles.ScrollbarBackgroundActive() == (Color{}) {
+	if err := styles.SetScrollbarBackgroundActive("#444444"); err != nil || styles.ScrollbarBackgroundActive() == (txcolor.Color{}) {
 		t.Errorf("SetScrollbarBackgroundActive = %v (%v)", styles.ScrollbarBackgroundActive(), err)
 	}
 	if err := styles.SetScrollbarSizeHorizontal(3); err != nil || styles.ScrollbarSizeHorizontal() != 3 {
 		t.Errorf("SetScrollbarSizeHorizontal = %d (%v)", styles.ScrollbarSizeHorizontal(), err)
 	}
-	if err := styles.SetScrollbarVisibility("hidden"); err != nil || styles.ScrollbarVisibility() != ScrollbarVisibility("hidden") {
+	if err := styles.SetScrollbarVisibility("hidden"); err != nil || styles.ScrollbarVisibility() != txcsstypes.ScrollbarVisibility("hidden") {
 		t.Errorf("SetScrollbarVisibility = %q (%v)", styles.ScrollbarVisibility(), err)
 	}
-	if err := styles.SetContentAlignVertical("bottom"); err != nil || styles.ContentAlignVertical() != AlignVerticalBottom {
+	if err := styles.SetContentAlignVertical("bottom"); err != nil || styles.ContentAlignVertical() != txcsstypes.AlignVerticalBottom {
 		t.Errorf("SetContentAlignVertical = %q (%v)", styles.ContentAlignVertical(), err)
 	}
 	if err := styles.SetGridSizeRows(4); err != nil || styles.GridSizeRows() != 4 {
 		t.Errorf("SetGridSizeRows = %d (%v)", styles.GridSizeRows(), err)
 	}
-	if err := styles.SetLinkColor("red"); err != nil || styles.LinkColor() != NewColor(255, 0, 0) {
+	if err := styles.SetLinkColor("red"); err != nil || styles.LinkColor() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("SetLinkColor = %v (%v)", styles.LinkColor(), err)
 	}
 	if err := styles.SetAutoLinkColor(true); err != nil || !styles.AutoLinkColor() {
 		t.Errorf("SetAutoLinkColor = %v (%v)", styles.AutoLinkColor(), err)
 	}
-	if err := styles.SetLinkBackground("blue"); err != nil || styles.LinkBackground() != NewColor(0, 0, 255) {
+	if err := styles.SetLinkBackground("blue"); err != nil || styles.LinkBackground() != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("SetLinkBackground = %v (%v)", styles.LinkBackground(), err)
 	}
 	if err := styles.SetLinkStyle("underline"); err != nil || styles.LinkStyle().IsNull() {
 		t.Errorf("SetLinkStyle = %v (%v)", styles.LinkStyle(), err)
 	}
-	if err := styles.SetLinkColorHover("green"); err != nil || styles.LinkColorHover() == (Color{}) {
+	if err := styles.SetLinkColorHover("green"); err != nil || styles.LinkColorHover() == (txcolor.Color{}) {
 		t.Errorf("SetLinkColorHover = %v (%v)", styles.LinkColorHover(), err)
 	}
 	if err := styles.SetAutoLinkColorHover(true); err != nil || !styles.AutoLinkColorHover() {
 		t.Errorf("SetAutoLinkColorHover = %v (%v)", styles.AutoLinkColorHover(), err)
 	}
-	if err := styles.SetLinkBackgroundHover("yellow"); err != nil || styles.LinkBackgroundHover() == (Color{}) {
+	if err := styles.SetLinkBackgroundHover("yellow"); err != nil || styles.LinkBackgroundHover() == (txcolor.Color{}) {
 		t.Errorf("SetLinkBackgroundHover = %v (%v)", styles.LinkBackgroundHover(), err)
 	}
 	if err := styles.SetLinkStyleHover("bold"); err != nil || styles.LinkStyleHover().IsNull() {
 		t.Errorf("SetLinkStyleHover = %v (%v)", styles.LinkStyleHover(), err)
 	}
-	if err := styles.SetTextWrap("nowrap"); err != nil || styles.TextWrap() != TextWrap("nowrap") {
+	if err := styles.SetTextWrap("nowrap"); err != nil || styles.TextWrap() != txcsstypes.TextWrap("nowrap") {
 		t.Errorf("SetTextWrap = %q (%v)", styles.TextWrap(), err)
 	}
-	if err := styles.SetTextOverflow("ellipsis"); err != nil || styles.TextOverflow() != TextOverflow("ellipsis") {
+	if err := styles.SetTextOverflow("ellipsis"); err != nil || styles.TextOverflow() != txcsstypes.TextOverflow("ellipsis") {
 		t.Errorf("SetTextOverflow = %q (%v)", styles.TextOverflow(), err)
 	}
 	if err := styles.SetLinePad(2); err != nil || styles.LinePad() != 2 {
@@ -129,11 +133,11 @@ func TestCoverageStylesSetters(t *testing.T) {
 
 func TestCoverageStylesRulesInternals(t *testing.T) {
 	// Zero value StylesBase operations.
-	var zero StylesBase
+	var zero txcss.StylesBase
 	if zero.ImportantContains("x") {
 		t.Error("zero ImportantContains = true")
 	}
-	var nilStyles *StylesBase
+	var nilStyles *txcss.StylesBase
 	if nilStyles.ImportantContains("x") {
 		t.Error("nil ImportantContains = true")
 	}
@@ -150,10 +154,10 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 		t.Error("zero ClearRule = true")
 	}
 	// Nil pointer methods.
-	if nilStyles.Equal(NewStyles()) {
+	if nilStyles.Equal(txcss.NewStyles()) {
 		t.Error("nil styles Equal = true")
 	}
-	if (*StylesBase)(nil).StyleBase() != nil {
+	if (*txcss.StylesBase)(nil).StyleBase() != nil {
 		t.Error("nil StyleBase != nil")
 	}
 	if nilStyles.Equal(nil) {
@@ -165,7 +169,7 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	}
 
 	// ruleNameOrder with duplicate and unknown rule names.
-	s := NewStyles()
+	s := txcss.NewStyles()
 	s.Rules["width"] = 1
 	s.Rules["height"] = 2
 	s.RuleOrder = []string{"ghost", "width", "width"}
@@ -175,17 +179,17 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	}
 
 	// Render view rule ordering with duplicate names across base and inline.
-	base := NewStyles()
+	base := txcss.NewStyles()
 	base.SetWidth(1)
 	base.SetHeight(2)
-	inline := NewStyles()
+	inline := txcss.NewStyles()
 	inline.SetWidth(3)
-	render := NewRenderStyles(nil, base, inline)
+	render := txcss.NewRenderStyles(nil, base, inline)
 	if order := render.RuleNameOrder(); len(order) != 2 {
 		t.Errorf("render ruleNameOrder = %v", order)
 	}
 	// rawRule in render mode with no base or inline.
-	emptyRender := &RenderStyles{StylesBase: StylesBase{Render: &renderState{}}}
+	emptyRender := &txcss.RenderStyles{StylesBase: txcss.StylesBase{Render: &txcss.RenderState{}}}
 	if value, ok := emptyRender.RawRule("width"); ok || value != nil {
 		t.Errorf("empty render rawRule = %v, %v", value, ok)
 	}
@@ -206,7 +210,7 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	}
 
 	// AppendRuleOrder duplicate no-op.
-	s2 := NewStyles()
+	s2 := txcss.NewStyles()
 	s2.SetRule("width", 1)
 	s2.AppendRuleOrder("width")
 	if len(s2.RuleOrder) != 1 {
@@ -214,14 +218,14 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 	}
 
 	// Merge with nil and nil StyleBase.
-	s3 := NewStyles()
+	s3 := txcss.NewStyles()
 	s3.Merge(nil)
 	s3.Merge(nilStyles)
 	if s3.Updates != 0 {
 		t.Errorf("Merge nil updates = %d", s3.Updates)
 	}
 	// Merge where other's order omits a rule exercises the defensive fallback.
-	other := NewStyles()
+	other := txcss.NewStyles()
 	other.Rules["width"] = 5
 	other.RuleOrder = nil
 	s3.Merge(other)
@@ -229,174 +233,174 @@ func TestCoverageStylesRulesInternals(t *testing.T) {
 		t.Errorf("Merge fallback width = %v", s3.GetRule("width"))
 	}
 	// Merge in render mode delegates to inline and bumps update count.
-	renderInline := NewStyles()
-	r := NewRenderStyles(nil, NewStyles(), renderInline)
+	renderInline := txcss.NewStyles()
+	r := txcss.NewRenderStyles(nil, txcss.NewStyles(), renderInline)
 	r.Merge(other)
 	if renderInline.GetRule("width") != 5 {
 		t.Errorf("render Merge inline width = %v", renderInline.GetRule("width"))
 	}
 	emptyRender.Merge(other)
-	emptyRender.MergeRules(RulesMap{"height": 4})
+	emptyRender.MergeRules(txcss.RulesMap{"height": 4})
 	emptyRender.Reset()
 
 	// MergeRules on non-render styles.
-	s4 := NewStyles()
-	s4.MergeRules(RulesMap{"height": 3, "width": 2})
+	s4 := txcss.NewStyles()
+	s4.MergeRules(txcss.RulesMap{"height": 3, "width": 2})
 	if s4.GetRule("height") != 3 || s4.GetRule("width") != 2 {
 		t.Errorf("MergeRules = %v", s4.GetRules())
 	}
 
 	// Equal variants.
-	var nilProvider *Styles
-	if NewStyles().Equal(nilProvider) {
+	var nilProvider *txcss.Styles
+	if txcss.NewStyles().Equal(nilProvider) {
 		t.Error("Equal(typed nil) = true")
 	}
-	if NewStyles().Equal(5) {
+	if txcss.NewStyles().Equal(5) {
 		t.Error("Equal(int) = true")
 	}
-	if NewStyles().Equal(NewStyles()) != true {
+	if txcss.NewStyles().Equal(txcss.NewStyles()) != true {
 		t.Error("Equal(empty, empty) = false")
 	}
 }
 
 func TestCoverageStyleRuleValuesEqualAndTransitions(t *testing.T) {
-	style := rich.MustParseStyle("bold")
+	style := richstyle.MustParseStyle("bold")
 	stylePtr := &style
-	var nilStylePtr *rich.Style
-	transition := NewTransition(1, "linear", 0)
-	transA := NewTransitions()
+	var nilStylePtr *richstyle.Style
+	transition := txcss.NewTransition(1, "linear", 0)
+	transA := txcss.NewTransitions()
 	transA.Set("width", transition)
-	transB := NewTransitions()
-	transB.Set("width", NewTransition(2, "linear", 0))
+	transB := txcss.NewTransitions()
+	transB.Set("width", txcss.NewTransition(2, "linear", 0))
 
-	if !styleRuleValuesEqual(nil, nil) || styleRuleValuesEqual(nil, 1) || styleRuleValuesEqual(1, nil) {
+	if !txcss.StyleRuleValuesEqual(nil, nil) || txcss.StyleRuleValuesEqual(nil, 1) || txcss.StyleRuleValuesEqual(1, nil) {
 		t.Error("nil equality mismatch")
 	}
-	if !styleRuleValuesEqual(style, style) || !styleRuleValuesEqual(style, rich.MustParseStyle("bold")) {
+	if !txcss.StyleRuleValuesEqual(style, style) || !txcss.StyleRuleValuesEqual(style, richstyle.MustParseStyle("bold")) {
 		t.Error("rich.Style equality mismatch")
 	}
-	if styleRuleValuesEqual(style, "bold") {
+	if txcss.StyleRuleValuesEqual(style, "bold") {
 		t.Error("rich.Style vs string should be false")
 	}
-	if !styleRuleValuesEqual(stylePtr, stylePtr) || !styleRuleValuesEqual(stylePtr, &style) {
+	if !txcss.StyleRuleValuesEqual(stylePtr, stylePtr) || !txcss.StyleRuleValuesEqual(stylePtr, &style) {
 		t.Error("*rich.Style equality mismatch")
 	}
-	if !styleRuleValuesEqual(nilStylePtr, nilStylePtr) {
+	if !txcss.StyleRuleValuesEqual(nilStylePtr, nilStylePtr) {
 		t.Error("nil *rich.Style equality mismatch")
 	}
-	if styleRuleValuesEqual(nilStylePtr, stylePtr) || styleRuleValuesEqual(stylePtr, nilStylePtr) {
+	if txcss.StyleRuleValuesEqual(nilStylePtr, stylePtr) || txcss.StyleRuleValuesEqual(stylePtr, nilStylePtr) {
 		t.Error("nil vs non-nil *rich.Style = true")
 	}
-	if styleRuleValuesEqual(stylePtr, style) {
+	if txcss.StyleRuleValuesEqual(stylePtr, style) {
 		t.Error("*rich.Style vs rich.Style = true")
 	}
-	if !styleRuleValuesEqual(transition, transition) || styleRuleValuesEqual(transition, "x") {
+	if !txcss.StyleRuleValuesEqual(transition, transition) || txcss.StyleRuleValuesEqual(transition, "x") {
 		t.Error("Transition equality mismatch")
 	}
-	if !styleRuleValuesEqual(transA, transA) || styleRuleValuesEqual(transA, "x") {
+	if !txcss.StyleRuleValuesEqual(transA, transA) || txcss.StyleRuleValuesEqual(transA, "x") {
 		t.Error("Transitions equality mismatch")
 	}
-	if !styleRuleValuesEqual(transA, map[string]Transition{"width": transition}) {
+	if !txcss.StyleRuleValuesEqual(transA, map[string]txcss.Transition{"width": transition}) {
 		t.Error("Transitions vs map equality failed")
 	}
-	if styleRuleValuesEqual(transA, transB) {
+	if txcss.StyleRuleValuesEqual(transA, transB) {
 		t.Error("Transitions different values should be false")
 	}
-	if !styleRuleValuesEqual(map[string]Transition{"width": transition}, map[string]Transition{"width": transition}) {
+	if !txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, map[string]txcss.Transition{"width": transition}) {
 		t.Error("map vs map equal failed")
 	}
-	if styleRuleValuesEqual(map[string]Transition{"width": transition}, map[string]Transition{"width": transition, "height": transition}) {
+	if txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, map[string]txcss.Transition{"width": transition, "height": transition}) {
 		t.Error("map length mismatch = true")
 	}
-	if styleRuleValuesEqual(map[string]Transition{"width": transition}, map[string]Transition{"height": transition}) {
+	if txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, map[string]txcss.Transition{"height": transition}) {
 		t.Error("map missing key = true")
 	}
-	if styleRuleValuesEqual(map[string]Transition{"width": transition}, map[string]Transition{"width": NewTransition(2, "linear", 0)}) {
+	if txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, map[string]txcss.Transition{"width": txcss.NewTransition(2, "linear", 0)}) {
 		t.Error("map different value = true")
 	}
-	if !styleRuleValuesEqual(map[string]Transition{"width": transition}, transA) {
+	if !txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, transA) {
 		t.Error("map vs Transitions equal failed")
 	}
-	if styleRuleValuesEqual(map[string]Transition{"width": transition}, "x") {
+	if txcss.StyleRuleValuesEqual(map[string]txcss.Transition{"width": transition}, "x") {
 		t.Error("map vs non-transition = true")
 	}
-	if styleRuleValuesEqual(transA, map[string]Transition{"height": transition}) {
+	if txcss.StyleRuleValuesEqual(transA, map[string]txcss.Transition{"height": transition}) {
 		t.Error("Transitions missing key = true")
 	}
-	if styleRuleValuesEqual(transA, map[string]Transition{"width": NewTransition(3, "linear", 0)}) {
+	if txcss.StyleRuleValuesEqual(transA, map[string]txcss.Transition{"width": txcss.NewTransition(3, "linear", 0)}) {
 		t.Error("Transitions map diff value = true")
 	}
-	if !styleRuleValuesEqual(1, 1.0) || styleRuleValuesEqual(1, "1") {
+	if !txcss.StyleRuleValuesEqual(1, 1.0) || txcss.StyleRuleValuesEqual(1, "1") {
 		t.Error("number equality mismatch")
 	}
-	if !styleRuleValuesEqual("a", "a") || styleRuleValuesEqual("a", "b") {
+	if !txcss.StyleRuleValuesEqual("a", "a") || txcss.StyleRuleValuesEqual("a", "b") {
 		t.Error("fallback equality mismatch")
 	}
 
 	// Direct styleTransitionsEqualMap branches.
-	if styleTransitionsEqualMap(transA, map[string]Transition{"width": transition, "height": transition}) {
+	if txcss.StyleTransitionsEqualMap(transA, map[string]txcss.Transition{"width": transition, "height": transition}) {
 		t.Error("length mismatch = true")
 	}
-	if styleTransitionsEqualMap(transA, map[string]Transition{"height": transition}) {
+	if txcss.StyleTransitionsEqualMap(transA, map[string]txcss.Transition{"height": transition}) {
 		t.Error("missing key = true")
 	}
-	if styleTransitionsEqualMap(transA, map[string]Transition{"width": NewTransition(9, "linear", 0)}) {
+	if txcss.StyleTransitionsEqualMap(transA, map[string]txcss.Transition{"width": txcss.NewTransition(9, "linear", 0)}) {
 		t.Error("value mismatch = true")
 	}
-	if !styleTransitionsEqualMap(transA, map[string]Transition{"width": transition}) {
+	if !txcss.StyleTransitionsEqualMap(transA, map[string]txcss.Transition{"width": transition}) {
 		t.Error("equal map = false")
 	}
 
 	// cssRulesEqual missing key branch.
-	first := RulesMap{"a": 1, "b": 2}
-	second := RulesMap{"a": 1, "c": 2}
-	if cssRulesEqual(first, second) {
+	first := txcss.RulesMap{"a": 1, "b": 2}
+	second := txcss.RulesMap{"a": 1, "c": 2}
+	if txcss.CssRulesEqual(first, second) {
 		t.Error("cssRulesEqual missing key = true")
 	}
-	if cssRulesEqual(RulesMap{"a": 1}, RulesMap{"a": 2}) {
+	if txcss.CssRulesEqual(txcss.RulesMap{"a": 1}, txcss.RulesMap{"a": 2}) {
 		t.Error("cssRulesEqual different value = true")
 	}
-	if !cssRulesEqual(RulesMap{"a": 1}, RulesMap{"a": 1.0}) {
+	if !txcss.CssRulesEqual(txcss.RulesMap{"a": 1}, txcss.RulesMap{"a": 1.0}) {
 		t.Error("cssRulesEqual equal numbers = false")
 	}
 }
 
 func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 	// styleRuleStringValue / styleStyleStringValue.
-	if got := styleRuleStringValue(nil); got != "None" {
+	if got := txcss.StyleRuleStringValue(nil); got != "None" {
 		t.Errorf("styleRuleStringValue(nil) = %q", got)
 	}
-	if got := styleRuleStringValue("text"); got != "text" {
+	if got := txcss.StyleRuleStringValue("text"); got != "text" {
 		t.Errorf("styleRuleStringValue(string) = %q", got)
 	}
-	style := rich.MustParseStyle("bold")
-	if got := styleStyleStringValue(style); got == "" {
+	style := richstyle.MustParseStyle("bold")
+	if got := txcss.StyleStyleStringValue(style); got == "" {
 		t.Error("styleStyleStringValue(rich.Style) empty")
 	}
-	if got := styleStyleStringValue(&style); got == "" {
+	if got := txcss.StyleStyleStringValue(&style); got == "" {
 		t.Error("styleStyleStringValue(*rich.Style) empty")
 	}
-	if got := styleStyleStringValue((*rich.Style)(nil)); got != "None" {
+	if got := txcss.StyleStyleStringValue((*richstyle.Style)(nil)); got != "None" {
 		t.Errorf("styleStyleStringValue(nil *Style) = %q", got)
 	}
-	if got := styleStyleStringValue(nil); got != "None" {
+	if got := txcss.StyleStyleStringValue(nil); got != "None" {
 		t.Errorf("styleStyleStringValue(nil) = %q", got)
 	}
-	if got := styleStyleStringValue("raw"); got != "raw" {
+	if got := txcss.StyleStyleStringValue("raw"); got != "raw" {
 		t.Errorf("styleStyleStringValue(string) = %q", got)
 	}
-	if got := styleScalarPtrString(nil); got != "None" {
+	if got := txcss.StyleScalarPtrString(nil); got != "None" {
 		t.Errorf("styleScalarPtrString(nil) = %q", got)
 	}
-	if got := styleScalarPtrString(&Scalar{Value: 2, Unit: UnitCells}); got == "" {
+	if got := txcss.StyleScalarPtrString(&txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells}); got == "" {
 		t.Error("styleScalarPtrString non-nil empty")
 	}
 
 	// CSSLines branches: only constrain_x, constrain_y, subtitle-text-style,
 	// pointer hatch and nil border edge value.
-	s := NewStyles()
+	s := txcss.NewStyles()
 	s.Rules["constrain_x"] = "none"
-	s.Rules["hatch"] = &HatchStyle{Character: "x", Color: NewColor(255, 0, 0)}
+	s.Rules["hatch"] = &txcss.HatchStyle{Character: "x", Color: txcolor.NewColor(255, 0, 0)}
 	s.Rules["border_subtitle_text_style"] = "bold"
 	lines := s.CSSLines()
 	joined := ""
@@ -412,26 +416,26 @@ func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 	if !containsSubstring(joined, "subtitle-text-style:") {
 		t.Errorf("CSSLines subtitle-text-style missing: %q", joined)
 	}
-	s2 := NewStyles()
+	s2 := txcss.NewStyles()
 	s2.Rules["constrain_y"] = "inside"
 	if got := s2.CSS(); !containsSubstring(got, "constrain-y: inside") {
 		t.Errorf("CSSLines constrain-y missing: %q", got)
 	}
 	// Border edge with nil value is skipped.
-	s3 := NewStyles()
+	s3 := txcss.NewStyles()
 	s3.Rules["border_top"] = nil
 	if got := s3.CSSLines(); len(got) != 0 {
 		t.Errorf("CSSLines nil border edge = %v", got)
 	}
 	// Border with all equal edges.
-	s4 := NewStyles()
+	s4 := txcss.NewStyles()
 	s4.SetBorder([]any{"solid", "red"})
 	if got := s4.CSS(); !containsSubstring(got, "border: solid") {
 		t.Errorf("CSSLines equal border = %q", got)
 	}
 
 	// NewRenderStyles with nil base/inline and CSSLines in render mode.
-	r := NewRenderStyles(nil, nil, nil)
+	r := txcss.NewRenderStyles(nil, nil, nil)
 	if r.Base() == nil || r.Inline() == nil {
 		t.Error("NewRenderStyles nil defaults are nil")
 	}
@@ -441,21 +445,21 @@ func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 	if r.RichStyle().IsNull() == false {
 		t.Error("RichStyle(nil node) should be null")
 	}
-	r2 := NewRenderStyles("not-a-node", NewStyles(), NewStyles())
+	r2 := txcss.NewRenderStyles("not-a-node", txcss.NewStyles(), txcss.NewStyles())
 	if !r2.RichStyle().IsNull() {
 		t.Error("RichStyle(non-node) should be null")
 	}
 	node := newMockStyleNode()
 	node.richStyle = style
-	r3 := NewRenderStyles(node, nil, nil)
+	r3 := txcss.NewRenderStyles(node, nil, nil)
 	if !r3.RichStyle().Equal(style) {
 		t.Errorf("RichStyle(node) = %v", r3.RichStyle())
 	}
 	// RenderStyles Equal.
-	if !r.Equal(NewRenderStyles(nil, NewStyles(), NewStyles())) {
+	if !r.Equal(txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())) {
 		t.Error("two empty renders should be equal")
 	}
-	different := NewRenderStyles("not-a-node", NewStyles(WithStylesRules(RulesMap{"width": 1})), NewStyles())
+	different := txcss.NewRenderStyles("not-a-node", txcss.NewStyles(txcss.WithStylesRules(txcss.RulesMap{"width": 1})), txcss.NewStyles())
 	if r.Equal(different) {
 		t.Error("empty render should not equal differing render")
 	}
@@ -463,12 +467,12 @@ func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 	if r.Equal(nil) || r.Equal("x") {
 		t.Error("Equal non-render or nil = true")
 	}
-	base := NewStyles()
+	base := txcss.NewStyles()
 	base.SetWidth(1)
-	inline := NewStyles()
+	inline := txcss.NewStyles()
 	inline.SetWidth(2)
-	ra := NewRenderStyles(nil, base, inline)
-	rb := NewRenderStyles(nil, base.Copy(), inline.Copy())
+	ra := txcss.NewRenderStyles(nil, base, inline)
+	rb := txcss.NewRenderStyles(nil, base.Copy(), inline.Copy())
 	if !ra.Equal(rb) {
 		t.Error("Equal render copies = false")
 	}
@@ -477,11 +481,11 @@ func TestCoverageStylesCSSLinesAndRenderStyles(t *testing.T) {
 		t.Error("Equal after mutation = true")
 	}
 	// RenderStyles with nil baseStyles/inlineStyles fields.
-	empty := &RenderStyles{}
+	empty := &txcss.RenderStyles{}
 	if empty.Equal(ra) {
 		t.Error("empty Equal = true")
 	}
-	empty2 := &RenderStyles{}
+	empty2 := &txcss.RenderStyles{}
 	if !empty.Equal(empty2) {
 		t.Error("both empty RenderStyles should be equal")
 	}

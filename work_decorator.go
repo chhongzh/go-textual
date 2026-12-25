@@ -9,6 +9,7 @@ import (
 
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // work_decorator.go is a Go port of textual/_work_decorator.py.
@@ -215,7 +216,7 @@ func Work(node any, method any, args []any, options ...WorkOption) (*Worker, err
 	}
 	dom := domNodeOf(node)
 	if dom == nil {
-		return nil, NewDOMError("work decorator requires a DOMNode")
+		return nil, txtexterrors.NewDOMError("work decorator requires a DOMNode")
 	}
 
 	var description string

@@ -339,7 +339,7 @@ type TabbedContent struct {
 
 // NewTabbedContent creates a TabbedContent.
 //
-// Options may be titles (string, *Content or *rich.Text), TabPane widgets (a
+// Options may be titles (string, *Content or *richcore.Text), TabPane widgets (a
 // Go convenience for initial panes), TabbedContentOption values (e.g.
 // WithTabbedContentInitial) and WidgetOption values (name, id, classes,
 // disabled).

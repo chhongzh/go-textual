@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // ---------------------------------------------------------------------------
@@ -212,7 +214,7 @@ func hitTexts(hits []CommandHit) []string {
 func TestCommandHitConstruction(t *testing.T) {
 	callback := func() {}
 	content := NewContent("content display")
-	richText := rich.NewText("rich display")
+	richText := richcore.NewText("rich display")
 
 	tests := []struct {
 		name       string
@@ -490,7 +492,7 @@ func TestCommandDisplayText(t *testing.T) {
 		{"string", "hello", "hello"},
 		{"content pointer", NewContent("from content"), "from content"},
 		{"content value", *NewContent("content value"), "content value"},
-		{"rich text pointer", rich.NewText("from rich"), "from rich"},
+		{"rich text pointer", richcore.NewText("from rich"), "from rich"},
 		{"integer", 42, "42"},
 	}
 	for _, test := range tests {
@@ -728,7 +730,7 @@ func TestCommandSimpleProviderSearch(t *testing.T) {
 
 func TestCommandSimpleProviderMatchStyle(t *testing.T) {
 	callback := func() {}
-	style := NewStyle(WithStyleBold(true), WithStyleForeground(Color{R: 1, G: 0, B: 0, A: 1}))
+	style := NewStyle(WithStyleBold(true), WithStyleForeground(txcolor.Color{R: 1, G: 0, B: 0, A: 1}))
 	factory, err := NewSimpleProviderFactory([]CommandListItem{NewSimpleCommand("hello", callback)})
 	if err != nil {
 		t.Fatalf("NewSimpleProviderFactory: %v", err)
@@ -1765,7 +1767,7 @@ func TestCommandPaletteClassConfiguration(t *testing.T) {
 		{"up", "command_list('cursor_up')", "Previous command", false},
 	}
 	for index, raw := range rawBindings {
-		binding, ok := raw.(Binding)
+		binding, ok := raw.(txbinding.Binding)
 		if !ok {
 			t.Fatalf("binding %d type = %T, want Binding", index, raw)
 		}
@@ -2393,7 +2395,7 @@ func TestCommandDisplayTextStringer(t *testing.T) {
 	if got := commandDisplayText(nilContent); got != "None" {
 		t.Errorf("commandDisplayText(nil *Content) = %q", got)
 	}
-	var nilText *rich.Text
+	var nilText *richcore.Text
 	if got := commandDisplayText(nilText); got != "None" {
 		t.Errorf("commandDisplayText(nil *Text) = %q", got)
 	}

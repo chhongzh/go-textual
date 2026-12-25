@@ -14,7 +14,10 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -350,19 +353,19 @@ func wtrEqualStrings(got, want []string) bool {
 	return true
 }
 
-func wtrVisible(region Region) bool {
+func wtrVisible(region txgeom.Region) bool {
 	return !region.IsEmpty()
 }
 
 // wtrRegion returns the region of the widget with the given ID inside tc.
-func wtrRegion(tc *TabbedContent, id string) Region {
+func wtrRegion(tc *TabbedContent, id string) txgeom.Region {
 	node, err := tc.QueryOne("#" + id)
 	if err != nil {
-		return Region{}
+		return txgeom.Region{}
 	}
 	widget := widgetOf(node)
 	if widget == nil {
-		return Region{}
+		return txgeom.Region{}
 	}
 	return widget.Region()
 }
@@ -575,8 +578,8 @@ func TestRuleDefaultsClassesAndSizes(t *testing.T) {
 		t.Error("NewVerticalRule orientation")
 	}
 
-	container := Size{Width: 30, Height: 5}
-	viewport := Size{Width: 80, Height: 24}
+	container := txgeom.Size{Width: 30, Height: 5}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 	if got := rule.GetContentWidth(container, viewport); got != 30 {
 		t.Errorf("horizontal GetContentWidth = %d, want 30", got)
 	}
@@ -593,18 +596,18 @@ func TestRuleDefaultsClassesAndSizes(t *testing.T) {
 }
 
 func TestRuleRenderables(t *testing.T) {
-	style := rich.NullStyle()
+	style := richstyle.NullStyle()
 	hr := NewHorizontalRuleRenderable("─", style, 5)
-	segments := hr.Render(nil, rich.ConsoleOptions{})
+	segments := hr.Render(nil, richgeometry.ConsoleOptions{})
 	if len(segments) != 1 || segments[0].Text != "─────" {
 		t.Errorf("horizontal segments = %#v", segments)
 	}
-	if nilHR := (*HorizontalRuleRenderable)(nil); nilHR.Render(nil, rich.ConsoleOptions{}) != nil {
+	if nilHR := (*HorizontalRuleRenderable)(nil); nilHR.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Error("nil HorizontalRuleRenderable should render no segments")
 	}
 
 	vr := NewVerticalRuleRenderable("│", style, 3)
-	vsegments := vr.Render(nil, rich.ConsoleOptions{})
+	vsegments := vr.Render(nil, richgeometry.ConsoleOptions{})
 	wantTexts := []string{"│", "\n", "│", "\n", "│"}
 	if len(vsegments) != len(wantTexts) {
 		t.Fatalf("vertical segments = %#v, want %d segments", vsegments, len(wantTexts))
@@ -614,10 +617,10 @@ func TestRuleRenderables(t *testing.T) {
 			t.Errorf("vertical segment %d = %q, want %q", index, vsegments[index].Text, want)
 		}
 	}
-	if got := NewVerticalRuleRenderable("│", style, 0).Render(nil, rich.ConsoleOptions{}); got != nil {
+	if got := NewVerticalRuleRenderable("│", style, 0).Render(nil, richgeometry.ConsoleOptions{}); got != nil {
 		t.Errorf("zero-height vertical segments = %#v, want nil", got)
 	}
-	if nilVR := (*VerticalRuleRenderable)(nil); nilVR.Render(nil, rich.ConsoleOptions{}) != nil {
+	if nilVR := (*VerticalRuleRenderable)(nil); nilVR.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Error("nil VerticalRuleRenderable should render no segments")
 	}
 }
@@ -802,7 +805,7 @@ func TestTabRelabel(t *testing.T) {
 	if tab.LabelText() != "Moya" {
 		t.Errorf("LabelText = %q, want Moya", tab.LabelText())
 	}
-	if err := tab.SetLabel(rich.NewText("Pilot")); err != nil {
+	if err := tab.SetLabel(richcore.NewText("Pilot")); err != nil {
 		t.Fatalf("SetLabel(Text): %v", err)
 	}
 	if tab.LabelText() != "Pilot" {
@@ -1466,7 +1469,7 @@ func TestTabsMouseNavigation(t *testing.T) {
 			if tabs.Active() != "tab-2" || tabs.ActiveTab().ID() != "tab-2" {
 				t.Errorf("after click #tab-2: active=%q activeTab=%v", tabs.Active(), tabs.ActiveTab())
 			}
-			if _, err := pilot.Click("Underline", WithMouseOffset(Offset{X: 2, Y: 0})); err != nil {
+			if _, err := pilot.Click("Underline", WithMouseOffset(txgeom.Offset{X: 2, Y: 0})); err != nil {
 				return err
 			}
 			if err := wtrSettle(pilot); err != nil {
@@ -1495,7 +1498,7 @@ func TestTabsMouseNavigation(t *testing.T) {
 			if err := wtrSettle(pilot); err != nil {
 				return err
 			}
-			if _, err := pilot.Click(tabs, WithMouseOffset(Offset{X: 14, Y: 2})); err != nil {
+			if _, err := pilot.Click(tabs, WithMouseOffset(txgeom.Offset{X: 14, Y: 2})); err != nil {
 				return err
 			}
 			if err := wtrSettle(pilot); err != nil {
@@ -1636,7 +1639,7 @@ func TestTabsMessages(t *testing.T) {
 				if err := pilot.Pause(); err != nil {
 					return err
 				}
-				if _, err := pilot.Click("Underline", WithMouseOffset(Offset{X: 2, Y: 0})); err != nil {
+				if _, err := pilot.Click("Underline", WithMouseOffset(txgeom.Offset{X: 2, Y: 0})); err != nil {
 					return err
 				}
 				if err := pilot.Pause(); err != nil {

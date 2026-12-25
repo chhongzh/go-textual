@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -315,12 +315,12 @@ func (b *ProgressBarBar) Render() any {
 	if *percentage >= 1 {
 		component = "bar--complete"
 	}
-	barStyle := b.GetComponentRichStyle(component, rich.NullStyle())
+	barStyle := b.GetComponentRichStyle(component, richstyle.NullStyle())
 	width := float64(b.Size().Width)
 	options := []BarOption{
 		WithBarHighlightRange(0, width*(*percentage)),
-		WithBarHighlightStyle(rich.StyleFromColor(barStyle.Color)),
-		WithBarBackgroundStyle(rich.StyleFromColor(barStyle.Bgcolor)),
+		WithBarHighlightStyle(richstyle.StyleFromColor(barStyle.Color)),
+		WithBarBackgroundStyle(richstyle.StyleFromColor(barStyle.Bgcolor)),
 		WithBarGradient(b.Gradient()),
 	}
 	return b.newBarRenderable(options...)
@@ -356,11 +356,11 @@ func (b *ProgressBarBar) RenderIndeterminate() any {
 		start -= highlightedBarWidth
 		end = start + highlightedBarWidth
 	}
-	barStyle := b.GetComponentRichStyle("bar--indeterminate", rich.NullStyle())
+	barStyle := b.GetComponentRichStyle("bar--indeterminate", richstyle.NullStyle())
 	return b.newBarRenderable(
 		WithBarHighlightRange(math.Max(0, start), math.Min(end, float64(width))),
-		WithBarHighlightStyle(rich.StyleFromColor(barStyle.Color)),
-		WithBarBackgroundStyle(rich.StyleFromColor(barStyle.Bgcolor)),
+		WithBarHighlightStyle(richstyle.StyleFromColor(barStyle.Color)),
+		WithBarBackgroundStyle(richstyle.StyleFromColor(barStyle.Bgcolor)),
 	)
 }
 

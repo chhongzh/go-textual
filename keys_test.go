@@ -6,171 +6,175 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
 // TestKeysConstants verifies that every Python Keys enum member is present
 // with the identical string value.
 func TestKeysConstants(t *testing.T) {
 	tests := []struct {
-		key  Keys
+		key  txkeys.Keys
 		want string
 	}{
-		{KeysEscape, "escape"},
-		{KeysShiftEscape, "shift+escape"},
-		{KeysReturn, "return"},
-		{KeysControlAt, "ctrl+@"},
-		{KeysControlA, "ctrl+a"},
-		{KeysControlB, "ctrl+b"},
-		{KeysControlC, "ctrl+c"},
-		{KeysControlD, "ctrl+d"},
-		{KeysControlE, "ctrl+e"},
-		{KeysControlF, "ctrl+f"},
-		{KeysControlG, "ctrl+g"},
-		{KeysControlH, "ctrl+h"},
-		{KeysControlI, "ctrl+i"},
-		{KeysControlJ, "ctrl+j"},
-		{KeysControlK, "ctrl+k"},
-		{KeysControlL, "ctrl+l"},
-		{KeysControlM, "ctrl+m"},
-		{KeysControlN, "ctrl+n"},
-		{KeysControlO, "ctrl+o"},
-		{KeysControlP, "ctrl+p"},
-		{KeysControlQ, "ctrl+q"},
-		{KeysControlR, "ctrl+r"},
-		{KeysControlS, "ctrl+s"},
-		{KeysControlT, "ctrl+t"},
-		{KeysControlU, "ctrl+u"},
-		{KeysControlV, "ctrl+v"},
-		{KeysControlW, "ctrl+w"},
-		{KeysControlX, "ctrl+x"},
-		{KeysControlY, "ctrl+y"},
-		{KeysControlZ, "ctrl+z"},
-		{KeysControl1, "ctrl+1"},
-		{KeysControl2, "ctrl+2"},
-		{KeysControl3, "ctrl+3"},
-		{KeysControl4, "ctrl+4"},
-		{KeysControl5, "ctrl+5"},
-		{KeysControl6, "ctrl+6"},
-		{KeysControl7, "ctrl+7"},
-		{KeysControl8, "ctrl+8"},
-		{KeysControl9, "ctrl+9"},
-		{KeysControl0, "ctrl+0"},
-		{KeysControlShift1, "ctrl+shift+1"},
-		{KeysControlShift2, "ctrl+shift+2"},
-		{KeysControlShift3, "ctrl+shift+3"},
-		{KeysControlShift4, "ctrl+shift+4"},
-		{KeysControlShift5, "ctrl+shift+5"},
-		{KeysControlShift6, "ctrl+shift+6"},
-		{KeysControlShift7, "ctrl+shift+7"},
-		{KeysControlShift8, "ctrl+shift+8"},
-		{KeysControlShift9, "ctrl+shift+9"},
-		{KeysControlShift0, "ctrl+shift+0"},
-		{KeysControlBackslash, "ctrl+backslash"},
-		{KeysControlSquareClose, "ctrl+right_square_bracket"},
-		{KeysControlCircumflex, "ctrl+circumflex_accent"},
-		{KeysControlUnderscore, "ctrl+underscore"},
-		{KeysLeft, "left"},
-		{KeysRight, "right"},
-		{KeysUp, "up"},
-		{KeysDown, "down"},
-		{KeysHome, "home"},
-		{KeysEnd, "end"},
-		{KeysInsert, "insert"},
-		{KeysDelete, "delete"},
-		{KeysPageUp, "pageup"},
-		{KeysPageDown, "pagedown"},
-		{KeysControlLeft, "ctrl+left"},
-		{KeysControlRight, "ctrl+right"},
-		{KeysControlUp, "ctrl+up"},
-		{KeysControlDown, "ctrl+down"},
-		{KeysControlHome, "ctrl+home"},
-		{KeysControlEnd, "ctrl+end"},
-		{KeysControlInsert, "ctrl+insert"},
-		{KeysControlDelete, "ctrl+delete"},
-		{KeysControlPageUp, "ctrl+pageup"},
-		{KeysControlPageDown, "ctrl+pagedown"},
-		{KeysShiftLeft, "shift+left"},
-		{KeysShiftRight, "shift+right"},
-		{KeysShiftUp, "shift+up"},
-		{KeysShiftDown, "shift+down"},
-		{KeysShiftHome, "shift+home"},
-		{KeysShiftEnd, "shift+end"},
-		{KeysShiftInsert, "shift+insert"},
-		{KeysShiftDelete, "shift+delete"},
-		{KeysShiftPageUp, "shift+pageup"},
-		{KeysShiftPageDown, "shift+pagedown"},
-		{KeysControlShiftLeft, "ctrl+shift+left"},
-		{KeysControlShiftRight, "ctrl+shift+right"},
-		{KeysControlShiftUp, "ctrl+shift+up"},
-		{KeysControlShiftDown, "ctrl+shift+down"},
-		{KeysControlShiftHome, "ctrl+shift+home"},
-		{KeysControlShiftEnd, "ctrl+shift+end"},
-		{KeysControlShiftInsert, "ctrl+shift+insert"},
-		{KeysControlShiftDelete, "ctrl+shift+delete"},
-		{KeysControlShiftPageUp, "ctrl+shift+pageup"},
-		{KeysControlShiftPageDown, "ctrl+shift+pagedown"},
-		{KeysBackTab, "shift+tab"},
-		{KeysF1, "f1"},
-		{KeysF2, "f2"},
-		{KeysF3, "f3"},
-		{KeysF4, "f4"},
-		{KeysF5, "f5"},
-		{KeysF6, "f6"},
-		{KeysF7, "f7"},
-		{KeysF8, "f8"},
-		{KeysF9, "f9"},
-		{KeysF10, "f10"},
-		{KeysF11, "f11"},
-		{KeysF12, "f12"},
-		{KeysF13, "f13"},
-		{KeysF14, "f14"},
-		{KeysF15, "f15"},
-		{KeysF16, "f16"},
-		{KeysF17, "f17"},
-		{KeysF18, "f18"},
-		{KeysF19, "f19"},
-		{KeysF20, "f20"},
-		{KeysF21, "f21"},
-		{KeysF22, "f22"},
-		{KeysF23, "f23"},
-		{KeysF24, "f24"},
-		{KeysControlF1, "ctrl+f1"},
-		{KeysControlF2, "ctrl+f2"},
-		{KeysControlF3, "ctrl+f3"},
-		{KeysControlF4, "ctrl+f4"},
-		{KeysControlF5, "ctrl+f5"},
-		{KeysControlF6, "ctrl+f6"},
-		{KeysControlF7, "ctrl+f7"},
-		{KeysControlF8, "ctrl+f8"},
-		{KeysControlF9, "ctrl+f9"},
-		{KeysControlF10, "ctrl+f10"},
-		{KeysControlF11, "ctrl+f11"},
-		{KeysControlF12, "ctrl+f12"},
-		{KeysControlF13, "ctrl+f13"},
-		{KeysControlF14, "ctrl+f14"},
-		{KeysControlF15, "ctrl+f15"},
-		{KeysControlF16, "ctrl+f16"},
-		{KeysControlF17, "ctrl+f17"},
-		{KeysControlF18, "ctrl+f18"},
-		{KeysControlF19, "ctrl+f19"},
-		{KeysControlF20, "ctrl+f20"},
-		{KeysControlF21, "ctrl+f21"},
-		{KeysControlF22, "ctrl+f22"},
-		{KeysControlF23, "ctrl+f23"},
-		{KeysControlF24, "ctrl+f24"},
-		{KeysAny, "<any>"},
-		{KeysScrollUp, "<scroll-up>"},
-		{KeysScrollDown, "<scroll-down>"},
-		{KeysIgnore, "<ignore>"},
-		{KeysControlSpace, "ctrl-at"},
-		{KeysTab, "tab"},
-		{KeysSpace, "space"},
-		{KeysEnter, "enter"},
-		{KeysBackspace, "backspace"},
-		{KeysShiftControlLeft, "ctrl+shift+left"},
-		{KeysShiftControlRight, "ctrl+shift+right"},
-		{KeysShiftControlHome, "ctrl+shift+home"},
-		{KeysShiftControlEnd, "ctrl+shift+end"},
+		{txkeys.KeysEscape, "escape"},
+		{txkeys.KeysShiftEscape, "shift+escape"},
+		{txkeys.KeysReturn, "return"},
+		{txkeys.KeysControlAt, "ctrl+@"},
+		{txkeys.KeysControlA, "ctrl+a"},
+		{txkeys.KeysControlB, "ctrl+b"},
+		{txkeys.KeysControlC, "ctrl+c"},
+		{txkeys.KeysControlD, "ctrl+d"},
+		{txkeys.KeysControlE, "ctrl+e"},
+		{txkeys.KeysControlF, "ctrl+f"},
+		{txkeys.KeysControlG, "ctrl+g"},
+		{txkeys.KeysControlH, "ctrl+h"},
+		{txkeys.KeysControlI, "ctrl+i"},
+		{txkeys.KeysControlJ, "ctrl+j"},
+		{txkeys.KeysControlK, "ctrl+k"},
+		{txkeys.KeysControlL, "ctrl+l"},
+		{txkeys.KeysControlM, "ctrl+m"},
+		{txkeys.KeysControlN, "ctrl+n"},
+		{txkeys.KeysControlO, "ctrl+o"},
+		{txkeys.KeysControlP, "ctrl+p"},
+		{txkeys.KeysControlQ, "ctrl+q"},
+		{txkeys.KeysControlR, "ctrl+r"},
+		{txkeys.KeysControlS, "ctrl+s"},
+		{txkeys.KeysControlT, "ctrl+t"},
+		{txkeys.KeysControlU, "ctrl+u"},
+		{txkeys.KeysControlV, "ctrl+v"},
+		{txkeys.KeysControlW, "ctrl+w"},
+		{txkeys.KeysControlX, "ctrl+x"},
+		{txkeys.KeysControlY, "ctrl+y"},
+		{txkeys.KeysControlZ, "ctrl+z"},
+		{txkeys.KeysControl1, "ctrl+1"},
+		{txkeys.KeysControl2, "ctrl+2"},
+		{txkeys.KeysControl3, "ctrl+3"},
+		{txkeys.KeysControl4, "ctrl+4"},
+		{txkeys.KeysControl5, "ctrl+5"},
+		{txkeys.KeysControl6, "ctrl+6"},
+		{txkeys.KeysControl7, "ctrl+7"},
+		{txkeys.KeysControl8, "ctrl+8"},
+		{txkeys.KeysControl9, "ctrl+9"},
+		{txkeys.KeysControl0, "ctrl+0"},
+		{txkeys.KeysControlShift1, "ctrl+shift+1"},
+		{txkeys.KeysControlShift2, "ctrl+shift+2"},
+		{txkeys.KeysControlShift3, "ctrl+shift+3"},
+		{txkeys.KeysControlShift4, "ctrl+shift+4"},
+		{txkeys.KeysControlShift5, "ctrl+shift+5"},
+		{txkeys.KeysControlShift6, "ctrl+shift+6"},
+		{txkeys.KeysControlShift7, "ctrl+shift+7"},
+		{txkeys.KeysControlShift8, "ctrl+shift+8"},
+		{txkeys.KeysControlShift9, "ctrl+shift+9"},
+		{txkeys.KeysControlShift0, "ctrl+shift+0"},
+		{txkeys.KeysControlBackslash, "ctrl+backslash"},
+		{txkeys.KeysControlSquareClose, "ctrl+right_square_bracket"},
+		{txkeys.KeysControlCircumflex, "ctrl+circumflex_accent"},
+		{txkeys.KeysControlUnderscore, "ctrl+underscore"},
+		{txkeys.KeysLeft, "left"},
+		{txkeys.KeysRight, "right"},
+		{txkeys.KeysUp, "up"},
+		{txkeys.KeysDown, "down"},
+		{txkeys.KeysHome, "home"},
+		{txkeys.KeysEnd, "end"},
+		{txkeys.KeysInsert, "insert"},
+		{txkeys.KeysDelete, "delete"},
+		{txkeys.KeysPageUp, "pageup"},
+		{txkeys.KeysPageDown, "pagedown"},
+		{txkeys.KeysControlLeft, "ctrl+left"},
+		{txkeys.KeysControlRight, "ctrl+right"},
+		{txkeys.KeysControlUp, "ctrl+up"},
+		{txkeys.KeysControlDown, "ctrl+down"},
+		{txkeys.KeysControlHome, "ctrl+home"},
+		{txkeys.KeysControlEnd, "ctrl+end"},
+		{txkeys.KeysControlInsert, "ctrl+insert"},
+		{txkeys.KeysControlDelete, "ctrl+delete"},
+		{txkeys.KeysControlPageUp, "ctrl+pageup"},
+		{txkeys.KeysControlPageDown, "ctrl+pagedown"},
+		{txkeys.KeysShiftLeft, "shift+left"},
+		{txkeys.KeysShiftRight, "shift+right"},
+		{txkeys.KeysShiftUp, "shift+up"},
+		{txkeys.KeysShiftDown, "shift+down"},
+		{txkeys.KeysShiftHome, "shift+home"},
+		{txkeys.KeysShiftEnd, "shift+end"},
+		{txkeys.KeysShiftInsert, "shift+insert"},
+		{txkeys.KeysShiftDelete, "shift+delete"},
+		{txkeys.KeysShiftPageUp, "shift+pageup"},
+		{txkeys.KeysShiftPageDown, "shift+pagedown"},
+		{txkeys.KeysControlShiftLeft, "ctrl+shift+left"},
+		{txkeys.KeysControlShiftRight, "ctrl+shift+right"},
+		{txkeys.KeysControlShiftUp, "ctrl+shift+up"},
+		{txkeys.KeysControlShiftDown, "ctrl+shift+down"},
+		{txkeys.KeysControlShiftHome, "ctrl+shift+home"},
+		{txkeys.KeysControlShiftEnd, "ctrl+shift+end"},
+		{txkeys.KeysControlShiftInsert, "ctrl+shift+insert"},
+		{txkeys.KeysControlShiftDelete, "ctrl+shift+delete"},
+		{txkeys.KeysControlShiftPageUp, "ctrl+shift+pageup"},
+		{txkeys.KeysControlShiftPageDown, "ctrl+shift+pagedown"},
+		{txkeys.KeysBackTab, "shift+tab"},
+		{txkeys.KeysF1, "f1"},
+		{txkeys.KeysF2, "f2"},
+		{txkeys.KeysF3, "f3"},
+		{txkeys.KeysF4, "f4"},
+		{txkeys.KeysF5, "f5"},
+		{txkeys.KeysF6, "f6"},
+		{txkeys.KeysF7, "f7"},
+		{txkeys.KeysF8, "f8"},
+		{txkeys.KeysF9, "f9"},
+		{txkeys.KeysF10, "f10"},
+		{txkeys.KeysF11, "f11"},
+		{txkeys.KeysF12, "f12"},
+		{txkeys.KeysF13, "f13"},
+		{txkeys.KeysF14, "f14"},
+		{txkeys.KeysF15, "f15"},
+		{txkeys.KeysF16, "f16"},
+		{txkeys.KeysF17, "f17"},
+		{txkeys.KeysF18, "f18"},
+		{txkeys.KeysF19, "f19"},
+		{txkeys.KeysF20, "f20"},
+		{txkeys.KeysF21, "f21"},
+		{txkeys.KeysF22, "f22"},
+		{txkeys.KeysF23, "f23"},
+		{txkeys.KeysF24, "f24"},
+		{txkeys.KeysControlF1, "ctrl+f1"},
+		{txkeys.KeysControlF2, "ctrl+f2"},
+		{txkeys.KeysControlF3, "ctrl+f3"},
+		{txkeys.KeysControlF4, "ctrl+f4"},
+		{txkeys.KeysControlF5, "ctrl+f5"},
+		{txkeys.KeysControlF6, "ctrl+f6"},
+		{txkeys.KeysControlF7, "ctrl+f7"},
+		{txkeys.KeysControlF8, "ctrl+f8"},
+		{txkeys.KeysControlF9, "ctrl+f9"},
+		{txkeys.KeysControlF10, "ctrl+f10"},
+		{txkeys.KeysControlF11, "ctrl+f11"},
+		{txkeys.KeysControlF12, "ctrl+f12"},
+		{txkeys.KeysControlF13, "ctrl+f13"},
+		{txkeys.KeysControlF14, "ctrl+f14"},
+		{txkeys.KeysControlF15, "ctrl+f15"},
+		{txkeys.KeysControlF16, "ctrl+f16"},
+		{txkeys.KeysControlF17, "ctrl+f17"},
+		{txkeys.KeysControlF18, "ctrl+f18"},
+		{txkeys.KeysControlF19, "ctrl+f19"},
+		{txkeys.KeysControlF20, "ctrl+f20"},
+		{txkeys.KeysControlF21, "ctrl+f21"},
+		{txkeys.KeysControlF22, "ctrl+f22"},
+		{txkeys.KeysControlF23, "ctrl+f23"},
+		{txkeys.KeysControlF24, "ctrl+f24"},
+		{txkeys.KeysAny, "<any>"},
+		{txkeys.KeysScrollUp, "<scroll-up>"},
+		{txkeys.KeysScrollDown, "<scroll-down>"},
+		{txkeys.KeysIgnore, "<ignore>"},
+		{txkeys.KeysControlSpace, "ctrl-at"},
+		{txkeys.KeysTab, "tab"},
+		{txkeys.KeysSpace, "space"},
+		{txkeys.KeysEnter, "enter"},
+		{txkeys.KeysBackspace, "backspace"},
+		{txkeys.KeysShiftControlLeft, "ctrl+shift+left"},
+		{txkeys.KeysShiftControlRight, "ctrl+shift+right"},
+		{txkeys.KeysShiftControlHome, "ctrl+shift+home"},
+		{txkeys.KeysShiftControlEnd, "ctrl+shift+end"},
 	}
 	for _, test := range tests {
 		if string(test.key) != test.want {
@@ -180,7 +184,7 @@ func TestKeysConstants(t *testing.T) {
 			t.Errorf("Keys.String() = %q, want %q", got, test.want)
 		}
 		// Keys is a string type: values compare equal to plain strings.
-		if test.key != Keys(test.want) {
+		if test.key != txkeys.Keys(test.want) {
 			t.Errorf("Keys %q != string %q", test.key, test.want)
 		}
 	}
@@ -188,17 +192,17 @@ func TestKeysConstants(t *testing.T) {
 
 func TestKeysEnumValues(t *testing.T) {
 	// Spot checks of values that differ from the member name.
-	if KeysControlSpace != "ctrl-at" {
-		t.Errorf("KeysControlSpace = %q, want %q", KeysControlSpace, "ctrl-at")
+	if txkeys.KeysControlSpace != "ctrl-at" {
+		t.Errorf("KeysControlSpace = %q, want %q", txkeys.KeysControlSpace, "ctrl-at")
 	}
-	if KeysAny != "<any>" || KeysScrollUp != "<scroll-up>" || KeysScrollDown != "<scroll-down>" || KeysIgnore != "<ignore>" {
+	if txkeys.KeysAny != "<any>" || txkeys.KeysScrollUp != "<scroll-up>" || txkeys.KeysScrollDown != "<scroll-down>" || txkeys.KeysIgnore != "<ignore>" {
 		t.Errorf("special keys have unexpected values")
 	}
-	if KeysShiftControlLeft != KeysControlShiftLeft {
+	if txkeys.KeysShiftControlLeft != txkeys.KeysControlShiftLeft {
 		t.Errorf("KeysShiftControlLeft should alias KeysControlShiftLeft")
 	}
-	if KeysBackTab != "shift+tab" {
-		t.Errorf("KeysBackTab = %q, want shift+tab", KeysBackTab)
+	if txkeys.KeysBackTab != "shift+tab" {
+		t.Errorf("KeysBackTab = %q, want shift+tab", txkeys.KeysBackTab)
 	}
 }
 
@@ -215,7 +219,7 @@ func TestGetUnicodeNameFromKey(t *testing.T) {
 		{"ctrl+p", "ctrl+p"},
 	}
 	for _, test := range tests {
-		if got := GetUnicodeNameFromKey(test.key); got != test.want {
+		if got := txkeys.GetUnicodeNameFromKey(test.key); got != test.want {
 			t.Errorf("GetUnicodeNameFromKey(%q) = %q, want %q", test.key, got, test.want)
 		}
 	}
@@ -235,14 +239,14 @@ func TestGetKeyAliases(t *testing.T) {
 		{"", []string{""}},
 	}
 	for _, test := range tests {
-		if got := GetKeyAliases(test.key); !reflect.DeepEqual(got, test.want) {
+		if got := txkeys.GetKeyAliases(test.key); !reflect.DeepEqual(got, test.want) {
 			t.Errorf("GetKeyAliases(%q) = %#v, want %#v", test.key, got, test.want)
 		}
 	}
 	// The returned slice must not alias the table.
-	aliases := GetKeyAliases("tab")
+	aliases := txkeys.GetKeyAliases("tab")
 	aliases[0] = "changed"
-	if got := GetKeyAliases("tab")[0]; got != "tab" {
+	if got := txkeys.GetKeyAliases("tab")[0]; got != "tab" {
 		t.Errorf("GetKeyAliases returned an aliased slice")
 	}
 }
@@ -313,7 +317,7 @@ func TestFormatKey(t *testing.T) {
 		{"PAGEUP", "PAGEUP"},
 	}
 	for _, test := range tests {
-		if got := FormatKey(test.key); got != test.want {
+		if got := txkeys.FormatKey(test.key); got != test.want {
 			t.Errorf("FormatKey(%q) = %q, want %q", test.key, got, test.want)
 		}
 	}
@@ -383,7 +387,7 @@ func TestKeyToCharacter(t *testing.T) {
 		{"", "", false},
 	}
 	for _, test := range tests {
-		got, ok := KeyToCharacter(test.key)
+		got, ok := txkeys.KeyToCharacter(test.key)
 		if ok != test.wantFind || got != test.want {
 			t.Errorf("KeyToCharacter(%q) = (%q, %t), want (%q, %t)", test.key, got, ok, test.want, test.wantFind)
 		}
@@ -439,7 +443,7 @@ func TestCharacterToKey(t *testing.T) {
 		{"", ""},
 	}
 	for _, test := range tests {
-		if got := CharacterToKey(test.character); got != test.want {
+		if got := txkeys.CharacterToKey(test.character); got != test.want {
 			t.Errorf("CharacterToKey(%q) = %q, want %q", test.character, got, test.want)
 		}
 	}
@@ -463,15 +467,15 @@ func TestNormalizeKeyList(t *testing.T) {
 		{"é,中,£", "é,中,pound_sign"},
 	}
 	for _, test := range tests {
-		if got := NormalizeKeyList(test.keys); got != test.want {
+		if got := txkeys.NormalizeKeyList(test.keys); got != test.want {
 			t.Errorf("NormalizeKeyList(%q) = %q, want %q", test.keys, got, test.want)
 		}
 	}
 }
 
 func TestKeyTables(t *testing.T) {
-	if len(KeyNameReplacements) != 6 {
-		t.Errorf("len(KeyNameReplacements) = %d, want 6", len(KeyNameReplacements))
+	if len(txkeys.KeyNameReplacements) != 6 {
+		t.Errorf("len(KeyNameReplacements) = %d, want 6", len(txkeys.KeyNameReplacements))
 	}
 	wantReplacements := map[string]string{
 		"solidus":         "slash",
@@ -481,35 +485,35 @@ func TestKeyTables(t *testing.T) {
 		"plus_sign":       "plus",
 		"low_line":        "underscore",
 	}
-	if !reflect.DeepEqual(KeyNameReplacements, wantReplacements) {
-		t.Errorf("KeyNameReplacements = %#v", KeyNameReplacements)
+	if !reflect.DeepEqual(txkeys.KeyNameReplacements, wantReplacements) {
+		t.Errorf("KeyNameReplacements = %#v", txkeys.KeyNameReplacements)
 	}
-	if len(ReplacedKeys) != len(KeyNameReplacements) {
+	if len(txkeys.ReplacedKeys) != len(txkeys.KeyNameReplacements) {
 		t.Errorf("ReplacedKeys length mismatch")
 	}
-	for key, value := range KeyNameReplacements {
-		if got := ReplacedKeys[value]; got != key {
+	for key, value := range txkeys.KeyNameReplacements {
+		if got := txkeys.ReplacedKeys[value]; got != key {
 			t.Errorf("ReplacedKeys[%q] = %q, want %q", value, got, key)
 		}
 	}
-	if len(KeyToUnicodeName) != 24 {
-		t.Errorf("len(KeyToUnicodeName) = %d, want 24", len(KeyToUnicodeName))
+	if len(txkeys.KeyToUnicodeName) != 24 {
+		t.Errorf("len(KeyToUnicodeName) = %d, want 24", len(txkeys.KeyToUnicodeName))
 	}
-	if len(KeyAliases) != 5 {
-		t.Errorf("len(KeyAliases) = %d, want 5", len(KeyAliases))
+	if len(txkeys.KeyAliases) != 5 {
+		t.Errorf("len(KeyAliases) = %d, want 5", len(txkeys.KeyAliases))
 	}
-	if len(KeyDisplayAliases) != 12 {
-		t.Errorf("len(KeyDisplayAliases) = %d, want 12", len(KeyDisplayAliases))
+	if len(txkeys.KeyDisplayAliases) != 12 {
+		t.Errorf("len(KeyDisplayAliases) = %d, want 12", len(txkeys.KeyDisplayAliases))
 	}
-	if !reflect.DeepEqual(ASCIIKeyNames, map[string]string{"\t": "tab"}) {
-		t.Errorf("ASCIIKeyNames = %#v", ASCIIKeyNames)
+	if !reflect.DeepEqual(txkeys.ASCIIKeyNames, map[string]string{"\t": "tab"}) {
+		t.Errorf("ASCIIKeyNames = %#v", txkeys.ASCIIKeyNames)
 	}
-	for key, aliases := range KeyAliases {
+	for key, aliases := range txkeys.KeyAliases {
 		if len(aliases) == 0 {
 			t.Errorf("KeyAliases[%q] is empty", key)
 		}
 	}
-	for key, display := range KeyDisplayAliases {
+	for key, display := range txkeys.KeyDisplayAliases {
 		if display == "" {
 			t.Errorf("KeyDisplayAliases[%q] is empty", key)
 		}
@@ -517,19 +521,19 @@ func TestKeyTables(t *testing.T) {
 }
 
 func TestKeysHelpers(t *testing.T) {
-	if !isAlnum('a') || !isAlnum('Z') || !isAlnum('中') || !isAlnum('²') || !isAlnum('1') {
+	if !txkeys.IsAlnum('a') || !txkeys.IsAlnum('Z') || !txkeys.IsAlnum('中') || !txkeys.IsAlnum('²') || !txkeys.IsAlnum('1') {
 		t.Errorf("isAlnum returned false for alphanumeric runes")
 	}
-	if isAlnum(' ') || isAlnum('-') || isAlnum('💩') {
+	if txkeys.IsAlnum(' ') || txkeys.IsAlnum('-') || txkeys.IsAlnum('💩') {
 		t.Errorf("isAlnum returned true for non-alphanumeric runes")
 	}
-	if !isPrintableString("") || !isPrintableString("abc") || !isPrintableString("a b") || !isPrintableString("中!") {
+	if !txkeys.IsPrintableString("") || !txkeys.IsPrintableString("abc") || !txkeys.IsPrintableString("a b") || !txkeys.IsPrintableString("中!") {
 		t.Errorf("isPrintableString returned false for printable strings")
 	}
-	if isPrintableString("\x00") || isPrintableString("\t") || isPrintableString("\u00a0") || isPrintableString("a\nb") {
+	if txkeys.IsPrintableString("\x00") || txkeys.IsPrintableString("\t") || txkeys.IsPrintableString("\u00a0") || txkeys.IsPrintableString("a\nb") {
 		t.Errorf("isPrintableString returned true for non-printable strings")
 	}
-	if got := asciiUpper("aBc-zé"); got != "ABC-Zé" {
+	if got := txkeys.AsciiUpper("aBc-zé"); got != "ABC-Zé" {
 		t.Errorf("asciiUpper = %q", got)
 	}
 }
@@ -572,7 +576,7 @@ func TestUnicodeName(t *testing.T) {
 		{0x110000, "", false},
 	}
 	for _, test := range tests {
-		got, ok := unicodeName(test.r)
+		got, ok := txkeys.UnicodeName(test.r)
 		if ok != test.ok || got != test.want {
 			t.Errorf("unicodeName(%#U) = (%q, %t), want (%q, %t)", test.r, got, ok, test.want, test.ok)
 		}
@@ -650,7 +654,7 @@ func TestUnicodeLookup(t *testing.T) {
 		{"KEYCAP DIGIT ONE", "", false},
 	}
 	for _, test := range tests {
-		got, ok := unicodeLookup(test.name)
+		got, ok := txkeys.UnicodeLookup(test.name)
 		if ok != test.ok || got != test.want {
 			t.Errorf("unicodeLookup(%q) = (%q, %t), want (%q, %t)", test.name, got, ok, test.want, test.ok)
 		}
@@ -660,9 +664,9 @@ func TestUnicodeLookup(t *testing.T) {
 func TestAlgorithmicRangeBoundaries(t *testing.T) {
 	// Check every configured range: names are generated at both ends and the
 	// code points just outside the ranges are not claimed by the algorithm.
-	for _, rng := range unicodeAlgorithmicRanges {
+	for _, rng := range txkeys.UnicodeAlgorithmicRanges {
 		for _, r := range []rune{rng.Start, rng.End} {
-			name, ok := algorithmicUnicodeName(r)
+			name, ok := txkeys.AlgorithmicUnicodeName(r)
 			if !ok {
 				t.Errorf("algorithmicUnicodeName(%#U) not found for range %s", r, rng.Prefix)
 				continue
@@ -671,15 +675,15 @@ func TestAlgorithmicRangeBoundaries(t *testing.T) {
 				t.Errorf("algorithmicUnicodeName(%#U) = %q, want prefix %q", r, name, rng.Prefix)
 			}
 			// Lookup must round-trip the name.
-			got, ok := unicodeLookup(name)
+			got, ok := txkeys.UnicodeLookup(name)
 			if !ok || got != string(r) {
 				t.Errorf("unicodeLookup(%q) = (%q, %t), want %q", name, got, ok, string(r))
 			}
 		}
-		if _, ok := unicodeLookup(rng.Prefix + "0000"); ok {
+		if _, ok := txkeys.UnicodeLookup(rng.Prefix + "0000"); ok {
 			t.Errorf("unicodeLookup accepted %s0000", rng.Prefix)
 		}
-		if _, ok := unicodeLookup(rng.Prefix + "110000"); ok {
+		if _, ok := txkeys.UnicodeLookup(rng.Prefix + "110000"); ok {
 			t.Errorf("unicodeLookup accepted %s110000", rng.Prefix)
 		}
 	}
@@ -690,25 +694,25 @@ func TestAlgorithmicRangeBoundaries(t *testing.T) {
 // -----------------------------------------------------------------------------
 
 func TestANSISequencesStructure(t *testing.T) {
-	if got := len(ANSISequencesKeys); got != 338 {
+	if got := len(txansi.ANSISequencesKeys); got != 338 {
 		t.Fatalf("len(ANSISequencesKeys) = %d, want 338", got)
 	}
 	keysKind, textKind, ignoreKind := 0, 0, 0
-	for sequence, entry := range ANSISequencesKeys {
+	for sequence, entry := range txansi.ANSISequencesKeys {
 		switch entry.Kind {
-		case ANSISequenceKindKeys:
+		case txansi.ANSISequenceKindKeys:
 			keysKind++
 			if len(entry.Keys) == 0 {
 				t.Errorf("sequence %q maps to no keys", sequence)
 			}
-		case ANSISequenceKindText:
+		case txansi.ANSISequenceKindText:
 			textKind++
 			if entry.Text == "" {
 				t.Errorf("sequence %q maps to empty text", sequence)
 			}
-		case ANSISequenceKindIgnore:
+		case txansi.ANSISequenceKindIgnore:
 			ignoreKind++
-			if entry.Kind != IgnoreSequence.Kind || len(entry.Keys) != 0 || entry.Text != "" {
+			if entry.Kind != txansi.IgnoreSequence.Kind || len(entry.Keys) != 0 || entry.Text != "" {
 				t.Errorf("sequence %q ignore entry should equal IgnoreSequence", sequence)
 			}
 		default:
@@ -723,35 +727,35 @@ func TestANSISequencesStructure(t *testing.T) {
 func TestANSISequencesValues(t *testing.T) {
 	tests := []struct {
 		sequence string
-		kind     ANSISequenceKind
-		keys     []Keys
+		kind     txansi.ANSISequenceKind
+		keys     []txkeys.Keys
 		text     string
 	}{
-		{" ", ANSISequenceKindKeys, []Keys{KeysSpace}, ""},
-		{"\r", ANSISequenceKindKeys, []Keys{KeysEnter}, ""},
-		{"\x00", ANSISequenceKindKeys, []Keys{KeysControlAt}, ""},
-		{"\x1b", ANSISequenceKindKeys, []Keys{KeysEscape}, ""},
-		{"\x1b\x1b", ANSISequenceKindKeys, []Keys{KeysEscape}, ""},
-		{"\u009b", ANSISequenceKindKeys, []Keys{KeysShiftEscape}, ""},
-		{"\x1b[Z", ANSISequenceKindKeys, []Keys{KeysBackTab}, ""},
-		{"\x1b[A", ANSISequenceKindKeys, []Keys{KeysUp}, ""},
-		{"\x1b[2;3~", ANSISequenceKindKeys, []Keys{KeysEscape, KeysInsert}, ""},
-		{"\x1b[2;8~", ANSISequenceKindKeys, []Keys{KeysEscape, KeysControlShiftInsert}, ""},
-		{"\x1b[62~", ANSISequenceKindKeys, []Keys{KeysScrollUp}, ""},
-		{"\x1b[63~", ANSISequenceKindKeys, []Keys{KeysScrollDown}, ""},
-		{"\x1b[1;5P", ANSISequenceKindKeys, []Keys{KeysControlF1}, ""},
-		{"\x1b[24@", ANSISequenceKindKeys, []Keys{KeysControlF22}, ""},
-		{"\x1bOj", ANSISequenceKindText, nil, "*"},
-		{"\x1bOy", ANSISequenceKindText, nil, "9"},
-		{"\x1b§", ANSISequenceKindText, nil, "§"},
-		{"\x1b[167;5u", ANSISequenceKindText, nil, "0"},
-		{"\x1b[E", ANSISequenceKindIgnore, nil, ""},
-		{"\x1b[G", ANSISequenceKindIgnore, nil, ""},
-		{"\x1b[3;13~", ANSISequenceKindIgnore, nil, ""},
-		{"\x1b[46;13u", ANSISequenceKindIgnore, nil, ""},
+		{" ", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysSpace}, ""},
+		{"\r", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysEnter}, ""},
+		{"\x00", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysControlAt}, ""},
+		{"\x1b", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysEscape}, ""},
+		{"\x1b\x1b", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysEscape}, ""},
+		{"\u009b", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysShiftEscape}, ""},
+		{"\x1b[Z", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysBackTab}, ""},
+		{"\x1b[A", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysUp}, ""},
+		{"\x1b[2;3~", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysEscape, txkeys.KeysInsert}, ""},
+		{"\x1b[2;8~", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysEscape, txkeys.KeysControlShiftInsert}, ""},
+		{"\x1b[62~", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysScrollUp}, ""},
+		{"\x1b[63~", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysScrollDown}, ""},
+		{"\x1b[1;5P", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysControlF1}, ""},
+		{"\x1b[24@", txansi.ANSISequenceKindKeys, []txkeys.Keys{txkeys.KeysControlF22}, ""},
+		{"\x1bOj", txansi.ANSISequenceKindText, nil, "*"},
+		{"\x1bOy", txansi.ANSISequenceKindText, nil, "9"},
+		{"\x1b§", txansi.ANSISequenceKindText, nil, "§"},
+		{"\x1b[167;5u", txansi.ANSISequenceKindText, nil, "0"},
+		{"\x1b[E", txansi.ANSISequenceKindIgnore, nil, ""},
+		{"\x1b[G", txansi.ANSISequenceKindIgnore, nil, ""},
+		{"\x1b[3;13~", txansi.ANSISequenceKindIgnore, nil, ""},
+		{"\x1b[46;13u", txansi.ANSISequenceKindIgnore, nil, ""},
 	}
 	for _, test := range tests {
-		entry, ok := ANSISequencesKeys[test.sequence]
+		entry, ok := txansi.ANSISequencesKeys[test.sequence]
 		if !ok {
 			t.Errorf("missing ANSI sequence %q", test.sequence)
 			continue
@@ -769,16 +773,16 @@ func TestANSISequencesValues(t *testing.T) {
 }
 
 func TestSyncAndPointerShape(t *testing.T) {
-	if SyncStart != "\x1b[?2026h" {
-		t.Errorf("SyncStart = %q", SyncStart)
+	if txansi.SyncStart != "\x1b[?2026h" {
+		t.Errorf("SyncStart = %q", txansi.SyncStart)
 	}
-	if SyncEnd != "\x1b[?2026l" {
-		t.Errorf("SyncEnd = %q", SyncEnd)
+	if txansi.SyncEnd != "\x1b[?2026l" {
+		t.Errorf("SyncEnd = %q", txansi.SyncEnd)
 	}
-	if got := SetPointerShape("pointer"); got != "\x1b]22;pointer\x07" {
+	if got := txansi.SetPointerShape("pointer"); got != "\x1b]22;pointer\x07" {
 		t.Errorf("SetPointerShape = %q", got)
 	}
-	if got := SetPointerShape(""); got != "\x1b]22;\x07" {
+	if got := txansi.SetPointerShape(""); got != "\x1b]22;\x07" {
 		t.Errorf("SetPointerShape(\"\") = %q", got)
 	}
 }
@@ -854,8 +858,8 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"empty tuple", Tuple{}, func(t *testing.T, d any) {
-			if got, ok := d.(Tuple); !ok || len(got) != 0 {
+		{"empty tuple", txbinaryencode.Tuple{}, func(t *testing.T, d any) {
+			if got, ok := d.(txbinaryencode.Tuple); !ok || len(got) != 0 {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
@@ -869,34 +873,34 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"tuple", Tuple{0, "foo"}, func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, Tuple{0, "foo"}) {
+		{"tuple", txbinaryencode.Tuple{0, "foo"}, func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, txbinaryencode.Tuple{0, "foo"}) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"nested tuple", Tuple{1, "foo", "bar", "baz"}, func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, Tuple{1, "foo", "bar", "baz"}) {
+		{"nested tuple", txbinaryencode.Tuple{1, "foo", "bar", "baz"}, func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, txbinaryencode.Tuple{1, "foo", "bar", "baz"}) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"tuple with bytes", Tuple{"hello", []byte("world")}, func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, Tuple{"hello", []byte("world")}) {
+		{"tuple with bytes", txbinaryencode.Tuple{"hello", []byte("world")}, func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, txbinaryencode.Tuple{"hello", []byte("world")}) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"empty dict", NewDict(), func(t *testing.T, d any) {
-			got, ok := d.(*Dict)
+		{"empty dict", txbinaryencode.NewDict(), func(t *testing.T, d any) {
+			got, ok := d.(*txbinaryencode.Dict)
 			if !ok || got.Len() != 0 {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"dict", NewDict(DictEntry{Key: "foo", Value: "bar"}), func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, NewDict(DictEntry{Key: "foo", Value: "bar"})) {
+		{"dict", txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "foo", Value: "bar"}), func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "foo", Value: "bar"})) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"dict with bytes keys", NewDict(DictEntry{Key: "foo", Value: "bar"}, DictEntry{Key: []byte("egg"), Value: []byte("baz")}), func(t *testing.T, d any) {
-			got := d.(*Dict)
+		{"dict with bytes keys", txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "foo", Value: "bar"}, txbinaryencode.DictEntry{Key: []byte("egg"), Value: []byte("baz")}), func(t *testing.T, d any) {
+			got := d.(*txbinaryencode.Dict)
 			if v, ok := got.Get("foo"); !ok || v != "bar" {
 				t.Errorf("Get(foo) = %#v, %t", v, ok)
 			}
@@ -904,24 +908,24 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 				t.Errorf("Get(egg) = %#v, %t", v, ok)
 			}
 		}},
-		{"dict with list", NewDict(
-			DictEntry{Key: "foo", Value: "bar"},
-			DictEntry{Key: []byte("egg"), Value: []byte("baz")},
-			DictEntry{Key: "list_of_things", Value: []any{1, 2, 3, "Paul", "Jessica"}},
+		{"dict with list", txbinaryencode.NewDict(
+			txbinaryencode.DictEntry{Key: "foo", Value: "bar"},
+			txbinaryencode.DictEntry{Key: []byte("egg"), Value: []byte("baz")},
+			txbinaryencode.DictEntry{Key: "list_of_things", Value: []any{1, 2, 3, "Paul", "Jessica"}},
 		), func(t *testing.T, d any) {
-			got := d.(*Dict)
+			got := d.(*txbinaryencode.Dict)
 			if v, ok := got.Get("list_of_things"); !ok || !reflect.DeepEqual(v, []any{1, 2, 3, "Paul", "Jessica"}) {
 				t.Errorf("Get(list_of_things) = %#v, %t", v, ok)
 			}
 		}},
-		{"dict with tuple keys", NewDict(DictEntry{Key: Tuple{1, 2}, Value: "x"}, DictEntry{Key: Tuple{"a", []byte("b")}, Value: "y"}), func(t *testing.T, d any) {
-			got := d.(*Dict)
-			if v, ok := got.Get(Tuple{1, 2}); !ok || v != "x" {
+		{"dict with tuple keys", txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: txbinaryencode.Tuple{1, 2}, Value: "x"}, txbinaryencode.DictEntry{Key: txbinaryencode.Tuple{"a", []byte("b")}, Value: "y"}), func(t *testing.T, d any) {
+			got := d.(*txbinaryencode.Dict)
+			if v, ok := got.Get(txbinaryencode.Tuple{1, 2}); !ok || v != "x" {
 				t.Errorf("Get(tuple) = %#v, %t", v, ok)
 			}
 		}},
-		{"list of tuples", []any{Tuple{1, 2}, Tuple{3, 4}}, func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, []any{Tuple{1, 2}, Tuple{3, 4}}) {
+		{"list of tuples", []any{txbinaryencode.Tuple{1, 2}, txbinaryencode.Tuple{3, 4}}, func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, []any{txbinaryencode.Tuple{1, 2}, txbinaryencode.Tuple{3, 4}}) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
@@ -930,13 +934,13 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"list of empty dict", []any{NewDict()}, func(t *testing.T, d any) {
-			if !reflect.DeepEqual(d, []any{NewDict()}) {
+		{"list of empty dict", []any{txbinaryencode.NewDict()}, func(t *testing.T, d any) {
+			if !reflect.DeepEqual(d, []any{txbinaryencode.NewDict()}) {
 				t.Errorf("decoded = %#v", d)
 			}
 		}},
-		{"large tuple", Tuple{strings.Repeat("foo ", 1000), strings.Repeat("bar ", 100), strings.Repeat("baz ", 500)}, func(t *testing.T, d any) {
-			got := d.(Tuple)
+		{"large tuple", txbinaryencode.Tuple{strings.Repeat("foo ", 1000), strings.Repeat("bar ", 100), strings.Repeat("baz ", 500)}, func(t *testing.T, d any) {
+			got := d.(txbinaryencode.Tuple)
 			if len(got) != 3 || got[0] != strings.Repeat("foo ", 1000) || got[2] != strings.Repeat("baz ", 500) {
 				t.Errorf("large tuple did not round trip")
 			}
@@ -944,17 +948,17 @@ func TestDumpLoadRoundTrip(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			encoded, err := Dump(test.data)
+			encoded, err := txbinaryencode.Dump(test.data)
 			if err != nil {
 				t.Fatalf("Dump: %v", err)
 			}
-			decoded, err := Load(encoded)
+			decoded, err := txbinaryencode.Load(encoded)
 			if err != nil {
 				t.Fatalf("Load: %v", err)
 			}
 			test.check(t, decoded)
 			// Re-encoding the decoded value must produce identical bytes.
-			reencoded, err := Dump(decoded)
+			reencoded, err := txbinaryencode.Dump(decoded)
 			if err != nil {
 				t.Fatalf("Dump(decoded): %v", err)
 			}
@@ -982,20 +986,20 @@ func TestDumpExactBytes(t *testing.T) {
 		{[]byte("World"), "5:World"},
 		{[]byte{}, "0:"},
 		{[]any{}, "le"},
-		{Tuple{}, "te"},
+		{txbinaryencode.Tuple{}, "te"},
 		{[]any{nil}, "lNe"},
 		{[]any{1, 2, 3}, "li1ei2ei3ee"},
-		{Tuple{0, "foo"}, "ti0es3:fooe"},
-		{Tuple{1, "foo"}, "ti1es3:fooe"},
-		{Tuple{0, ""}, "ti0es0:e"},
+		{txbinaryencode.Tuple{0, "foo"}, "ti0es3:fooe"},
+		{txbinaryencode.Tuple{1, "foo"}, "ti1es3:fooe"},
+		{txbinaryencode.Tuple{0, ""}, "ti0es0:e"},
 		{[]any{"hello", []byte("world")}, "ls5:hello5:world" + "e"},
-		{Tuple{"hello", []byte("world")}, "ts5:hello5:world" + "e"},
-		{NewDict(), "de"},
-		{NewDict(DictEntry{Key: "foo", Value: "bar"}), "ds3:foos3:bare"},
-		{NewDict(DictEntry{Key: "foo", Value: "bar"}, DictEntry{Key: []byte("egg"), Value: []byte("baz")}), "ds3:foos3:bar3:egg3:baze"},
-		{[]any{NewDict()}, "ldee"},
+		{txbinaryencode.Tuple{"hello", []byte("world")}, "ts5:hello5:world" + "e"},
+		{txbinaryencode.NewDict(), "de"},
+		{txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "foo", Value: "bar"}), "ds3:foos3:bare"},
+		{txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "foo", Value: "bar"}, txbinaryencode.DictEntry{Key: []byte("egg"), Value: []byte("baz")}), "ds3:foos3:bar3:egg3:baze"},
+		{[]any{txbinaryencode.NewDict()}, "ldee"},
 		{[]any{[]any{1}}, "lli1eee"},
-		{[]any{Tuple{1, 2}, Tuple{3, 4}}, "lti1ei2eeti3ei4eee"},
+		{[]any{txbinaryencode.Tuple{1, 2}, txbinaryencode.Tuple{3, 4}}, "lti1ei2eeti3ei4eee"},
 		// Go integer types.
 		{int8(-5), "i-5e"},
 		{uint16(7), "i7e"},
@@ -1003,10 +1007,10 @@ func TestDumpExactBytes(t *testing.T) {
 		// Slices, arrays and named string types.
 		{[]string{"a", "b"}, "ls1:as1:be"},
 		{[3]int{1, 2, 3}, "li1ei2ei3ee"},
-		{KeysEscape, "s6:escape"},
+		{txkeys.KeysEscape, "s6:escape"},
 	}
 	for _, test := range tests {
-		got, err := Dump(test.data)
+		got, err := txbinaryencode.Dump(test.data)
 		if err != nil {
 			t.Errorf("Dump(%#v) error: %v", test.data, err)
 			continue
@@ -1019,7 +1023,7 @@ func TestDumpExactBytes(t *testing.T) {
 
 func TestDumpGoMapsAndDicts(t *testing.T) {
 	// Go maps are encoded with sorted keys for deterministic output.
-	encoded, err := Dump(map[string]any{"b": 2, "a": 1})
+	encoded, err := txbinaryencode.Dump(map[string]any{"b": 2, "a": 1})
 	if err != nil {
 		t.Fatalf("Dump: %v", err)
 	}
@@ -1027,7 +1031,7 @@ func TestDumpGoMapsAndDicts(t *testing.T) {
 		t.Errorf("Dump(map) = %q, want %q", encoded, want)
 	}
 	// map[any]any with comparable keys.
-	encoded, err = Dump(map[any]any{1: "one", "two": 2})
+	encoded, err = txbinaryencode.Dump(map[any]any{1: "one", "two": 2})
 	if err != nil {
 		t.Fatalf("Dump: %v", err)
 	}
@@ -1035,38 +1039,38 @@ func TestDumpGoMapsAndDicts(t *testing.T) {
 		t.Errorf("Dump(map[any]any) = %q, want %q", encoded, want)
 	}
 	// A nil map encodes as an empty dict.
-	encoded, err = Dump(map[string]string(nil))
+	encoded, err = txbinaryencode.Dump(map[string]string(nil))
 	if err != nil || string(encoded) != "de" {
 		t.Errorf("Dump(nil map) = %q, %v", encoded, err)
 	}
 	// Dict values (not just pointers) are accepted.
-	encoded, err = Dump(*NewDict(DictEntry{Key: "k", Value: "v"}))
+	encoded, err = txbinaryencode.Dump(*txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "k", Value: "v"}))
 	if err != nil || string(encoded) != "ds1:ks1:ve" {
 		t.Errorf("Dump(Dict value) = %q, %v", encoded, err)
 	}
 	// A typed nil *Dict encodes as an empty dict.
-	encoded, err = Dump((*Dict)(nil))
+	encoded, err = txbinaryencode.Dump((*txbinaryencode.Dict)(nil))
 	if err != nil || string(encoded) != "de" {
 		t.Errorf("Dump(nil *Dict) = %q, %v", encoded, err)
 	}
 	// Dicts nested in structures.
-	encoded, err = Dump([]any{NewDict(DictEntry{Key: "x", Value: []any{1, Tuple{"y", []byte("z")}}})})
+	encoded, err = txbinaryencode.Dump([]any{txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "x", Value: []any{1, txbinaryencode.Tuple{"y", []byte("z")}}})})
 	if err != nil {
 		t.Fatalf("Dump nested: %v", err)
 	}
 	if want := "lds1:xli1ets1:y1:zeeee"; string(encoded) != want {
 		t.Errorf("Dump(nested) = %q, want %q", encoded, want)
 	}
-	_, err = Dump([]any{NewDict(DictEntry{Key: []byte("bb"), Value: []byte("cc")}), Tuple{1.0}})
-	if !errors.Is(err, ErrUnsupportedType) {
+	_, err = txbinaryencode.Dump([]any{txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: []byte("bb"), Value: []byte("cc")}), txbinaryencode.Tuple{1.0}})
+	if !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 		t.Errorf("Dump with nested float error = %v, want ErrUnsupportedType", err)
 	}
 	// A go map with a non-encodable value reports an error.
-	if _, err := Dump(map[string]any{"a": 1.5}); !errors.Is(err, ErrUnsupportedType) {
+	if _, err := txbinaryencode.Dump(map[string]any{"a": 1.5}); !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 		t.Errorf("Dump(map with float) error = %v, want ErrUnsupportedType", err)
 	}
 	// A slice with a non-encodable value reports an error.
-	if _, err := Dump([]any{1.5}); !errors.Is(err, ErrUnsupportedType) {
+	if _, err := txbinaryencode.Dump([]any{1.5}); !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 		t.Errorf("Dump(slice with float) error = %v, want ErrUnsupportedType", err)
 	}
 }
@@ -1085,7 +1089,7 @@ func TestDumpUnsupportedTypes(t *testing.T) {
 		map[string]float64{"a": 1.0},
 	}
 	for _, data := range tests {
-		if _, err := Dump(data); !errors.Is(err, ErrUnsupportedType) {
+		if _, err := txbinaryencode.Dump(data); !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 			t.Errorf("Dump(%T) error = %v, want ErrUnsupportedType", data, err)
 		}
 	}
@@ -1119,22 +1123,22 @@ func TestLoadErrors(t *testing.T) {
 		"i99999999999999999999999999999999e",
 	}
 	for _, data := range tests {
-		_, err := Load([]byte(data))
+		_, err := txbinaryencode.Load([]byte(data))
 		if err == nil {
 			t.Errorf("Load(%q) returned no error", data)
 			continue
 		}
-		var decodeErr *DecodeError
+		var decodeErr *txbinaryencode.DecodeError
 		if !errors.As(err, &decodeErr) {
 			t.Errorf("Load(%q) error = %T %v, want *DecodeError", data, err, err)
 		}
 	}
 	// Trailing data after a complete value is ignored, like Python.
-	value, err := Load([]byte("dei1e"))
+	value, err := txbinaryencode.Load([]byte("dei1e"))
 	if err != nil {
 		t.Fatalf("Load with trailing data: %v", err)
 	}
-	if got, ok := value.(*Dict); !ok || got.Len() != 0 {
+	if got, ok := value.(*txbinaryencode.Dict); !ok || got.Len() != 0 {
 		t.Errorf("Load(dei1e) = %#v", value)
 	}
 }
@@ -1205,23 +1209,23 @@ func TestLoadTypes(t *testing.T) {
 			}
 		}},
 		{"te", func(t *testing.T, v any) {
-			if got, ok := v.(Tuple); !ok || len(got) != 0 {
+			if got, ok := v.(txbinaryencode.Tuple); !ok || len(got) != 0 {
 				t.Errorf("got %#v", v)
 			}
 		}},
 		{"ti1es3:fooe", func(t *testing.T, v any) {
-			if !reflect.DeepEqual(v, Tuple{1, "foo"}) {
+			if !reflect.DeepEqual(v, txbinaryencode.Tuple{1, "foo"}) {
 				t.Errorf("got %#v", v)
 			}
 		}},
 		{"de", func(t *testing.T, v any) {
-			got, ok := v.(*Dict)
+			got, ok := v.(*txbinaryencode.Dict)
 			if !ok || got.Len() != 0 {
 				t.Errorf("got %#v", v)
 			}
 		}},
 		{"ds1:ai1es1:bi2ee", func(t *testing.T, v any) {
-			got, ok := v.(*Dict)
+			got, ok := v.(*txbinaryencode.Dict)
 			if !ok {
 				t.Fatalf("got %T", v)
 			}
@@ -1234,7 +1238,7 @@ func TestLoadTypes(t *testing.T) {
 		}},
 		// Duplicate keys: later value replaces earlier, first position kept.
 		{"ds1:ai1es1:ai2ee", func(t *testing.T, v any) {
-			got := v.(*Dict)
+			got := v.(*txbinaryencode.Dict)
 			if got.Len() != 1 {
 				t.Fatalf("len = %d", got.Len())
 			}
@@ -1244,7 +1248,7 @@ func TestLoadTypes(t *testing.T) {
 		}},
 	}
 	for _, test := range tests {
-		value, err := Load([]byte(test.encoded))
+		value, err := txbinaryencode.Load([]byte(test.encoded))
 		if err != nil {
 			t.Errorf("Load(%q) error: %v", test.encoded, err)
 			continue
@@ -1280,7 +1284,7 @@ func TestLoadUTF8Replace(t *testing.T) {
 	}
 	for _, test := range tests {
 		encoded := append([]byte("s"+strconv.Itoa(len(test.data))+":"), test.data...)
-		value, err := Load(encoded)
+		value, err := txbinaryencode.Load(encoded)
 		if err != nil {
 			t.Errorf("Load(%q) error: %v", test.data, err)
 			continue
@@ -1292,7 +1296,7 @@ func TestLoadUTF8Replace(t *testing.T) {
 }
 
 func TestDictMethods(t *testing.T) {
-	dict := NewDict()
+	dict := txbinaryencode.NewDict()
 	if dict.Len() != 0 || len(dict.Keys()) != 0 || len(dict.Values()) != 0 || len(dict.Entries()) != 0 {
 		t.Errorf("new dict should be empty")
 	}
@@ -1345,12 +1349,12 @@ func TestDictMethods(t *testing.T) {
 		t.Errorf("Clear did not remove entries")
 	}
 	// Equal handles nil receivers.
-	var nilDict *Dict
-	if nilDict.Equal(NewDict()) || !nilDict.Equal(nil) {
+	var nilDict *txbinaryencode.Dict
+	if nilDict.Equal(txbinaryencode.NewDict()) || !nilDict.Equal(nil) {
 		t.Errorf("nil dict Equal")
 	}
 	// Key comparisons: numeric bool/int keys, bytes, tuples, nil.
-	d := NewDict()
+	d := txbinaryencode.NewDict()
 	d.Set(1, "int")
 	d.Set(true, "bool") // equals 1 numerically -> replaces
 	if d.Len() != 1 {
@@ -1367,8 +1371,8 @@ func TestDictMethods(t *testing.T) {
 	if v, ok := d.Get([]byte("k")); !ok || v != "bytes" {
 		t.Errorf("Get(bytes) = %#v, %t", v, ok)
 	}
-	d.Set(Tuple{1, Tuple{"nested"}}, "tuple")
-	if v, ok := d.Get(Tuple{1, Tuple{"nested"}}); !ok || v != "tuple" {
+	d.Set(txbinaryencode.Tuple{1, txbinaryencode.Tuple{"nested"}}, "tuple")
+	if v, ok := d.Get(txbinaryencode.Tuple{1, txbinaryencode.Tuple{"nested"}}); !ok || v != "tuple" {
 		t.Errorf("Get(tuple) = %#v, %t", v, ok)
 	}
 	// Other key types use reflect.DeepEqual.
@@ -1385,21 +1389,21 @@ func TestDictMethods(t *testing.T) {
 
 func TestBinaryEncodeEdgeCases(t *testing.T) {
 	// DecodeError implements error with its message.
-	decodeErr := &DecodeError{Message: "boom"}
+	decodeErr := &txbinaryencode.DecodeError{Message: "boom"}
 	if got := decodeErr.Error(); got != "boom" {
 		t.Errorf("DecodeError.Error() = %q, want %q", got, "boom")
 	}
-	if _, err := Load([]byte("i")); err == nil || err.Error() == "" {
+	if _, err := txbinaryencode.Load([]byte("i")); err == nil || err.Error() == "" {
 		t.Errorf("Load error should carry a message, got %v", err)
 	}
 
 	// Malformed nested containers report DecodeError from every level.
 	for _, data := range []string{"li", "ti", "ti1e", "di", "di1e", "dN", "lT", "tF"} {
-		if _, err := Load([]byte(data)); err == nil {
+		if _, err := txbinaryencode.Load([]byte(data)); err == nil {
 			t.Errorf("Load(%q) returned no error", data)
 			continue
 		} else {
-			var target *DecodeError
+			var target *txbinaryencode.DecodeError
 			if !errors.As(err, &target) {
 				t.Errorf("Load(%q) error = %T, want *DecodeError", data, err)
 			}
@@ -1407,17 +1411,17 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 	}
 
 	// Dict.Equal distinguishes value and key mismatches.
-	a := NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "b", Value: 2})
-	if a.Equal(NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "b", Value: 9})) {
+	a := txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "a", Value: 1}, txbinaryencode.DictEntry{Key: "b", Value: 2})
+	if a.Equal(txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "a", Value: 1}, txbinaryencode.DictEntry{Key: "b", Value: 9})) {
 		t.Errorf("dicts with different values should not be Equal")
 	}
-	if a.Equal(NewDict(DictEntry{Key: "a", Value: 1}, DictEntry{Key: "c", Value: 2})) {
+	if a.Equal(txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "a", Value: 1}, txbinaryencode.DictEntry{Key: "c", Value: 2})) {
 		t.Errorf("dicts with different keys should not be Equal")
 	}
 
 	// Numeric key comparison covers unsigned and bool keys, and large
 	// unsigned keys fall back to DeepEqual.
-	d := NewDict()
+	d := txbinaryencode.NewDict()
 	d.Set(uint8(3), "uint")
 	if v, ok := d.Get(3); !ok || v != "uint" {
 		t.Errorf("Get(3) = %#v, %t", v, ok)
@@ -1436,25 +1440,25 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 		name  string
 		value any
 	}{
-		{"dict key", NewDict(DictEntry{Key: 1.5, Value: "v"})},
-		{"dict value", NewDict(DictEntry{Key: "k", Value: 1.5})},
+		{"dict key", txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: 1.5, Value: "v"})},
+		{"dict value", txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: "k", Value: 1.5})},
 		{"map key", map[float64]any{1.5: "v"}},
 		{"map value", map[string]any{"k": 1.5}},
 		{"slice", []any{"ok", 1.5}},
 		{"array", [2]any{1, 1.5}},
-		{"tuple", Tuple{1.5}},
+		{"tuple", txbinaryencode.Tuple{1.5}},
 		{"struct", struct{}{}},
 	}
 	for _, test := range unsupported {
-		if _, err := Dump(test.value); err == nil {
+		if _, err := txbinaryencode.Dump(test.value); err == nil {
 			t.Errorf("Dump(%s) returned no error", test.name)
-		} else if !errors.Is(err, ErrUnsupportedType) {
+		} else if !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 			t.Errorf("Dump(%s) error = %v, want ErrUnsupportedType", test.name, err)
 		}
 	}
 
 	// Nil values encode as None in every position.
-	var nilDict *Dict
+	var nilDict *txbinaryencode.Dict
 	nilCases := []struct {
 		value   any
 		encoded string
@@ -1462,11 +1466,11 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 		{nil, "N"},
 		{nilDict, "de"},
 		{[]any{nil, nilDict}, "lNdee"},
-		{Tuple{nil}, "tNe"},
+		{txbinaryencode.Tuple{nil}, "tNe"},
 		{map[string]any{"k": nil}, "ds1:kNe"},
 	}
 	for _, test := range nilCases {
-		encoded, err := Dump(test.value)
+		encoded, err := txbinaryencode.Dump(test.value)
 		if err != nil {
 			t.Errorf("Dump(%#v): %v", test.value, err)
 			continue
@@ -1477,20 +1481,20 @@ func TestBinaryEncodeEdgeCases(t *testing.T) {
 	}
 
 	// Value-typed Dict values encode as dicts too.
-	encoded, err := Dump([]any{Dict{}})
+	encoded, err := txbinaryencode.Dump([]any{txbinaryencode.Dict{}})
 	if err != nil {
 		t.Fatalf("Dump([]any{Dict{}}): %v", err)
 	}
 	if string(encoded) != "ldee" {
 		t.Errorf("Dump([]any{Dict{}}) = %q, want %q", encoded, "ldee")
 	}
-	if dictEncoded, dictErr := Dump(Dict{}); dictErr != nil || string(dictEncoded) != "de" {
+	if dictEncoded, dictErr := txbinaryencode.Dump(txbinaryencode.Dict{}); dictErr != nil || string(dictEncoded) != "de" {
 		t.Errorf("Dump(Dict{}) = (%q, %v), want (%q, nil)", dictEncoded, dictErr, "de")
 	}
 
 	// Map entries whose encoded keys compare equal are ordered by encoded
 	// value, so int(1) and int64(1) keys (both "i1e") sort deterministically.
-	encoded, err = Dump(map[any]any{int(1): 2, int64(1): 1})
+	encoded, err = txbinaryencode.Dump(map[any]any{int(1): 2, int64(1): 1})
 	if err != nil {
 		t.Fatalf("Dump(map tie): %v", err)
 	}
@@ -1509,7 +1513,7 @@ func TestUnicodeLookupAlgorithmicEdgeCases(t *testing.T) {
 		"CJK UNIFIED IDEOGRAPH-",            // empty hex
 	}
 	for _, name := range tests {
-		if got, ok := unicodeLookup(name); ok {
+		if got, ok := txkeys.UnicodeLookup(name); ok {
 			t.Errorf("unicodeLookup(%q) = %q, want not found", name, got)
 		}
 	}

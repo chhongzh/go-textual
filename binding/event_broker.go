@@ -12,7 +12,7 @@ import (
 // Python extracts event handler actions from the (insertion-ordered) meta
 // dict of a Rich Style. Go maps are unordered, so HandlerMeta (an ordered
 // slice of entries) is used for the faithful API; the helper
-// ExtractHandlerActionsFromMap accepts a plain map (such as rich.Style.Meta)
+// ExtractHandlerActionsFromMap accepts a plain map (such as style.Style.Meta)
 // and processes its keys in sorted order for determinism.
 
 // NoHandler is returned when a handler isn't found in the meta
@@ -97,7 +97,7 @@ func ExtractHandlerActions(eventName string, meta HandlerMeta) (HandlerArguments
 }
 
 // ExtractHandlerActionsFromMap is ExtractHandlerActions for a plain map such
-// as rich.Style.Meta.
+// as style.Style.Meta.
 //
 // Python iterates the meta dict in insertion order; Go map iteration order is
 // unspecified, so the keys are processed in sorted order for deterministic

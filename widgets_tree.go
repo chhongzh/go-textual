@@ -10,7 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -181,7 +182,7 @@ var TreeLines = map[string][4]string{
 
 // TreeToggleStyle is the style applied to the expand/collapse icon (Python's
 // module-level TOGGLE_STYLE = Style.from_meta({"toggle": True})).
-var TreeToggleStyle = rich.StyleFromMeta(map[string]any{"toggle": true})
+var TreeToggleStyle = richstyle.StyleFromMeta(map[string]any{"toggle": true})
 
 // treesLines returns the guide character lines for name, falling back to the
 // default style.
@@ -479,7 +480,7 @@ type TreeNode struct {
 
 	parent *TreeNode
 	id     NodeID
-	label  *rich.Text
+	label  *richcore.Text
 
 	// Data is the optional data associated with the tree node (Python's
 	// TreeNode.data).
@@ -817,7 +818,7 @@ func (n *TreeNode) ToggleAll() *TreeNode {
 }
 
 // Label returns the label for the node (Python's TreeNode.label).
-func (n *TreeNode) Label() *rich.Text {
+func (n *TreeNode) Label() *richcore.Text {
 	if n == nil {
 		return nil
 	}
@@ -826,7 +827,7 @@ func (n *TreeNode) Label() *rich.Text {
 
 // SetLabel sets a new label for the node (Python's TreeNode.set_label and the
 // label property setter). label may be a string (parsed as markup) or a
-// *rich.Text.
+// *richcore.Text.
 func (n *TreeNode) SetLabel(label any) {
 	if n == nil {
 		return
@@ -931,7 +932,7 @@ func pyInsert[T any](slice []T, index int, value T) []T {
 
 // Add adds a node to the sub-tree (Python's TreeNode.add).
 //
-// label may be a string (parsed as markup) or a *rich.Text. data is the
+// label may be a string (parsed as markup) or a *richcore.Text. data is the
 // optional data associated with the node. Options configure before/after
 // insertion (before/after may be an index or a child node), expand and
 // allow_expand.
@@ -1157,7 +1158,7 @@ type Tree struct {
 // NewTree creates a Tree (Python's Tree(label, data=None, *, name=None,
 // id=None, classes=None, disabled=False)).
 //
-// label may be a string (parsed as markup) or a *rich.Text. data is the optional
+// label may be a string (parsed as markup) or a *richcore.Text. data is the optional
 // data associated with the root node. Options may be TreeOption or WidgetOption
 // values.
 func NewTree(label any, data any, options ...any) *Tree {
@@ -1493,19 +1494,19 @@ func (t *Tree) WatchCursorLine(previousLine, line int) {
 // Labels
 // ---------------------------------------------------------------------------
 
-// treeTextFromAny converts a label argument to a *rich.Text. It accepts a
-// string, *rich.Text or rich.Text.
-func treeTextFromAny(label any) *rich.Text {
+// treeTextFromAny converts a label argument to a *richcore.Text. It accepts a
+// string, *richcore.Text or richcore.Text.
+func treeTextFromAny(label any) *richcore.Text {
 	switch value := label.(type) {
-	case *rich.Text:
+	case *richcore.Text:
 		if value == nil {
 			panic("label must be a str or Text, not None")
 		}
 		return value
-	case rich.Text:
+	case richcore.Text:
 		return &value
 	case string:
-		text, err := rich.TextFromMarkup(value)
+		text, err := richcore.TextFromMarkup(value)
 		if err != nil {
 			panic(err)
 		}
@@ -1516,13 +1517,13 @@ func treeTextFromAny(label any) *rich.Text {
 }
 
 // callProcessLabel calls the ProcessLabel method, dispatching to a subclass
-// override when present. Overrides may return either *rich.Text or rich.Text,
+// override when present. Overrides may return either *richcore.Text or richcore.Text,
 // matching Go implementations that return a Text value.
-func (t *Tree) callProcessLabel(label any) *rich.Text {
+func (t *Tree) callProcessLabel(label any) *richcore.Text {
 	switch override := t.outerSelf().(type) {
-	case interface{ ProcessLabel(any) *rich.Text }:
+	case interface{ ProcessLabel(any) *richcore.Text }:
 		return override.ProcessLabel(label)
-	case interface{ ProcessLabel(any) rich.Text }:
+	case interface{ ProcessLabel(any) richcore.Text }:
 		text := override.ProcessLabel(label)
 		return &text
 	}
@@ -1530,15 +1531,15 @@ func (t *Tree) callProcessLabel(label any) *rich.Text {
 }
 
 // callRenderLabel calls the RenderLabel method, dispatching to a subclass
-// override when present. Overrides may return either *rich.Text or rich.Text.
-func (t *Tree) callRenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Text {
+// override when present. Overrides may return either *richcore.Text or richcore.Text.
+func (t *Tree) callRenderLabel(node *TreeNode, baseStyle, style richstyle.Style) *richcore.Text {
 	switch override := t.outerSelf().(type) {
 	case interface {
-		RenderLabel(*TreeNode, rich.Style, rich.Style) *rich.Text
+		RenderLabel(*TreeNode, richstyle.Style, richstyle.Style) *richcore.Text
 	}:
 		return override.RenderLabel(node, baseStyle, style)
 	case interface {
-		RenderLabel(*TreeNode, rich.Style, rich.Style) rich.Text
+		RenderLabel(*TreeNode, richstyle.Style, richstyle.Style) richcore.Text
 	}:
 		text := override.RenderLabel(node, baseStyle, style)
 		return &text
@@ -1559,14 +1560,14 @@ func (t *Tree) callGetLabelWidth(node *TreeNode) int {
 // Tree.process_label). A string is parsed as console markup. Only the first
 // line is kept. May be overridden in a subclass to change how labels are
 // rendered.
-func (t *Tree) ProcessLabel(label any) *rich.Text {
+func (t *Tree) ProcessLabel(label any) *richcore.Text {
 	textLabel := treeTextFromAny(label)
 	return textLabel.Split("\n").GetItem(0)
 }
 
 // RenderLabel renders a label for the given node (Python's Tree.render_label).
 // Override this to modify how labels are rendered.
-func (t *Tree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Text {
+func (t *Tree) RenderLabel(node *TreeNode, baseStyle, style richstyle.Style) *richcore.Text {
 	nodeLabel := node.label.Copy()
 	nodeLabel.Stylize(style)
 
@@ -1581,8 +1582,8 @@ func (t *Tree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Te
 		prefixStyle = baseStyle.Add(&TreeToggleStyle)
 	}
 
-	return rich.TextAssemble([]any{
-		rich.TextPart{Text: prefix, Style: prefixStyle},
+	return richcore.TextAssemble([]any{
+		richcore.TextPart{Text: prefix, Style: prefixStyle},
 		nodeLabel,
 	})
 }
@@ -1591,7 +1592,7 @@ func (t *Tree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Te
 // Tree.get_label_width). The default calls RenderLabel and returns the cell
 // length; override this in a subclass for efficiency.
 func (t *Tree) GetLabelWidth(node *TreeNode) int {
-	label := t.callRenderLabel(node, rich.NullStyle(), rich.NullStyle())
+	label := t.callRenderLabel(node, richstyle.NullStyle(), richstyle.NullStyle())
 	return label.CellLen()
 }
 
@@ -1608,7 +1609,7 @@ func (t *Tree) newID() NodeID {
 
 // addNode adds a node to the tree's ID map and bumps the tree's update counter
 // (Python's Tree._add_node).
-func (t *Tree) addNode(parent *TreeNode, label *rich.Text, data any, expand bool) *TreeNode {
+func (t *Tree) addNode(parent *TreeNode, label *richcore.Text, data any, expand bool) *TreeNode {
 	node := NewTreeNode(t, parent, t.newID(), label, data, WithTreeNodeExpanded(expand))
 	t.treeNodes[node.id] = node
 	t.updates++
@@ -1983,7 +1984,7 @@ func (t *Tree) RenderLine(y int) *txrender.Strip {
 
 // treeGuideChars formats the guide strings for a style: returns (space,
 // vertical, terminator, cross) expanded to the current guide depth.
-func (t *Tree) treeGuideChars(style rich.Style, hidden bool) [4]string {
+func (t *Tree) treeGuideChars(style richstyle.Style, hidden bool) [4]string {
 	lines := [4]string{"  ", "  ", "  ", "  "}
 	if t.ShowGuides() && !hidden {
 		lines = treeGuideLines(treeLineStyleDefault)
@@ -2030,7 +2031,7 @@ func treePathUpdates(path []*TreeNode) string {
 // renderLine renders a single tree line within the cell range x1..x2, using a
 // cache keyed by line, hover state, width, update counters and pseudo class
 // state (Python's Tree._render_line).
-func (t *Tree) renderLine(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
+func (t *Tree) renderLine(y, x1, x2 int, baseStyle richstyle.Style) *txrender.Strip {
 	treeLines := t.treeLines()
 	width := t.Size().Width
 
@@ -2080,7 +2081,7 @@ func (t *Tree) treeComponentHidden(component string) bool {
 
 // buildTreeLine renders the segments of a single tree line and returns the
 // uncropped strip stored in the line cache.
-func (t *Tree) buildTreeLine(y int, line treeLine, baseStyle rich.Style) *txrender.Strip {
+func (t *Tree) buildTreeLine(y int, line treeLine, baseStyle richstyle.Style) *txrender.Strip {
 	width := t.Size().Width
 	isHover := t.HoverLine() >= 0 && treeLineHovered(line)
 	baseHidden := t.treeComponentHidden(TreeGuidesComponent)
@@ -2096,16 +2097,16 @@ func (t *Tree) buildTreeLine(y int, line treeLine, baseStyle rich.Style) *txrend
 	hover := line.path[0].hover
 	selected := line.path[0].selected && t.HasFocus()
 
-	var lineStyle rich.Style
+	var lineStyle richstyle.Style
 	if isHover {
 		lineStyle = t.GetComponentRichStyle(TreeHighlightLineComponent)
 	} else {
 		lineStyle = baseStyle
 	}
-	lineMetaStyle := rich.StyleFromMeta(map[string]any{"line": y})
+	lineMetaStyle := richstyle.StyleFromMeta(map[string]any{"line": y})
 	lineStyle = lineStyle.Add(&lineMetaStyle)
 
-	guides := rich.NewText("", rich.WithTextStyle(lineStyle))
+	guides := richcore.NewText("", richcore.WithTextStyle(lineStyle))
 
 	guideStyle := baseGuideStyle
 	hidden := true
@@ -2154,7 +2155,7 @@ func (t *Tree) buildTreeLine(y int, line treeLine, baseStyle rich.Style) *txrend
 	}
 
 	nodeLabel := t.callRenderLabel(line.node(), lineStyle, labelStyle).Copy()
-	nodeMetaStyle := rich.StyleFromMeta(map[string]any{"node": int(line.node().id)})
+	nodeMetaStyle := richstyle.StyleFromMeta(map[string]any{"node": int(line.node().id)})
 	nodeLabel.Stylize(nodeMetaStyle)
 	guides.Append(nodeLabel)
 
@@ -2700,12 +2701,12 @@ func (t *Tree) AddJSON(jsonData any, node ...*TreeNode) {
 		jsonData = decoded
 	}
 
-	highlighter := rich.NewReprHighlighter()
+	highlighter := richcore.NewReprHighlighter()
 
 	var addNode func(name string, target *TreeNode, data any)
 	addNode = func(name string, target *TreeNode, data any) {
 		if keys, values, ok := treeJSONMapping(data); ok {
-			target.SetLabel(rich.NewText("{} " + name))
+			target.SetLabel(richcore.NewText("{} " + name))
 			for index, key := range keys {
 				newNode := target.Add("", nil)
 				addNode(key, newNode, values[index])
@@ -2713,7 +2714,7 @@ func (t *Tree) AddJSON(jsonData any, node ...*TreeNode) {
 			return
 		}
 		if items, ok := treeJSONSequence(data); ok {
-			target.SetLabel(rich.NewText("[] " + name))
+			target.SetLabel(richcore.NewText("[] " + name))
 			for index, value := range items {
 				newNode := target.Add("", nil)
 				addNode(strconv.Itoa(index), newNode, value)
@@ -2723,17 +2724,17 @@ func (t *Tree) AddJSON(jsonData any, node ...*TreeNode) {
 		target.SetAllowExpand(false)
 		repr := treeJSONRepr(data)
 		if name != "" {
-			markup, err := rich.TextFromMarkup("[b]" + name + "[/b]=")
+			markup, err := richcore.TextFromMarkup("[b]" + name + "[/b]=")
 			if err != nil {
 				panic(err)
 			}
-			highlighted, err := rich.ApplyHighlighter(highlighter, repr)
+			highlighted, err := richcore.ApplyHighlighter(highlighter, repr)
 			if err != nil {
 				panic(err)
 			}
-			target.SetLabel(rich.TextAssemble([]any{markup, highlighted}))
+			target.SetLabel(richcore.TextAssemble([]any{markup, highlighted}))
 		} else {
-			target.SetLabel(rich.NewText(repr))
+			target.SetLabel(richcore.NewText(repr))
 		}
 	}
 

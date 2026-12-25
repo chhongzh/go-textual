@@ -5,7 +5,8 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -74,7 +75,7 @@ func WithSelectionListSelectionDisabled(disabled bool) SelectionListSelectionOpt
 // NewSelectionListSelection creates a SelectionListSelection (Python's
 // Selection(prompt, value, initial_state=False, id=None, disabled=False)).
 //
-// Like Python, the prompt must be a str, *rich.Text, or *Content; it is
+// Like Python, the prompt must be a str, *richcore.Text, or *Content; it is
 // converted with Content.from_text and reduced to its first line. Invalid
 // prompts panic with the conversion error (use the SelectionList constructors
 // or AddOptions to receive errors).
@@ -1118,7 +1119,7 @@ func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style
 	if divider {
 		separatorStyle := m.GetVisualStyle(OptionListSeparatorComponent)
 		richSeparator := separatorStyle.RichStyle()
-		ruleSegments := []rich.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
+		ruleSegments := []richcore.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
 		strips = append(strips, txrender.NewStrip(ruleSegments, width))
 	}
 	m.optionRenderCache.Set(cacheKey, strips)
@@ -1216,20 +1217,20 @@ func (m *SelectionList) RenderLine(y int) *txrender.Strip {
 	}
 
 	buttonStyle := m.GetComponentRichStyle(componentStyle)
-	sideStyle := rich.StyleFromColor(buttonStyle.Bgcolor, underlyingStyle.Bgcolor)
-	metaStyle := rich.StyleFromMeta(map[string]any{"option": selectionIndex})
+	sideStyle := richstyle.StyleFromColor(buttonStyle.Bgcolor, underlyingStyle.Bgcolor)
+	metaStyle := richstyle.StyleFromMeta(map[string]any{"option": selectionIndex})
 	sideStyle = sideStyle.Add(&metaStyle)
 	buttonStyle = buttonStyle.Add(&metaStyle)
 
 	side := sideStyle
 	button := buttonStyle
 	underlying := underlyingStyle
-	segments := make([]rich.Segment, 0, 4+len(line.Segments))
+	segments := make([]richcore.Segment, 0, 4+len(line.Segments))
 	segments = append(segments,
-		rich.Segment{Text: selectionListButtonLeft, Style: &side},
-		rich.Segment{Text: selectionListButtonInner, Style: &button},
-		rich.Segment{Text: selectionListButtonRight, Style: &side},
-		rich.Segment{Text: " ", Style: &underlying},
+		richcore.Segment{Text: selectionListButtonLeft, Style: &side},
+		richcore.Segment{Text: selectionListButtonInner, Style: &button},
+		richcore.Segment{Text: selectionListButtonRight, Style: &side},
+		richcore.Segment{Text: " ", Style: &underlying},
 	)
 	segments = append(segments, line.Segments...)
 	return txrender.NewStrip(segments)

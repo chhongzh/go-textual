@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"testing"
 	"time"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -131,7 +133,7 @@ func TestPilotNilAppAndNilReceiverErrors(t *testing.T) {
 
 func TestPilotMouseOptions(t *testing.T) {
 	defaults := newMouseOptions(1, nil)
-	if defaults.button != 1 || defaults.times != 1 || defaults.offset != (Offset{}) || defaults.shift || defaults.meta || defaults.control {
+	if defaults.button != 1 || defaults.times != 1 || defaults.offset != (txgeom.Offset{}) || defaults.shift || defaults.meta || defaults.control {
 		t.Errorf("default mouseOptions = %+v", defaults)
 	}
 
@@ -142,18 +144,18 @@ func TestPilotMouseOptions(t *testing.T) {
 	}{
 		{
 			name:    "offset",
-			options: []MouseOption{WithMouseOffset(Offset{X: 3, Y: 4})},
-			want:    mouseOptions{offset: Offset{X: 3, Y: 4}, button: 1, times: 1},
+			options: []MouseOption{WithMouseOffset(txgeom.Offset{X: 3, Y: 4})},
+			want:    mouseOptions{offset: txgeom.Offset{X: 3, Y: 4}, button: 1, times: 1},
 		},
 		{
 			name:    "offset xy",
 			options: []MouseOption{WithMouseOffsetXY(5, 6)},
-			want:    mouseOptions{offset: Offset{X: 5, Y: 6}, button: 1, times: 1},
+			want:    mouseOptions{offset: txgeom.Offset{X: 5, Y: 6}, button: 1, times: 1},
 		},
 		{
 			name:    "last offset wins",
-			options: []MouseOption{WithMouseOffset(Offset{X: 1, Y: 2}), WithMouseOffsetXY(7, 8), WithMouseOffset(Offset{X: 9, Y: 10})},
-			want:    mouseOptions{offset: Offset{X: 9, Y: 10}, button: 1, times: 1},
+			options: []MouseOption{WithMouseOffset(txgeom.Offset{X: 1, Y: 2}), WithMouseOffsetXY(7, 8), WithMouseOffset(txgeom.Offset{X: 9, Y: 10})},
+			want:    mouseOptions{offset: txgeom.Offset{X: 9, Y: 10}, button: 1, times: 1},
 		},
 		{
 			name:    "modifiers",
@@ -188,13 +190,13 @@ func TestPilotMouseOptions(t *testing.T) {
 func TestPilotMouseMessageArguments(t *testing.T) {
 	cases := []struct {
 		name   string
-		region Region
-		offset Offset
-		want   Offset
+		region txgeom.Region
+		offset txgeom.Offset
+		want   txgeom.Offset
 	}{
-		{"origin", Region{X: 0, Y: 0, Width: 10, Height: 10}, Offset{}, Offset{X: 0, Y: 0}},
-		{"widget offset", Region{X: 10, Y: 20, Width: 5, Height: 5}, Offset{X: 3, Y: 4}, Offset{X: 13, Y: 24}},
-		{"negative offset", Region{X: 2, Y: 3, Width: 5, Height: 5}, Offset{X: -1, Y: -2}, Offset{X: 1, Y: 1}},
+		{"origin", txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10}, txgeom.Offset{}, txgeom.Offset{X: 0, Y: 0}},
+		{"widget offset", txgeom.Region{X: 10, Y: 20, Width: 5, Height: 5}, txgeom.Offset{X: 3, Y: 4}, txgeom.Offset{X: 13, Y: 24}},
+		{"negative offset", txgeom.Region{X: 2, Y: 3, Width: 5, Height: 5}, txgeom.Offset{X: -1, Y: -2}, txgeom.Offset{X: 1, Y: 1}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -205,7 +207,7 @@ func TestPilotMouseMessageArguments(t *testing.T) {
 		})
 	}
 	// Missing Region yields zero offset plus the given offset.
-	if got := pilotMouseMessageArguments(struct{}{}, Offset{X: 1, Y: 1}); got != (Offset{X: 1, Y: 1}) {
+	if got := pilotMouseMessageArguments(struct{}{}, txgeom.Offset{X: 1, Y: 1}); got != (txgeom.Offset{X: 1, Y: 1}) {
 		t.Errorf("no Region: %v", got)
 	}
 }
@@ -369,10 +371,10 @@ func TestPilotResizeTerminalUpdatesHeadlessDriver(t *testing.T) {
 		t.Errorf("ResizeTerminal with cancelled context = %v, want context.Canceled", err)
 	}
 	// The headless driver's inherent size is updated before posting Resize.
-	if size := driver.Size(); size == nil || *size != (Size{Width: 100, Height: 30}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("driver size = %v, want 100x30", size)
 	}
-	if got := app.Size(); got != (Size{Width: 100, Height: 30}) {
+	if got := app.Size(); got != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("app.Size() = %v, want 100x30", got)
 	}
 
@@ -386,7 +388,7 @@ func TestPilotResizeTerminalUpdatesHeadlessDriver(t *testing.T) {
 	if !ok {
 		t.Fatalf("posted message = %T, want *Resize", item.message)
 	}
-	if resize.Size != (Size{Width: 100, Height: 30}) || resize.VirtualSize != (Size{Width: 100, Height: 30}) {
+	if resize.Size != (txgeom.Size{Width: 100, Height: 30}) || resize.VirtualSize != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("Resize sizes = %v / %v", resize.Size, resize.VirtualSize)
 	}
 
@@ -404,7 +406,7 @@ func TestPilotResizeTerminalUpdatesHeadlessDriver(t *testing.T) {
 		t.Fatal("Resize message was not posted without a driver")
 	}
 	resize, ok = item.message.(*Resize)
-	if !ok || resize.Size != (Size{Width: 40, Height: 10}) {
+	if !ok || resize.Size != (txgeom.Size{Width: 40, Height: 10}) {
 		t.Errorf("posted message = %#v", item.message)
 	}
 }
@@ -532,7 +534,7 @@ func (a *pilotTestApp) OnKey(event *Key) {
 
 func TestPilotRunTestPlainApp(t *testing.T) {
 	app := NewApplication()
-	var resized Size
+	var resized txgeom.Size
 	err := app.RunTest(func(pilot *Pilot) error {
 		if pilot.App == nil {
 			t.Error("pilot.App is nil")
@@ -590,7 +592,7 @@ func TestPilotRunTestPlainApp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunTest error = %v", err)
 	}
-	if resized != (Size{Width: 100, Height: 30}) {
+	if resized != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("app size after ResizeTerminal = %v, want 100x30", resized)
 	}
 	if app.ReturnValue() != "done" {
@@ -629,7 +631,7 @@ func TestPilotRunTestInteraction(t *testing.T) {
 		if button.mouseDowns != 1 || button.mouseUps != 1 {
 			t.Errorf("button down/up = %d/%d, want 1/1", button.mouseDowns, button.mouseUps)
 		}
-		if pilot.App.MousePosition() != (Offset{X: 1, Y: 1}) {
+		if pilot.App.MousePosition() != (txgeom.Offset{X: 1, Y: 1}) {
 			t.Errorf("app mouse position = %v", pilot.App.MousePosition())
 		}
 
@@ -770,14 +772,14 @@ func TestPilotGetWidgetAtFallbacks(t *testing.T) {
 
 	// The fake screen has an empty compositor, so both the app-level and
 	// screen-level lookups report an error.
-	if _, err := pilotGetWidgetAt(app, screen, Offset{X: 1, Y: 1}); err == nil {
+	if _, err := pilotGetWidgetAt(app, screen, txgeom.Offset{X: 1, Y: 1}); err == nil {
 		t.Error("pilotGetWidgetAt(app) expected error on empty compositor")
 	}
-	if _, err := pilotGetWidgetAt(nil, screen, Offset{X: 1, Y: 1}); err == nil {
+	if _, err := pilotGetWidgetAt(nil, screen, txgeom.Offset{X: 1, Y: 1}); err == nil {
 		t.Error("pilotGetWidgetAt(nil app) expected error on empty compositor")
 	}
 	// A non-screen value without a compositor also errors.
-	if _, err := pilotGetWidgetAt(nil, struct{}{}, Offset{}); err == nil {
+	if _, err := pilotGetWidgetAt(nil, struct{}{}, txgeom.Offset{}); err == nil {
 		t.Error("pilotGetWidgetAt(struct) expected error")
 	}
 }

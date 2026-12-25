@@ -5,12 +5,14 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // typedWatchOwner is a minimal ReactiveHost used by the typed watcher tests.
 type typedWatchOwner struct {
-	ReactiveHostBase
-	state  ReactiveState
+	txreactive.ReactiveHostBase
+	state  txreactive.ReactiveState
 	closed atomic.Bool
 	mu     sync.Mutex
 	calls  []string
@@ -20,15 +22,19 @@ func newTypedWatchOwner() *typedWatchOwner {
 	return &typedWatchOwner{}
 }
 
-func (o *typedWatchOwner) ReactiveNodeName() string      { return "TypedWatchOwner" }
-func (o *typedWatchOwner) ReactiveInitialized() bool     { return true }
-func (o *typedWatchOwner) ReactiveState() *ReactiveState { return &o.state }
-func (o *typedWatchOwner) ReactiveClosing() bool         { return o.closed.Load() }
+func (o *typedWatchOwner) ReactiveNodeName() string                 { return "TypedWatchOwner" }
+func (o *typedWatchOwner) ReactiveInitialized() bool                { return true }
+func (o *typedWatchOwner) ReactiveState() *txreactive.ReactiveState { return &o.state }
+func (o *typedWatchOwner) ReactiveClosing() bool                    { return o.closed.Load() }
 func (o *typedWatchOwner) snapshot() []string {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return append([]string(nil), o.calls...)
 }
+
+// reactiveFuncValueID calls reactive.FuncValueID through a package-level
+// function value; direct calls are inlined and collapse identity checks.
+var reactiveFuncValueID = txreactive.FuncValueID
 
 // recordMethod is a bound method value used to test duplicate detection
 // across receivers.
@@ -43,35 +49,35 @@ func TestFuncValueIdentity(t *testing.T) {
 	second := newTypedWatchOwner()
 	plain := func() {}
 
-	if funcValueID(nil) != 0 {
+	if reactiveFuncValueID(nil) != 0 {
 		t.Error("funcValueID(nil) should be 0")
 	}
-	if funcValueID(42) != 0 {
+	if reactiveFuncValueID(42) != 0 {
 		t.Error("funcValueID(non-function) should be 0")
 	}
-	if funcValueID((func())(nil)) != 0 {
+	if reactiveFuncValueID((func())(nil)) != 0 {
 		t.Error("funcValueID(typed nil) should be 0")
 	}
-	plainID := funcValueID(plain)
-	if plainID == 0 || plainID != funcValueID(plain) {
+	plainID := reactiveFuncValueID(plain)
+	if plainID == 0 || plainID != reactiveFuncValueID(plain) {
 		t.Error("a plain function should have a stable non-zero identity")
 	}
-	if funcValueID(first.recordMethod) == funcValueID(second.recordMethod) {
+	if reactiveFuncValueID(first.recordMethod) == reactiveFuncValueID(second.recordMethod) {
 		t.Error("method values bound to different receivers must have different identities")
 	}
-	firstMethodID := funcValueID(first.recordMethod)
-	secondMethodID := funcValueID(first.recordMethod)
+	firstMethodID := reactiveFuncValueID(first.recordMethod)
+	secondMethodID := reactiveFuncValueID(first.recordMethod)
 	if firstMethodID == secondMethodID {
 		t.Error("separately evaluated method values should have distinct identities")
 	}
 	bound := first.recordMethod
-	boundID := funcValueID(bound)
-	if boundID != funcValueID(bound) {
+	boundID := reactiveFuncValueID(bound)
+	if boundID != reactiveFuncValueID(bound) {
 		t.Error("the same method value variable should have a stable identity")
 	}
 	closureA := func() {}
 	closureB := func() {}
-	if funcValueID(closureA) == funcValueID(closureB) {
+	if reactiveFuncValueID(closureA) == reactiveFuncValueID(closureB) {
 		t.Error("distinct closures should have distinct identities")
 	}
 }
@@ -79,32 +85,32 @@ func TestFuncValueIdentity(t *testing.T) {
 func TestSameWatcherCallbackDistinguishesReceivers(t *testing.T) {
 	first := newTypedWatchOwner()
 	second := newTypedWatchOwner()
-	if sameWatcherCallback(first.recordMethod, second.recordMethod) {
+	if txreactive.SameWatcherCallback(first.recordMethod, second.recordMethod) {
 		t.Error("method values of different receivers should not be considered duplicates")
 	}
 	bound := first.recordMethod
-	if !sameWatcherCallback(bound, bound) {
+	if !txreactive.SameWatcherCallback(bound, bound) {
 		t.Error("the same function value should be a duplicate")
 	}
 }
 
 func TestWatchReactiveDifferentReceivers(t *testing.T) {
 	watched := newReactiveTestHost("Watched")
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, watched, reactive, "count")
-	InitializeReactives(watched)
+	txreactive.InitializeReactives(watched)
 
 	first := newTypedWatchOwner()
 	second := newTypedWatchOwner()
 	firstBound := first.recordMethod
-	if err := WatchReactive(first, watched, "count", firstBound, false); err != nil {
+	if err := txreactive.WatchReactive(first, watched, "count", firstBound, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := WatchReactive(first, watched, "count", second.recordMethod, false); err != nil {
+	if err := txreactive.WatchReactive(first, watched, "count", second.recordMethod, false); err != nil {
 		t.Fatal(err)
 	}
 	// Re-registering the same function value variable is still deduplicated.
-	if err := WatchReactive(first, watched, "count", firstBound, false); err != nil {
+	if err := txreactive.WatchReactive(first, watched, "count", firstBound, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := reactive.Set(4); err != nil {
@@ -120,9 +126,9 @@ func TestWatchReactiveDifferentReceivers(t *testing.T) {
 
 func TestWatchChangesTyped(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(5, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(5, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	var calls [][2]int
 	unwatch := reactive.WatchChanges(host, func(oldValue, newValue int) {
@@ -160,14 +166,14 @@ func TestWatchChangesTyped(t *testing.T) {
 
 func TestWatchChangesOptionsAndOrdering(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	var order []string
 	first := reactive.WatchChanges(host, func(oldValue, newValue int) {
 		order = append(order, "first")
-	}, WithWatchInit(false), WithWatchInit(false))
+	}, txreactive.WithWatchInit(false), txreactive.WithWatchInit(false))
 	reactive.WatchChanges(host, func(oldValue, newValue int) {
 		order = append(order, "second:"+itoa(oldValue)+"->"+itoa(newValue))
 	})
@@ -193,12 +199,12 @@ func TestWatchChangesOptionsAndOrdering(t *testing.T) {
 
 func TestWatchChangesClosingOwnerAndNilHost(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	calls := 0
-	reactive.WatchChanges(host, func(oldValue, newValue int) { calls++ }, WithWatchInit(false))
+	reactive.WatchChanges(host, func(oldValue, newValue int) { calls++ }, txreactive.WithWatchInit(false))
 	host.closed.Store(true)
 	if err := reactive.Set(1); err != nil {
 		t.Fatal(err)
@@ -212,11 +218,11 @@ func TestWatchChangesClosingOwnerAndNilHost(t *testing.T) {
 
 	// A nil owner falls back to the reactive's host.
 	host2 := newTypedWatchOwner()
-	reactive2 := NewReactive(0, WithReactiveInit(false))
+	reactive2 := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host2, reactive2, "count")
-	InitializeReactives(host2)
+	txreactive.InitializeReactives(host2)
 	seen := 0
-	reactive2.WatchChanges(nil, func(oldValue, newValue int) { seen++ }, WithWatchInit(false))
+	reactive2.WatchChanges(nil, func(oldValue, newValue int) { seen++ }, txreactive.WithWatchInit(false))
 	host2.closed.Store(true)
 	if err := reactive2.Set(3); err != nil {
 		t.Fatal(err)
@@ -226,10 +232,10 @@ func TestWatchChangesClosingOwnerAndNilHost(t *testing.T) {
 	}
 
 	// Unbound and nil reactives return a harmless no-op unsubscribe.
-	var nilReactive *Reactive[int]
+	var nilReactive *txreactive.Reactive[int]
 	unsub := nilReactive.WatchChanges(host, func(oldValue, newValue int) { t.Error("nil reactive called") })
 	unsub()
-	unbound := NewReactive(1)
+	unbound := txreactive.NewReactive(1)
 	unsub = unbound.WatchChanges(host, func(oldValue, newValue int) { t.Error("unbound reactive called") })
 	unsub()
 	nilCallback := reactive.WatchChanges(host, nil)
@@ -238,9 +244,9 @@ func TestWatchChangesClosingOwnerAndNilHost(t *testing.T) {
 
 func TestWatchChangesSliceValues(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive([]string{"a"}, WithReactiveInit(false))
+	reactive := txreactive.NewReactive([]string{"a"}, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "items")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	var calls [][2][]string
 	reactive.WatchChanges(host, func(oldValue, newValue []string) {
@@ -262,9 +268,9 @@ func TestWatchChangesSliceValues(t *testing.T) {
 
 func TestWatchChangesReentrantRegistration(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	innerCalls := 0
 	outerCalls := 0
@@ -276,9 +282,9 @@ func TestWatchChangesReentrantRegistration(t *testing.T) {
 			// must not fire for the change being dispatched.
 			innerUnwatch = reactive.WatchChanges(host, func(oldValue, newValue int) {
 				innerCalls++
-			}, WithWatchInit(false))
+			}, txreactive.WithWatchInit(false))
 		}
-	}, WithWatchInit(false))
+	}, txreactive.WithWatchInit(false))
 	if err := reactive.Set(1); err != nil {
 		t.Fatal(err)
 	}
@@ -295,9 +301,9 @@ func TestWatchChangesReentrantRegistration(t *testing.T) {
 
 func TestWatchReactiveConcurrent(t *testing.T) {
 	watched := newReactiveTestHost("Watched")
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, watched, reactive, "count")
-	InitializeReactives(watched)
+	txreactive.InitializeReactives(watched)
 
 	const (
 		registrars    = 8
@@ -317,7 +323,7 @@ func TestWatchReactiveConcurrent(t *testing.T) {
 					callbackCount.Add(1)
 				}
 				watcher := newTypedWatchOwner()
-				if err := WatchReactive(watcher, watched, "count", callback, false); err != nil {
+				if err := txreactive.WatchReactive(watcher, watched, "count", callback, false); err != nil {
 					t.Errorf("WatchReactive: %v", err)
 					return
 				}
@@ -351,9 +357,9 @@ func TestWatchReactiveConcurrent(t *testing.T) {
 
 func TestWatchReactiveConcurrentSetAndWatchChanges(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	var wg sync.WaitGroup
 	var observed atomic.Int64
@@ -364,7 +370,7 @@ func TestWatchReactiveConcurrentSetAndWatchChanges(t *testing.T) {
 			for index := 0; index < 100; index++ {
 				unwatch := reactive.WatchChanges(host, func(oldValue, newValue int) {
 					observed.Add(1)
-				}, WithWatchInit(false))
+				}, txreactive.WithWatchInit(false))
 				unwatch()
 			}
 		}()
@@ -386,9 +392,9 @@ func TestWatchReactiveConcurrentSetAndWatchChanges(t *testing.T) {
 
 func TestReactiveStateConcurrentAccess(t *testing.T) {
 	host := newTypedWatchOwner()
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	var wg sync.WaitGroup
 	for worker := 0; worker < 8; worker++ {
@@ -399,7 +405,7 @@ func TestReactiveStateConcurrentAccess(t *testing.T) {
 				_ = host.ReactiveState().HasAttribute("count")
 				_ = host.ReactiveState().AttributeNames()
 				_ = host.state.WatcherCount("count")
-				unwatch := reactive.WatchChanges(host, func(oldValue, newValue int) {}, WithWatchInit(false))
+				unwatch := reactive.WatchChanges(host, func(oldValue, newValue int) {}, txreactive.WithWatchInit(false))
 				unwatch()
 			}
 		}()

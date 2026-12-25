@@ -6,7 +6,18 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -14,13 +25,13 @@ import (
 // ---------------------------------------------------------------------------
 
 func ctSetup() (*ltApp, *ltScreen) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
 	screen := &ltScreen{layoutWidgets: make(map[any]map[any]struct{})}
 	return app, screen
 }
 
 // ctNewRoot creates a fake root container widget wired up for arranging.
-func ctNewRoot(app *ltApp, screen *ltScreen, setup func(*Styles), children []any) *ltWidget {
+func ctNewRoot(app *ltApp, screen *ltScreen, setup func(*txcss.Styles), children []any) *ltWidget {
 	root := ltStyled("root", setup)
 	root.AppField = app
 	root.ScreenField = screen
@@ -35,7 +46,7 @@ func ctNewRoot(app *ltApp, screen *ltScreen, setup func(*Styles), children []any
 			w.ParentField = root
 		}
 	}
-	root.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+	root.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 		return Arrange(root, root.DisplayedChildren(), size, app.ViewportSize, optimal)
 	}
 	return root
@@ -43,19 +54,19 @@ func ctNewRoot(app *ltApp, screen *ltScreen, setup func(*Styles), children []any
 
 // ctPatch makes a fake widget render lines filled with the given character.
 func ctPatch(w *ltWidget, ch string) {
-	w.RenderLinesFn = func(crop Region) []*Strip {
-		strips := make([]*Strip, 0, max(0, crop.Height))
+	w.RenderLinesFn = func(crop txgeom.Region) []*txrender.Strip {
+		strips := make([]*txrender.Strip, 0, max(0, crop.Height))
 		for index := 0; index < crop.Height; index++ {
-			strips = append(strips, NewStrip([]rich.Segment{{Text: strings.Repeat(ch, max(0, crop.Width))}}))
+			strips = append(strips, txrender.NewStrip([]richcore.Segment{{Text: strings.Repeat(ch, max(0, crop.Width))}}))
 		}
 		return strips
 	}
-	w.RenderLineFn = func(y int) *Strip {
-		return NewStrip([]rich.Segment{{Text: strings.Repeat(ch, 80)}})
+	w.RenderLineFn = func(y int) *txrender.Strip {
+		return txrender.NewStrip([]richcore.Segment{{Text: strings.Repeat(ch, 80)}})
 	}
 }
 
-func ctStripTexts(strips []*Strip) []string {
+func ctStripTexts(strips []*txrender.Strip) []string {
 	texts := make([]string, len(strips))
 	for index, strip := range strips {
 		if strip != nil {
@@ -77,7 +88,7 @@ func ctAssertStrings(t *testing.T, got, want []string) {
 	}
 }
 
-func ctAssertGeometry(t *testing.T, name string, got MapGeometry, want MapGeometry) {
+func ctAssertGeometry(t *testing.T, name string, got txgeom.MapGeometry, want txgeom.MapGeometry) {
 	t.Helper()
 	if !mapGeometryEqual(got, want) {
 		t.Errorf("%s geometry =\n  %+v\nwant:\n  %+v", name, got, want)
@@ -89,15 +100,15 @@ func ctAssertGeometry(t *testing.T, name string, got MapGeometry, want MapGeomet
 func ctDefaultScene(t *testing.T) (*Compositor, *ltWidget, *ltWidget, *ltWidget) {
 	t.Helper()
 	app, screen := ctSetup()
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(5)
 	})
-	b := ltStyled("b", func(s *Styles) {
+	b := ltStyled("b", func(s *txcss.Styles) {
 		_ = s.SetWidth(20)
 		_ = s.SetHeight(3)
 	})
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
@@ -106,12 +117,12 @@ func ctDefaultScene(t *testing.T) (*Compositor, *ltWidget, *ltWidget, *ltWidget)
 	ctPatch(a, "A")
 	ctPatch(b, "B")
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 80, Height: 24}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24}); err != nil {
 		t.Fatalf("Reflow: %v", err)
 	}
-	rootRegion := Region{X: 0, Y: 0, Width: 80, Height: 24}
-	aRegion := Region{X: 0, Y: 0, Width: 10, Height: 5}
-	bRegion := Region{X: 0, Y: 5, Width: 20, Height: 3}
+	rootRegion := txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}
+	aRegion := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
+	bRegion := txgeom.Region{X: 0, Y: 5, Width: 20, Height: 3}
 	root.RegionValue, root.ContentRegionValue = rootRegion, &rootRegion
 	a.RegionValue, a.ContentRegionValue = aRegion, &aRegion
 	b.RegionValue, b.ContentRegionValue = bRegion, &bRegion
@@ -124,7 +135,7 @@ func ctDefaultScene(t *testing.T) (*Compositor, *ltWidget, *ltWidget, *ltWidget)
 
 func TestCtRegionsToSpans(t *testing.T) {
 	type span [3]int
-	collect := func(regions []Region) []span {
+	collect := func(regions []txgeom.Region) []span {
 		spans := make([]span, 0)
 		for s := range RegionsToSpans(regions) {
 			spans = append(spans, span{s.Y, s.X1, s.X2})
@@ -134,16 +145,16 @@ func TestCtRegionsToSpans(t *testing.T) {
 
 	testCases := []struct {
 		name    string
-		regions []Region
+		regions []txgeom.Region
 		want    []span
 	}{
 		{"no regions", nil, []span{}},
-		{"single region", []Region{{X: 0, Y: 0, Width: 3, Height: 2}}, []span{{0, 0, 3}, {1, 0, 3}}},
-		{"partially overlapping", []Region{{X: 0, Y: 0, Width: 2, Height: 2}, {X: 1, Y: 1, Width: 2, Height: 2}}, []span{{0, 0, 2}, {1, 0, 3}, {2, 1, 3}}},
-		{"fully overlapping", []Region{{X: 1, Y: 1, Width: 3, Height: 3}, {X: 2, Y: 2, Width: 1, Height: 1}, {X: 0, Y: 2, Width: 3, Height: 1}}, []span{{1, 1, 4}, {2, 0, 4}, {3, 1, 4}}},
-		{"disjoint different lines", []Region{{X: 0, Y: 0, Width: 2, Height: 1}, {X: 2, Y: 2, Width: 2, Height: 1}}, []span{{0, 0, 2}, {2, 2, 4}}},
-		{"disjoint same line", []Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 2, Y: 0, Width: 1, Height: 1}}, []span{{0, 0, 1}, {0, 2, 3}, {1, 0, 1}}},
-		{"adjacent merged", []Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 1, Y: 0, Width: 1, Height: 2}}, []span{{0, 0, 2}, {1, 0, 2}}},
+		{"single region", []txgeom.Region{{X: 0, Y: 0, Width: 3, Height: 2}}, []span{{0, 0, 3}, {1, 0, 3}}},
+		{"partially overlapping", []txgeom.Region{{X: 0, Y: 0, Width: 2, Height: 2}, {X: 1, Y: 1, Width: 2, Height: 2}}, []span{{0, 0, 2}, {1, 0, 3}, {2, 1, 3}}},
+		{"fully overlapping", []txgeom.Region{{X: 1, Y: 1, Width: 3, Height: 3}, {X: 2, Y: 2, Width: 1, Height: 1}, {X: 0, Y: 2, Width: 3, Height: 1}}, []span{{1, 1, 4}, {2, 0, 4}, {3, 1, 4}}},
+		{"disjoint different lines", []txgeom.Region{{X: 0, Y: 0, Width: 2, Height: 1}, {X: 2, Y: 2, Width: 2, Height: 1}}, []span{{0, 0, 2}, {2, 2, 4}}},
+		{"disjoint same line", []txgeom.Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 2, Y: 0, Width: 1, Height: 1}}, []span{{0, 0, 1}, {0, 2, 3}, {1, 0, 1}}},
+		{"adjacent merged", []txgeom.Region{{X: 0, Y: 0, Width: 1, Height: 2}, {X: 1, Y: 0, Width: 1, Height: 2}}, []span{{0, 0, 2}, {1, 0, 2}}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -184,29 +195,29 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 		t.Fatalf("full map key order = %v, want [b a root]", keys)
 	}
 
-	ctAssertGeometry(t, "b", mustGeometry(t, fullMap, b), MapGeometry{
-		Region:        Region{X: 0, Y: 5, Width: 20, Height: 3},
-		Order:         []PaintOrder{{0, 0, 0}, {0, 0, 0}},
-		Clip:          Region{X: 0, Y: 0, Width: 80, Height: 24},
-		VirtualSize:   Size{Width: 20, Height: 3},
-		ContainerSize: Size{Width: 20, Height: 3},
-		VirtualRegion: Region{X: 0, Y: 5, Width: 20, Height: 3},
+	ctAssertGeometry(t, "b", mustGeometry(t, fullMap, b), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 0, Y: 5, Width: 20, Height: 3},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}, {0, 0, 0}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		VirtualSize:   txgeom.Size{Width: 20, Height: 3},
+		ContainerSize: txgeom.Size{Width: 20, Height: 3},
+		VirtualRegion: txgeom.Region{X: 0, Y: 5, Width: 20, Height: 3},
 	})
-	ctAssertGeometry(t, "a", mustGeometry(t, fullMap, a), MapGeometry{
-		Region:        Region{X: 0, Y: 0, Width: 10, Height: 5},
-		Order:         []PaintOrder{{0, 0, 0}, {0, 0, -1}},
-		Clip:          Region{X: 0, Y: 0, Width: 80, Height: 24},
-		VirtualSize:   Size{Width: 10, Height: 5},
-		ContainerSize: Size{Width: 10, Height: 5},
-		VirtualRegion: Region{X: 0, Y: 0, Width: 10, Height: 5},
+	ctAssertGeometry(t, "a", mustGeometry(t, fullMap, a), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}, {0, 0, -1}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		VirtualSize:   txgeom.Size{Width: 10, Height: 5},
+		ContainerSize: txgeom.Size{Width: 10, Height: 5},
+		VirtualRegion: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5},
 	})
-	ctAssertGeometry(t, "root", mustGeometry(t, fullMap, root), MapGeometry{
-		Region:        Region{X: 0, Y: 0, Width: 80, Height: 24},
-		Order:         []PaintOrder{{0, 0, 0}},
-		Clip:          Region{X: 0, Y: 0, Width: 80, Height: 24},
-		VirtualSize:   Size{Width: 80, Height: 24},
-		ContainerSize: Size{Width: 80, Height: 24},
-		VirtualRegion: Region{X: 0, Y: 0, Width: 80, Height: 24},
+	ctAssertGeometry(t, "root", mustGeometry(t, fullMap, root), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		VirtualSize:   txgeom.Size{Width: 80, Height: 24},
+		ContainerSize: txgeom.Size{Width: 80, Height: 24},
+		VirtualRegion: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
 	})
 
 	// visible_widgets order: paint order descending (b, a, root).
@@ -216,7 +227,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	}
 	ctAssertStrings(t, widgetNames(visible.Widgets(), map[any]string{root: "root", a: "a", b: "b"}), []string{"b", "a", "root"})
 	region, clip, ok := visible.Get(a)
-	if !ok || region != (Region{X: 0, Y: 0, Width: 10, Height: 5}) || clip != (Region{X: 0, Y: 0, Width: 80, Height: 24}) {
+	if !ok || region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}) || clip != (txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}) {
 		t.Errorf("visible.Get(a) = %s, %s, %v", region, clip, ok)
 	}
 	if !visible.Has(b) || visible.Has("nope") {
@@ -238,7 +249,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	if len(dirty) != 3 {
 		t.Errorf("dirty regions = %v, want 3", dirty)
 	}
-	for _, region := range []Region{
+	for _, region := range []txgeom.Region{
 		{X: 0, Y: 0, Width: 10, Height: 5},
 		{X: 0, Y: 5, Width: 20, Height: 3},
 		{X: 0, Y: 0, Width: 80, Height: 24},
@@ -281,11 +292,11 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	if len(layersVisible[0]) != 2 || layersVisible[0][0].Widget != a || layersVisible[0][1].Widget != root {
 		t.Errorf("layers_visible[0] = %v", layersVisible[0])
 	}
-	if layersVisible[0][0].CroppedRegion != (Region{X: 0, Y: 0, Width: 10, Height: 5}) ||
-		layersVisible[0][0].Region != (Region{X: 0, Y: 0, Width: 10, Height: 5}) {
+	if layersVisible[0][0].CroppedRegion != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}) ||
+		layersVisible[0][0].Region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}) {
 		t.Errorf("layers_visible[0][0] regions = %+v", layersVisible[0][0])
 	}
-	if len(layersVisible[5]) != 2 || layersVisible[5][0].Widget != b || layersVisible[5][0].CroppedRegion != (Region{X: 0, Y: 5, Width: 20, Height: 3}) {
+	if len(layersVisible[5]) != 2 || layersVisible[5][0].Widget != b || layersVisible[5][0].CroppedRegion != (txgeom.Region{X: 0, Y: 5, Width: 20, Height: 3}) {
 		t.Errorf("layers_visible[5] = %v", layersVisible[5])
 	}
 
@@ -297,13 +308,13 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 
 	// get_widget_at.
 	widget, region, err := compositor.GetWidgetAt(5, 2)
-	if err != nil || widget != a || region != (Region{X: 0, Y: 0, Width: 10, Height: 5}) {
+	if err != nil || widget != a || region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}) {
 		t.Errorf("GetWidgetAt(5,2) = %v, %s, %v", widget, region, err)
 	}
 	if _, _, err = compositor.GetWidgetAt(80, 24); err == nil {
 		t.Errorf("GetWidgetAt(80,24) should error")
 	} else {
-		var noWidget *NoWidget
+		var noWidget *txtexterrors.NoWidget
 		if !errors.As(err, &noWidget) {
 			t.Errorf("GetWidgetAt error = %T, want *NoWidget", err)
 		}
@@ -324,7 +335,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	if len(widgetsAt) != 2 || widgetsAt[0].Widget != a || widgetsAt[1].Widget != root {
 		t.Errorf("GetWidgetsAt(5,2) = %v", widgetsAt)
 	}
-	if widgetsAt[0].Region != (Region{X: 0, Y: 0, Width: 10, Height: 5}) {
+	if widgetsAt[0].Region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}) {
 		t.Errorf("GetWidgetsAt(5,2)[0].Region = %s", widgetsAt[0].Region)
 	}
 	// Out of bounds yields nothing.
@@ -333,10 +344,10 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	}
 
 	// get_offset.
-	if offset, offErr := compositor.GetOffset(a); offErr != nil || offset != (Offset{X: 0, Y: 0}) {
+	if offset, offErr := compositor.GetOffset(a); offErr != nil || offset != (txgeom.Offset{X: 0, Y: 0}) {
 		t.Errorf("GetOffset(a) = %s, %v", offset, offErr)
 	}
-	if offset, offErr := compositor.GetOffset(b); offErr != nil || offset != (Offset{X: 0, Y: 5}) {
+	if offset, offErr := compositor.GetOffset(b); offErr != nil || offset != (txgeom.Offset{X: 0, Y: 5}) {
 		t.Errorf("GetOffset(b) = %s, %v", offset, offErr)
 	}
 	if _, offErr := compositor.GetOffset("missing"); offErr == nil || offErr.Error() != "Widget is not in layout" {
@@ -386,7 +397,7 @@ func TestCtCompositorReflowAndQueries(t *testing.T) {
 	}
 }
 
-func mustGeometry(t *testing.T, m *CompositorMap, widget any) MapGeometry {
+func mustGeometry(t *testing.T, m *CompositorMap, widget any) txgeom.MapGeometry {
 	t.Helper()
 	geometry, ok := m.Get(widget)
 	if !ok {
@@ -489,7 +500,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	if !ok {
 		t.Fatalf("RenderUpdate returned %T, want *LayoutUpdate", update)
 	}
-	if layoutUpdate.Region != (Region{X: 0, Y: 0, Width: 80, Height: 24}) {
+	if layoutUpdate.Region != (txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}) {
 		t.Errorf("LayoutUpdate.Region = %s", layoutUpdate.Region)
 	}
 	if len(layoutUpdate.Strips) != 24 {
@@ -521,7 +532,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	if !strings.HasPrefix(segments, "\x1b[1;1H"+wantLine0+"\n\x1b[2;1H") {
 		t.Errorf("LayoutUpdate.RenderSegments prefix = %q", segments[:min(len(segments), 60)])
 	}
-	richSegments := layoutUpdate.Render(nil, rich.ConsoleOptions{})
+	richSegments := layoutUpdate.Render(nil, richgeometry.ConsoleOptions{})
 	if len(richSegments) == 0 || richSegments[0].Text != "\x1b[1;1H" {
 		t.Errorf("LayoutUpdate.Render first segment = %+v", richSegments)
 	}
@@ -547,7 +558,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	// Partial update after marking a region dirty.
 	compositor3, _, _, _ := ctDefaultScene(t)
 	compositor3.ClearDirtyRegions()
-	compositor3.DirtyRegions()[Region{X: 2, Y: 1, Width: 6, Height: 2}] = struct{}{}
+	compositor3.DirtyRegions()[txgeom.Region{X: 2, Y: 1, Width: 6, Height: 2}] = struct{}{}
 	partial, err := compositor3.RenderPartialUpdate()
 	if err != nil {
 		t.Fatalf("RenderPartialUpdate: %v", err)
@@ -585,7 +596,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 		t.Errorf("partial RenderSegments = %q", got)
 	}
 	// Partial update rich rendering yields whole segments with move-to.
-	partSegments := partial.Render(nil, rich.ConsoleOptions{})
+	partSegments := partial.Render(nil, richgeometry.ConsoleOptions{})
 	partTexts := make([]string, 0, len(partSegments))
 	for _, segment := range partSegments {
 		partTexts = append(partTexts, segment.Text)
@@ -605,7 +616,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	// RenderUpdate routes to partial update when screen is not dirty.
 	compositor4, _, _, _ := ctDefaultScene(t)
 	compositor4.ClearDirtyRegions()
-	compositor4.DirtyRegions()[Region{X: 2, Y: 1, Width: 6, Height: 2}] = struct{}{}
+	compositor4.DirtyRegions()[txgeom.Region{X: 2, Y: 1, Width: 6, Height: 2}] = struct{}{}
 	update, err = compositor4.RenderUpdate(false, nil, false)
 	if err != nil {
 		t.Fatal(err)
@@ -616,7 +627,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 
 	// Render inline.
 	compositor5, _, _, _ := ctDefaultScene(t)
-	inline, err := compositor5.RenderInline(Size{Width: 30, Height: 2}, nil, false)
+	inline, err := compositor5.RenderInline(txgeom.Size{Width: 30, Height: 2}, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -631,7 +642,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	if got := inline.RenderSegments(nil); got != wantInlineSegments {
 		t.Errorf("inline RenderSegments = %q, want %q", got, wantInlineSegments)
 	}
-	inlineClear, err := compositor5.RenderInline(Size{Width: 30, Height: 2}, nil, true)
+	inlineClear, err := compositor5.RenderInline(txgeom.Size{Width: 30, Height: 2}, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -640,7 +651,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 		t.Errorf("inline clear RenderSegments = %q, want %q", got, wantClearSegments)
 	}
 	// InlineUpdate rich rendering.
-	inlineSegments := inline.Render(nil, rich.ConsoleOptions{})
+	inlineSegments := inline.Render(nil, richgeometry.ConsoleOptions{})
 	inlineTexts := make([]string, 0, len(inlineSegments))
 	for _, segment := range inlineSegments {
 		inlineTexts = append(inlineTexts, segment.Text)
@@ -652,7 +663,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	})
 
 	// Single-line inline update has a carriage return only.
-	single, err := compositor5.RenderInline(Size{Width: 30, Height: 1}, nil, false)
+	single, err := compositor5.RenderInline(txgeom.Size{Width: 30, Height: 1}, nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -661,7 +672,7 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 	}
 
 	// Compositor as a rich renderable.
-	rendered := compositor5.Render(nil, rich.ConsoleOptions{})
+	rendered := compositor5.Render(nil, richgeometry.ConsoleOptions{})
 	if len(rendered) == 0 {
 		t.Errorf("Compositor.Render returned no segments")
 	}
@@ -678,22 +689,22 @@ func TestCtCompositorRenderStripsAndUpdates(t *testing.T) {
 
 func TestCtCompositorReflowLifecycle(t *testing.T) {
 	app, screen := ctSetup()
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(5)
 	})
-	b := ltStyled("b", func(s *Styles) {
+	b := ltStyled("b", func(s *txcss.Styles) {
 		_ = s.SetWidth(20)
 		_ = s.SetHeight(3)
 	})
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
 	}, []any{a, b})
 	compositor := NewCompositor()
 
-	result, err := compositor.Reflow(root, Size{Width: 80, Height: 24})
+	result, err := compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -708,7 +719,7 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	}
 
 	compositor.ClearDirtyRegions()
-	result, err = compositor.Reflow(root, Size{Width: 80, Height: 24})
+	result, err = compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -723,7 +734,7 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	if heightErr := a.StylesField.SetHeight(6); heightErr != nil {
 		t.Fatal(heightErr)
 	}
-	result, err = compositor.Reflow(root, Size{Width: 80, Height: 24})
+	result, err = compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -733,7 +744,7 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	if _, ok := result.Resized[a]; !ok {
 		t.Errorf("r3 resized missing a")
 	}
-	wantDirty3 := []Region{
+	wantDirty3 := []txgeom.Region{
 		{X: 0, Y: 0, Width: 10, Height: 5},
 		{X: 0, Y: 0, Width: 10, Height: 6},
 		{X: 0, Y: 5, Width: 20, Height: 3},
@@ -751,7 +762,7 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	// Hide b.
 	compositor.ClearDirtyRegions()
 	b.DisplayValue = false
-	result, err = compositor.Reflow(root, Size{Width: 80, Height: 24})
+	result, err = compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -768,7 +779,7 @@ func TestCtCompositorReflowLifecycle(t *testing.T) {
 	// Show b again.
 	compositor.ClearDirtyRegions()
 	b.DisplayValue = true
-	result, err = compositor.Reflow(root, Size{Width: 80, Height: 24})
+	result, err = compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -790,7 +801,7 @@ func ctScrollScene(t *testing.T) (*Compositor, *ltWidget, []*ltWidget) {
 	kids := make([]*ltWidget, 3)
 	children := make([]any, 3)
 	for index := range kids {
-		kid := ltStyled("k", func(s *Styles) {
+		kid := ltStyled("k", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
@@ -798,17 +809,17 @@ func ctScrollScene(t *testing.T) (*Compositor, *ltWidget, []*ltWidget) {
 		kids[index] = kid
 		children[index] = kid
 	}
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
 	}, children)
 	ctPatch(root, ".")
-	root.ContainerSizeValue = Size{Width: 20, Height: 5}
-	root.VirtualSizeValue = Size{Width: 20, Height: 12}
-	root.ScrollOffsetValue = Offset{X: 0, Y: 3}
+	root.ContainerSizeValue = txgeom.Size{Width: 20, Height: 5}
+	root.VirtualSizeValue = txgeom.Size{Width: 20, Height: 12}
+	root.ScrollOffsetValue = txgeom.Offset{X: 0, Y: 3}
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatalf("Reflow: %v", err)
 	}
 	return compositor, root, kids
@@ -819,7 +830,7 @@ func TestCtCompositorScroll(t *testing.T) {
 	k0, k1, k2 := kids[0], kids[1], kids[2]
 
 	// Full map regions are scrolled by scroll_offset (0, 3).
-	wantRegions := []Region{
+	wantRegions := []txgeom.Region{
 		{X: 0, Y: -3, Width: 10, Height: 4},
 		{X: 0, Y: 1, Width: 10, Height: 4},
 		{X: 0, Y: 5, Width: 10, Height: 4},
@@ -829,18 +840,18 @@ func TestCtCompositorScroll(t *testing.T) {
 		if geometry.Region != wantRegions[index] {
 			t.Errorf("k%d region = %s, want %s", index, geometry.Region, wantRegions[index])
 		}
-		if geometry.Clip != (Region{X: 0, Y: 0, Width: 20, Height: 5}) {
+		if geometry.Clip != (txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5}) {
 			t.Errorf("k%d clip = %s", index, geometry.Clip)
 		}
 	}
 	rootGeometry := mustGeometry(t, compositor.fullMap, root)
-	if rootGeometry.Region != (Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
-		rootGeometry.VirtualSize != (Size{Width: 20, Height: 12}) ||
-		rootGeometry.ContainerSize != (Size{Width: 20, Height: 5}) {
+	if rootGeometry.Region != (txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
+		rootGeometry.VirtualSize != (txgeom.Size{Width: 20, Height: 12}) ||
+		rootGeometry.ContainerSize != (txgeom.Size{Width: 20, Height: 5}) {
 		t.Errorf("root geometry = %+v", rootGeometry)
 	}
 	// Order of children: k2 has layer_order 0, k1 -1, k0 -2.
-	for index, wantOrder := range [][]PaintOrder{
+	for index, wantOrder := range [][]txgeom.PaintOrder{
 		{{0, 0, 0}, {0, 0, -2}},
 		{{0, 0, 0}, {0, 0, -1}},
 		{{0, 0, 0}, {0, 0, 0}},
@@ -856,7 +867,7 @@ func TestCtCompositorScroll(t *testing.T) {
 	ctAssertStrings(t, widgetNames(visible.Widgets(), map[any]string{root: "root", k0: "k0", k1: "k1", k2: "k2"}), []string{"k1", "k0", "root"})
 
 	// Offsets.
-	for index, want := range []Offset{{X: 0, Y: -3}, {X: 0, Y: 1}, {X: 0, Y: 5}} {
+	for index, want := range []txgeom.Offset{{X: 0, Y: -3}, {X: 0, Y: 1}, {X: 0, Y: 5}} {
 		offset, err := compositor.GetOffset(kids[index])
 		if err != nil || offset != want {
 			t.Errorf("GetOffset(k%d) = %s, %v; want %s", index, offset, err, want)
@@ -890,7 +901,7 @@ func TestCtCompositorScroll(t *testing.T) {
 	// reflow_visible at the same scroll offset exposes all visible widgets
 	// (the old visible map is nil).
 	compositor.ClearDirtyRegions()
-	exposed, err := compositor.ReflowVisible(root, Size{Width: 20, Height: 5})
+	exposed, err := compositor.ReflowVisible(root, txgeom.Size{Width: 20, Height: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -904,9 +915,9 @@ func TestCtCompositorScroll(t *testing.T) {
 	ctAssertStrings(t, widgetNames(visibleMapKeys, map[any]string{root: "root", k0: "k0", k1: "k1", k2: "k2"}), []string{"k1", "k0", "root"})
 
 	// Scroll further and reflow visible again: only k2 is newly exposed.
-	root.ScrollOffsetValue = Offset{X: 0, Y: 6}
+	root.ScrollOffsetValue = txgeom.Offset{X: 0, Y: 6}
 	compositor.ClearDirtyRegions()
-	exposed, err = compositor.ReflowVisible(root, Size{Width: 20, Height: 5})
+	exposed, err = compositor.ReflowVisible(root, txgeom.Size{Width: 20, Height: 5})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -918,7 +929,7 @@ func TestCtCompositorScroll(t *testing.T) {
 	}
 	visibleMapKeys = compositor.visibleMap.Keys()
 	ctAssertStrings(t, widgetNames(visibleMapKeys, map[any]string{root: "root", k0: "k0", k1: "k1", k2: "k2"}), []string{"k2", "k1", "root"})
-	if region, _ := mustGeometry(t, compositor.visibleMap, k2).Region, 0; region != (Region{X: 0, Y: 2, Width: 10, Height: 4}) {
+	if region, _ := mustGeometry(t, compositor.visibleMap, k2).Region, 0; region != (txgeom.Region{X: 0, Y: 2, Width: 10, Height: 4}) {
 		t.Errorf("k2 visible_map region = %s", region)
 	}
 	visible = compositor.VisibleWidgets()
@@ -943,10 +954,10 @@ func TestCtCompositorScroll(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctAssertStrings(t, widgetNames(fullMap.Keys(), map[any]string{root: "root", k0: "k0", k1: "k1", k2: "k2"}), []string{"k2", "k1", "k0", "root"})
-	if region := mustGeometry(t, fullMap, k0).Region; region != (Region{X: 0, Y: -6, Width: 10, Height: 4}) {
+	if region := mustGeometry(t, fullMap, k0).Region; region != (txgeom.Region{X: 0, Y: -6, Width: 10, Height: 4}) {
 		t.Errorf("rebuilt full_map k0 region = %s, want y=-6", region)
 	}
-	if region := mustGeometry(t, fullMap, k2).Region; region != (Region{X: 0, Y: 2, Width: 10, Height: 4}) {
+	if region := mustGeometry(t, fullMap, k2).Region; region != (txgeom.Region{X: 0, Y: 2, Width: 10, Height: 4}) {
 		t.Errorf("rebuilt full_map k2 region = %s, want y=2", region)
 	}
 }
@@ -956,7 +967,7 @@ func TestCtCompositorVerticalScrollbar(t *testing.T) {
 	kids := make([]*ltWidget, 3)
 	children := make([]any, 3)
 	for index := range kids {
-		kid := ltStyled("k", func(s *Styles) {
+		kid := ltStyled("k", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
@@ -964,7 +975,7 @@ func TestCtCompositorVerticalScrollbar(t *testing.T) {
 		kids[index] = kid
 		children[index] = kid
 	}
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
@@ -974,7 +985,7 @@ func TestCtCompositorVerticalScrollbar(t *testing.T) {
 	vbar := ltNewWidget("vbar", nil, nil)
 	root.VScrollbar = vbar
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -985,23 +996,23 @@ func TestCtCompositorVerticalScrollbar(t *testing.T) {
 	// Children are clipped to the scrollable region (20 - 2 scrollbar cells).
 	for _, kid := range kids {
 		geometry := mustGeometry(t, fullMap, kid)
-		if geometry.Clip != (Region{X: 0, Y: 0, Width: 18, Height: 5}) {
+		if geometry.Clip != (txgeom.Region{X: 0, Y: 0, Width: 18, Height: 5}) {
 			t.Errorf("child clip = %s, want (0,0,18,5)", geometry.Clip)
 		}
 	}
-	ctAssertGeometry(t, "vbar", mustGeometry(t, fullMap, vbar), MapGeometry{
-		Region:        Region{X: 18, Y: 0, Width: 2, Height: 5},
-		Order:         []PaintOrder{{0, 0, 0}},
-		Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-		VirtualSize:   Size{Width: 20, Height: 5},
-		ContainerSize: Size{Width: 20, Height: 5},
-		VirtualRegion: Region{X: 18, Y: 0, Width: 2, Height: 5},
+	ctAssertGeometry(t, "vbar", mustGeometry(t, fullMap, vbar), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 18, Y: 0, Width: 2, Height: 5},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+		VirtualSize:   txgeom.Size{Width: 20, Height: 5},
+		ContainerSize: txgeom.Size{Width: 20, Height: 5},
+		VirtualRegion: txgeom.Region{X: 18, Y: 0, Width: 2, Height: 5},
 	})
 	rootGeometry := mustGeometry(t, fullMap, root)
-	if rootGeometry.VirtualSize != (Size{Width: 18, Height: 12}) {
+	if rootGeometry.VirtualSize != (txgeom.Size{Width: 18, Height: 12}) {
 		t.Errorf("root virtual size = %s, want (18,12)", rootGeometry.VirtualSize)
 	}
-	if rootGeometry.ContainerSize != (Size{Width: 20, Height: 5}) {
+	if rootGeometry.ContainerSize != (txgeom.Size{Width: 20, Height: 5}) {
 		t.Errorf("root container size = %s, want (20,5)", rootGeometry.ContainerSize)
 	}
 
@@ -1021,16 +1032,16 @@ func TestCtCompositorVerticalScrollbar(t *testing.T) {
 func TestCtCompositorOverlayAndVisibility(t *testing.T) {
 	t.Run("overlay", func(t *testing.T) {
 		app, screen := ctSetup()
-		a := ltStyled("a", func(s *Styles) {
+		a := ltStyled("a", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(2)
 		})
-		b := ltStyled("b", func(s *Styles) {
+		b := ltStyled("b", func(s *txcss.Styles) {
 			_ = s.SetWidth(12)
 			_ = s.SetHeight(2)
-			_ = s.SetOverlay(OverlayScreen)
+			_ = s.SetOverlay(txcsstypes.OverlayScreen)
 		})
-		root := ctNewRoot(app, screen, func(s *Styles) {
+		root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("hidden")
 			_ = s.SetOverflowX("hidden")
@@ -1039,29 +1050,29 @@ func TestCtCompositorOverlayAndVisibility(t *testing.T) {
 		ctPatch(a, "A")
 		ctPatch(b, "B")
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatal(err)
 		}
 		names := map[any]string{root: "root", a: "a", b: "b"}
 		ctAssertStrings(t, widgetNames(compositor.fullMap.Keys(), names), []string{"b", "a", "root"})
-		ctAssertGeometry(t, "b", mustGeometry(t, compositor.fullMap, b), MapGeometry{
-			Region:        Region{X: 0, Y: 2, Width: 12, Height: 2},
-			Order:         []PaintOrder{{1, 0, 0}},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 12, Height: 2},
-			ContainerSize: Size{Width: 12, Height: 2},
-			VirtualRegion: Region{X: 0, Y: 2, Width: 12, Height: 2},
+		ctAssertGeometry(t, "b", mustGeometry(t, compositor.fullMap, b), txgeom.MapGeometry{
+			Region:        txgeom.Region{X: 0, Y: 2, Width: 12, Height: 2},
+			Order:         []txgeom.PaintOrder{{1, 0, 0}},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 12, Height: 2},
+			ContainerSize: txgeom.Size{Width: 12, Height: 2},
+			VirtualRegion: txgeom.Region{X: 0, Y: 2, Width: 12, Height: 2},
 		})
-		ctAssertGeometry(t, "a", mustGeometry(t, compositor.fullMap, a), MapGeometry{
-			Region:        Region{X: 0, Y: 0, Width: 10, Height: 2},
-			Order:         []PaintOrder{{0, 0, 0}, {0, 0, -1}},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 10, Height: 2},
-			ContainerSize: Size{Width: 10, Height: 2},
-			VirtualRegion: Region{X: 0, Y: 0, Width: 10, Height: 2},
+		ctAssertGeometry(t, "a", mustGeometry(t, compositor.fullMap, a), txgeom.MapGeometry{
+			Region:        txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2},
+			Order:         []txgeom.PaintOrder{{0, 0, 0}, {0, 0, -1}},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 10, Height: 2},
+			ContainerSize: txgeom.Size{Width: 10, Height: 2},
+			VirtualRegion: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2},
 		})
 		rootGeometry := mustGeometry(t, compositor.fullMap, root)
-		if rootGeometry.VirtualSize != (Size{Width: 20, Height: 5}) {
+		if rootGeometry.VirtualSize != (txgeom.Size{Width: 20, Height: 5}) {
 			t.Errorf("root virtual size = %s", rootGeometry.VirtualSize)
 		}
 		visible := compositor.VisibleWidgets()
@@ -1081,23 +1092,23 @@ func TestCtCompositorOverlayAndVisibility(t *testing.T) {
 
 	t.Run("visibility hidden", func(t *testing.T) {
 		app, screen := ctSetup()
-		a := ltStyled("a", func(s *Styles) {
+		a := ltStyled("a", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(2)
 		})
-		b := ltStyled("b", func(s *Styles) {
+		b := ltStyled("b", func(s *txcss.Styles) {
 			_ = s.SetWidth(12)
 			_ = s.SetHeight(2)
-			_ = s.SetVisibility(VisibilityHidden)
+			_ = s.SetVisibility(txcsstypes.VisibilityHidden)
 		})
-		root := ctNewRoot(app, screen, func(s *Styles) {
+		root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 		}, []any{a, b})
 		ctPatch(root, ".")
 		ctPatch(a, "A")
 		ctPatch(b, "B")
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatal(err)
 		}
 		names := map[any]string{root: "root", a: "a", b: "b"}
@@ -1122,45 +1133,45 @@ func TestCtCompositorOverlayAndVisibility(t *testing.T) {
 
 func TestCtCompositorMetaOffsetsAndStyles(t *testing.T) {
 	app, screen := ctSetup()
-	redStyle := rich.NewStyle(rich.WithColor("red"), rich.WithMeta(map[string]any{"offset": [2]any{5, 0}}))
-	blueStyle := rich.NewStyle(rich.WithColor("blue"), rich.WithMeta(map[string]any{"offset": [2]any{5, 1}}))
-	line := NewStrip([]rich.Segment{
+	redStyle := richstyle.NewStyle(richstyle.WithColor("red"), richstyle.WithMeta(map[string]any{"offset": [2]any{5, 0}}))
+	blueStyle := richstyle.NewStyle(richstyle.WithColor("blue"), richstyle.WithMeta(map[string]any{"offset": [2]any{5, 1}}))
+	line := txrender.NewStrip([]richcore.Segment{
 		{Text: "HELLO", Style: &redStyle},
 		{Text: "WORLD", Style: &blueStyle},
 	})
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(3)
 	})
-	a.RenderLineFn = func(y int) *Strip { return line }
-	a.RenderLinesFn = func(crop Region) []*Strip {
-		strips := make([]*Strip, max(0, crop.Height))
+	a.RenderLineFn = func(y int) *txrender.Strip { return line }
+	a.RenderLinesFn = func(crop txgeom.Region) []*txrender.Strip {
+		strips := make([]*txrender.Strip, max(0, crop.Height))
 		for index := range strips {
 			strips[index] = line
 		}
 		return strips
 	}
-	contentRegion := Region{X: 0, Y: 0, Width: 10, Height: 3}
+	contentRegion := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}
 	a.ContentRegionValue = &contentRegion
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 	}, []any{a})
 	ctPatch(root, ".")
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatal(err)
 	}
 
 	// get_widget_and_offset_at within the first segment.
 	for _, testCase := range []struct {
 		x    int
-		want Offset
+		want txgeom.Offset
 	}{
-		{0, Offset{X: 5, Y: 0}},
-		{3, Offset{X: 8, Y: 0}},
-		{5, Offset{X: 5, Y: 1}},
-		{7, Offset{X: 7, Y: 1}},
-		{9, Offset{X: 9, Y: 1}},
+		{0, txgeom.Offset{X: 5, Y: 0}},
+		{3, txgeom.Offset{X: 8, Y: 0}},
+		{5, txgeom.Offset{X: 5, Y: 1}},
+		{7, txgeom.Offset{X: 7, Y: 1}},
+		{9, txgeom.Offset{X: 9, Y: 1}},
 	} {
 		widget, offset := compositor.GetWidgetAndOffsetAt(testCase.x, 0)
 		if widget != a {
@@ -1172,13 +1183,13 @@ func TestCtCompositorMetaOffsetsAndStyles(t *testing.T) {
 	}
 	// On the second line the segment offsets are reused (meta offsets are the
 	// same for every rendered line).
-	if _, offset := compositor.GetWidgetAndOffsetAt(2, 1); offset == nil || *offset != (Offset{X: 7, Y: 0}) {
+	if _, offset := compositor.GetWidgetAndOffsetAt(2, 1); offset == nil || *offset != (txgeom.Offset{X: 7, Y: 0}) {
 		t.Errorf("GetWidgetAndOffsetAt(2, 1) = %v, want (7,0)", offset)
 	}
 
 	// get_style_at.
-	redWant := rich.NewStyle(rich.WithColor("red"), rich.WithMeta(map[string]any{"offset": [2]any{5, 0}}))
-	blueWant := rich.NewStyle(rich.WithColor("blue"), rich.WithMeta(map[string]any{"offset": [2]any{5, 1}}))
+	redWant := richstyle.NewStyle(richstyle.WithColor("red"), richstyle.WithMeta(map[string]any{"offset": [2]any{5, 0}}))
+	blueWant := richstyle.NewStyle(richstyle.WithColor("blue"), richstyle.WithMeta(map[string]any{"offset": [2]any{5, 1}}))
 	if got := compositor.GetStyleAt(0, 0); !got.Equal(redWant) {
 		t.Errorf("GetStyleAt(0,0) = %v, want red", got)
 	}
@@ -1198,12 +1209,12 @@ func TestCtCompositorMetaOffsetsAndStyles(t *testing.T) {
 	for item := range compositor.GetWidgetsAt(2, 0) {
 		widgetsAt = append(widgetsAt, item)
 	}
-	if len(widgetsAt) != 2 || widgetsAt[0].Widget != a || widgetsAt[0].Region != (Region{X: 0, Y: 0, Width: 10, Height: 3}) || widgetsAt[1].Widget != root {
+	if len(widgetsAt) != 2 || widgetsAt[0].Widget != a || widgetsAt[0].Region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}) || widgetsAt[1].Widget != root {
 		t.Errorf("GetWidgetsAt(2,0) = %v", widgetsAt)
 	}
 
 	// When y is past the content region bottom, the bottom-right cell is used.
-	shortContent := Region{X: 0, Y: 0, Width: 10, Height: 1}
+	shortContent := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 1}
 	a.ContentRegionValue = &shortContent
 	widget, offset := compositor.GetWidgetAndOffsetAt(2, 2)
 	if widget != a {
@@ -1214,7 +1225,7 @@ func TestCtCompositorMetaOffsetsAndStyles(t *testing.T) {
 	}
 	// bottom-right inclusive is (9, 0); x=9 falls in the second segment at
 	// segment offset 4 -> (5+4, 1) = (9, 1).
-	if *offset != (Offset{X: 9, Y: 1}) {
+	if *offset != (txgeom.Offset{X: 9, Y: 1}) {
 		t.Errorf("GetWidgetAndOffsetAt(2,2) offset = %s, want (9,1)", *offset)
 	}
 }
@@ -1231,13 +1242,13 @@ func TestCtCompositorUpdateWidgets(t *testing.T) {
 	compositor.ClearDirtyRegions()
 
 	// Repaint regions are translated by the widget region offset and clipped.
-	a.RepaintRegions = []Region{{X: 1, Y: 1, Width: 2, Height: 2}}
+	a.RepaintRegions = []txgeom.Region{{X: 1, Y: 1, Width: 2, Height: 2}}
 	compositor.UpdateWidgets(map[any]struct{}{a: {}})
 	dirty := compositor.DirtyRegions()
 	if len(dirty) != 1 {
 		t.Fatalf("dirty regions = %v, want 1", dirty)
 	}
-	if _, ok := dirty[Region{X: 1, Y: 1, Width: 2, Height: 2}]; !ok {
+	if _, ok := dirty[txgeom.Region{X: 1, Y: 1, Width: 2, Height: 2}]; !ok {
 		t.Errorf("dirty regions = %v, want (1,1,2,2)", dirty)
 	}
 	if compositor.fullMapInvalidated {
@@ -1246,7 +1257,7 @@ func TestCtCompositorUpdateWidgets(t *testing.T) {
 
 	// Regions outside the clip are ignored (clipped to zero).
 	compositor.ClearDirtyRegions()
-	b.RepaintRegions = []Region{{X: 50, Y: 50, Width: 2, Height: 2}}
+	b.RepaintRegions = []txgeom.Region{{X: 50, Y: 50, Width: 2, Height: 2}}
 	compositor.UpdateWidgets(map[any]struct{}{b: {}})
 	if len(compositor.DirtyRegions()) != 0 {
 		t.Errorf("out-of-clip repaint region should not dirty anything: %v", compositor.DirtyRegions())
@@ -1264,7 +1275,7 @@ func TestCtCompositorUpdateWidgets(t *testing.T) {
 // Arrange (package function)
 // ---------------------------------------------------------------------------
 
-func ctArrangeParent(app *ltApp, screen *ltScreen, setup func(*Styles), children []any) *ltWidget {
+func ctArrangeParent(app *ltApp, screen *ltScreen, setup func(*txcss.Styles), children []any) *ltWidget {
 	parent := ltStyled("parent", setup)
 	parent.AppField = app
 	parent.ScreenField = screen
@@ -1279,7 +1290,7 @@ func ctArrangeParent(app *ltApp, screen *ltScreen, setup func(*Styles), children
 			w.ParentField = parent
 		}
 	}
-	parent.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+	parent.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 		return Arrange(parent, parent.DisplayedChildren(), size, app.ViewportSize, optimal)
 	}
 	return parent
@@ -1303,40 +1314,40 @@ func TestCtArrange(t *testing.T) {
 	_ = setNames
 
 	t.Run("docks", func(t *testing.T) {
-		top := ltStyled("top", func(s *Styles) {
-			_ = s.SetDock(DockEdgeTop)
+		top := ltStyled("top", func(s *txcss.Styles) {
+			_ = s.SetDock(txcsstypes.DockEdgeTop)
 			_ = s.SetHeight(3)
 		})
-		left := ltStyled("left", func(s *Styles) {
-			_ = s.SetDock(DockEdgeLeft)
+		left := ltStyled("left", func(s *txcss.Styles) {
+			_ = s.SetDock(txcsstypes.DockEdgeLeft)
 			_ = s.SetWidth(10)
 		})
-		bottom := ltStyled("bottom", func(s *Styles) {
-			_ = s.SetDock(DockEdgeBottom)
+		bottom := ltStyled("bottom", func(s *txcss.Styles) {
+			_ = s.SetDock(txcsstypes.DockEdgeBottom)
 			_ = s.SetHeight(2)
 		})
-		right := ltStyled("right", func(s *Styles) {
-			_ = s.SetDock(DockEdgeRight)
+		right := ltStyled("right", func(s *txcss.Styles) {
+			_ = s.SetDock(txcsstypes.DockEdgeRight)
 			_ = s.SetWidth(8)
 		})
-		c1 := ltStyled("c1", func(s *Styles) { _ = s.SetHeight(4) })
-		c2 := ltStyled("c2", func(s *Styles) { _ = s.SetHeight(2) })
+		c1 := ltStyled("c1", func(s *txcss.Styles) { _ = s.SetHeight(4) })
+		c2 := ltStyled("c2", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		children := []any{top, left, bottom, right, c1, c2}
-		parent := ctArrangeParent(app, screen, func(s *Styles) { _ = s.SetLayout("vertical") }, children)
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) { _ = s.SetLayout("vertical") }, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 3}, Order: TopZ, Fixed: true},
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 24}, Order: TopZ, Fixed: true},
-			{Region: Region{X: 0, Y: 22, Width: 80, Height: 2}, Order: TopZ, Fixed: true},
-			{Region: Region{X: 72, Y: 0, Width: 8, Height: 24}, Order: TopZ, Fixed: true},
-			{Region: Region{X: 10, Y: 3, Width: 62, Height: 4}},
-			{Region: Region{X: 10, Y: 7, Width: 62, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 3}, Order: TopZ, Fixed: true},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 24}, Order: TopZ, Fixed: true},
+			{Region: txgeom.Region{X: 0, Y: 22, Width: 80, Height: 2}, Order: TopZ, Fixed: true},
+			{Region: txgeom.Region{X: 72, Y: 0, Width: 8, Height: 24}, Order: TopZ, Fixed: true},
+			{Region: txgeom.Region{X: 10, Y: 3, Width: 62, Height: 4}},
+			{Region: txgeom.Region{X: 10, Y: 7, Width: 62, Height: 2}},
 		})
-		if result.ScrollSpacing != (Spacing{Top: 3, Right: 8, Bottom: 2, Left: 10}) {
+		if result.ScrollSpacing != (txgeom.Spacing{Top: 3, Right: 8, Bottom: 2, Left: 10}) {
 			t.Errorf("scroll spacing = %v", result.ScrollSpacing)
 		}
 		if len(result.Widgets) != 6 {
@@ -1351,103 +1362,103 @@ func TestCtArrange(t *testing.T) {
 	})
 
 	t.Run("split", func(t *testing.T) {
-		splitTop := ltStyled("split_top", func(s *Styles) {
-			_ = s.SetSplit(DockEdgeTop)
+		splitTop := ltStyled("split_top", func(s *txcss.Styles) {
+			_ = s.SetSplit(txcsstypes.DockEdgeTop)
 			_ = s.SetHeight(2)
 		})
-		splitRight := ltStyled("split_right", func(s *Styles) {
-			_ = s.SetSplit(DockEdgeRight)
+		splitRight := ltStyled("split_right", func(s *txcss.Styles) {
+			_ = s.SetSplit(txcsstypes.DockEdgeRight)
 			_ = s.SetWidth(12)
 		})
-		c1 := ltStyled("c1", func(s *Styles) { _ = s.SetHeight(3) })
+		c1 := ltStyled("c1", func(s *txcss.Styles) { _ = s.SetHeight(3) })
 		children := []any{splitTop, splitRight, c1}
-		parent := ctArrangeParent(app, screen, func(s *Styles) { _ = s.SetLayout("vertical") }, children)
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) { _ = s.SetLayout("vertical") }, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 2}, Order: 1, Fixed: true},
-			{Region: Region{X: 68, Y: 2, Width: 12, Height: 22}, Order: 1, Fixed: true},
-			{Region: Region{X: 0, Y: 2, Width: 68, Height: 3}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 2}, Order: 1, Fixed: true},
+			{Region: txgeom.Region{X: 68, Y: 2, Width: 12, Height: 22}, Order: 1, Fixed: true},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 68, Height: 3}},
 		})
-		if result.ScrollSpacing != (Spacing{Top: 2, Right: 12}) {
+		if result.ScrollSpacing != (txgeom.Spacing{Top: 2, Right: 12}) {
 			t.Errorf("scroll spacing = %v, want (2,12,0,0)", result.ScrollSpacing)
 		}
 	})
 
 	t.Run("alignment center middle", func(t *testing.T) {
-		c1 := ltStyled("c1", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
-		c2 := ltStyled("c2", func(s *Styles) {
+		c2 := ltStyled("c2", func(s *txcss.Styles) {
 			_ = s.SetWidth(20)
 			_ = s.SetHeight(6)
 		})
 		children := []any{c1, c2}
-		parent := ctArrangeParent(app, screen, func(s *Styles) {
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
-			_ = s.SetAlignHorizontal(AlignHorizontalCenter)
-			_ = s.SetAlignVertical(AlignVerticalMiddle)
+			_ = s.SetAlignHorizontal(txcsstypes.AlignHorizontalCenter)
+			_ = s.SetAlignVertical(txcsstypes.AlignVerticalMiddle)
 		}, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 30, Y: 7, Width: 10, Height: 4}},
-			{Region: Region{X: 30, Y: 11, Width: 20, Height: 6}},
+			{Region: txgeom.Region{X: 30, Y: 7, Width: 10, Height: 4}},
+			{Region: txgeom.Region{X: 30, Y: 11, Width: 20, Height: 6}},
 		})
 	})
 
 	t.Run("alignment right bottom", func(t *testing.T) {
-		c1 := ltStyled("c1", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
-		c2 := ltStyled("c2", func(s *Styles) {
+		c2 := ltStyled("c2", func(s *txcss.Styles) {
 			_ = s.SetWidth(20)
 			_ = s.SetHeight(6)
 		})
 		children := []any{c1, c2}
-		parent := ctArrangeParent(app, screen, func(s *Styles) {
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("horizontal")
-			_ = s.SetAlignHorizontal(AlignHorizontalRight)
-			_ = s.SetAlignVertical(AlignVerticalBottom)
+			_ = s.SetAlignHorizontal(txcsstypes.AlignHorizontalRight)
+			_ = s.SetAlignVertical(txcsstypes.AlignVerticalBottom)
 		}, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 50, Y: 18, Width: 10, Height: 4}},
-			{Region: Region{X: 60, Y: 18, Width: 20, Height: 6}},
+			{Region: txgeom.Region{X: 50, Y: 18, Width: 10, Height: 4}},
+			{Region: txgeom.Region{X: 60, Y: 18, Width: 20, Height: 6}},
 		})
 	})
 
 	t.Run("layers", func(t *testing.T) {
-		c1 := ltStyled("c1", func(s *Styles) { _ = s.SetHeight(2) })
-		c2 := ltStyled("c2", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) { _ = s.SetHeight(2) })
+		c2 := ltStyled("c2", func(s *txcss.Styles) {
 			_ = s.SetHeight(2)
 			_ = s.SetLayer("above")
 		})
 		c2.LayerValue = "above"
-		c3 := ltStyled("c3", func(s *Styles) { _ = s.SetHeight(2) })
+		c3 := ltStyled("c3", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		children := []any{c1, c2, c3}
-		parent := ctArrangeParent(app, screen, func(s *Styles) { _ = s.SetLayout("vertical") }, children)
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) { _ = s.SetLayout("vertical") }, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 80, Height: 2}},
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 2}},
 		})
 		if result.Placements[0].Widget != c1 || result.Placements[1].Widget != c3 || result.Placements[2].Widget != c2 {
 			t.Errorf("layer placement order wrong")
@@ -1455,20 +1466,20 @@ func TestCtArrange(t *testing.T) {
 	})
 
 	t.Run("display none", func(t *testing.T) {
-		c1 := ltStyled("c1", func(s *Styles) { _ = s.SetHeight(2) })
-		c2 := ltStyled("c2", func(s *Styles) { _ = s.SetHeight(2) })
+		c1 := ltStyled("c1", func(s *txcss.Styles) { _ = s.SetHeight(2) })
+		c2 := ltStyled("c2", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		c2.DisplayValue = false
-		c3 := ltStyled("c3", func(s *Styles) { _ = s.SetHeight(2) })
+		c3 := ltStyled("c3", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		children := []any{c1, c2, c3}
-		parent := ctArrangeParent(app, screen, func(s *Styles) { _ = s.SetLayout("vertical") }, children)
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) { _ = s.SetLayout("vertical") }, children)
 
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, false)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, false)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 80, Height: 2}},
 		})
 		if len(result.Widgets) != 2 {
 			t.Errorf("widgets = %d, want 2", len(result.Widgets))
@@ -1479,20 +1490,20 @@ func TestCtArrange(t *testing.T) {
 	})
 
 	t.Run("optimal", func(t *testing.T) {
-		c1 := ltStyled("c1", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) {
 			_ = s.SetHeight("1fr")
 			_ = s.SetMargin(1)
 		})
-		c2 := ltStyled("c2", func(s *Styles) { _ = s.SetHeight("1fr") })
+		c2 := ltStyled("c2", func(s *txcss.Styles) { _ = s.SetHeight("1fr") })
 		children := []any{c1, c2}
-		parent := ctArrangeParent(app, screen, func(s *Styles) { _ = s.SetLayout("vertical") }, children)
-		result, err := Arrange(parent, children, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, true)
+		parent := ctArrangeParent(app, screen, func(s *txcss.Styles) { _ = s.SetLayout("vertical") }, children)
+		result, err := Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, result.Placements, []ltWantPlacement{
-			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-			{Region: Region{X: 0, Y: 13, Width: 80, Height: 11}},
+			{Region: txgeom.Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+			{Region: txgeom.Region{X: 0, Y: 13, Width: 80, Height: 11}},
 		})
 	})
 }
@@ -1503,7 +1514,7 @@ func TestCtArrange(t *testing.T) {
 
 func TestCtStylesCacheSetDirty(t *testing.T) {
 	cache := NewStylesCache()
-	cache.SetDirty(Region{X: 3, Y: 4, Width: 10, Height: 2})
+	cache.SetDirty(txgeom.Region{X: 3, Y: 4, Width: 10, Height: 2})
 	if cache.IsDirty(3) {
 		t.Errorf("line 3 should not be dirty")
 	}
@@ -1519,8 +1530,8 @@ func TestCtStylesCacheSetDirty(t *testing.T) {
 		t.Errorf("SetDirty() should clear dirty lines")
 	}
 	// Clear resets cache and dirty state.
-	cache.SetDirty(Region{X: 0, Y: 1, Width: 1, Height: 1})
-	cache.cache[1] = NewStrip(nil)
+	cache.SetDirty(txgeom.Region{X: 0, Y: 1, Width: 1, Height: 1})
+	cache.cache[1] = txrender.NewStrip(nil)
 	cache.Clear()
 	if cache.IsDirty(1) || len(cache.cache) != 0 {
 		t.Errorf("Clear should reset dirty lines and cache")
@@ -1528,27 +1539,27 @@ func TestCtStylesCacheSetDirty(t *testing.T) {
 }
 
 func TestCtStylesCacheRender(t *testing.T) {
-	blue, err := ParseColor("blue")
+	blue, err := txcolor.ParseColor("blue")
 	if err != nil {
 		t.Fatal(err)
 	}
-	green, err := ParseColor("green")
+	green, err := txcolor.ParseColor("green")
 	if err != nil {
 		t.Fatal(err)
 	}
-	white := NewColor(255, 255, 255)
-	makeContent := func() ([]*Strip, func(int) *Strip) {
-		content := []*Strip{
-			NewStrip([]rich.Segment{{Text: "foo"}}),
-			NewStrip([]rich.Segment{{Text: "bar"}}),
-			NewStrip([]rich.Segment{{Text: "baz"}}),
+	white := txcolor.NewColor(255, 255, 255)
+	makeContent := func() ([]*txrender.Strip, func(int) *txrender.Strip) {
+		content := []*txrender.Strip{
+			txrender.NewStrip([]richcore.Segment{{Text: "foo"}}),
+			txrender.NewStrip([]richcore.Segment{{Text: "bar"}}),
+			txrender.NewStrip([]richcore.Segment{{Text: "baz"}}),
 		}
-		return content, func(y int) *Strip { return content[y] }
+		return content, func(y int) *txrender.Strip { return content[y] }
 	}
 
-	render := func(t *testing.T, cache *StylesCache, styles *Styles, size Size, renderContentLine func(int) *Strip, opts ...StylesCacheRenderOption) []string {
+	render := func(t *testing.T, cache *StylesCache, styles *txcss.Styles, size txgeom.Size, renderContentLine func(int) *txrender.Strip, opts ...StylesCacheRenderOption) []string {
 		t.Helper()
-		renderStyles := NewRenderStyles(nil, styles, NewStyles())
+		renderStyles := txcss.NewRenderStyles(nil, styles, txcss.NewStyles())
 		lines, err := cache.Render(renderStyles, size, blue, green, renderContentLine, nil, nil, nil, opts...)
 		if err != nil {
 			t.Fatalf("Render: %v", err)
@@ -1557,35 +1568,35 @@ func TestCtStylesCacheRender(t *testing.T) {
 	}
 
 	t.Run("border", func(t *testing.T) {
-		styles := NewStyles()
-		if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+		styles := txcss.NewStyles()
+		if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 			t.Fatal(err)
 		}
 		_, content := makeContent()
-		got := render(t, NewStylesCache(), styles, Size{Width: 5, Height: 5}, content, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got := render(t, NewStylesCache(), styles, txgeom.Size{Width: 5, Height: 5}, content, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, []string{"┏━━━┓", "┃foo┃", "┃bar┃", "┃baz┃", "┗━━━┛"})
 	})
 
 	t.Run("padding", func(t *testing.T) {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetPadding(1); err != nil {
 			t.Fatal(err)
 		}
 		_, content := makeContent()
-		got := render(t, NewStylesCache(), styles, Size{Width: 5, Height: 5}, content, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got := render(t, NewStylesCache(), styles, txgeom.Size{Width: 5, Height: 5}, content, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, []string{"     ", " foo ", " bar ", " baz ", "     "})
 	})
 
 	t.Run("padding border", func(t *testing.T) {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetPadding(1); err != nil {
 			t.Fatal(err)
 		}
-		if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+		if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 			t.Fatal(err)
 		}
 		_, content := makeContent()
-		got := render(t, NewStylesCache(), styles, Size{Width: 7, Height: 7}, content, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got := render(t, NewStylesCache(), styles, txgeom.Size{Width: 7, Height: 7}, content, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, []string{
 			"┏━━━━━┓",
 			"┃     ┃",
@@ -1598,27 +1609,27 @@ func TestCtStylesCacheRender(t *testing.T) {
 	})
 
 	t.Run("outline", func(t *testing.T) {
-		styles := NewStyles()
-		if err := styles.SetOutline(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+		styles := txcss.NewStyles()
+		if err := styles.SetOutline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 			t.Fatal(err)
 		}
 		_, content := makeContent()
-		got := render(t, NewStylesCache(), styles, Size{Width: 3, Height: 3}, content, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got := render(t, NewStylesCache(), styles, txgeom.Size{Width: 3, Height: 3}, content, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, []string{"┏━┓", "┃a┃", "┗━┛"})
 	})
 
 	t.Run("crop", func(t *testing.T) {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetPadding(1); err != nil {
 			t.Fatal(err)
 		}
-		if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+		if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 			t.Fatal(err)
 		}
 		_, content := makeContent()
-		got := render(t, NewStylesCache(), styles, Size{Width: 7, Height: 7}, content,
-			WithStylesCacheContentSize(Size{Width: 3, Height: 3}),
-			WithStylesCacheCrop(Region{X: 2, Y: 2, Width: 3, Height: 3}),
+		got := render(t, NewStylesCache(), styles, txgeom.Size{Width: 7, Height: 7}, content,
+			WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}),
+			WithStylesCacheCrop(txgeom.Region{X: 2, Y: 2, Width: 3, Height: 3}),
 		)
 		ctAssertStrings(t, got, []string{"foo", "bar", "baz"})
 	})
@@ -1626,15 +1637,15 @@ func TestCtStylesCacheRender(t *testing.T) {
 	t.Run("dirty cache", func(t *testing.T) {
 		content, _ := makeContent()
 		var renderedLines []int
-		contentLine := func(y int) *Strip {
+		contentLine := func(y int) *txrender.Strip {
 			renderedLines = append(renderedLines, y)
 			return content[y]
 		}
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetPadding(1); err != nil {
 			t.Fatal(err)
 		}
-		if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+		if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 			t.Fatal(err)
 		}
 		cache := NewStylesCache()
@@ -1647,20 +1658,20 @@ func TestCtStylesCacheRender(t *testing.T) {
 			"┃     ┃",
 			"┗━━━━━┛",
 		}
-		got := render(t, cache, styles, Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got := render(t, cache, styles, txgeom.Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, want)
 		ctAssertInts(t, renderedLines, []int{0, 1, 2})
 
 		// Re-render: cached, content is not requested.
 		renderedLines = nil
-		got = render(t, cache, styles, Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got = render(t, cache, styles, txgeom.Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, want)
 		ctAssertInts(t, renderedLines, nil)
 
 		// Mark two lines dirty.
-		cache.SetDirty(Region{X: 0, Y: 2, Width: 7, Height: 2})
+		cache.SetDirty(txgeom.Region{X: 0, Y: 2, Width: 7, Height: 2})
 		renderedLines = nil
-		got = render(t, cache, styles, Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(Size{Width: 3, Height: 3}))
+		got = render(t, cache, styles, txgeom.Size{Width: 7, Height: 7}, contentLine, WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}))
 		ctAssertStrings(t, got, want)
 		ctAssertInts(t, renderedLines, []int{0, 1})
 	})
@@ -1680,11 +1691,11 @@ func ctAssertInts(t *testing.T, got, want []int) {
 
 func TestCtStylesCacheRenderWidget(t *testing.T) {
 	app, _ := ctSetup()
-	white := NewColor(255, 255, 255)
-	black := NewColor(0, 0, 0)
+	white := txcolor.NewColor(255, 255, 255)
+	black := txcolor.NewColor(0, 0, 0)
 
-	newWidget := func(region, contentRegion Region, setup func(*Styles)) *ltWidget {
-		w := ltStyled("w", func(s *Styles) {
+	newWidget := func(region, contentRegion txgeom.Region, setup func(*txcss.Styles)) *ltWidget {
+		w := ltStyled("w", func(s *txcss.Styles) {
 			_ = s.SetBackground(black)
 			if setup != nil {
 				setup(s)
@@ -1694,25 +1705,25 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 		w.RegionValue = region
 		cr := contentRegion
 		w.ContentRegionValue = &cr
-		w.BackgroundValue = [2]Color{Transparent, black}
-		w.Lines = []*Strip{
-			NewStrip([]rich.Segment{{Text: "foo"}}),
-			NewStrip([]rich.Segment{{Text: "bar"}}),
-			NewStrip([]rich.Segment{{Text: "baz"}}),
-			NewStrip([]rich.Segment{{Text: "qux"}}),
+		w.BackgroundValue = [2]txcolor.Color{txcolor.Transparent, black}
+		w.Lines = []*txrender.Strip{
+			txrender.NewStrip([]richcore.Segment{{Text: "foo"}}),
+			txrender.NewStrip([]richcore.Segment{{Text: "bar"}}),
+			txrender.NewStrip([]richcore.Segment{{Text: "baz"}}),
+			txrender.NewStrip([]richcore.Segment{{Text: "qux"}}),
 		}
 		return w
 	}
 
 	t.Run("border title", func(t *testing.T) {
-		w := newWidget(Region{X: 0, Y: 0, Width: 12, Height: 6}, Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *Styles) {
-			_ = s.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white})
+		w := newWidget(txgeom.Region{X: 0, Y: 0, Width: 12, Height: 6}, txgeom.Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *txcss.Styles) {
+			_ = s.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white})
 			_ = s.SetWidth(12)
 			_ = s.SetHeight(6)
 		})
 		w.TitleValue = NewContent("Hi")
 		cache := NewStylesCache()
-		strips, err := cache.RenderWidget(w, Region{X: 0, Y: 0, Width: 12, Height: 6})
+		strips, err := cache.RenderWidget(w, txgeom.Region{X: 0, Y: 0, Width: 12, Height: 6})
 		if err != nil {
 			t.Fatalf("RenderWidget: %v", err)
 		}
@@ -1725,7 +1736,7 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 			"┗━━━━━━━━━━┛",
 		})
 		// The title segment is present and styled white on black.
-		var titleSegment *rich.Segment
+		var titleSegment *richcore.Segment
 		for index := range strips[0].Segments {
 			if strips[0].Segments[index].Text == " Hi " {
 				titleSegment = &strips[0].Segments[index]
@@ -1748,11 +1759,11 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 	})
 
 	t.Run("crop", func(t *testing.T) {
-		w := newWidget(Region{X: 0, Y: 0, Width: 12, Height: 6}, Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *Styles) {
-			_ = s.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white})
+		w := newWidget(txgeom.Region{X: 0, Y: 0, Width: 12, Height: 6}, txgeom.Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *txcss.Styles) {
+			_ = s.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white})
 		})
 		cache := NewStylesCache()
-		strips, err := cache.RenderWidget(w, Region{X: 2, Y: 2, Width: 5, Height: 2})
+		strips, err := cache.RenderWidget(w, txgeom.Region{X: 2, Y: 2, Width: 5, Height: 2})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1760,12 +1771,12 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 	})
 
 	t.Run("subtitle", func(t *testing.T) {
-		w := newWidget(Region{X: 0, Y: 0, Width: 12, Height: 6}, Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *Styles) {
-			_ = s.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white})
+		w := newWidget(txgeom.Region{X: 0, Y: 0, Width: 12, Height: 6}, txgeom.Region{X: 1, Y: 1, Width: 10, Height: 4}, func(s *txcss.Styles) {
+			_ = s.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white})
 		})
 		w.SubtitleValue = NewContent("sub")
 		cache := NewStylesCache()
-		strips, err := cache.RenderWidget(w, Region{X: 0, Y: 0, Width: 12, Height: 6})
+		strips, err := cache.RenderWidget(w, txgeom.Region{X: 0, Y: 0, Width: 12, Height: 6})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1782,26 +1793,26 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 	t.Run("auto links", func(t *testing.T) {
 		link := "https://example.com"
 		meta := map[string]any{"@click": "open"}
-		segStyle := rich.NewStyle(rich.WithLink(link), rich.WithMeta(meta))
-		line0 := NewStrip([]rich.Segment{{Text: "hello", Style: &segStyle}})
-		line1 := NewStrip([]rich.Segment{{Text: "world"}})
-		w := ltStyled("w", func(s *Styles) {
+		segStyle := richstyle.NewStyle(richstyle.WithLink(link), richstyle.WithMeta(meta))
+		line0 := txrender.NewStrip([]richcore.Segment{{Text: "hello", Style: &segStyle}})
+		line1 := txrender.NewStrip([]richcore.Segment{{Text: "world"}})
+		w := ltStyled("w", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(2)
 		})
 		w.AppField = app
-		w.RegionValue = Region{X: 0, Y: 0, Width: 10, Height: 2}
-		cr := Region{X: 0, Y: 0, Width: 10, Height: 2}
+		w.RegionValue = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2}
+		cr := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2}
 		w.ContentRegionValue = &cr
-		w.BackgroundValue = [2]Color{Transparent, black}
-		w.Lines = []*Strip{line0, line1}
+		w.BackgroundValue = [2]txcolor.Color{txcolor.Transparent, black}
+		w.Lines = []*txrender.Strip{line0, line1}
 		linkValue := link
 		w.HoverStyleValue = Style{Link: &linkValue, Meta: meta}
-		hoverStyle := rich.NewStyle(rich.WithUnderline(true))
+		hoverStyle := richstyle.NewStyle(richstyle.WithUnderline(true))
 		w.LinkStyleHoverValue = &hoverStyle
 
 		cache := NewStylesCache()
-		strips, err := cache.RenderWidget(w, Region{X: 0, Y: 0, Width: 10, Height: 2})
+		strips, err := cache.RenderWidget(w, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1822,7 +1833,7 @@ func TestCtStylesCacheRenderWidget(t *testing.T) {
 		disabled := false
 		w.AutoLinksValue = &disabled
 		cache2 := NewStylesCache()
-		strips, err = cache2.RenderWidget(w, Region{X: 0, Y: 0, Width: 10, Height: 2})
+		strips, err = cache2.RenderWidget(w, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1867,12 +1878,12 @@ func (w *ctAnchoredWidget) SetScrollTargetY(value float64) error {
 	return nil
 }
 
-func (w *ctAnchoredWidget) ScrollOffset() Offset {
-	return Offset{X: int(w.ScrollX), Y: int(w.ScrollY)}
+func (w *ctAnchoredWidget) ScrollOffset() txgeom.Offset {
+	return txgeom.Offset{X: int(w.ScrollX), Y: int(w.ScrollY)}
 }
 
 // ctNewAnchoredRoot creates an arranged root wired to scroll state.
-func ctNewAnchoredRoot(app *ltApp, screen *ltScreen, setup func(*Styles), children []any) *ctAnchoredWidget {
+func ctNewAnchoredRoot(app *ltApp, screen *ltScreen, setup func(*txcss.Styles), children []any) *ctAnchoredWidget {
 	base := ltStyled("root", setup)
 	root := &ctAnchoredWidget{ltWidget: base}
 	base.AppField = app
@@ -1888,7 +1899,7 @@ func ctNewAnchoredRoot(app *ltApp, screen *ltScreen, setup func(*Styles), childr
 			w.ParentField = root
 		}
 	}
-	root.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+	root.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 		return Arrange(root, root.DisplayedChildren(), size, app.ViewportSize, optimal)
 	}
 	return root
@@ -1901,15 +1912,15 @@ type ctErrorWidget struct {
 	renderLineErr  error
 }
 
-func (w *ctErrorWidget) RenderLines(crop Region) ([]*Strip, error) {
+func (w *ctErrorWidget) RenderLines(crop txgeom.Region) ([]*txrender.Strip, error) {
 	return nil, w.renderLinesErr
 }
 
-func (w *ctErrorWidget) RenderLine(y int) (*Strip, error) {
+func (w *ctErrorWidget) RenderLine(y int) (*txrender.Strip, error) {
 	return nil, w.renderLineErr
 }
 
-func ctSegmentTexts(segments []rich.Segment) []string {
+func ctSegmentTexts(segments []richcore.Segment) []string {
 	texts := make([]string, len(segments))
 	for index, segment := range segments {
 		texts[index] = segment.Text
@@ -1917,7 +1928,7 @@ func ctSegmentTexts(segments []rich.Segment) []string {
 	return texts
 }
 
-func ctSegmentControls(segments []rich.Segment) []bool {
+func ctSegmentControls(segments []richcore.Segment) []bool {
 	controls := make([]bool, len(segments))
 	for index, segment := range segments {
 		controls[index] = len(segment.Control) > 0
@@ -1942,7 +1953,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 	seventyDots := strings.Repeat(".", 70)
 	testCases := []struct {
 		name       string
-		dirty      Region
+		dirty      txgeom.Region
 		wantSpans  []CompositorSpan
 		wantTexts  []string
 		wantCtrls  []bool
@@ -1950,7 +1961,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 	}{
 		{
 			name:       "partial chop is cropped in render_segments",
-			dirty:      Region{X: 5, Y: 0, Width: 3, Height: 1},
+			dirty:      txgeom.Region{X: 5, Y: 0, Width: 3, Height: 1},
 			wantSpans:  []CompositorSpan{{Y: 0, X1: 5, X2: 8}},
 			wantTexts:  []string{"\x1b[1;1H", tenA},
 			wantCtrls:  []bool{true, false},
@@ -1958,7 +1969,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 		},
 		{
 			name:       "span crosses chop boundary",
-			dirty:      Region{X: 8, Y: 0, Width: 5, Height: 1},
+			dirty:      txgeom.Region{X: 8, Y: 0, Width: 5, Height: 1},
 			wantSpans:  []CompositorSpan{{Y: 0, X1: 8, X2: 13}},
 			wantTexts:  []string{"\x1b[1;1H", tenA, "\x1b[1;11H", seventyDots},
 			wantCtrls:  []bool{true, false, true, false},
@@ -1966,7 +1977,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 		},
 		{
 			name:       "span within right chop",
-			dirty:      Region{X: 25, Y: 5, Width: 10, Height: 1},
+			dirty:      txgeom.Region{X: 25, Y: 5, Width: 10, Height: 1},
 			wantSpans:  []CompositorSpan{{Y: 5, X1: 25, X2: 35}},
 			wantTexts:  []string{"\x1b[6;21H", strings.Repeat(".", 60)},
 			wantCtrls:  []bool{true, false},
@@ -1974,7 +1985,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 		},
 		{
 			name:       "full line span",
-			dirty:      Region{X: 0, Y: 0, Width: 80, Height: 1},
+			dirty:      txgeom.Region{X: 0, Y: 0, Width: 80, Height: 1},
 			wantSpans:  []CompositorSpan{{Y: 0, X1: 0, X2: 80}},
 			wantTexts:  []string{"\x1b[1;1H", tenA, "\x1b[1;11H", seventyDots},
 			wantCtrls:  []bool{true, false, true, false},
@@ -2001,7 +2012,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 					t.Errorf("span %d = %v, want %v", index, partial.Spans[index], testCase.wantSpans[index])
 				}
 			}
-			segments := partial.Render(nil, rich.ConsoleOptions{})
+			segments := partial.Render(nil, richgeometry.ConsoleOptions{})
 			ctAssertStrings(t, ctSegmentTexts(segments), testCase.wantTexts)
 			ctAssertBools(t, ctSegmentControls(segments), testCase.wantCtrls)
 			if got := partial.RenderSegments(nil); got != testCase.wantRender {
@@ -2014,7 +2025,7 @@ func TestCtCompositorPartialUpdateEdges(t *testing.T) {
 func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 	// Nil LayoutUpdate.
 	var layoutUpdate *LayoutUpdate
-	if layoutUpdate.Render(nil, rich.ConsoleOptions{}) != nil {
+	if layoutUpdate.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Errorf("nil LayoutUpdate.Render should return nil")
 	}
 	if layoutUpdate.RenderSegments(nil) != "" {
@@ -2026,13 +2037,13 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 
 	// LayoutUpdate skips nil strips.
 	layoutUpdate = &LayoutUpdate{
-		Strips: [][]*Strip{
-			{nil, NewStrip([]rich.Segment{{Text: "x"}})},
+		Strips: [][]*txrender.Strip{
+			{nil, txrender.NewStrip([]richcore.Segment{{Text: "x"}})},
 			{nil},
 		},
-		Region: Region{X: 1, Y: 2, Width: 5, Height: 2},
+		Region: txgeom.Region{X: 1, Y: 2, Width: 5, Height: 2},
 	}
-	segments := layoutUpdate.Render(nil, rich.ConsoleOptions{})
+	segments := layoutUpdate.Render(nil, richgeometry.ConsoleOptions{})
 	ctAssertStrings(t, ctSegmentTexts(segments), []string{"\x1b[3;2H", "x", "\n", "\x1b[4;2H"})
 	if got := layoutUpdate.RenderSegments(nil); got != "\x1b[3;2Hx\n\x1b[4;2H" {
 		t.Errorf("LayoutUpdate.RenderSegments = %q", got)
@@ -2040,15 +2051,15 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 
 	// Nil InlineUpdate.
 	var inlineUpdate *InlineUpdate
-	if inlineUpdate.Render(nil, rich.ConsoleOptions{}) != nil {
+	if inlineUpdate.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Errorf("nil InlineUpdate.Render should return nil")
 	}
 	if inlineUpdate.RenderSegments(nil) != "" {
 		t.Errorf("nil InlineUpdate.RenderSegments should return empty")
 	}
 	// InlineUpdate skips nil strips but keeps the line break.
-	inlineUpdate = &InlineUpdate{Strips: []*Strip{nil, NewStrip([]rich.Segment{{Text: "x"}})}}
-	segments = inlineUpdate.Render(nil, rich.ConsoleOptions{})
+	inlineUpdate = &InlineUpdate{Strips: []*txrender.Strip{nil, txrender.NewStrip([]richcore.Segment{{Text: "x"}})}}
+	segments = inlineUpdate.Render(nil, richgeometry.ConsoleOptions{})
 	ctAssertStrings(t, ctSegmentTexts(segments), []string{"\n", "x"})
 	if got := inlineUpdate.RenderSegments(nil); got != "\nx\x1b[1A\r\x1b[6n" {
 		t.Errorf("InlineUpdate.RenderSegments = %q", got)
@@ -2056,14 +2067,14 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 
 	// Nil and empty ChopsUpdate.
 	var chopsUpdate *ChopsUpdate
-	if chopsUpdate.Render(nil, rich.ConsoleOptions{}) != nil {
+	if chopsUpdate.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Errorf("nil ChopsUpdate.Render should return nil")
 	}
 	if chopsUpdate.RenderSegments(nil) != "" {
 		t.Errorf("nil ChopsUpdate.RenderSegments should return empty")
 	}
 	emptyChops := &ChopsUpdate{}
-	if emptyChops.Render(nil, rich.ConsoleOptions{}) != nil {
+	if emptyChops.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Errorf("empty ChopsUpdate.Render should return nil")
 	}
 	if emptyChops.RenderSegments(nil) != "" {
@@ -2071,10 +2082,10 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 	}
 
 	// Handcrafted ChopsUpdate cases verified against the Python oracle.
-	stripTwo := NewStrip([]rich.Segment{{Text: "aa"}, {Text: "cc"}})
-	stripB := NewStrip([]rich.Segment{{Text: "bbbb"}})
-	stripC := NewStrip([]rich.Segment{{Text: "abcdefgh"}})
-	stripD := NewStrip([]rich.Segment{{Text: "AAAA"}})
+	stripTwo := txrender.NewStrip([]richcore.Segment{{Text: "aa"}, {Text: "cc"}})
+	stripB := txrender.NewStrip([]richcore.Segment{{Text: "bbbb"}})
+	stripC := txrender.NewStrip([]richcore.Segment{{Text: "abcdefgh"}})
+	stripD := txrender.NewStrip([]richcore.Segment{{Text: "AAAA"}})
 	makeLine := func(items ...Chop) *ChopLine {
 		line := &ChopLine{}
 		for _, item := range items {
@@ -2160,7 +2171,7 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 	}
 	for _, testCase := range chopsTestCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			segments := testCase.update.Render(nil, rich.ConsoleOptions{})
+			segments := testCase.update.Render(nil, richgeometry.ConsoleOptions{})
 			ctAssertStrings(t, ctSegmentTexts(segments), testCase.wantTexts)
 			ctAssertBools(t, ctSegmentControls(segments), testCase.wantCtrls)
 			if got := testCase.update.RenderSegments(nil); got != testCase.wantRender {
@@ -2176,7 +2187,7 @@ func TestCtCompositorUpdateNilAndMapEdgeCases(t *testing.T) {
 		Spans:    []CompositorSpan{{Y: -1, X1: 0, X2: 4}, {Y: 3, X1: 0, X2: 4}},
 		ChopEnds: [][]int{{4}},
 	}
-	if segments := outOfRange.Render(nil, rich.ConsoleOptions{}); len(segments) != 0 {
+	if segments := outOfRange.Render(nil, richgeometry.ConsoleOptions{}); len(segments) != 0 {
 		t.Errorf("out-of-range spans should render nothing, got %v", ctSegmentTexts(segments))
 	}
 	if got := outOfRange.RenderSegments(nil); got != "" {
@@ -2205,8 +2216,8 @@ func TestCtCompositorMapHelpers(t *testing.T) {
 		t.Errorf("nil CompositorMap should return nil entries/keys")
 	}
 
-	g1 := MapGeometry{Region: Region{X: 0, Y: 0, Width: 2, Height: 1}, Order: []PaintOrder{{0, 0, 0}}}
-	g2 := MapGeometry{Region: Region{X: 1, Y: 0, Width: 2, Height: 1}, Order: []PaintOrder{{0, 0, 0}}}
+	g1 := txgeom.MapGeometry{Region: txgeom.Region{X: 0, Y: 0, Width: 2, Height: 1}, Order: []txgeom.PaintOrder{{0, 0, 0}}}
+	g2 := txgeom.MapGeometry{Region: txgeom.Region{X: 1, Y: 0, Width: 2, Height: 1}, Order: []txgeom.PaintOrder{{0, 0, 0}}}
 	m := newCompositorMap()
 	m.Set("a", g1)
 	m.Set("b", g2)
@@ -2243,32 +2254,32 @@ func TestCtCompositorMapHelpers(t *testing.T) {
 		t.Errorf("identical geometries should be equal")
 	}
 	differentOrder := g1
-	differentOrder.Order = []PaintOrder{{0, 0, 1}}
+	differentOrder.Order = []txgeom.PaintOrder{{0, 0, 1}}
 	if mapGeometryEqual(g1, differentOrder) {
 		t.Errorf("different order should not be equal")
 	}
 	differentClip := g1
-	differentClip.Clip = Region{X: 0, Y: 0, Width: 5, Height: 5}
+	differentClip.Clip = txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}
 	if mapGeometryEqual(g1, differentClip) {
 		t.Errorf("different clip should not be equal")
 	}
 	differentVirtualSize := g1
-	differentVirtualSize.VirtualSize = Size{Width: 9, Height: 9}
+	differentVirtualSize.VirtualSize = txgeom.Size{Width: 9, Height: 9}
 	if mapGeometryEqual(g1, differentVirtualSize) {
 		t.Errorf("different virtual size should not be equal")
 	}
 	differentContainerSize := g1
-	differentContainerSize.ContainerSize = Size{Width: 9, Height: 9}
+	differentContainerSize.ContainerSize = txgeom.Size{Width: 9, Height: 9}
 	if mapGeometryEqual(g1, differentContainerSize) {
 		t.Errorf("different container size should not be equal")
 	}
 	differentVirtualRegion := g1
-	differentVirtualRegion.VirtualRegion = Region{X: 1, Y: 1, Width: 1, Height: 1}
+	differentVirtualRegion.VirtualRegion = txgeom.Region{X: 1, Y: 1, Width: 1, Height: 1}
 	if mapGeometryEqual(g1, differentVirtualRegion) {
 		t.Errorf("different virtual region should not be equal")
 	}
 	differentDockGutter := g1
-	differentDockGutter.DockGutter = Spacing{Top: 1}
+	differentDockGutter.DockGutter = txgeom.Spacing{Top: 1}
 	if mapGeometryEqual(g1, differentDockGutter) {
 		t.Errorf("different dock gutter should not be equal")
 	}
@@ -2315,14 +2326,14 @@ func TestCtCompositorMapHelpers(t *testing.T) {
 		t.Errorf("nil visible.Widgets should be nil")
 	}
 	visible := newCompositorVisibleWidgets()
-	visible.set("a", Region{X: 0, Y: 0, Width: 2, Height: 1}, Region{X: 0, Y: 0, Width: 5, Height: 5}, []PaintOrder{{0, 0, 0}})
+	visible.set("a", txgeom.Region{X: 0, Y: 0, Width: 2, Height: 1}, txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, []txgeom.PaintOrder{{0, 0, 0}})
 	// A duplicate set is ignored (first region wins).
-	visible.set("a", Region{X: 9, Y: 9, Width: 1, Height: 1}, Region{X: 9, Y: 9, Width: 1, Height: 1}, []PaintOrder{{1, 0, 0}})
-	visible.set("b", Region{X: 3, Y: 0, Width: 1, Height: 1}, Region{X: 0, Y: 0, Width: 5, Height: 5}, []PaintOrder{{0, 0, 0}})
+	visible.set("a", txgeom.Region{X: 9, Y: 9, Width: 1, Height: 1}, txgeom.Region{X: 9, Y: 9, Width: 1, Height: 1}, []txgeom.PaintOrder{{1, 0, 0}})
+	visible.set("b", txgeom.Region{X: 3, Y: 0, Width: 1, Height: 1}, txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, []txgeom.PaintOrder{{0, 0, 0}})
 	if visible.Len() != 2 {
 		t.Errorf("visible.Len = %d, want 2", visible.Len())
 	}
-	if region, clip, ok := visible.Get("a"); !ok || region != (Region{X: 0, Y: 0, Width: 2, Height: 1}) || clip != (Region{X: 0, Y: 0, Width: 5, Height: 5}) {
+	if region, clip, ok := visible.Get("a"); !ok || region != (txgeom.Region{X: 0, Y: 0, Width: 2, Height: 1}) || clip != (txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}) {
 		t.Errorf("visible.Get(a) = %s, %s, %v", region, clip, ok)
 	}
 	if _, _, ok := visible.Get("missing"); ok {
@@ -2338,15 +2349,15 @@ func TestCtCompositorMapHelpers(t *testing.T) {
 
 func TestCtCompositorCoverWidget(t *testing.T) {
 	app, screen := ctSetup()
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(5)
 	})
-	b := ltStyled("b", func(s *Styles) {
+	b := ltStyled("b", func(s *txcss.Styles) {
 		_ = s.SetWidth(20)
 		_ = s.SetHeight(3)
 	})
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
@@ -2354,27 +2365,27 @@ func TestCtCompositorCoverWidget(t *testing.T) {
 	ctPatch(root, ".")
 	ctPatch(a, "A")
 	ctPatch(b, "B")
-	cover := ltStyled("cover", func(s *Styles) {
+	cover := ltStyled("cover", func(s *txcss.Styles) {
 		_ = s.SetWidth(30)
 		_ = s.SetHeight(10)
 	})
 	root.CoverWidgetValue = cover
 
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 80, Height: 24}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 80, Height: 24}); err != nil {
 		t.Fatalf("Reflow: %v", err)
 	}
 
 	// Only the cover widget is mapped; children are still in the widgets set.
 	names := map[any]string{root: "root", a: "a", b: "b", cover: "cover"}
 	ctAssertStrings(t, widgetNames(compositor.fullMap.Keys(), names), []string{"cover"})
-	ctAssertGeometry(t, "cover", mustGeometry(t, compositor.fullMap, cover), MapGeometry{
-		Region:        Region{X: 0, Y: 0, Width: 80, Height: 24},
-		Order:         []PaintOrder{{0, 0, 0}},
-		Clip:          Region{X: 0, Y: 0, Width: 80, Height: 24},
-		VirtualSize:   Size{Width: 80, Height: 24},
-		ContainerSize: Size{Width: 80, Height: 24},
-		VirtualRegion: Region{X: 0, Y: 0, Width: 80, Height: 24},
+	ctAssertGeometry(t, "cover", mustGeometry(t, compositor.fullMap, cover), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
+		VirtualSize:   txgeom.Size{Width: 80, Height: 24},
+		ContainerSize: txgeom.Size{Width: 80, Height: 24},
+		VirtualRegion: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24},
 	})
 	if len(compositor.Widgets) != 3 {
 		t.Errorf("widgets = %d, want 3 (a, b, root)", len(compositor.Widgets))
@@ -2395,11 +2406,11 @@ func TestCtCompositorCoverWidget(t *testing.T) {
 	visible := compositor.VisibleWidgets()
 	ctAssertStrings(t, widgetNames(visible.Widgets(), names), []string{"cover"})
 	widget, region, err := compositor.GetWidgetAt(10, 5)
-	if err != nil || widget != cover || region != (Region{X: 0, Y: 0, Width: 80, Height: 24}) {
+	if err != nil || widget != cover || region != (txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}) {
 		t.Errorf("GetWidgetAt = %v, %s, %v", names[widget], region, err)
 	}
 	offset, err := compositor.GetOffset(cover)
-	if err != nil || offset != (Offset{X: 0, Y: 0}) {
+	if err != nil || offset != (txgeom.Offset{X: 0, Y: 0}) {
 		t.Errorf("GetOffset(cover) = %s, %v", offset, err)
 	}
 }
@@ -2409,7 +2420,7 @@ func TestCtCompositorLoadingRoot(t *testing.T) {
 	kids := make([]*ltWidget, 3)
 	children := make([]any, 3)
 	for index := range kids {
-		kid := ltStyled("k", func(s *Styles) {
+		kid := ltStyled("k", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
@@ -2417,7 +2428,7 @@ func TestCtCompositorLoadingRoot(t *testing.T) {
 		kids[index] = kid
 		children[index] = kid
 	}
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
@@ -2429,7 +2440,7 @@ func TestCtCompositorLoadingRoot(t *testing.T) {
 	root.VScrollbar = vbar
 
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatalf("Reflow: %v", err)
 	}
 
@@ -2439,36 +2450,36 @@ func TestCtCompositorLoadingRoot(t *testing.T) {
 	// While loading, children use the full container region (no scrollbar
 	// subtraction), so they are clipped to the 20x5 container.
 	wantChildren := []struct {
-		region Region
-		order  PaintOrder
+		region txgeom.Region
+		order  txgeom.PaintOrder
 	}{
-		{Region{X: 0, Y: 0, Width: 10, Height: 4}, PaintOrder{0, 0, -2}},
-		{Region{X: 0, Y: 4, Width: 10, Height: 4}, PaintOrder{0, 0, -1}},
-		{Region{X: 0, Y: 8, Width: 10, Height: 4}, PaintOrder{0, 0, 0}},
+		{txgeom.Region{X: 0, Y: 0, Width: 10, Height: 4}, txgeom.PaintOrder{0, 0, -2}},
+		{txgeom.Region{X: 0, Y: 4, Width: 10, Height: 4}, txgeom.PaintOrder{0, 0, -1}},
+		{txgeom.Region{X: 0, Y: 8, Width: 10, Height: 4}, txgeom.PaintOrder{0, 0, 0}},
 	}
 	for index, kid := range kids {
 		geometry := mustGeometry(t, compositor.fullMap, kid)
-		ctAssertGeometry(t, names[kid], geometry, MapGeometry{
+		ctAssertGeometry(t, names[kid], geometry, txgeom.MapGeometry{
 			Region:        wantChildren[index].region,
-			Order:         []PaintOrder{{0, 0, 0}, wantChildren[index].order},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 10, Height: 4},
-			ContainerSize: Size{Width: 10, Height: 4},
+			Order:         []txgeom.PaintOrder{{0, 0, 0}, wantChildren[index].order},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 10, Height: 4},
+			ContainerSize: txgeom.Size{Width: 10, Height: 4},
 			VirtualRegion: wantChildren[index].region,
 		})
 	}
-	ctAssertGeometry(t, "vbar", mustGeometry(t, compositor.fullMap, vbar), MapGeometry{
-		Region:        Region{X: 18, Y: 0, Width: 2, Height: 5},
-		Order:         []PaintOrder{{0, 0, 0}},
-		Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-		VirtualSize:   Size{Width: 20, Height: 5},
-		ContainerSize: Size{Width: 20, Height: 5},
-		VirtualRegion: Region{X: 18, Y: 0, Width: 2, Height: 5},
+	ctAssertGeometry(t, "vbar", mustGeometry(t, compositor.fullMap, vbar), txgeom.MapGeometry{
+		Region:        txgeom.Region{X: 18, Y: 0, Width: 2, Height: 5},
+		Order:         []txgeom.PaintOrder{{0, 0, 0}},
+		Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+		VirtualSize:   txgeom.Size{Width: 20, Height: 5},
+		ContainerSize: txgeom.Size{Width: 20, Height: 5},
+		VirtualRegion: txgeom.Region{X: 18, Y: 0, Width: 2, Height: 5},
 	})
 	rootGeometry := mustGeometry(t, compositor.fullMap, root)
-	if rootGeometry.Region != (Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
-		rootGeometry.VirtualSize != (Size{Width: 20, Height: 12}) ||
-		rootGeometry.ContainerSize != (Size{Width: 20, Height: 5}) {
+	if rootGeometry.Region != (txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
+		rootGeometry.VirtualSize != (txgeom.Size{Width: 20, Height: 12}) ||
+		rootGeometry.ContainerSize != (txgeom.Size{Width: 20, Height: 5}) {
 		t.Errorf("root geometry = %+v", rootGeometry)
 	}
 }
@@ -2478,7 +2489,7 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		kids := make([]*ltWidget, 3)
 		children := make([]any, 3)
 		for index := range kids {
-			kid := ltStyled("k", func(s *Styles) {
+			kid := ltStyled("k", func(s *txcss.Styles) {
 				_ = s.SetWidth(10)
 				_ = s.SetHeight(4)
 			})
@@ -2492,13 +2503,13 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 	t.Run("anchored container", func(t *testing.T) {
 		app, screen := ctSetup()
 		kids, children := newKids()
-		root := ctNewAnchoredRoot(app, screen, func(s *Styles) {
+		root := ctNewAnchoredRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("scroll")
 			_ = s.SetOverflowX("hidden")
 		}, children)
 		ctPatch(root.ltWidget, ".")
-		root.ContainerSizeValue = Size{Width: 20, Height: 5}
+		root.ContainerSizeValue = txgeom.Size{Width: 20, Height: 5}
 		root.ShowH = true
 		root.AnchoredValue = true
 		root.AnchorReleasedValue = false
@@ -2508,7 +2519,7 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		root.HScrollbar = hbar
 
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatalf("Reflow: %v", err)
 		}
 
@@ -2526,35 +2537,35 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		names := map[any]string{root: "root", kids[0]: "k0", kids[1]: "k1", kids[2]: "k2", vbar: "vbar", hbar: "hbar"}
 		ctAssertStrings(t, widgetNames(compositor.fullMap.Keys(), names), []string{"k2", "k1", "k0", "hbar", "root"})
 
-		wantRegions := []Region{
+		wantRegions := []txgeom.Region{
 			{X: 0, Y: -8, Width: 10, Height: 4},
 			{X: 0, Y: -4, Width: 10, Height: 4},
 			{X: 0, Y: 0, Width: 10, Height: 4},
 		}
-		wantOrders := []PaintOrder{{0, 0, -2}, {0, 0, -1}, {0, 0, 0}}
+		wantOrders := []txgeom.PaintOrder{{0, 0, -2}, {0, 0, -1}, {0, 0, 0}}
 		for index, kid := range kids {
 			geometry := mustGeometry(t, compositor.fullMap, kid)
-			ctAssertGeometry(t, names[kid], geometry, MapGeometry{
+			ctAssertGeometry(t, names[kid], geometry, txgeom.MapGeometry{
 				Region:        wantRegions[index],
-				Order:         []PaintOrder{{0, 0, 0}, wantOrders[index]},
-				Clip:          Region{X: 0, Y: 0, Width: 20, Height: 4},
-				VirtualSize:   Size{Width: 10, Height: 4},
-				ContainerSize: Size{Width: 10, Height: 4},
-				VirtualRegion: Region{X: 0, Y: wantRegions[index].Y + 8, Width: 10, Height: 4},
+				Order:         []txgeom.PaintOrder{{0, 0, 0}, wantOrders[index]},
+				Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 4},
+				VirtualSize:   txgeom.Size{Width: 10, Height: 4},
+				ContainerSize: txgeom.Size{Width: 10, Height: 4},
+				VirtualRegion: txgeom.Region{X: 0, Y: wantRegions[index].Y + 8, Width: 10, Height: 4},
 			})
 		}
-		ctAssertGeometry(t, "hbar", mustGeometry(t, compositor.fullMap, hbar), MapGeometry{
-			Region:        Region{X: 0, Y: 4, Width: 20, Height: 1},
-			Order:         []PaintOrder{{0, 0, 0}},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 20, Height: 5},
-			ContainerSize: Size{Width: 20, Height: 5},
-			VirtualRegion: Region{X: 0, Y: 4, Width: 20, Height: 1},
+		ctAssertGeometry(t, "hbar", mustGeometry(t, compositor.fullMap, hbar), txgeom.MapGeometry{
+			Region:        txgeom.Region{X: 0, Y: 4, Width: 20, Height: 1},
+			Order:         []txgeom.PaintOrder{{0, 0, 0}},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 20, Height: 5},
+			ContainerSize: txgeom.Size{Width: 20, Height: 5},
+			VirtualRegion: txgeom.Region{X: 0, Y: 4, Width: 20, Height: 1},
 		})
 		rootGeometry := mustGeometry(t, compositor.fullMap, root)
-		if rootGeometry.Region != (Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
-			rootGeometry.VirtualSize != (Size{Width: 20, Height: 12}) ||
-			rootGeometry.ContainerSize != (Size{Width: 20, Height: 5}) {
+		if rootGeometry.Region != (txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5}) ||
+			rootGeometry.VirtualSize != (txgeom.Size{Width: 20, Height: 12}) ||
+			rootGeometry.ContainerSize != (txgeom.Size{Width: 20, Height: 5}) {
 			t.Errorf("root geometry = %+v", rootGeometry)
 		}
 		if _, ok := compositor.fullMap.Get(vbar); ok {
@@ -2564,7 +2575,7 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 
 	t.Run("anchored non-container scrollable", func(t *testing.T) {
 		app, screen := ctSetup()
-		root := &ctAnchoredWidget{ltWidget: ltStyled("root", func(s *Styles) {
+		root := &ctAnchoredWidget{ltWidget: ltStyled("root", func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("scroll")
 			_ = s.SetOverflowX("hidden")
@@ -2574,8 +2585,8 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		root.ParentField = screen
 		root.Container = false
 		root.Scrollable = true
-		root.VirtualSizeValue = Size{Width: 20, Height: 12}
-		root.ContainerSizeValue = Size{Width: 20, Height: 5}
+		root.VirtualSizeValue = txgeom.Size{Width: 20, Height: 12}
+		root.ContainerSizeValue = txgeom.Size{Width: 20, Height: 5}
 		root.ShowH = true
 		root.AnchoredValue = true
 		root.AnchorReleasedValue = false
@@ -2586,7 +2597,7 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		ctPatch(root.ltWidget, ".")
 
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatalf("Reflow: %v", err)
 		}
 
@@ -2599,21 +2610,21 @@ func TestCtCompositorAnchoredScroll(t *testing.T) {
 		}
 		names := map[any]string{root: "root", vbar: "vbar", hbar: "hbar"}
 		ctAssertStrings(t, widgetNames(compositor.fullMap.Keys(), names), []string{"hbar", "root"})
-		ctAssertGeometry(t, "hbar", mustGeometry(t, compositor.fullMap, hbar), MapGeometry{
-			Region:        Region{X: 0, Y: 4, Width: 20, Height: 1},
-			Order:         []PaintOrder{{0, 0, 0}},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 20, Height: 5},
-			ContainerSize: Size{Width: 20, Height: 5},
-			VirtualRegion: Region{X: 0, Y: 4, Width: 20, Height: 1},
+		ctAssertGeometry(t, "hbar", mustGeometry(t, compositor.fullMap, hbar), txgeom.MapGeometry{
+			Region:        txgeom.Region{X: 0, Y: 4, Width: 20, Height: 1},
+			Order:         []txgeom.PaintOrder{{0, 0, 0}},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 20, Height: 5},
+			ContainerSize: txgeom.Size{Width: 20, Height: 5},
+			VirtualRegion: txgeom.Region{X: 0, Y: 4, Width: 20, Height: 1},
 		})
-		ctAssertGeometry(t, "root", mustGeometry(t, compositor.fullMap, root), MapGeometry{
-			Region:        Region{X: 0, Y: 0, Width: 20, Height: 5},
-			Order:         []PaintOrder{{0, 0, 0}},
-			Clip:          Region{X: 0, Y: 0, Width: 20, Height: 5},
-			VirtualSize:   Size{Width: 20, Height: 4},
-			ContainerSize: Size{Width: 20, Height: 5},
-			VirtualRegion: Region{X: 0, Y: 0, Width: 20, Height: 5},
+		ctAssertGeometry(t, "root", mustGeometry(t, compositor.fullMap, root), txgeom.MapGeometry{
+			Region:        txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			Order:         []txgeom.PaintOrder{{0, 0, 0}},
+			Clip:          txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
+			VirtualSize:   txgeom.Size{Width: 20, Height: 4},
+			ContainerSize: txgeom.Size{Width: 20, Height: 5},
+			VirtualRegion: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 5},
 		})
 		if len(compositor.Widgets) != 1 {
 			t.Errorf("widgets = %d, want 1 (root)", len(compositor.Widgets))
@@ -2641,9 +2652,9 @@ func TestCtCompositorMetaOffsetForms(t *testing.T) {
 		wantHasY bool
 		wantOK   bool
 	}{
-		{"offset", Offset{X: 5, Y: 2}, 5, 2, true, true},
-		{"offset pointer", &Offset{X: 5, Y: 2}, 5, 2, true, true},
-		{"nil offset pointer", (*Offset)(nil), 0, 0, false, false},
+		{"offset", txgeom.Offset{X: 5, Y: 2}, 5, 2, true, true},
+		{"offset pointer", &txgeom.Offset{X: 5, Y: 2}, 5, 2, true, true},
+		{"nil offset pointer", (*txgeom.Offset)(nil), 0, 0, false, false},
 		{"int array", [2]int{1, 2}, 1, 2, true, true},
 		{"any array", [2]any{3, 4}, 3, 4, true, true},
 		{"any array nil y", [2]any{3, nil}, 3, 0, false, true},
@@ -2679,34 +2690,34 @@ func TestCtCompositorMetaOffsetForms(t *testing.T) {
 }
 
 func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
-	offsetStyle := func(offset any) *rich.Style {
-		style := rich.NewStyle(rich.WithMeta(map[string]any{"offset": offset}))
+	offsetStyle := func(offset any) *richstyle.Style {
+		style := richstyle.NewStyle(richstyle.WithMeta(map[string]any{"offset": offset}))
 		return &style
 	}
-	makeScene := func(line *Strip, setup func(*Styles)) (*Compositor, *ltWidget) {
+	makeScene := func(line *txrender.Strip, setup func(*txcss.Styles)) (*Compositor, *ltWidget) {
 		app, screen := ctSetup()
-		a := ltStyled("a", func(s *Styles) {
+		a := ltStyled("a", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(3)
 			if setup != nil {
 				setup(s)
 			}
 		})
-		a.RenderLineFn = func(y int) *Strip { return line }
-		contentRegion := Region{X: 0, Y: 0, Width: 10, Height: 3}
+		a.RenderLineFn = func(y int) *txrender.Strip { return line }
+		contentRegion := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}
 		a.ContentRegionValue = &contentRegion
-		root := ctNewRoot(app, screen, func(s *Styles) {
+		root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 		}, []any{a})
 		ctPatch(root, ".")
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatalf("Reflow: %v", err)
 		}
 		return compositor, a
 	}
 
-	assertOffset := func(t *testing.T, compositor *Compositor, widget any, x, y int, want *Offset) {
+	assertOffset := func(t *testing.T, compositor *Compositor, widget any, x, y int, want *txgeom.Offset) {
 		t.Helper()
 		gotWidget, gotOffset := compositor.GetWidgetAndOffsetAt(x, y)
 		if gotWidget != widget {
@@ -2724,45 +2735,45 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 	}
 
 	t.Run("Offset meta values and fallback", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{
-			{Text: "AAAA", Style: offsetStyle(Offset{X: 3, Y: 2})},
-			{Text: "BB", Style: offsetStyle(Offset{X: 10, Y: 4})},
+		line := txrender.NewStrip([]richcore.Segment{
+			{Text: "AAAA", Style: offsetStyle(txgeom.Offset{X: 3, Y: 2})},
+			{Text: "BB", Style: offsetStyle(txgeom.Offset{X: 10, Y: 4})},
 		})
 		compositor, a := makeScene(line, nil)
-		assertOffset(t, compositor, a, 2, 0, &Offset{X: 5, Y: 2})
-		assertOffset(t, compositor, a, 5, 0, &Offset{X: 11, Y: 4})
+		assertOffset(t, compositor, a, 2, 0, &txgeom.Offset{X: 5, Y: 2})
+		assertOffset(t, compositor, a, 5, 0, &txgeom.Offset{X: 11, Y: 4})
 		// Past the end of the line: fall back to the end of the last segment.
-		assertOffset(t, compositor, a, 8, 0, &Offset{X: 12, Y: 4})
+		assertOffset(t, compositor, a, 8, 0, &txgeom.Offset{X: 12, Y: 4})
 	})
 
 	t.Run("pointer offset", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{
-			{Text: "XYZ", Style: offsetStyle(&Offset{X: 1, Y: 7})},
+		line := txrender.NewStrip([]richcore.Segment{
+			{Text: "XYZ", Style: offsetStyle(&txgeom.Offset{X: 1, Y: 7})},
 		})
 		compositor, a := makeScene(line, nil)
-		assertOffset(t, compositor, a, 0, 0, &Offset{X: 1, Y: 7})
-		assertOffset(t, compositor, a, 2, 0, &Offset{X: 3, Y: 7})
-		assertOffset(t, compositor, a, 6, 0, &Offset{X: 4, Y: 7})
+		assertOffset(t, compositor, a, 0, 0, &txgeom.Offset{X: 1, Y: 7})
+		assertOffset(t, compositor, a, 2, 0, &txgeom.Offset{X: 3, Y: 7})
+		assertOffset(t, compositor, a, 6, 0, &txgeom.Offset{X: 4, Y: 7})
 	})
 
 	t.Run("nil offset y continues", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{
+		line := txrender.NewStrip([]richcore.Segment{
 			{Text: "HELLO", Style: offsetStyle([2]any{5, nil})},
 			{Text: "WORLD", Style: offsetStyle([2]any{5, 1})},
 		})
 		compositor, a := makeScene(line, nil)
 		// The nil-y segment leaves `start` unchanged (Python's `continue`
 		// skips `start = end`), so the second segment accepts every x.
-		assertOffset(t, compositor, a, 7, 0, &Offset{X: 10, Y: 1})
-		assertOffset(t, compositor, a, 1, 0, &Offset{X: 6, Y: 1})
-		assertOffset(t, compositor, a, 0, 0, &Offset{X: 5, Y: 1})
-		assertOffset(t, compositor, a, 4, 0, &Offset{X: 9, Y: 1})
-		assertOffset(t, compositor, a, 5, 0, &Offset{X: 10, Y: 1})
-		assertOffset(t, compositor, a, 9, 0, &Offset{X: 10, Y: 1})
+		assertOffset(t, compositor, a, 7, 0, &txgeom.Offset{X: 10, Y: 1})
+		assertOffset(t, compositor, a, 1, 0, &txgeom.Offset{X: 6, Y: 1})
+		assertOffset(t, compositor, a, 0, 0, &txgeom.Offset{X: 5, Y: 1})
+		assertOffset(t, compositor, a, 4, 0, &txgeom.Offset{X: 9, Y: 1})
+		assertOffset(t, compositor, a, 5, 0, &txgeom.Offset{X: 10, Y: 1})
+		assertOffset(t, compositor, a, 9, 0, &txgeom.Offset{X: 10, Y: 1})
 	})
 
 	t.Run("only nil offset y", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{
+		line := txrender.NewStrip([]richcore.Segment{
 			{Text: "HELLO", Style: offsetStyle([2]any{5, nil})},
 		})
 		compositor, a := makeScene(line, nil)
@@ -2770,42 +2781,42 @@ func TestCtCompositorGetWidgetAndOffsetAtForms(t *testing.T) {
 	})
 
 	t.Run("negative content offsets are clamped", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{{Text: "hello"}})
-		compositor, a := makeScene(line, func(s *Styles) {
-			_ = s.SetPadding(Spacing{Top: 1, Left: 2})
+		line := txrender.NewStrip([]richcore.Segment{{Text: "hello"}})
+		compositor, a := makeScene(line, func(s *txcss.Styles) {
+			_ = s.SetPadding(txgeom.Spacing{Top: 1, Left: 2})
 		})
-		assertOffset(t, compositor, a, 0, 0, &Offset{X: 0, Y: 0})
-		assertOffset(t, compositor, a, 1, 0, &Offset{X: 0, Y: 0})
+		assertOffset(t, compositor, a, 0, 0, &txgeom.Offset{X: 0, Y: 0})
+		assertOffset(t, compositor, a, 1, 0, &txgeom.Offset{X: 0, Y: 0})
 	})
 
 	t.Run("gutter offsets are subtracted", func(t *testing.T) {
-		line := NewStrip([]rich.Segment{
-			{Text: "hello", Style: offsetStyle(Offset{X: 0, Y: 0})},
+		line := txrender.NewStrip([]richcore.Segment{
+			{Text: "hello", Style: offsetStyle(txgeom.Offset{X: 0, Y: 0})},
 		})
-		compositor, a := makeScene(line, func(s *Styles) {
-			_ = s.SetPadding(Spacing{Top: 1, Left: 2})
+		compositor, a := makeScene(line, func(s *txcss.Styles) {
+			_ = s.SetPadding(txgeom.Spacing{Top: 1, Left: 2})
 		})
 		// x=3,y=2: content coordinates (1,1) once padding is subtracted.
-		assertOffset(t, compositor, a, 3, 2, &Offset{X: 1, Y: 0})
+		assertOffset(t, compositor, a, 3, 2, &txgeom.Offset{X: 1, Y: 0})
 	})
 }
 
 func TestCtCompositorErrorPropagation(t *testing.T) {
 	t.Run("arrange error", func(t *testing.T) {
 		app, screen := ctSetup()
-		root := ctNewRoot(app, screen, func(s *Styles) {
+		root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("scroll")
 			_ = s.SetOverflowX("hidden")
 		}, []any{ltNewWidget("a", nil, nil)})
-		root.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+		root.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 			return DockArrangeResult{}, errors.New("arrange boom")
 		}
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err == nil || err.Error() != "arrange boom" {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err == nil || err.Error() != "arrange boom" {
 			t.Errorf("Reflow error = %v, want arrange boom", err)
 		}
-		if _, err := compositor.ReflowVisible(root, Size{Width: 20, Height: 5}); err == nil || err.Error() != "arrange boom" {
+		if _, err := compositor.ReflowVisible(root, txgeom.Size{Width: 20, Height: 5}); err == nil || err.Error() != "arrange boom" {
 			t.Errorf("ReflowVisible error = %v, want arrange boom", err)
 		}
 		if _, err := compositor.FullMap(); err == nil || err.Error() != "arrange boom" {
@@ -2816,7 +2827,7 @@ func TestCtCompositorErrorPropagation(t *testing.T) {
 	t.Run("scrollable region error", func(t *testing.T) {
 		app, screen := ctSetup()
 		outer := &ctScrollErrorWidget{
-			ltWidget: ltStyled("root", func(s *Styles) {
+			ltWidget: ltStyled("root", func(s *txcss.Styles) {
 				_ = s.SetLayout("vertical")
 				_ = s.SetOverflowY("scroll")
 				_ = s.SetOverflowX("hidden")
@@ -2828,18 +2839,18 @@ func TestCtCompositorErrorPropagation(t *testing.T) {
 		outer.ParentField = screen
 		outer.Container = true
 		outer.Scrollable = true
-		outer.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+		outer.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 			return DockArrangeResult{}, nil
 		}
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(outer, Size{Width: 20, Height: 5}); err == nil || err.Error() != "region boom" {
+		if _, err := compositor.Reflow(outer, txgeom.Size{Width: 20, Height: 5}); err == nil || err.Error() != "region boom" {
 			t.Errorf("Reflow error = %v, want region boom", err)
 		}
 	})
 
 	t.Run("arrange scrollbars error", func(t *testing.T) {
 		app, screen := ctSetup()
-		outer := &ctScrollErrorWidget{ltWidget: ltStyled("root", func(s *Styles) {
+		outer := &ctScrollErrorWidget{ltWidget: ltStyled("root", func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 			_ = s.SetOverflowY("scroll")
 			_ = s.SetOverflowX("hidden")
@@ -2851,11 +2862,11 @@ func TestCtCompositorErrorPropagation(t *testing.T) {
 		outer.Scrollable = true
 		outer.ShowV = true
 		outer.VScrollbar = &ctFakeScrollbar{Name: "vbar"}
-		outer.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+		outer.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 			return DockArrangeResult{}, nil
 		}
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(outer, Size{Width: 20, Height: 5}); err == nil || err.Error() != "scrollbars boom" {
+		if _, err := compositor.Reflow(outer, txgeom.Size{Width: 20, Height: 5}); err == nil || err.Error() != "scrollbars boom" {
 			t.Errorf("Reflow error = %v, want scrollbars boom", err)
 		}
 	})
@@ -2863,25 +2874,25 @@ func TestCtCompositorErrorPropagation(t *testing.T) {
 	t.Run("render error", func(t *testing.T) {
 		app, screen := ctSetup()
 		child := &ctErrorWidget{
-			ltWidget:       ltStyled("e", func(s *Styles) { _ = s.SetWidth(10); _ = s.SetHeight(3) }),
+			ltWidget:       ltStyled("e", func(s *txcss.Styles) { _ = s.SetWidth(10); _ = s.SetHeight(3) }),
 			renderLinesErr: errors.New("render lines boom"),
 			renderLineErr:  errors.New("render line boom"),
 		}
-		root := ctNewRoot(app, screen, func(s *Styles) {
+		root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 			_ = s.SetLayout("vertical")
 		}, nil)
 		child.AppField = app
 		child.ScreenField = screen
 		child.ParentField = root
-		contentRegion := Region{X: 0, Y: 0, Width: 10, Height: 3}
+		contentRegion := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}
 		child.ContentRegionValue = &contentRegion
 		root.ChildrenField = []any{child}
-		root.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+		root.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 			return Arrange(root, root.DisplayedChildren(), size, app.ViewportSize, optimal)
 		}
 		ctPatch(root, ".")
 		compositor := NewCompositor()
-		if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+		if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 			t.Fatalf("Reflow: %v", err)
 		}
 		if _, err := compositor.RenderStrips(nil); err == nil || err.Error() != "render lines boom" {
@@ -2890,14 +2901,14 @@ func TestCtCompositorErrorPropagation(t *testing.T) {
 		if _, err := compositor.RenderFullUpdate(false); err == nil || err.Error() != "render lines boom" {
 			t.Errorf("RenderFullUpdate error = %v, want render lines boom", err)
 		}
-		if _, err := compositor.RenderInline(Size{Width: 20, Height: 5}, nil, false); err == nil || err.Error() != "render lines boom" {
+		if _, err := compositor.RenderInline(txgeom.Size{Width: 20, Height: 5}, nil, false); err == nil || err.Error() != "render lines boom" {
 			t.Errorf("RenderInline error = %v, want render lines boom", err)
 		}
-		compositor.DirtyRegions()[Region{X: 0, Y: 0, Width: 10, Height: 3}] = struct{}{}
+		compositor.DirtyRegions()[txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}] = struct{}{}
 		if _, err := compositor.RenderPartialUpdate(); err == nil || err.Error() != "render lines boom" {
 			t.Errorf("RenderPartialUpdate error = %v, want render lines boom", err)
 		}
-		if rendered := compositor.Render(nil, rich.ConsoleOptions{}); rendered != nil {
+		if rendered := compositor.Render(nil, richgeometry.ConsoleOptions{}); rendered != nil {
 			t.Errorf("Compositor.Render should return nil on error, got %v", rendered)
 		}
 		// get_style_at returns null on render error.
@@ -2924,14 +2935,14 @@ type ctScrollErrorWidget struct {
 	scrollbarErr error
 }
 
-func (w *ctScrollErrorWidget) GetScrollableRegion(region Region) (Region, error) {
+func (w *ctScrollErrorWidget) GetScrollableRegion(region txgeom.Region) (txgeom.Region, error) {
 	if w.regionErr != nil {
-		return Region{}, w.regionErr
+		return txgeom.Region{}, w.regionErr
 	}
 	return region, nil
 }
 
-func (w *ctScrollErrorWidget) ArrangeScrollbars(region Region) ([]ScrollbarPlacement, error) {
+func (w *ctScrollErrorWidget) ArrangeScrollbars(region txgeom.Region) ([]ScrollbarPlacement, error) {
 	if w.scrollbarErr != nil {
 		return nil, w.scrollbarErr
 	}
@@ -2940,30 +2951,30 @@ func (w *ctScrollErrorWidget) ArrangeScrollbars(region Region) ([]ScrollbarPlace
 
 func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	app, screen := ctSetup()
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(3)
 	})
-	a.RenderLinesFn = func(crop Region) []*Strip {
-		strips := make([]*Strip, max(0, crop.Height))
+	a.RenderLinesFn = func(crop txgeom.Region) []*txrender.Strip {
+		strips := make([]*txrender.Strip, max(0, crop.Height))
 		for index := range strips {
-			strips[index] = NewStrip([]rich.Segment{{Text: "AB"}})
+			strips[index] = txrender.NewStrip([]richcore.Segment{{Text: "AB"}})
 		}
 		return strips
 	}
-	contentRegion := Region{X: 0, Y: 0, Width: 10, Height: 3}
+	contentRegion := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}
 	a.ContentRegionValue = &contentRegion
-	root := ctNewRoot(app, screen, func(s *Styles) {
+	root := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 	}, []any{a})
 	ctPatch(root, ".")
 	compositor := NewCompositor()
-	if _, err := compositor.Reflow(root, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := compositor.Reflow(root, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatal(err)
 	}
 
 	// FindWidget after reflow (full map not built yet) rebuilds the map.
-	if geometry, err := compositor.FindWidget(a); err != nil || geometry.Region != (Region{X: 0, Y: 0, Width: 10, Height: 3}) {
+	if geometry, err := compositor.FindWidget(a); err != nil || geometry.Region != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}) {
 		t.Errorf("FindWidget(a) = %+v, %v", geometry, err)
 	}
 	if _, err := compositor.FindWidget("missing"); err == nil {
@@ -2992,19 +3003,19 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	}
 
 	// RenderStrips with adjusted sizes mirrors Python's list slicing.
-	strips, err := compositor.RenderStrips(&Size{Width: 10, Height: -2})
+	strips, err := compositor.RenderStrips(&txgeom.Size{Width: 10, Height: -2})
 	if err != nil || len(strips) != 3 {
 		t.Errorf("RenderStrips(-2) = %d strips, %v; want 3", len(strips), err)
 	}
-	if strips, err = compositor.RenderStrips(&Size{Width: 10, Height: -100}); err != nil || len(strips) != 0 {
+	if strips, err = compositor.RenderStrips(&txgeom.Size{Width: 10, Height: -100}); err != nil || len(strips) != 0 {
 		t.Errorf("RenderStrips(-100) = %d strips, %v; want 0", len(strips), err)
 	}
-	if strips, err = compositor.RenderStrips(&Size{Width: 10, Height: 100}); err != nil || len(strips) != 5 {
+	if strips, err = compositor.RenderStrips(&txgeom.Size{Width: 10, Height: 100}); err != nil || len(strips) != 5 {
 		t.Errorf("RenderStrips(100) = %d strips, %v; want 5", len(strips), err)
 	}
 
 	// Scroll then use the visible map paths of GetOffset and FindWidget.
-	scrollRoot := ctNewRoot(app, screen, func(s *Styles) {
+	scrollRoot := ctNewRoot(app, screen, func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetOverflowY("scroll")
 		_ = s.SetOverflowX("hidden")
@@ -3012,7 +3023,7 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	kids := make([]*ltWidget, 3)
 	children := make([]any, 3)
 	for index := range kids {
-		kid := ltStyled("k", func(s *Styles) {
+		kid := ltStyled("k", func(s *txcss.Styles) {
 			_ = s.SetWidth(10)
 			_ = s.SetHeight(4)
 		})
@@ -3021,18 +3032,18 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 		children[index] = kid
 	}
 	scrollRoot.ChildrenField = children
-	scrollRoot.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+	scrollRoot.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 		return Arrange(scrollRoot, scrollRoot.DisplayedChildren(), size, app.ViewportSize, optimal)
 	}
 	ctPatch(scrollRoot, ".")
-	scrollRoot.ContainerSizeValue = Size{Width: 20, Height: 5}
-	scrollRoot.VirtualSizeValue = Size{Width: 20, Height: 12}
-	scrollRoot.ScrollOffsetValue = Offset{X: 0, Y: 6}
+	scrollRoot.ContainerSizeValue = txgeom.Size{Width: 20, Height: 5}
+	scrollRoot.VirtualSizeValue = txgeom.Size{Width: 20, Height: 12}
+	scrollRoot.ScrollOffsetValue = txgeom.Offset{X: 0, Y: 6}
 	scrollCompositor := NewCompositor()
-	if _, reflowErr := scrollCompositor.Reflow(scrollRoot, Size{Width: 20, Height: 5}); reflowErr != nil {
+	if _, reflowErr := scrollCompositor.Reflow(scrollRoot, txgeom.Size{Width: 20, Height: 5}); reflowErr != nil {
 		t.Fatal(reflowErr)
 	}
-	exposed, err := scrollCompositor.ReflowVisible(scrollRoot, Size{Width: 20, Height: 5})
+	exposed, err := scrollCompositor.ReflowVisible(scrollRoot, txgeom.Size{Width: 20, Height: 5})
 	if err != nil {
 		t.Fatalf("ReflowVisible: %v", err)
 	}
@@ -3045,10 +3056,10 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	if _, ok := exposed[kids[0]]; ok {
 		t.Errorf("ReflowVisible should not expose off-screen k0")
 	}
-	if offset, err := scrollCompositor.GetOffset(kids[2]); err != nil || offset != (Offset{X: 0, Y: 2}) {
+	if offset, err := scrollCompositor.GetOffset(kids[2]); err != nil || offset != (txgeom.Offset{X: 0, Y: 2}) {
 		t.Errorf("GetOffset(k2) after reflow_visible = %s, %v; want (0,2)", offset, err)
 	}
-	if geometry, err := scrollCompositor.FindWidget(kids[2]); err != nil || geometry.Region != (Region{X: 0, Y: 2, Width: 10, Height: 4}) {
+	if geometry, err := scrollCompositor.FindWidget(kids[2]); err != nil || geometry.Region != (txgeom.Region{X: 0, Y: 2, Width: 10, Height: 4}) {
 		t.Errorf("FindWidget(k2) after reflow_visible = %+v, %v", geometry, err)
 	}
 	// Contains finds visible-map widgets even when they are not in Widgets
@@ -3056,7 +3067,7 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 	vbar := ltNewWidget("vbar", nil, nil)
 	scrollRoot.ShowV = true
 	scrollRoot.VScrollbar = vbar
-	if _, err := scrollCompositor.ReflowVisible(scrollRoot, Size{Width: 20, Height: 5}); err != nil {
+	if _, err := scrollCompositor.ReflowVisible(scrollRoot, txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := scrollCompositor.Widgets[vbar]; ok {
@@ -3068,66 +3079,66 @@ func TestCtCompositorQueriesAndStripsEdges(t *testing.T) {
 }
 
 func TestCtStylesCacheRenderLineAndContext(t *testing.T) {
-	black := NewColor(0, 0, 0)
-	green := NewColor(0, 255, 0)
-	white := NewColor(255, 255, 255)
-	content := []*Strip{
-		NewStrip([]rich.Segment{{Text: "foo"}}),
-		NewStrip([]rich.Segment{{Text: "bar"}}),
-		NewStrip([]rich.Segment{{Text: "baz"}}),
+	black := txcolor.NewColor(0, 0, 0)
+	green := txcolor.NewColor(0, 255, 0)
+	white := txcolor.NewColor(255, 255, 255)
+	content := []*txrender.Strip{
+		txrender.NewStrip([]richcore.Segment{{Text: "foo"}}),
+		txrender.NewStrip([]richcore.Segment{{Text: "bar"}}),
+		txrender.NewStrip([]richcore.Segment{{Text: "baz"}}),
 	}
-	contentLine := func(y int) *Strip { return content[y] }
+	contentLine := func(y int) *txrender.Strip { return content[y] }
 
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetPadding(1); err != nil {
 		t.Fatal(err)
 	}
-	if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: white}); err != nil {
+	if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: white}); err != nil {
 		t.Fatal(err)
 	}
-	renderStyles := NewRenderStyles(nil, styles, NewStyles())
+	renderStyles := txcss.NewRenderStyles(nil, styles, txcss.NewStyles())
 	cache := NewStylesCache()
 
 	// StylesCache.RenderLine public wrapper.
-	padding := Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}
-	top := cache.RenderLine(renderStyles, 0, Size{Width: 7, Height: 7}, Size{Width: 3, Height: 3}, padding, Transparent, black, contentLine, nil, nil, 1.0, nil, false)
+	padding := txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}
+	top := cache.RenderLine(renderStyles, 0, txgeom.Size{Width: 7, Height: 7}, txgeom.Size{Width: 3, Height: 3}, padding, txcolor.Transparent, black, contentLine, nil, nil, 1.0, nil, false)
 	if top == nil || top.Text() != "┏━━━━━┓" {
 		t.Errorf("RenderLine(0) = %v", top)
 	}
-	middle := cache.RenderLine(renderStyles, 2, Size{Width: 7, Height: 7}, Size{Width: 3, Height: 3}, padding, Transparent, black, contentLine, nil, nil, 1.0, nil, false)
+	middle := cache.RenderLine(renderStyles, 2, txgeom.Size{Width: 7, Height: 7}, txgeom.Size{Width: 3, Height: 3}, padding, txcolor.Transparent, black, contentLine, nil, nil, 1.0, nil, false)
 	if middle == nil || middle.Text() != "┃ foo ┃" {
 		t.Errorf("RenderLine(2) = %v", middle)
 	}
-	bottom := cache.RenderLine(renderStyles, 6, Size{Width: 7, Height: 7}, Size{Width: 3, Height: 3}, padding, Transparent, black, contentLine, nil, nil, 1.0, nil, false)
+	bottom := cache.RenderLine(renderStyles, 6, txgeom.Size{Width: 7, Height: 7}, txgeom.Size{Width: 3, Height: 3}, padding, txcolor.Transparent, black, contentLine, nil, nil, 1.0, nil, false)
 	if bottom == nil || bottom.Text() != "┗━━━━━┛" {
 		t.Errorf("RenderLine(6) = %v", bottom)
 	}
 
 	// Context-based ANSI theme lookup with tint, hatch, opacity, filters and
 	// native ANSI options.
-	effectStyles := NewStyles()
+	effectStyles := txcss.NewStyles()
 	if err := effectStyles.SetPadding(1); err != nil {
 		t.Fatal(err)
 	}
 	if err := effectStyles.SetTint(green); err != nil {
 		t.Fatal(err)
 	}
-	if err := effectStyles.SetHatch(HatchStyle{Character: "x", Color: green}); err != nil {
+	if err := effectStyles.SetHatch(txcss.HatchStyle{Character: "x", Color: green}); err != nil {
 		t.Fatal(err)
 	}
-	effectRenderStyles := NewRenderStyles(nil, effectStyles, NewStyles())
-	themeApp := &struct{ ANSITheme *rich.TerminalTheme }{ANSITheme: Monokai}
-	ctx := WithActiveApp(context.Background(), themeApp)
+	effectRenderStyles := txcss.NewRenderStyles(nil, effectStyles, txcss.NewStyles())
+	themeApp := &struct{ ANSITheme *richcolor.TerminalTheme }{ANSITheme: txansi.Monokai}
+	ctx := txappctx.WithActiveApp(context.Background(), themeApp)
 	lines, err := NewStylesCache().Render(
 		effectRenderStyles,
-		Size{Width: 5, Height: 5},
-		Transparent,
+		txgeom.Size{Width: 5, Height: 5},
+		txcolor.Transparent,
 		black,
 		contentLine,
 		[]Filter{&ltFilterStub{enabled: true}, nil},
 		nil,
 		nil,
-		WithStylesCacheContentSize(Size{Width: 3, Height: 3}),
+		WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}),
 		WithStylesCacheOpacity(0.5),
 		WithStylesCacheContext(ctx),
 		WithStylesCacheNativeANSI(true),
@@ -3143,14 +3154,14 @@ func TestCtStylesCacheRenderLineAndContext(t *testing.T) {
 	// Context without an active app keeps the provided theme.
 	lines, err = NewStylesCache().Render(
 		effectRenderStyles,
-		Size{Width: 5, Height: 5},
-		Transparent,
+		txgeom.Size{Width: 5, Height: 5},
+		txcolor.Transparent,
 		black,
 		contentLine,
 		nil,
 		nil,
 		nil,
-		WithStylesCacheContentSize(Size{Width: 3, Height: 3}),
+		WithStylesCacheContentSize(txgeom.Size{Width: 3, Height: 3}),
 		WithStylesCacheContext(context.Background()),
 	)
 	if err != nil || len(lines) != 5 {
@@ -3158,7 +3169,7 @@ func TestCtStylesCacheRenderLineAndContext(t *testing.T) {
 	}
 
 	// A nil styles pointer returns an error.
-	if _, err := NewStylesCache().Render(nil, Size{Width: 5, Height: 5}, Transparent, black, contentLine, nil, nil, nil); err == nil {
+	if _, err := NewStylesCache().Render(nil, txgeom.Size{Width: 5, Height: 5}, txcolor.Transparent, black, contentLine, nil, nil, nil); err == nil {
 		t.Errorf("Render(nil styles) should error")
 	}
 }

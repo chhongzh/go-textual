@@ -8,7 +8,12 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------
@@ -19,7 +24,7 @@ import (
 type dtTestEvent struct {
 	Kind         string
 	Value        any
-	Coordinate   Coordinate
+	Coordinate   txgeom.Coordinate
 	CellKey      CellKey
 	CursorRow    int
 	RowKey       RowKey
@@ -27,7 +32,7 @@ type dtTestEvent struct {
 	ColumnKey    ColumnKey
 	ColumnIndex  int
 	RowIndex     int
-	Label        *rich.Text
+	Label        *richcore.Text
 }
 
 // dtTestApp is an App that hosts a single DataTable and records all DataTable
@@ -154,7 +159,7 @@ func (a *dtTestApp) OnDataTableRowLabelSelected(message *DataTableRowLabelSelect
 
 // dtRun starts app with a data table test harness of the given size (and
 // optional CSS) and runs fn inside a run_test session.
-func dtRun(t *testing.T, app *dtTestApp, size Size, css string, fn func(*Pilot)) {
+func dtRun(t *testing.T, app *dtTestApp, size txgeom.Size, css string, fn func(*Pilot)) {
 	t.Helper()
 	options := []AppOption{WithAppAutoFocus("")}
 	if css != "" {
@@ -237,7 +242,7 @@ func dtWaitEvents(t *testing.T, app *dtTestApp, pilot *Pilot, want []string) []d
 	return got
 }
 
-func dtColorHex(color *rich.Color) string {
+func dtColorHex(color *richcolor.Color) string {
 	if color == nil {
 		return "nil"
 	}
@@ -544,7 +549,7 @@ func TestDataTableFindNewline(t *testing.T) {
 func TestDataTableDefaultCellFormatter(t *testing.T) {
 	t.Run("plain string markup and wrap", func(t *testing.T) {
 		result := DefaultCellFormatter("[bold]hello[/bold]", true, 0)
-		text, ok := result.(*rich.Text)
+		text, ok := result.(*richcore.Text)
 		if !ok {
 			t.Fatalf("expected *rich.Text, got %T", result)
 		}
@@ -560,7 +565,7 @@ func TestDataTableDefaultCellFormatter(t *testing.T) {
 	})
 
 	t.Run("string wrap false", func(t *testing.T) {
-		result := DefaultCellFormatter("hello", false, 0).(*rich.Text)
+		result := DefaultCellFormatter("hello", false, 0).(*richcore.Text)
 		if result.NoWrap() == nil || !*result.NoWrap() {
 			t.Errorf("no_wrap = %v, want true", result.NoWrap())
 		}
@@ -568,7 +573,7 @@ func TestDataTableDefaultCellFormatter(t *testing.T) {
 
 	t.Run("float formats with two decimal places", func(t *testing.T) {
 		for _, value := range []any{float64(3.14159), float32(2.5), float64(1)} {
-			text := DefaultCellFormatter(value, true, 0).(*rich.Text)
+			text := DefaultCellFormatter(value, true, 0).(*richcore.Text)
 			want := fmt.Sprintf("%.2f", value)
 			if valueFloat, ok := value.(float32); ok {
 				want = fmt.Sprintf("%.2f", float64(valueFloat))
@@ -592,7 +597,7 @@ func TestDataTableDefaultCellFormatter(t *testing.T) {
 			{[]int{1, 2}, "[1 2]"},
 		}
 		for _, testCase := range cases {
-			text := DefaultCellFormatter(testCase.value, true, 0).(*rich.Text)
+			text := DefaultCellFormatter(testCase.value, true, 0).(*richcore.Text)
 			if text.Plain() != testCase.want {
 				t.Errorf("DefaultCellFormatter(%#v) = %q, want %q", testCase.value, text.Plain(), testCase.want)
 			}
@@ -600,7 +605,7 @@ func TestDataTableDefaultCellFormatter(t *testing.T) {
 	})
 
 	t.Run("renderable passed through", func(t *testing.T) {
-		text := rich.NewText("renderable")
+		text := richcore.NewText("renderable")
 		if got := DefaultCellFormatter(text, true, 0); got != text {
 			t.Errorf("renderable should be returned unchanged, got %#v", got)
 		}
@@ -623,7 +628,7 @@ func TestDataTableDefaultCellFormatter(t *testing.T) {
 		}
 		for _, testCase := range cases {
 			t.Run(testCase.name, func(t *testing.T) {
-				text := DefaultCellFormatter(testCase.value, true, testCase.height).(*rich.Text)
+				text := DefaultCellFormatter(testCase.value, true, testCase.height).(*richcore.Text)
 				if text.Plain() != testCase.want {
 					t.Errorf("DefaultCellFormatter(%q, height %d) = %q, want %q", testCase.value, testCase.height, text.Plain(), testCase.want)
 				}
@@ -651,16 +656,16 @@ func TestDataTableSmallHelpers(t *testing.T) {
 	if !dataTableTruthy("x") {
 		t.Error("non-empty string should be truthy")
 	}
-	if dataTableTruthy((*rich.Text)(nil)) {
+	if dataTableTruthy((*richcore.Text)(nil)) {
 		t.Error("nil Text should be falsy")
 	}
-	if dataTableTruthy(rich.NewText("")) {
+	if dataTableTruthy(richcore.NewText("")) {
 		t.Error("empty Text should be falsy")
 	}
-	if !dataTableTruthy(rich.NewText("x")) {
+	if !dataTableTruthy(richcore.NewText("x")) {
 		t.Error("non-empty Text should be truthy")
 	}
-	if !dataTableTruthy(rich.NewText("").Append("x")) {
+	if !dataTableTruthy(richcore.NewText("").Append("x")) {
 		t.Error("Text with content should be truthy")
 	}
 	if !dataTableTruthy(42) {
@@ -676,7 +681,7 @@ func TestDataTableSmallHelpers(t *testing.T) {
 		{false, "False"},
 		{"text", "text"},
 		{42, "42"},
-		{rich.NewText("rendered"), "rendered"},
+		{richcore.NewText("rendered"), "rendered"},
 	}
 	for _, testCase := range strCases {
 		if got := dataTablePyStr(testCase.value); got != testCase.want {
@@ -705,16 +710,16 @@ func TestDataTableSmallHelpers(t *testing.T) {
 	if !richTextEqual(nil, nil) {
 		t.Error("nil texts should be equal")
 	}
-	if richTextEqual(nil, rich.NewText("x")) || richTextEqual(rich.NewText("x"), nil) {
+	if richTextEqual(nil, richcore.NewText("x")) || richTextEqual(richcore.NewText("x"), nil) {
 		t.Error("nil and non-nil texts should not be equal")
 	}
-	if !richTextEqual(rich.NewText("x"), rich.NewText("x")) {
+	if !richTextEqual(richcore.NewText("x"), richcore.NewText("x")) {
 		t.Error("equal texts should compare equal")
 	}
-	if richTextEqual(rich.NewText("x"), rich.NewText("y")) {
+	if richTextEqual(richcore.NewText("x"), richcore.NewText("y")) {
 		t.Error("different texts should not compare equal")
 	}
-	if got, want := dataTableCoordinateRepr(Coordinate{Row: 1, Column: 2}), "Coordinate(row=1, column=2)"; got != want {
+	if got, want := dataTableCoordinateRepr(txgeom.Coordinate{Row: 1, Column: 2}), "Coordinate(row=1, column=2)"; got != want {
 		t.Errorf("dataTableCoordinateRepr = %q, want %q", got, want)
 	}
 
@@ -788,11 +793,11 @@ func TestDataTableNumberAndCompareHelpers(t *testing.T) {
 		{[]any{1, 2, 3}, []any{1, 2}, 1},
 		{[]any{1, 2}, []any{1, 2}, 0},
 		{[]any{1, "a"}, []any{1, 1}, 1},
-		{rich.NewText("a"), rich.NewText("b"), -1},
-		{rich.NewText("b"), rich.NewText("a"), 1},
-		{rich.NewText("a"), rich.NewText("a"), 0},
-		{(*rich.Text)(nil), rich.NewText("a"), -1},
-		{rich.NewText("a"), (*rich.Text)(nil), 1},
+		{richcore.NewText("a"), richcore.NewText("b"), -1},
+		{richcore.NewText("b"), richcore.NewText("a"), 1},
+		{richcore.NewText("a"), richcore.NewText("a"), 0},
+		{(*richcore.Text)(nil), richcore.NewText("a"), -1},
+		{richcore.NewText("a"), (*richcore.Text)(nil), 1},
 		{true, false, 1},
 		{"x", 1, 1}, // fallback string comparison
 	}
@@ -898,7 +903,7 @@ func TestDataTableMetadataAndRegistration(t *testing.T) {
 		{"end", "scroll_end", "End"},
 	}
 	for index, want := range wantBindings {
-		binding, ok := bindings[index].(Binding)
+		binding, ok := bindings[index].(txbinding.Binding)
 		if !ok {
 			t.Fatalf("binding %d is %T, want Binding", index, bindings[index])
 		}
@@ -967,7 +972,7 @@ func TestDataTableDefaultsAndOptions(t *testing.T) {
 	if table.CursorType() != CursorTypeCell {
 		t.Errorf("cursor_type default = %q", table.CursorType())
 	}
-	if table.CursorCoordinate() != (Coordinate{}) || table.HoverCoordinate() != (Coordinate{}) {
+	if table.CursorCoordinate() != (txgeom.Coordinate{}) || table.HoverCoordinate() != (txgeom.Coordinate{}) {
 		t.Error("coordinates should default to (0, 0)")
 	}
 	if table.CursorForegroundPriority != CursorPriorityCSS {
@@ -997,7 +1002,7 @@ func TestDataTableDefaultsAndOptions(t *testing.T) {
 		table.FixedColumnsReactive().Get() != 0 || table.ZebraStripesReactive().Get() != false ||
 		table.HeaderHeightReactive().Get() != 1 || !table.ShowCursorReactive().Get() ||
 		table.CursorTypeReactive().Get() != CursorTypeCell || table.CellPaddingReactive().Get() != 1 ||
-		table.CursorCoordinateReactive().Get() != (Coordinate{}) || table.HoverCoordinateReactive().Get() != (Coordinate{}) {
+		table.CursorCoordinateReactive().Get() != (txgeom.Coordinate{}) || table.HoverCoordinateReactive().Get() != (txgeom.Coordinate{}) {
 		t.Error("reactive accessors should expose initial values")
 	}
 
@@ -1043,7 +1048,7 @@ func TestDataTableDefaultsAndOptions(t *testing.T) {
 
 func TestDataTableColumnAndRowMetadata(t *testing.T) {
 	table := NewDataTable()
-	column := &Column{Key: NewColumnKey("c"), Label: rich.NewText("Label"), Width: 4, ContentWidth: 6, AutoWidth: true}
+	column := &Column{Key: NewColumnKey("c"), Label: richcore.NewText("Label"), Width: 4, ContentWidth: 6, AutoWidth: true}
 	if got, want := column.GetRenderWidth(table), 2*table.CellPadding()+6; got != want {
 		t.Errorf("auto column render width = %d, want %d", got, want)
 	}
@@ -1054,37 +1059,37 @@ func TestDataTableColumnAndRowMetadata(t *testing.T) {
 	if !column.Equal(*column) {
 		t.Error("column should equal itself")
 	}
-	if column.Equal(Column{Key: NewColumnKey("c"), Label: rich.NewText("Label"), Width: 5, ContentWidth: 6}) {
+	if column.Equal(Column{Key: NewColumnKey("c"), Label: richcore.NewText("Label"), Width: 5, ContentWidth: 6}) {
 		t.Error("columns differing by width should not be equal")
 	}
-	if column.Equal(Column{Key: NewColumnKey("c"), Label: rich.NewText("Other"), Width: 4, ContentWidth: 6}) {
+	if column.Equal(Column{Key: NewColumnKey("c"), Label: richcore.NewText("Other"), Width: 4, ContentWidth: 6}) {
 		t.Error("columns differing by label should not be equal")
 	}
-	if column.Equal(Column{Key: NewColumnKey("other"), Label: rich.NewText("Label"), Width: 4, ContentWidth: 6}) {
+	if column.Equal(Column{Key: NewColumnKey("other"), Label: richcore.NewText("Label"), Width: 4, ContentWidth: 6}) {
 		t.Error("columns differing by key should not be equal")
 	}
-	if column.Equal(Column{Key: NewColumnKey("c"), Label: rich.NewText("Label"), Width: 4, ContentWidth: 7}) {
+	if column.Equal(Column{Key: NewColumnKey("c"), Label: richcore.NewText("Label"), Width: 4, ContentWidth: 7}) {
 		t.Error("columns differing by content width should not be equal")
 	}
-	if column.Equal(Column{Key: NewColumnKey("c"), Label: rich.NewText("Label"), Width: 4, ContentWidth: 6, AutoWidth: true}) {
+	if column.Equal(Column{Key: NewColumnKey("c"), Label: richcore.NewText("Label"), Width: 4, ContentWidth: 6, AutoWidth: true}) {
 		t.Error("columns differing by auto width should not be equal")
 	}
 
-	row := Row{Key: NewRowKey("r"), Height: 2, Label: rich.NewText("L"), AutoHeight: true}
+	row := Row{Key: NewRowKey("r"), Height: 2, Label: richcore.NewText("L"), AutoHeight: true}
 	sameRow := row
 	if !row.Equal(sameRow) {
 		t.Error("row should equal itself")
 	}
-	if row.Equal(Row{Key: NewRowKey("r"), Height: 3, Label: rich.NewText("L"), AutoHeight: true}) {
+	if row.Equal(Row{Key: NewRowKey("r"), Height: 3, Label: richcore.NewText("L"), AutoHeight: true}) {
 		t.Error("rows differing by height should not be equal")
 	}
-	if row.Equal(Row{Key: NewRowKey("r"), Height: 2, Label: rich.NewText("X"), AutoHeight: true}) {
+	if row.Equal(Row{Key: NewRowKey("r"), Height: 2, Label: richcore.NewText("X"), AutoHeight: true}) {
 		t.Error("rows differing by label should not be equal")
 	}
-	if row.Equal(Row{Key: NewRowKey("x"), Height: 2, Label: rich.NewText("L"), AutoHeight: true}) {
+	if row.Equal(Row{Key: NewRowKey("x"), Height: 2, Label: richcore.NewText("L"), AutoHeight: true}) {
 		t.Error("rows differing by key should not be equal")
 	}
-	if row.Equal(Row{Key: NewRowKey("r"), Height: 2, Label: rich.NewText("L"), AutoHeight: false}) {
+	if row.Equal(Row{Key: NewRowKey("r"), Height: 2, Label: richcore.NewText("L"), AutoHeight: false}) {
 		t.Error("rows differing by auto height should not be equal")
 	}
 	if row.Equal(Row{Key: NewRowKey("r"), Height: 2, Label: nil, AutoHeight: true}) {
@@ -1113,7 +1118,7 @@ func TestDataTableAddColumn(t *testing.T) {
 		t.Errorf("auto column = %+v, want width/content 4 and auto", column)
 	}
 
-	textLabel := rich.NewText("Ages")
+	textLabel := richcore.NewText("Ages")
 	ageKey, err := table.AddColumn(textLabel, WithDataTableColumnKey("age"), WithDataTableColumnWidth(10))
 	if err != nil {
 		t.Fatalf("AddColumn explicit: %v", err)
@@ -1200,7 +1205,7 @@ func TestDataTableAddColumnsVariants(t *testing.T) {
 	str := "dynamic"
 	keys, err := table.AddColumns(
 		"Plain",
-		rich.NewText("Rich"),
+		richcore.NewText("Rich"),
 		[2]string{"Tuple", "tuple_key"},
 		[2]any{"TupleStr", "tuple_str_key"},
 		[2]any{"TupleNil", nil},
@@ -1310,7 +1315,7 @@ func TestDataTableAddRowAndRows(t *testing.T) {
 
 	// Row options.
 	height := 3
-	textLabel := rich.NewText("Label")
+	textLabel := richcore.NewText("Label")
 	rowWithOptions, err := table.AddRow([]any{"a", "b"},
 		WithDataTableRowKey("r2"),
 		WithDataTableRowHeightPtr(&height),
@@ -1402,11 +1407,11 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 		t.Fatalf("AddRow: %v", err)
 	}
 
-	value, err := table.GetCellAt(Coordinate{Row: 1, Column: 0})
+	value, err := table.GetCellAt(txgeom.Coordinate{Row: 1, Column: 0})
 	if err != nil || value != "a2" {
 		t.Errorf("GetCellAt = (%#v, %v)", value, err)
 	}
-	if _, callErr := table.GetCellAt(Coordinate{Row: 10, Column: 0}); callErr == nil {
+	if _, callErr := table.GetCellAt(txgeom.Coordinate{Row: 10, Column: 0}); callErr == nil {
 		t.Error("expected CellDoesNotExist for invalid coordinate")
 	} else {
 		var cellErr *CellDoesNotExist
@@ -1422,7 +1427,7 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	}
 
 	coord, err := table.GetCellCoordinate("r2", "B")
-	if err != nil || coord != (Coordinate{Row: 1, Column: 1}) {
+	if err != nil || coord != (txgeom.Coordinate{Row: 1, Column: 1}) {
 		t.Errorf("GetCellCoordinate = (%+v, %v)", coord, err)
 	}
 	if _, callErr := table.GetCellCoordinate("missing", "A"); callErr == nil {
@@ -1503,11 +1508,11 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 		}
 	}
 
-	cellKey, err := table.CoordinateToCellKey(Coordinate{Row: 1, Column: 0})
+	cellKey, err := table.CoordinateToCellKey(txgeom.Coordinate{Row: 1, Column: 0})
 	if err != nil || cellKey.RowKey != row2 || cellKey.ColumnKey != keyA {
 		t.Errorf("CoordinateToCellKey = (%+v, %v)", cellKey, err)
 	}
-	if _, err := table.CoordinateToCellKey(Coordinate{Row: 5, Column: 0}); err == nil {
+	if _, err := table.CoordinateToCellKey(txgeom.Coordinate{Row: 5, Column: 0}); err == nil {
 		t.Error("expected CellDoesNotExist for invalid coordinate key")
 	}
 	if got, ok := table.rowLocations.GetKey(0); !ok || got != row1 {
@@ -1531,7 +1536,7 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 		{0, 2, true, false, false},
 	}
 	for _, testCase := range validCases {
-		coord := Coordinate{Row: testCase.row, Column: testCase.column}
+		coord := txgeom.Coordinate{Row: testCase.row, Column: testCase.column}
 		if got := table.IsValidRowIndex(testCase.row); got != testCase.validRow {
 			t.Errorf("IsValidRowIndex(%d) = %v, want %v", testCase.row, got, testCase.validRow)
 		}
@@ -1554,10 +1559,10 @@ func TestDataTableGettersAndCoordinates(t *testing.T) {
 	}
 
 	// Refresh helpers return the table and ignore invalid coordinates.
-	if got := table.RefreshCoordinate(Coordinate{Row: 0, Column: 0}); got != table {
+	if got := table.RefreshCoordinate(txgeom.Coordinate{Row: 0, Column: 0}); got != table {
 		t.Error("RefreshCoordinate should return the table")
 	}
-	if got := table.RefreshCoordinate(Coordinate{Row: 99, Column: 0}); got != table {
+	if got := table.RefreshCoordinate(txgeom.Coordinate{Row: 99, Column: 0}); got != table {
 		t.Error("RefreshCoordinate invalid should return the table")
 	}
 	if got := table.RefreshRow(0); got != table {
@@ -1635,13 +1640,13 @@ func TestDataTableUpdateCell(t *testing.T) {
 		t.Error("expected error for missing column")
 	}
 
-	if err := table.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "at"); err != nil {
+	if err := table.UpdateCellAt(txgeom.Coordinate{Row: 0, Column: 0}, "at"); err != nil {
 		t.Fatalf("UpdateCellAt: %v", err)
 	}
-	if value, _ := table.GetCellAt(Coordinate{Row: 0, Column: 0}); value != "at" {
+	if value, _ := table.GetCellAt(txgeom.Coordinate{Row: 0, Column: 0}); value != "at" {
 		t.Errorf("cell at (0,0) = %#v, want at", value)
 	}
-	if err := table.UpdateCellAt(Coordinate{Row: 5, Column: 5}, "x"); err == nil {
+	if err := table.UpdateCellAt(txgeom.Coordinate{Row: 5, Column: 5}, "x"); err == nil {
 		t.Error("expected error for invalid UpdateCellAt coordinate")
 	}
 }
@@ -1757,11 +1762,11 @@ func TestDataTableClear(t *testing.T) {
 	if err := table.UpdateCell("R1", "A", "z", WithDataTableCellUpdateWidth(true)); err != nil {
 		t.Fatalf("UpdateCell: %v", err)
 	}
-	if err := table.SetCursorCoordinate(Coordinate{Row: 0, Column: 1}); err != nil {
+	if err := table.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 1}); err != nil {
 		t.Errorf("SetCursorCoordinate: %v", err)
 	}
 	table.showHoverCursor = true
-	_ = table.SetHoverCoordinate(Coordinate{Row: 0, Column: 1})
+	_ = table.SetHoverCoordinate(txgeom.Coordinate{Row: 0, Column: 1})
 
 	result := table.Clear()
 	if result != table {
@@ -1773,7 +1778,7 @@ func TestDataTableClear(t *testing.T) {
 	if table.ColumnCount() != 2 {
 		t.Errorf("Clear() should keep columns, got %d", table.ColumnCount())
 	}
-	if table.CursorCoordinate() != (Coordinate{}) || table.HoverCoordinate() != (Coordinate{}) {
+	if table.CursorCoordinate() != (txgeom.Coordinate{}) || table.HoverCoordinate() != (txgeom.Coordinate{}) {
 		t.Error("Clear should reset cursor and hover coordinates")
 	}
 	if table.ScrollX() != 0 || table.ScrollY() != 0 || table.ScrollTargetX() != 0 || table.ScrollTargetY() != 0 {
@@ -1816,8 +1821,8 @@ func TestDataTableMessageTypes(t *testing.T) {
 	rowKey := NewRowKey("r")
 	columnKey := NewColumnKey("c")
 	cellKey := NewCellKey(rowKey, columnKey)
-	coord := Coordinate{Row: 1, Column: 2}
-	label := rich.NewText("Label")
+	coord := txgeom.Coordinate{Row: 1, Column: 2}
+	label := richcore.NewText("Label")
 
 	cellHighlighted := NewDataTableCellHighlighted(table, "value", coord, cellKey)
 	if cellHighlighted.Control() != table || cellHighlighted.Value != "value" ||
@@ -1949,10 +1954,10 @@ func TestDataTableSort(t *testing.T) {
 		if value, _ := table.GetCell(r3, a); value != 1 {
 			t.Errorf("GetCell(r3, A) = %v, want 1", value)
 		}
-		if value, _ := table.GetCellAt(Coordinate{Row: 0, Column: 0}); value != 1 {
+		if value, _ := table.GetCellAt(txgeom.Coordinate{Row: 0, Column: 0}); value != 1 {
 			t.Errorf("cell at (0,0) = %v, want 1", value)
 		}
-		if value, _ := table.GetCellAt(Coordinate{Row: 2, Column: 0}); value != 2 {
+		if value, _ := table.GetCellAt(txgeom.Coordinate{Row: 2, Column: 0}); value != 2 {
 			t.Errorf("cell at (2,0) = %v, want 2", value)
 		}
 		if idx, _ := table.GetRowIndex(r2); idx != 2 {
@@ -1968,7 +1973,7 @@ func TestDataTableSort(t *testing.T) {
 		if rows[0].Key != r2 || rows[1].Key != r1 || rows[2].Key != r3 {
 			t.Errorf("reverse ordered rows = %v", []RowKey{rows[0].Key, rows[1].Key, rows[2].Key})
 		}
-		if value, _ := table.GetCellAt(Coordinate{Row: 0, Column: 0}); value != 2 {
+		if value, _ := table.GetCellAt(txgeom.Coordinate{Row: 0, Column: 0}); value != 2 {
 			t.Errorf("cell at (0,0) = %v, want 2", value)
 		}
 	})
@@ -2103,9 +2108,9 @@ func TestDataTableSort(t *testing.T) {
 	t.Run("text float nil and bool values", func(t *testing.T) {
 		table := NewDataTable()
 		col, _ := table.AddColumn("V", WithDataTableColumnKey("V"))
-		table.AddRow([]any{rich.NewText("b")}, WithDataTableRowKey("text_b"))
+		table.AddRow([]any{richcore.NewText("b")}, WithDataTableRowKey("text_b"))
 		table.AddRow([]any{nil}, WithDataTableRowKey("nil"))
-		table.AddRow([]any{rich.NewText("a")}, WithDataTableRowKey("text_a"))
+		table.AddRow([]any{richcore.NewText("a")}, WithDataTableRowKey("text_a"))
 		table.AddRow([]any{2.5}, WithDataTableRowKey("float"))
 		table.AddRow([]any{1}, WithDataTableRowKey("int"))
 		table.AddRow([]any{true}, WithDataTableRowKey("bool"))
@@ -2160,10 +2165,10 @@ func dtFillCaches(table *DataTable) {
 	table.rowRenderCache.Set(dataTableRowCacheKey{}, dataTableRowPair{})
 	table.cellRenderCache.Set(dataTableCellCacheKey{}, &dataTableCellLines{})
 	table.rowRenderableCache.Set(dataTableRowRenderableCacheKey{}, RowRenderables{})
-	table.lineCache.Set(dataTableLineCacheKey{}, NewStrip(nil))
+	table.lineCache.Set(dataTableLineCacheKey{}, txrender.NewStrip(nil))
 	table.offsetCache.Set(0, []dataTableRowOffset{})
 	table.orderedRowCache.Set(dataTableOrderedRowCacheKey{}, []*Row{})
-	table.stylesToRenderCellCache[dataTableStylesKey{}] = [2]rich.Style{{}, {}}
+	table.stylesToRenderCellCache[dataTableStylesKey{}] = [2]richstyle.Style{{}, {}}
 }
 
 func dtAllCachesFilled(table *DataTable) bool {
@@ -2202,11 +2207,11 @@ func TestDataTableReactiveValidators(t *testing.T) {
 
 	// Cursor coordinates are clamped to the table boundaries.
 	empty := NewDataTable()
-	for _, input := range []Coordinate{{Row: -5, Column: -5}, {Row: 5, Column: 5}} {
+	for _, input := range []txgeom.Coordinate{{Row: -5, Column: -5}, {Row: 5, Column: 5}} {
 		if err := empty.SetCursorCoordinate(input); err != nil {
 			t.Errorf("SetCursorCoordinate(%+v): %v", input, err)
 		}
-		if got := empty.CursorCoordinate(); got != (Coordinate{}) {
+		if got := empty.CursorCoordinate(); got != (txgeom.Coordinate{}) {
 			t.Errorf("empty table cursor for %+v = %+v, want (0,0)", input, got)
 		}
 	}
@@ -2218,15 +2223,15 @@ func TestDataTableReactiveValidators(t *testing.T) {
 	_, _ = populated.AddRow([]any{"a1", "b1"})
 	_, _ = populated.AddRow([]any{"a2", "b2"})
 	clampCases := []struct {
-		input Coordinate
-		want  Coordinate
+		input txgeom.Coordinate
+		want  txgeom.Coordinate
 	}{
-		{Coordinate{Row: -1, Column: -1}, Coordinate{Row: 0, Column: 0}},
-		{Coordinate{Row: 0, Column: 0}, Coordinate{Row: 0, Column: 0}},
-		{Coordinate{Row: 1, Column: 1}, Coordinate{Row: 1, Column: 1}},
-		{Coordinate{Row: 2, Column: 1}, Coordinate{Row: 2, Column: 1}},
-		{Coordinate{Row: 99, Column: 99}, Coordinate{Row: 2, Column: 1}},
-		{Coordinate{Row: -99, Column: 1}, Coordinate{Row: 0, Column: 1}},
+		{txgeom.Coordinate{Row: -1, Column: -1}, txgeom.Coordinate{Row: 0, Column: 0}},
+		{txgeom.Coordinate{Row: 0, Column: 0}, txgeom.Coordinate{Row: 0, Column: 0}},
+		{txgeom.Coordinate{Row: 1, Column: 1}, txgeom.Coordinate{Row: 1, Column: 1}},
+		{txgeom.Coordinate{Row: 2, Column: 1}, txgeom.Coordinate{Row: 2, Column: 1}},
+		{txgeom.Coordinate{Row: 99, Column: 99}, txgeom.Coordinate{Row: 2, Column: 1}},
+		{txgeom.Coordinate{Row: -99, Column: 1}, txgeom.Coordinate{Row: 0, Column: 1}},
 	}
 	for _, testCase := range clampCases {
 		if err := populated.SetCursorCoordinate(testCase.input); err != nil {
@@ -2239,22 +2244,22 @@ func TestDataTableReactiveValidators(t *testing.T) {
 			t.Errorf("ValidateCursorCoordinate(%+v) = %+v, want %+v", testCase.input, got, testCase.want)
 		}
 	}
-	if got := populated.clampCursorCoordinate(Coordinate{Row: 1, Column: 5}); got != (Coordinate{Row: 1, Column: 1}) {
+	if got := populated.clampCursorCoordinate(txgeom.Coordinate{Row: 1, Column: 5}); got != (txgeom.Coordinate{Row: 1, Column: 1}) {
 		t.Errorf("clampCursorCoordinate = %+v", got)
 	}
 
 	// Hover coordinates are not clamped.
-	if err := populated.SetHoverCoordinate(Coordinate{Row: 9, Column: 9}); err != nil {
+	if err := populated.SetHoverCoordinate(txgeom.Coordinate{Row: 9, Column: 9}); err != nil {
 		t.Errorf("SetHoverCoordinate: %v", err)
 	}
-	if got := populated.HoverCoordinate(); got != (Coordinate{Row: 9, Column: 9}) {
+	if got := populated.HoverCoordinate(); got != (txgeom.Coordinate{Row: 9, Column: 9}) {
 		t.Errorf("hover coordinate = %+v, want (9,9)", got)
 	}
 }
 
 func TestDataTableVirtualSizeWatchers(t *testing.T) {
 	table := NewDataTable()
-	if err := table.SetVirtualSize(Size{Width: 20, Height: 5}); err != nil {
+	if err := table.SetVirtualSize(txgeom.Size{Width: 20, Height: 5}); err != nil {
 		t.Fatalf("SetVirtualSize: %v", err)
 	}
 
@@ -2262,7 +2267,7 @@ func TestDataTableVirtualSizeWatchers(t *testing.T) {
 	_, _ = table.AddColumn("A")
 	_, _ = table.AddColumn("B")
 	_, _ = table.AddColumn("C")
-	table.SetVirtualSize(Size{Width: 20, Height: 5})
+	table.SetVirtualSize(txgeom.Size{Width: 20, Height: 5})
 	if err := table.SetCellPadding(6); err != nil {
 		t.Fatalf("SetCellPadding: %v", err)
 	}
@@ -2277,7 +2282,7 @@ func TestDataTableVirtualSizeWatchers(t *testing.T) {
 	}
 
 	// show_header adjusts virtual height by +/- header_height.
-	table.SetVirtualSize(Size{Width: 12, Height: 5})
+	table.SetVirtualSize(txgeom.Size{Width: 12, Height: 5})
 	if err := table.SetHeaderHeight(2); err != nil {
 		t.Fatalf("SetHeaderHeight: %v", err)
 	}
@@ -2305,7 +2310,7 @@ func TestDataTableVirtualSizeWatchers(t *testing.T) {
 
 	// show_row_labels adjusts virtual width by +/- label column width.
 	table.labelColumn.ContentWidth = 4
-	table.SetVirtualSize(Size{Width: 20, Height: 5})
+	table.SetVirtualSize(txgeom.Size{Width: 20, Height: 5})
 	labelWidth := table.labelColumn.GetRenderWidth(table)
 	if err := table.SetShowRowLabels(false); err != nil {
 		t.Fatalf("SetShowRowLabels: %v", err)
@@ -2372,7 +2377,7 @@ func TestDataTableCacheInvalidation(t *testing.T) {
 
 	t.Run("on resize increments update count", func(t *testing.T) {
 		before := table.updateCount
-		table.OnResize(NewResize(Size{Width: 10, Height: 5}, Size{Width: 10, Height: 5}, nil, nil))
+		table.OnResize(NewResize(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, nil, nil))
 		if table.updateCount != before+1 {
 			t.Errorf("updateCount after OnResize = %d, want %d", table.updateCount, before+1)
 		}
@@ -2408,31 +2413,31 @@ func TestDataTableMoveCursorUnmounted(t *testing.T) {
 	}
 	table.requireUpdateDimensions = false
 	table.MoveCursor(WithDataTableCursorRow(2), WithDataTableCursorColumn(1))
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 2, Column: 1}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 2, Column: 1}); got != want {
 		t.Errorf("cursor = %+v, want %+v", got, want)
 	}
 	table.MoveCursor(WithDataTableCursorRow(4), WithDataTableCursorScroll(false))
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 4, Column: 1}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 4, Column: 1}); got != want {
 		t.Errorf("cursor after row=%d: %+v, want %+v", 4, got, want)
 	}
 	table.MoveCursor(WithDataTableCursorColumn(2), WithDataTableCursorAnimate(true), WithDataTableCursorScroll(false))
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 4, Column: 2}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 4, Column: 2}); got != want {
 		t.Errorf("cursor after column: %+v, want %+v", got, want)
 	}
 	// No options leaves the cursor unchanged.
 	table.MoveCursor()
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 4, Column: 2}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 4, Column: 2}); got != want {
 		t.Errorf("cursor with no options: %+v, want %+v", got, want)
 	}
 	// Out-of-range coordinates clamp.
 	table.MoveCursor(WithDataTableCursorRow(99), WithDataTableCursorColumn(-5), WithDataTableCursorScroll(false))
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 4, Column: 0}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 4, Column: 0}); got != want {
 		t.Errorf("clamped cursor = %+v, want %+v", got, want)
 	}
 	// Simulate pending dimension update; scroll is deferred via CallAfterRefresh.
 	table.requireUpdateDimensions = true
 	table.MoveCursor(WithDataTableCursorRow(1), WithDataTableCursorAnimate(true))
-	if got, want := table.CursorCoordinate(), (Coordinate{Row: 1, Column: 0}); got != want {
+	if got, want := table.CursorCoordinate(), (txgeom.Coordinate{Row: 1, Column: 0}); got != want {
 		t.Errorf("deferred cursor = %+v, want %+v", got, want)
 	}
 }
@@ -2465,12 +2470,12 @@ type dtWantSegment struct {
 type dtSnapshotCase struct {
 	name        string
 	css         string
-	size        Size
+	size        txgeom.Size
 	makeTable   func() *DataTable
 	setup       func(*DataTable)
 	after       func(*DataTable)
-	wantSize    Size
-	wantVirtual Size
+	wantSize    txgeom.Size
+	wantVirtual txgeom.Size
 	wantColumns []dtWantColumn
 	wantRows    []dtWantRow
 	wantLines   []string
@@ -2480,7 +2485,7 @@ type dtSnapshotCase struct {
 	wantScrollY float64
 }
 
-func dtStripSegments(strip *Strip) []dtWantSegment {
+func dtStripSegments(strip *txrender.Strip) []dtWantSegment {
 	segments := make([]dtWantSegment, 0, len(strip.Segments))
 	for _, segment := range strip.Segments {
 		fg, bg := "nil", "nil"
@@ -2612,10 +2617,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name:        "base",
-			size:        Size{Width: 30, Height: 8},
+			size:        txgeom.Size{Width: 30, Height: 8},
 			setup:       dtBaseSetup,
-			wantSize:    Size{Width: 30, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 30, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantColumns: dtBaseColumns,
 			wantRows:    dtBaseRows,
 			wantLines: []string{
@@ -2626,10 +2631,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name:        "focused_cursor_styles",
-			size:        Size{Width: 30, Height: 8},
+			size:        txgeom.Size{Width: 30, Height: 8},
 			setup:       dtBaseSetup,
-			wantSize:    Size{Width: 30, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 30, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" Name   Age                   ",
 				" Alice  30                    ",
@@ -2655,13 +2660,13 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_row",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeRow)
 				dtBaseSetup(d)
 			},
-			wantSize:    Size{Width: 30, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 30, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" Name   Age                   ",
 				" Alice  30                    ",
@@ -2687,17 +2692,17 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_cell_positioned",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("AA", "BB", "CC")
 				_, _ = d.AddRow([]any{"1", "2", "3"})
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 1, Column: 2})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 1, Column: 2})
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "AA", width: 2, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "BB", width: 2, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -2732,7 +2737,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_column",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeColumn)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -2740,10 +2745,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 0, Column: 1})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 1})
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -2766,7 +2771,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_column_hidden",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeColumn)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -2776,8 +2781,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowCursor(false)
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -2794,14 +2799,14 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "cursor_none",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetShowCursor(false)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{Width: 30, Height: 2},
-			wantVirtual: Size{Width: 6, Height: 2},
+			wantSize:    txgeom.Size{Width: 30, Height: 2},
+			wantVirtual: txgeom.Size{Width: 6, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -2813,7 +2818,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "fixed_rows_and_columns",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2822,8 +2827,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 				_, _ = d.AddRow([]any{"7", "8", "9"})
 			},
-			wantSize:    Size{Width: 30, Height: 4},
-			wantVirtual: Size{Width: 9, Height: 4},
+			wantSize:    txgeom.Size{Width: 30, Height: 4},
+			wantVirtual: txgeom.Size{Width: 9, Height: 4},
 			wantLines: []string{
 				" A  B  C                      ",
 				" 1  2  3                      ",
@@ -2854,7 +2859,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		{
 			name: "fixed_scroll",
 			css:  "DataTable { height: 100%; }",
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2869,10 +2874,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				}
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 8, Column: 2})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 8, Column: 2})
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 16, Height: 11},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 16, Height: 11},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "B", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -2897,7 +2902,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "fixed_rows_cursor",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedRows(1)
 				_ = d.SetFixedColumns(1)
@@ -2906,10 +2911,10 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 1, Column: 2})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 1, Column: 2})
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 9, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 9, Height: 3},
 			wantLines: []string{
 				" A  B  C                ",
 				" 1  2  3                ",
@@ -2932,7 +2937,7 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 		},
 		{
 			name: "zebra_stripes",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetZebraStripes(true)
 				_, _ = d.AddColumns("A", "B")
@@ -2940,8 +2945,8 @@ func TestDataTableRenderingSnapshots(t *testing.T) {
 				_, _ = d.AddRow([]any{"3", "4"})
 				_, _ = d.AddRow([]any{"5", "6"})
 			},
-			wantSize:    Size{Width: 30, Height: 4},
-			wantVirtual: Size{Width: 6, Height: 4},
+			wantSize:    txgeom.Size{Width: 30, Height: 4},
+			wantVirtual: txgeom.Size{Width: 6, Height: 4},
 			wantLines: []string{
 				" A  B                         ",
 				" 1  2                         ",
@@ -2981,14 +2986,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name: "row_labels",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"}, WithDataTableRowLabel("L1"))
 				_, _ = d.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 7, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 7, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 			},
@@ -3022,7 +3027,7 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		{
 			name: "labels_and_fixed_columns",
 			css:  "DataTable { height: 100%; }",
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetFixedColumns(1)
 				_, _ = d.AddColumns("A", "B", "C")
@@ -3038,10 +3043,10 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				}
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 4, Column: 2})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 4, Column: 2})
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 16, Height: 6},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 16, Height: 6},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
 				{label: "B", width: 1, contentWidth: 2, autoWidth: true, renderWidth: 4},
@@ -3065,21 +3070,21 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "no_header",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"})
 			},
-			wantSize:    Size{Width: 30, Height: 1},
-			wantVirtual: Size{Width: 3, Height: 1},
+			wantSize:    txgeom.Size{Width: 30, Height: 1},
+			wantVirtual: txgeom.Size{Width: 3, Height: 1},
 			wantLines: []string{
 				" x                            ",
 			},
 		},
 		{
 			name: "no_header_constructor_option",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			makeTable: func() *DataTable {
 				return NewDataTable(WithID("table"), WithDataTableShowHeader(false))
 			},
@@ -3087,22 +3092,22 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRow([]any{"x"})
 			},
-			wantSize:    Size{Width: 30, Height: 1},
-			wantVirtual: Size{Width: 3, Height: 1},
+			wantSize:    txgeom.Size{Width: 30, Height: 1},
+			wantVirtual: txgeom.Size{Width: 3, Height: 1},
 			wantLines: []string{
 				" x                            ",
 			},
 		},
 		{
 			name: "padding_zero",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCellPadding(0)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{Width: 30, Height: 2},
-			wantVirtual: Size{Width: 2, Height: 2},
+			wantSize:    txgeom.Size{Width: 30, Height: 2},
+			wantVirtual: txgeom.Size{Width: 2, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 1},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 1},
@@ -3114,14 +3119,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "padding_two",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCellPadding(2)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{Width: 30, Height: 2},
-			wantVirtual: Size{Width: 10, Height: 2},
+			wantSize:    txgeom.Size{Width: 30, Height: 2},
+			wantVirtual: txgeom.Size{Width: 10, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 5},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 5},
@@ -3133,14 +3138,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "header_height_two",
-			size: Size{Width: 30, Height: 8},
+			size: txgeom.Size{Width: 30, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetHeaderHeight(2)
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"x", "y"})
 			},
-			wantSize:    Size{Width: 30, Height: 3},
-			wantVirtual: Size{Width: 6, Height: 3},
+			wantSize:    txgeom.Size{Width: 30, Height: 3},
+			wantVirtual: txgeom.Size{Width: 6, Height: 3},
 			wantLines: []string{
 				" A  B                         ",
 				"                              ",
@@ -3149,16 +3154,16 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "auto_height_rows",
-			size: Size{Width: 30, Height: 10},
+			size: txgeom.Size{Width: 30, Height: 10},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("C", WithDataTableColumnWidth(10))
 				_, _ = d.AddRow([]any{"hey there"}, WithDataTableRowAutoHeight())
 				_, _ = d.AddRow([]any{"1\n2\n3"}, WithDataTableRowAutoHeight())
-				text := rich.NewText("long string lol", rich.WithTextOverflow("fold"))
+				text := richcore.NewText("long string lol", richcore.WithTextOverflow("fold"))
 				_, _ = d.AddRow([]any{text}, WithDataTableRowAutoHeight())
 			},
-			wantSize:    Size{Width: 30, Height: 7},
-			wantVirtual: Size{Width: 12, Height: 7},
+			wantSize:    txgeom.Size{Width: 30, Height: 7},
+			wantVirtual: txgeom.Size{Width: 12, Height: 7},
 			wantColumns: []dtWantColumn{
 				{label: "C", width: 10, contentWidth: 15, autoWidth: false, renderWidth: 12},
 			},
@@ -3179,14 +3184,14 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "row_height_two",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(4))
 				_, _ = d.AddRow([]any{"abcdef"}, WithDataTableRowHeight(2))
 				_, _ = d.AddRow([]any{"xy"}, WithDataTableRowHeight(2))
 			},
-			wantSize:    Size{Width: 24, Height: 5},
-			wantVirtual: Size{Width: 6, Height: 5},
+			wantSize:    txgeom.Size{Width: 24, Height: 5},
+			wantVirtual: txgeom.Size{Width: 6, Height: 5},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 4, contentWidth: 6, autoWidth: false, renderWidth: 6},
 			},
@@ -3201,7 +3206,7 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 		},
 		{
 			name: "hover_row",
-			size: Size{Width: 24, Height: 8},
+			size: txgeom.Size{Width: 24, Height: 8},
 			setup: func(d *DataTable) {
 				_ = d.SetCursorType(CursorTypeRow)
 				_, _ = d.AddColumns("AA", "BB", "CC")
@@ -3209,12 +3214,12 @@ func TestDataTableRenderingSnapshotsLabelsAndLayout(t *testing.T) {
 				_, _ = d.AddRow([]any{"4", "5", "6"})
 			},
 			after: func(d *DataTable) {
-				_ = d.SetCursorCoordinate(Coordinate{Row: 0, Column: 0})
+				_ = d.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 				d.showHoverCursor = true
-				_ = d.SetHoverCoordinate(Coordinate{Row: 1, Column: 1})
+				_ = d.SetHoverCoordinate(txgeom.Coordinate{Row: 1, Column: 1})
 			},
-			wantSize:    Size{Width: 24, Height: 3},
-			wantVirtual: Size{Width: 12, Height: 3},
+			wantSize:    txgeom.Size{Width: 24, Height: 3},
+			wantVirtual: txgeom.Size{Width: 12, Height: 3},
 			wantLines: []string{
 				" AA  BB  CC             ",
 				" 1   2   3              ",
@@ -3253,7 +3258,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "sort_rows",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				keys, err := d.AddColumns("A", "B", "C")
 				if err != nil {
@@ -3262,8 +3267,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddRows([][]any{{1, 3, 8}, {2, 9, 5}, {1, 1, 9}})
 				d.Sort(keys)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 9, Height: 4},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 9, Height: 4},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3282,7 +3287,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_header_off",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRows([][]any{{"1", "2"}, {"3", "4"}})
@@ -3290,8 +3295,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 6, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 6, Height: 2},
 			wantLines: []string{
 				" 1  2               ",
 				" 3  4               ",
@@ -3304,7 +3309,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_header_on",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowHeader(false)
 				_, _ = d.AddColumns("A", "B")
@@ -3313,8 +3318,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowHeader(true)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 6, Height: 3},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 6, Height: 3},
 			wantLines: []string{
 				" A  B               ",
 				" 1  2               ",
@@ -3327,7 +3332,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_off",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A")
 				_, _ = d.AddRows([][]any{{"x"}, {"y"}})
@@ -3336,8 +3341,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 3, Height: 4},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 3, Height: 4},
 			wantRows: []dtWantRow{
 				{height: 1},
 				{height: 1},
@@ -3355,7 +3360,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_on_before_idle",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 				_, _ = d.AddColumn("A")
@@ -3363,8 +3368,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 				_ = d.SetShowRowLabels(true)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 7, Height: 3},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 7, Height: 3},
 			wantLines: []string{
 				"     A              ",
 				" L1  x              ",
@@ -3377,7 +3382,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "toggle_row_labels_on_after_idle",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_ = d.SetShowRowLabels(false)
 				_, _ = d.AddColumn("A")
@@ -3387,8 +3392,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetShowRowLabels(true)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 5, Height: 3},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 5, Height: 3},
 			wantLines: []string{
 				"   A                ",
 				"   x                ",
@@ -3401,7 +3406,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "header_height_after_rows",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"1", "2"})
@@ -3409,8 +3414,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetHeaderHeight(2)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 6, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 6, Height: 2},
 			wantLines: []string{
 				" A  B               ",
 				"                    ",
@@ -3423,7 +3428,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "remove_row_and_column",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnKey("A"))
 				_, _ = d.AddColumn("B", WithDataTableColumnKey("B"))
@@ -3435,8 +3440,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_ = d.RemoveRow("R0")
 				_ = d.RemoveColumn("A")
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 3, Height: 3},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 3, Height: 3},
 			wantColumns: []dtWantColumn{
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 			},
@@ -3453,7 +3458,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "clear_and_reuse_keys",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnKey("A"))
 				_, _ = d.AddColumn("B", WithDataTableColumnKey("B"))
@@ -3464,8 +3469,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 				_, _ = d.AddColumn("D")
 				_, _ = d.AddRow([]any{"4", "5"}, WithDataTableRowKey("R1"))
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 12, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 12, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3485,16 +3490,16 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "update_cell_width",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("12345", "Column2")
 				_, _ = d.AddRows([][]any{{"0/0", "0/1"}, {"1/0", "1/1"}, {"2/0", "2/1"}})
 			},
 			after: func(d *DataTable) {
-				_ = d.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "123456789", WithDataTableCellUpdateWidth(true))
+				_ = d.UpdateCellAt(txgeom.Coordinate{Row: 0, Column: 0}, "123456789", WithDataTableCellUpdateWidth(true))
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 20, Height: 4},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 20, Height: 4},
 			wantColumns: []dtWantColumn{
 				{label: "12345", width: 5, contentWidth: 9, autoWidth: true, renderWidth: 11},
 				{label: "Column2", width: 7, contentWidth: 7, autoWidth: true, renderWidth: 9},
@@ -3512,16 +3517,16 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "update_cell_shrink_width",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumns("A", "B")
 				_, _ = d.AddRow([]any{"123456789", "x"})
 			},
 			after: func(d *DataTable) {
-				_ = d.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "y", WithDataTableCellUpdateWidth(true))
+				_ = d.UpdateCellAt(txgeom.Coordinate{Row: 0, Column: 0}, "y", WithDataTableCellUpdateWidth(true))
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 6, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 6, Height: 2},
 			wantColumns: []dtWantColumn{
 				{label: "A", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
 				{label: "B", width: 1, contentWidth: 1, autoWidth: true, renderWidth: 3},
@@ -3539,7 +3544,7 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 		{
 			name: "padding_change",
 			css:  fullHeightCSS,
-			size: Size{Width: 20, Height: 6},
+			size: txgeom.Size{Width: 20, Height: 6},
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("First")
 				_, _ = d.AddColumn("Second", WithDataTableColumnWidth(10))
@@ -3548,8 +3553,8 @@ func TestDataTableRenderingSnapshotsMutations(t *testing.T) {
 			after: func(d *DataTable) {
 				_ = d.SetCellPadding(d.CellPadding() + 5)
 			},
-			wantSize:    Size{Width: 20, Height: 6},
-			wantVirtual: Size{Width: 56, Height: 1},
+			wantSize:    txgeom.Size{Width: 20, Height: 6},
+			wantVirtual: txgeom.Size{Width: 56, Height: 1},
 			wantColumns: []dtWantColumn{
 				{label: "First", width: 5, contentWidth: 5, autoWidth: true, renderWidth: 17},
 				{label: "Second", width: 10, contentWidth: 6, autoWidth: false, renderWidth: 22},
@@ -3600,7 +3605,7 @@ func dtActionAllowed(t *testing.T, name string, err error) {
 	if err == nil {
 		return
 	}
-	if _, ok := errors.AsType[*SkipAction](err); ok {
+	if _, ok := errors.AsType[*txbinding.SkipAction](err); ok {
 		return
 	}
 	t.Errorf("%s returned unexpected error: %v", name, err)
@@ -3615,7 +3620,7 @@ func dtCallAction(t *testing.T, pilot *Pilot, name string, action func() error) 
 func TestDataTableMessageEmission(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{Width: 80, Height: 24}, "", func(pilot *Pilot) {
+	dtRun(t, app, txgeom.Size{Width: 80, Height: 24}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		dtSettle(pilot)
 		if got := app.eventKinds(); len(got) != 0 {
@@ -3755,11 +3760,11 @@ func TestDataTableMessageEmission(t *testing.T) {
 		}
 		wantCellKey := CellKey{RowKey: rowKeys[0], ColumnKey: columnKeys[0]}
 		if events[0].Kind != "CellHighlighted" || events[0].Value != "0/0" ||
-			events[0].Coordinate != (Coordinate{Row: 0, Column: 0}) || events[0].CellKey != wantCellKey {
+			events[0].Coordinate != (txgeom.Coordinate{Row: 0, Column: 0}) || events[0].CellKey != wantCellKey {
 			t.Errorf("initial CellHighlighted = %+v", events[0])
 		}
 		if events[1].Kind != "CellSelected" || events[1].Value != "0/0" ||
-			events[1].Coordinate != (Coordinate{Row: 0, Column: 0}) || events[1].CellKey != wantCellKey {
+			events[1].Coordinate != (txgeom.Coordinate{Row: 0, Column: 0}) || events[1].CellKey != wantCellKey {
 			t.Errorf("CellSelected = %+v", events[1])
 		}
 		if events[2].Kind != "RowHighlighted" || events[2].CursorRow != 0 || events[2].RowKey != rowKeys[0] {
@@ -3774,7 +3779,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 		if events[5].Kind != "ColumnSelected" || events[5].CursorColumn != 0 || events[5].ColumnKey != columnKeys[0] {
 			t.Errorf("ColumnSelected = %+v", events[5])
 		}
-		if events[6].Kind != "CellHighlighted" || events[6].Coordinate != (Coordinate{Row: 0, Column: 0}) {
+		if events[6].Kind != "CellHighlighted" || events[6].Coordinate != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("re-shown CellHighlighted = %+v", events[6])
 		}
 		if events[7].Kind != "RowHighlighted" || events[7].CursorRow != 0 || events[7].RowKey != rowKeys[0] {
@@ -3789,7 +3794,7 @@ func TestDataTableMessageEmission(t *testing.T) {
 func TestDataTableEmptyTableInteractions(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
+	dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		dtSettle(pilot)
 		if err := pilot.Press("enter", "up", "down", "left", "right", "home", "end", "pagedown", "pageup"); err != nil {
@@ -3799,7 +3804,7 @@ func TestDataTableEmptyTableInteractions(t *testing.T) {
 		if got := app.eventKinds(); len(got) != 0 {
 			t.Errorf("empty table events = %v, want none", got)
 		}
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("empty table cursor = %+v, want (0, 0)", got)
 		}
 	})
@@ -3811,14 +3816,14 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 		name        string
 		cursorType  CursorType
 		presses     []string
-		wantCursor  Coordinate
+		wantCursor  txgeom.Coordinate
 		wantScrollY float64
 		wantLines   []string
 	}{
 		{
 			name:        "initial",
 			cursorType:  CursorTypeCell,
-			wantCursor:  Coordinate{Row: 0, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 0, Column: 0},
 			wantScrollY: 0,
 			wantLines: []string{
 				headerLine,
@@ -3833,7 +3838,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "pagedown",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"pagedown"},
-			wantCursor:  Coordinate{Row: 5, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 5, Column: 0},
 			wantScrollY: 5,
 			wantLines: []string{
 				headerLine,
@@ -3848,7 +3853,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "pagedown2",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"pagedown", "pagedown"},
-			wantCursor:  Coordinate{Row: 10, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 10, Column: 0},
 			wantScrollY: 10,
 			wantLines: []string{
 				headerLine,
@@ -3863,7 +3868,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "down_end",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"down", "down", "end"},
-			wantCursor:  Coordinate{Row: 2, Column: 1},
+			wantCursor:  txgeom.Coordinate{Row: 2, Column: 1},
 			wantScrollY: 0,
 			wantLines: []string{
 				headerLine,
@@ -3878,7 +3883,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "ctrl_end",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"ctrl+end"},
-			wantCursor:  Coordinate{Row: 19, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 19, Column: 0},
 			wantScrollY: 15,
 			wantLines: []string{
 				headerLine,
@@ -3893,7 +3898,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "ctrl_home",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"down", "down", "down", "ctrl+home"},
-			wantCursor:  Coordinate{Row: 0, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 0, Column: 0},
 			wantScrollY: 0,
 			wantLines: []string{
 				headerLine,
@@ -3908,7 +3913,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "row_down",
 			cursorType:  CursorTypeRow,
 			presses:     []string{"down"},
-			wantCursor:  Coordinate{Row: 1, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 1, Column: 0},
 			wantScrollY: 0,
 			wantLines: []string{
 				headerLine,
@@ -3923,7 +3928,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "col_right",
 			cursorType:  CursorTypeColumn,
 			presses:     []string{"right"},
-			wantCursor:  Coordinate{Row: 0, Column: 1},
+			wantCursor:  txgeom.Coordinate{Row: 0, Column: 1},
 			wantScrollY: 0,
 			wantLines: []string{
 				headerLine,
@@ -3938,7 +3943,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "pagedown_row",
 			cursorType:  CursorTypeRow,
 			presses:     []string{"pagedown"},
-			wantCursor:  Coordinate{Row: 5, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 5, Column: 0},
 			wantScrollY: 5,
 			wantLines: []string{
 				headerLine,
@@ -3953,7 +3958,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 			name:        "pageup_after",
 			cursorType:  CursorTypeCell,
 			presses:     []string{"pagedown", "pagedown", "pageup"},
-			wantCursor:  Coordinate{Row: 5, Column: 0},
+			wantCursor:  txgeom.Coordinate{Row: 5, Column: 0},
 			wantScrollY: 5,
 			wantLines: []string{
 				headerLine,
@@ -3970,7 +3975,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			table := NewDataTable(WithID("table"))
 			app := dtNewTestApp(table)
-			dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+			dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 				app.SetFocus(table)
 				if err := table.SetCursorType(testCase.cursorType); err != nil {
 					t.Fatalf("SetCursorType: %v", err)
@@ -3985,8 +3990,8 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 				}
 				dtSettle(pilot)
 				dtWaitFor(t, pilot, "initial layout for "+testCase.name, func() bool {
-					return table.Size() == (Size{Width: 20, Height: 6}) &&
-						table.VirtualSize() == (Size{Width: 10, Height: 21})
+					return table.Size() == (txgeom.Size{Width: 20, Height: 6}) &&
+						table.VirtualSize() == (txgeom.Size{Width: 10, Height: 21})
 				})
 				if len(testCase.presses) > 0 {
 					if err := pilot.Press(testCase.presses...); err != nil {
@@ -4008,7 +4013,7 @@ func TestDataTableScrollingAndCursorActions(t *testing.T) {
 				if got := table.ScrollX(); got != 0 {
 					t.Errorf("scroll_x = %v, want 0", got)
 				}
-				if got := table.HoverCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+				if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 					t.Errorf("hover = %+v, want (0, 0)", got)
 				}
 				for y, want := range testCase.wantLines {
@@ -4025,7 +4030,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("cell", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKeys, err := table.AddColumns("A", "B")
 			if err != nil {
@@ -4034,7 +4039,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 			_, _ = table.AddRow([]any{0, 1})
 			rowTwoKey, _ := table.AddRow([]any{2, 3})
 			events := dtWaitEvents(t, app, pilot, []string{"CellHighlighted"})
-			if events[0].Value != 0 || events[0].Coordinate != (Coordinate{Row: 0, Column: 0}) {
+			if events[0].Value != 0 || events[0].Coordinate != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("initial CellHighlighted = %+v", events[0])
 			}
 
@@ -4049,7 +4054,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 			dtCallAction(t, pilot, "cursor_down", table.ActionCursorDown)
 			events = dtWaitEvents(t, app, pilot, []string{"CellHighlighted", "CellHighlighted"})
 			latest := events[len(events)-1]
-			if latest.Value != 2 || latest.Coordinate != (Coordinate{Row: 1, Column: 0}) ||
+			if latest.Value != 2 || latest.Coordinate != (txgeom.Coordinate{Row: 1, Column: 0}) ||
 				latest.CellKey != (CellKey{RowKey: rowTwoKey, ColumnKey: columnKeys[0]}) {
 				t.Errorf("down CellHighlighted = %+v", latest)
 			}
@@ -4057,7 +4062,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 			dtCallAction(t, pilot, "cursor_right", table.ActionCursorRight)
 			events = dtWaitEvents(t, app, pilot, []string{"CellHighlighted", "CellHighlighted", "CellHighlighted"})
 			latest = events[len(events)-1]
-			if latest.Value != 3 || latest.Coordinate != (Coordinate{Row: 1, Column: 1}) ||
+			if latest.Value != 3 || latest.Coordinate != (txgeom.Coordinate{Row: 1, Column: 1}) ||
 				latest.CellKey != (CellKey{RowKey: rowTwoKey, ColumnKey: columnKeys[1]}) {
 				t.Errorf("right CellHighlighted = %+v", latest)
 			}
@@ -4067,7 +4072,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("row", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			if _, err := table.AddColumns("A", "B"); err != nil {
@@ -4107,7 +4112,7 @@ func TestDataTableCursorHighlightEvents(t *testing.T) {
 	t.Run("column", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columnKeys, err := table.AddColumns("A", "B")
@@ -4192,15 +4197,15 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("none_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeNone)
 			dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (txgeom.Size{Width: 20, Height: 6}) })
 			app.resetEvents()
 			callAllActions(t, pilot, table)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor = %+v, want (0, 0)", got)
 			}
 			if got := app.eventKinds(); len(got) != 0 {
@@ -4212,12 +4217,12 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("row_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			columns, rows := dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (txgeom.Size{Width: 20, Height: 6}) })
 			dtWaitFor(t, pilot, "initial RowHighlighted", func() bool { return dtCountKind(app, "RowHighlighted") >= 1 })
 			app.resetEvents()
 
@@ -4229,28 +4234,28 @@ func TestDataTableActionFallbacks(t *testing.T) {
 			dtCallAction(t, pilot, "page_left", table.ActionPageLeft)
 			dtCallAction(t, pilot, "page_right", table.ActionPageRight)
 			dtCallAction(t, pilot, "cursor_up", table.ActionCursorUp)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after fallback actions = %+v, want (0, 0)", got)
 			}
 
 			dtCallAction(t, pilot, "cursor_down", table.ActionCursorDown)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 				t.Errorf("cursor after cursor_down = %+v, want (1, 0)", got)
 			}
 			dtCallAction(t, pilot, "cursor_down", table.ActionCursorDown)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 2, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 2, Column: 0}) {
 				t.Errorf("cursor after cursor_down 2 = %+v, want (2, 0)", got)
 			}
 			dtCallAction(t, pilot, "cursor_up", table.ActionCursorUp)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 				t.Errorf("cursor after cursor_up = %+v, want (1, 0)", got)
 			}
 			dtCallAction(t, pilot, "scroll_top", table.ActionScrollTop)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after scroll_top = %+v, want (0, 0)", got)
 			}
 			dtCallAction(t, pilot, "scroll_bottom", table.ActionScrollBottom)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 19, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 19, Column: 0}) {
 				t.Errorf("cursor after scroll_bottom = %+v, want (19, 0)", got)
 			}
 			dtCallAction(t, pilot, "page_up", table.ActionPageUp)
@@ -4276,12 +4281,12 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("column_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columns, _ := dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (txgeom.Size{Width: 20, Height: 6}) })
 			dtWaitFor(t, pilot, "initial ColumnHighlighted", func() bool { return dtCountKind(app, "ColumnHighlighted") >= 1 })
 			app.resetEvents()
 
@@ -4294,24 +4299,24 @@ func TestDataTableActionFallbacks(t *testing.T) {
 			dtCallAction(t, pilot, "scroll_bottom", table.ActionScrollBottom)
 			dtCallAction(t, pilot, "page_left", table.ActionPageLeft)
 			dtCallAction(t, pilot, "page_right", table.ActionPageRight)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after fallback actions = %+v, want (0, 0)", got)
 			}
 
 			dtCallAction(t, pilot, "cursor_right", table.ActionCursorRight)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 1}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 1}) {
 				t.Errorf("cursor after cursor_right = %+v, want (0, 1)", got)
 			}
 			dtCallAction(t, pilot, "cursor_left", table.ActionCursorLeft)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after cursor_left = %+v, want (0, 0)", got)
 			}
 			dtCallAction(t, pilot, "scroll_end", table.ActionScrollEnd)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 1}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 1}) {
 				t.Errorf("cursor after scroll_end = %+v, want (0, 1)", got)
 			}
 			dtCallAction(t, pilot, "scroll_home", table.ActionScrollHome)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after scroll_home = %+v, want (0, 0)", got)
 			}
 
@@ -4328,16 +4333,16 @@ func TestDataTableActionFallbacks(t *testing.T) {
 	t.Run("hidden_cell_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "DataTable { height: 100%; }", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetShowCursor(false)
 			_ = table.SetCursorType(CursorTypeCell)
 			dtSetupBigTable(t, table)
 			dtSettle(pilot)
-			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (Size{Width: 20, Height: 6}) })
+			dtWaitFor(t, pilot, "layout", func() bool { return table.Size() == (txgeom.Size{Width: 20, Height: 6}) })
 			app.resetEvents()
 			callAllActions(t, pilot, table)
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor = %+v, want (0, 0)", got)
 			}
 			if got := app.eventKinds(); len(got) != 0 {
@@ -4355,7 +4360,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_cell", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKey, err := table.AddColumn("ABC")
 			if err != nil {
@@ -4364,7 +4369,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 			_, _ = table.AddRow([]any{"123"})
 			rowKey, _ := table.AddRow([]any{"456"})
 			events := dtWaitEvents(t, app, pilot, []string{"CellHighlighted"})
-			if events[0].Value != "123" || events[0].Coordinate != (Coordinate{Row: 0, Column: 0}) {
+			if events[0].Value != "123" || events[0].Coordinate != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("initial CellHighlighted = %+v", events[0])
 			}
 
@@ -4373,7 +4378,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 			}
 			events = dtWaitEvents(t, app, pilot, []string{"CellHighlighted", "CellHighlighted"})
 			wantKey := CellKey{RowKey: rowKey, ColumnKey: columnKey}
-			if events[1].Value != "456" || events[1].Coordinate != (Coordinate{Row: 1, Column: 0}) || events[1].CellKey != wantKey {
+			if events[1].Value != "456" || events[1].Coordinate != (txgeom.Coordinate{Row: 1, Column: 0}) || events[1].CellKey != wantKey {
 				t.Errorf("click CellHighlighted = %+v", events[1])
 			}
 
@@ -4381,7 +4386,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 				t.Fatalf("Click 2: %v", err)
 			}
 			events = dtWaitEvents(t, app, pilot, []string{"CellHighlighted", "CellHighlighted", "CellSelected"})
-			if events[2].Value != "456" || events[2].Coordinate != (Coordinate{Row: 1, Column: 0}) || events[2].CellKey != wantKey {
+			if events[2].Value != "456" || events[2].Coordinate != (txgeom.Coordinate{Row: 1, Column: 0}) || events[2].CellKey != wantKey {
 				t.Errorf("click CellSelected = %+v", events[2])
 			}
 		})
@@ -4390,7 +4395,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_row_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeRow)
 			_, _ = table.AddColumn("ABC")
@@ -4423,7 +4428,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("click_column_cursor", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_ = table.SetCursorType(CursorTypeColumn)
 			columnKey, err := table.AddColumn("ABC")
@@ -4458,16 +4463,16 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("hover_and_leave", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			_, _ = table.AddColumn("ABC")
 			_, _ = table.AddRow([]any{"123"})
 			_, _ = table.AddRow([]any{"456"})
 			dtSettle(pilot)
 			dtWaitFor(t, pilot, "table layout", func() bool {
-				return table.Size() == (Size{Width: 20, Height: 3})
+				return table.Size() == (txgeom.Size{Width: 20, Height: 3})
 			})
-			if got := table.HoverCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("initial hover = %+v, want (0, 0)", got)
 			}
 
@@ -4475,7 +4480,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 				t.Fatalf("Hover cell: %v", err)
 			}
 			dtWaitFor(t, pilot, "hover coordinate (1, 0)", func() bool {
-				return table.HoverCoordinate() == (Coordinate{Row: 1, Column: 0})
+				return table.HoverCoordinate() == (txgeom.Coordinate{Row: 1, Column: 0})
 			})
 			if !table.showHoverCursor {
 				t.Errorf("expected hover cursor to be visible")
@@ -4488,7 +4493,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 			dtWaitFor(t, pilot, "hover cursor hidden out of bounds", func() bool {
 				return !table.showHoverCursor
 			})
-			if got := table.HoverCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+			if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 				t.Errorf("hover coordinate after out-of-bounds hover = %+v, want (1, 0)", got)
 			}
 
@@ -4511,7 +4516,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("header_selected", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			columnKey, err := table.AddColumn("number")
 			if err != nil {
@@ -4534,7 +4539,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 			if message.Label == nil || message.Label.Plain() != "number" || message.ColumnIndex != 0 || message.ColumnKey != columnKey {
 				t.Errorf("HeaderSelected = %+v", message)
 			}
-			if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+			if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Errorf("cursor after header click = %+v, want (0, 0)", got)
 			}
 
@@ -4555,7 +4560,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 	t.Run("row_label_selected", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("number"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -4566,7 +4571,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 			}
 			dtSettle(pilot)
 			dtWaitFor(t, pilot, "table layout", func() bool {
-				return table.Size() == (Size{Width: 20, Height: 2})
+				return table.Size() == (txgeom.Size{Width: 20, Height: 2})
 			})
 			app.resetEvents()
 
@@ -4601,7 +4606,7 @@ func TestDataTableMouseInteractions(t *testing.T) {
 func TestDataTableDirectMouseHandlers(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
+	dtRun(t, app, txgeom.Size{Width: 40, Height: 10}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		columnKeys, err := table.AddColumns("ABC", "DEF")
 		if err != nil {
@@ -4618,14 +4623,14 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		})
 		app.resetEvents()
 
-		newStyle := func(meta map[string]any) *rich.Style {
-			style := rich.NewStyle(rich.WithMeta(meta))
+		newStyle := func(meta map[string]any) *richstyle.Style {
+			style := richstyle.NewStyle(richstyle.WithMeta(meta))
 			return &style
 		}
-		newMove := func(style *rich.Style) *MouseMove {
+		newMove := func(style *richstyle.Style) *MouseMove {
 			return NewMouseMove(table, 0, 0, 0, 0, 0, false, false, false, nil, nil, style)
 		}
-		newClick := func(style *rich.Style) *Click {
+		newClick := func(style *richstyle.Style) *Click {
 			return NewClick(table, 0, 0, 0, 0, 1, false, false, false, nil, nil, style)
 		}
 
@@ -4643,12 +4648,12 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		if table.showHoverCursor {
 			t.Error("OnMouseMove with empty meta map should hide hover cursor")
 		}
-		_ = table.SetHoverCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetHoverCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		table.OnMouseMove(newMove(newStyle(map[string]any{"row": 1})))
 		if !table.showHoverCursor {
 			t.Error("OnMouseMove with missing column should still show hover cursor")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("hover after partial meta = %+v, want (0, 0)", got)
 		}
 
@@ -4657,26 +4662,26 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		if table.showHoverCursor {
 			t.Error("out-of-bounds cell meta should hide hover cursor")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("hover after out-of-bounds meta = %+v, want (0, 0)", got)
 		}
 		table.OnMouseMove(newMove(newStyle(map[string]any{"row": 1, "column": 1})))
 		if !table.showHoverCursor {
 			t.Error("in-bounds meta should show hover cursor")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 1, Column: 1}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 1}) {
 			t.Errorf("hover after cell meta = %+v, want (1, 1)", got)
 		}
 
 		// Row cursor ignores out_of_bounds.
 		_ = table.SetCursorType(CursorTypeRow)
 		dtSettle(pilot)
-		_ = table.SetHoverCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetHoverCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		table.OnMouseMove(newMove(newStyle(map[string]any{"row": 1, "column": 0, "out_of_bounds": true})))
 		if !table.showHoverCursor {
 			t.Error("row cursor should show hover cursor for out_of_bounds meta")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 			t.Errorf("row hover after out_of_bounds meta = %+v, want (1, 0)", got)
 		}
 
@@ -4689,7 +4694,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		if !table.showHoverCursor {
 			t.Error("mouse move with hidden cursor should still show hover cursor")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 			t.Errorf("hover with hidden cursor = %+v, want (1, 0)", got)
 		}
 		_ = table.SetShowCursor(true)
@@ -4700,7 +4705,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		if !table.showHoverCursor {
 			t.Error("mouse move with cursor_type none should still show hover cursor")
 		}
-		if got := table.HoverCoordinate(); got != (Coordinate{Row: 1, Column: 0}) {
+		if got := table.HoverCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 0}) {
 			t.Errorf("hover with cursor_type none = %+v, want (1, 0)", got)
 		}
 
@@ -4718,7 +4723,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		// Reset to a visible cell cursor at the origin.
 		_ = table.SetCursorType(CursorTypeCell)
 		_ = table.SetShowCursor(true)
-		_ = table.SetCursorCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		_ = table.SetShowHeader(true)
 		_ = table.SetShowRowLabels(true)
 		dtSettle(pilot)
@@ -4734,7 +4739,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		table.OnClick(newClick(nil))
 		table.OnClick(newClick(newStyle(map[string]any{"row": 1})))
 		dtSettle(pilot)
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("cursor after clicks with missing meta = %+v, want (0, 0)", got)
 		}
 		if got := app.eventKinds(); len(got) != 0 {
@@ -4745,7 +4750,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		app.resetEvents()
 		table.OnClick(newClick(newStyle(map[string]any{"row": 1, "column": 1, "out_of_bounds": true})))
 		dtSettle(pilot)
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("cursor after out-of-bounds click = %+v, want (0, 0)", got)
 		}
 		if got := app.eventKinds(); len(got) != 0 {
@@ -4759,7 +4764,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 			return dtCountKind(app, "CellHighlighted") >= 1
 		})
 		dtSettle(pilot)
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 1, Column: 1}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 1, Column: 1}) {
 			t.Errorf("cursor after cell click = %+v, want (1, 1)", got)
 		}
 		app.resetEvents()
@@ -4769,13 +4774,13 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		})
 		dtSettle(pilot)
 		selected, ok := dtLastOfKind(app, "CellSelected")
-		if !ok || selected.Value != "012" || selected.Coordinate != (Coordinate{Row: 1, Column: 1}) ||
+		if !ok || selected.Value != "012" || selected.Coordinate != (txgeom.Coordinate{Row: 1, Column: 1}) ||
 			selected.CellKey != (CellKey{RowKey: rowTwoKey, ColumnKey: columnKeys[1]}) {
 			t.Errorf("CellSelected after direct click = %+v", selected)
 		}
 
 		// Header clicks work even with the cursor hidden and don't move the cursor.
-		_ = table.SetCursorCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		_ = table.SetShowCursor(false)
 		dtSettle(pilot)
 		app.resetEvents()
@@ -4789,7 +4794,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 			header.Label == nil || header.Label.Plain() != "DEF" {
 			t.Errorf("HeaderSelected after direct click = %+v", header)
 		}
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("cursor after header click = %+v, want (0, 0)", got)
 		}
 		app.resetEvents()
@@ -4846,7 +4851,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		app.resetEvents()
 		table.OnClick(newClick(newStyle(map[string]any{"row": 1, "column": 0})))
 		dtSettle(pilot)
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("cursor after click with hidden cursor = %+v, want (0, 0)", got)
 		}
 		if got := app.eventKinds(); len(got) != 0 {
@@ -4858,7 +4863,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		app.resetEvents()
 		table.OnClick(newClick(newStyle(map[string]any{"row": 1, "column": 0})))
 		dtSettle(pilot)
-		if got := table.CursorCoordinate(); got != (Coordinate{Row: 0, Column: 0}) {
+		if got := table.CursorCoordinate(); got != (txgeom.Coordinate{Row: 0, Column: 0}) {
 			t.Errorf("cursor after click with none cursor = %+v, want (0, 0)", got)
 		}
 		if got := app.eventKinds(); len(got) != 0 {
@@ -4868,7 +4873,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 		// Row cursor: out-of-bounds meta is not ignored, and clicking the current
 		// row selects it.
 		_ = table.SetCursorType(CursorTypeRow)
-		_ = table.SetCursorCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		dtSettle(pilot)
 		app.resetEvents()
 		table.OnClick(newClick(newStyle(map[string]any{"row": 0, "column": 0, "out_of_bounds": true})))
@@ -4883,7 +4888,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 
 		// Clicking a normal cell posts CellSelected for the cell cursor.
 		_ = table.SetCursorType(CursorTypeCell)
-		_ = table.SetCursorCoordinate(Coordinate{Row: 0, Column: 0})
+		_ = table.SetCursorCoordinate(txgeom.Coordinate{Row: 0, Column: 0})
 		dtSettle(pilot)
 		app.resetEvents()
 		clickEvent := newClick(newStyle(map[string]any{"row": 0, "column": 0}))
@@ -4905,7 +4910,7 @@ func TestDataTableDirectMouseHandlers(t *testing.T) {
 // Geometry, rendering helpers and cursor style priorities
 // ---------------------------------------------------------------------------
 
-func dtSegmentsText(segments []rich.Segment) string {
+func dtSegmentsText(segments []richcore.Segment) string {
 	var builder strings.Builder
 	for _, segment := range segments {
 		builder.WriteString(segment.Text)
@@ -4917,7 +4922,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("regions_and_offsets", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("A"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -4926,27 +4931,27 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			rowTwoKey, _ := table.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 			dtSettle(pilot)
 			dtWaitFor(t, pilot, "table layout", func() bool {
-				return table.Size() == (Size{Width: 24, Height: 3}) &&
-					table.VirtualSize() == (Size{Width: 7, Height: 3})
+				return table.Size() == (txgeom.Size{Width: 24, Height: 3}) &&
+					table.VirtualSize() == (txgeom.Size{Width: 7, Height: 3})
 			})
 
 			regionChecks := []struct {
 				name string
-				got  Region
-				want Region
+				got  txgeom.Region
+				want txgeom.Region
 			}{
-				{"cell(0,0)", table.getCellRegion(Coordinate{Row: 0, Column: 0}), Region{X: 4, Y: 1, Width: 3, Height: 1}},
-				{"cell(1,0)", table.getCellRegion(Coordinate{Row: 1, Column: 0}), Region{X: 4, Y: 2, Width: 3, Height: 1}},
-				{"cell invalid col", table.getCellRegion(Coordinate{Row: 0, Column: 1}), Region{}},
-				{"cell invalid row", table.getCellRegion(Coordinate{Row: 2, Column: 0}), Region{}},
-				{"cell negative", table.getCellRegion(Coordinate{Row: -1, Column: 0}), Region{}},
-				{"row(0)", table.getRowRegion(0), Region{X: 0, Y: 1, Width: 24, Height: 1}},
-				{"row(1)", table.getRowRegion(1), Region{X: 0, Y: 2, Width: 24, Height: 1}},
-				{"row invalid -1", table.getRowRegion(-1), Region{}},
-				{"row invalid 2", table.getRowRegion(2), Region{}},
-				{"column(0)", table.getColumnRegion(0), Region{X: 4, Y: 0, Width: 3, Height: 3}},
-				{"column invalid -1", table.getColumnRegion(-1), Region{}},
-				{"column invalid 1", table.getColumnRegion(1), Region{}},
+				{"cell(0,0)", table.getCellRegion(txgeom.Coordinate{Row: 0, Column: 0}), txgeom.Region{X: 4, Y: 1, Width: 3, Height: 1}},
+				{"cell(1,0)", table.getCellRegion(txgeom.Coordinate{Row: 1, Column: 0}), txgeom.Region{X: 4, Y: 2, Width: 3, Height: 1}},
+				{"cell invalid col", table.getCellRegion(txgeom.Coordinate{Row: 0, Column: 1}), txgeom.Region{}},
+				{"cell invalid row", table.getCellRegion(txgeom.Coordinate{Row: 2, Column: 0}), txgeom.Region{}},
+				{"cell negative", table.getCellRegion(txgeom.Coordinate{Row: -1, Column: 0}), txgeom.Region{}},
+				{"row(0)", table.getRowRegion(0), txgeom.Region{X: 0, Y: 1, Width: 24, Height: 1}},
+				{"row(1)", table.getRowRegion(1), txgeom.Region{X: 0, Y: 2, Width: 24, Height: 1}},
+				{"row invalid -1", table.getRowRegion(-1), txgeom.Region{}},
+				{"row invalid 2", table.getRowRegion(2), txgeom.Region{}},
+				{"column(0)", table.getColumnRegion(0), txgeom.Region{X: 4, Y: 0, Width: 3, Height: 3}},
+				{"column invalid -1", table.getColumnRegion(-1), txgeom.Region{}},
+				{"column invalid 1", table.getColumnRegion(1), txgeom.Region{}},
 			}
 			for _, check := range regionChecks {
 				if check.got != check.want {
@@ -4954,7 +4959,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 				}
 			}
 
-			if got := table.getFixedOffset(); got != (Spacing{Top: 1, Left: 4}) {
+			if got := table.getFixedOffset(); got != (txgeom.Spacing{Top: 1, Left: 4}) {
 				t.Errorf("fixed offset = %+v, want {Top:1 Left:4}", got)
 			}
 			if err := table.SetFixedRows(1); err != nil {
@@ -4963,7 +4968,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			if err := table.SetFixedColumns(1); err != nil {
 				t.Fatalf("SetFixedColumns: %v", err)
 			}
-			if got := table.getFixedOffset(); got != (Spacing{Top: 2, Left: 7}) {
+			if got := table.getFixedOffset(); got != (txgeom.Spacing{Top: 2, Left: 7}) {
 				t.Errorf("fixed offset with fixed rows/cols = %+v, want {Top:2 Left:7}", got)
 			}
 
@@ -4993,7 +4998,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 				t.Fatalf("SetShowHeader: %v", err)
 			}
 			dtSettle(pilot)
-			if got := table.getFixedOffset(); got != (Spacing{Top: 1, Left: 7}) {
+			if got := table.getFixedOffset(); got != (txgeom.Spacing{Top: 1, Left: 7}) {
 				t.Errorf("fixed offset without header = %+v, want {Top:1 Left:7}", got)
 			}
 			if key, offset, ok := table.getOffsets(0); !ok || key != rowOneKey || offset != 0 {
@@ -5012,9 +5017,9 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			if table.IsValidColumnIndex(-1) || table.IsValidColumnIndex(1) || !table.IsValidColumnIndex(0) {
 				t.Error("IsValidColumnIndex returned unexpected result")
 			}
-			if table.IsValidCoordinate(Coordinate{Row: -1, Column: 0}) ||
-				table.IsValidCoordinate(Coordinate{Row: 0, Column: 1}) ||
-				!table.IsValidCoordinate(Coordinate{Row: 1, Column: 0}) {
+			if table.IsValidCoordinate(txgeom.Coordinate{Row: -1, Column: 0}) ||
+				table.IsValidCoordinate(txgeom.Coordinate{Row: 0, Column: 1}) ||
+				!table.IsValidCoordinate(txgeom.Coordinate{Row: 1, Column: 0}) {
 				t.Error("IsValidCoordinate returned unexpected result")
 			}
 		})
@@ -5023,7 +5028,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("row_height_two_offsets", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 8}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			if _, err := table.AddColumn("A"); err != nil {
 				t.Fatalf("AddColumn: %v", err)
@@ -5032,20 +5037,20 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			rowTwoKey, _ := table.AddRow([]any{"y"})
 			dtSettle(pilot)
 			dtWaitFor(t, pilot, "table layout", func() bool {
-				return table.Size() == (Size{Width: 20, Height: 4}) &&
-					table.VirtualSize() == (Size{Width: 3, Height: 4})
+				return table.Size() == (txgeom.Size{Width: 20, Height: 4}) &&
+					table.VirtualSize() == (txgeom.Size{Width: 3, Height: 4})
 			})
 
-			if got, want := table.getCellRegion(Coordinate{Row: 0, Column: 0}), (Region{X: 0, Y: 1, Width: 3, Height: 2}); got != want {
+			if got, want := table.getCellRegion(txgeom.Coordinate{Row: 0, Column: 0}), (txgeom.Region{X: 0, Y: 1, Width: 3, Height: 2}); got != want {
 				t.Errorf("cell(0,0) region = %+v, want %+v", got, want)
 			}
-			if got, want := table.getCellRegion(Coordinate{Row: 1, Column: 0}), (Region{X: 0, Y: 3, Width: 3, Height: 1}); got != want {
+			if got, want := table.getCellRegion(txgeom.Coordinate{Row: 1, Column: 0}), (txgeom.Region{X: 0, Y: 3, Width: 3, Height: 1}); got != want {
 				t.Errorf("cell(1,0) region = %+v, want %+v", got, want)
 			}
-			if got, want := table.getRowRegion(0), (Region{X: 0, Y: 1, Width: 20, Height: 2}); got != want {
+			if got, want := table.getRowRegion(0), (txgeom.Region{X: 0, Y: 1, Width: 20, Height: 2}); got != want {
 				t.Errorf("row(0) region = %+v, want %+v", got, want)
 			}
-			if got, want := table.getColumnRegion(0), (Region{X: 0, Y: 0, Width: 3, Height: 4}); got != want {
+			if got, want := table.getColumnRegion(0), (txgeom.Region{X: 0, Y: 0, Width: 3, Height: 4}); got != want {
 				t.Errorf("column(0) region = %+v, want %+v", got, want)
 			}
 
@@ -5072,7 +5077,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			if err := table.SetFixedRows(1); err != nil {
 				t.Fatalf("SetFixedRows: %v", err)
 			}
-			if got := table.getFixedOffset(); got != (Spacing{Top: 3}) {
+			if got := table.getFixedOffset(); got != (txgeom.Spacing{Top: 3}) {
 				t.Errorf("fixed offset with two-line fixed row = %+v, want {Top:3}", got)
 			}
 		})
@@ -5081,19 +5086,19 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 	t.Run("empty_table_geometry", func(t *testing.T) {
 		table := NewDataTable(WithID("table"))
 		app := dtNewTestApp(table)
-		dtRun(t, app, Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
+		dtRun(t, app, txgeom.Size{Width: 20, Height: 6}, "", func(pilot *Pilot) {
 			app.SetFocus(table)
 			dtSettle(pilot)
-			if got := table.getCellRegion(Coordinate{Row: 0, Column: 0}); got != (Region{}) {
+			if got := table.getCellRegion(txgeom.Coordinate{Row: 0, Column: 0}); got != (txgeom.Region{}) {
 				t.Errorf("empty cell region = %+v, want zero", got)
 			}
-			if got := table.getRowRegion(0); got != (Region{}) {
+			if got := table.getRowRegion(0); got != (txgeom.Region{}) {
 				t.Errorf("empty row region = %+v, want zero", got)
 			}
-			if got := table.getColumnRegion(0); got != (Region{}) {
+			if got := table.getColumnRegion(0); got != (txgeom.Region{}) {
 				t.Errorf("empty column region = %+v, want zero", got)
 			}
-			if got := table.getFixedOffset(); got != (Spacing{Top: 1}) {
+			if got := table.getFixedOffset(); got != (txgeom.Spacing{Top: 1}) {
 				t.Errorf("empty fixed offset = %+v, want {Top:1}", got)
 			}
 			if key, offset, ok := table.getOffsets(0); !ok || key != table.headerRowKey || offset != 0 {
@@ -5102,7 +5107,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 			if _, _, ok := table.getOffsets(1); ok {
 				t.Error("empty getOffsets(1) should be out of range")
 			}
-			if table.IsValidRowIndex(0) || table.IsValidColumnIndex(0) || table.IsValidCoordinate(Coordinate{Row: 0, Column: 0}) {
+			if table.IsValidRowIndex(0) || table.IsValidColumnIndex(0) || table.IsValidCoordinate(txgeom.Coordinate{Row: 0, Column: 0}) {
 				t.Error("empty table should have no valid row/column/coordinate")
 			}
 		})
@@ -5112,7 +5117,7 @@ func TestDataTableRegionsAndGeometry(t *testing.T) {
 func TestDataTableRenderLineHelpers(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
+	dtRun(t, app, txgeom.Size{Width: 24, Height: 8}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		if _, err := table.AddColumn("A"); err != nil {
 			t.Fatalf("AddColumn: %v", err)
@@ -5121,7 +5126,7 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 		_, _ = table.AddRow([]any{"y"}, WithDataTableRowLabel("L2"))
 		dtSettle(pilot)
 		dtWaitFor(t, pilot, "table layout", func() bool {
-			return table.Size() == (Size{Width: 24, Height: 3})
+			return table.Size() == (txgeom.Size{Width: 24, Height: 3})
 		})
 
 		firstHeader := table.RenderLine(0)
@@ -5149,7 +5154,7 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 
 		// Updating a cell invalidates the relevant cached lines.
 		beforeUpdate := table.RenderLine(1)
-		if err := table.UpdateCellAt(Coordinate{Row: 0, Column: 0}, "z"); err != nil {
+		if err := table.UpdateCellAt(txgeom.Coordinate{Row: 0, Column: 0}, "z"); err != nil {
 			t.Fatalf("UpdateCellAt: %v", err)
 		}
 		dtSettle(pilot)
@@ -5185,7 +5190,7 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 		}
 
 		// dataTableLineAt follows Python list indexing (negative counts from end).
-		segmentsCell := &dataTableCellLines{Lines: [][]rich.Segment{
+		segmentsCell := &dataTableCellLines{Lines: [][]richcore.Segment{
 			{{Text: "first"}},
 			{{Text: "second"}},
 		}}
@@ -5206,9 +5211,9 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 		}
 
 		// shouldHighlight.
-		origin := Coordinate{Row: 0, Column: 0}
-		otherColumn := Coordinate{Row: 0, Column: 1}
-		otherRow := Coordinate{Row: 1, Column: 0}
+		origin := txgeom.Coordinate{Row: 0, Column: 0}
+		otherColumn := txgeom.Coordinate{Row: 0, Column: 1}
+		otherRow := txgeom.Coordinate{Row: 1, Column: 0}
 		if !table.shouldHighlight(origin, origin, CursorTypeCell) || table.shouldHighlight(origin, otherColumn, CursorTypeCell) {
 			t.Error("shouldHighlight cell cursor mismatch")
 		}
@@ -5227,7 +5232,7 @@ func TestDataTableRenderLineHelpers(t *testing.T) {
 func TestDataTableRowAndCellStyles(t *testing.T) {
 	table := NewDataTable(WithID("table"))
 	app := dtNewTestApp(table)
-	dtRun(t, app, Size{Width: 30, Height: 10}, "", func(pilot *Pilot) {
+	dtRun(t, app, txgeom.Size{Width: 30, Height: 10}, "", func(pilot *Pilot) {
 		app.SetFocus(table)
 		if _, err := table.AddColumn("A"); err != nil {
 			t.Fatalf("AddColumn: %v", err)
@@ -5237,10 +5242,10 @@ func TestDataTableRowAndCellStyles(t *testing.T) {
 		_, _ = table.AddRow([]any{"z"})
 		dtSettle(pilot)
 		dtWaitFor(t, pilot, "table layout", func() bool {
-			return table.Size() == (Size{Width: 30, Height: 4})
+			return table.Size() == (txgeom.Size{Width: 30, Height: 4})
 		})
 
-		base := rich.NewStyle(rich.WithColor("#123456"))
+		base := richstyle.NewStyle(richstyle.WithColor("#123456"))
 		wantHeader := table.GetComponentRichStyle("datatable--header")
 		if got := table.getRowStyle(-1, base); !got.Equal(wantHeader) {
 			t.Errorf("getRowStyle(-1) = %+v, want header style %+v", got, wantHeader)
@@ -5339,7 +5344,7 @@ func TestDataTableRowAndCellStyles(t *testing.T) {
 			t.Error("hover + cursor style should be non-null")
 		}
 
-		fgPost, fgOnlyPost := func() (rich.Style, rich.Style) {
+		fgPost, fgOnlyPost := func() (richstyle.Style, richstyle.Style) {
 			_, onlyForeground := table.getStylesToRenderCell(false, false, false, false, true, true, false, true, false)
 			_, onlyBackground := table.getStylesToRenderCell(false, false, false, false, true, true, false, false, true)
 			return onlyForeground, onlyBackground
@@ -5375,9 +5380,9 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		{" A     ", "#e0e0e0", "#2d3740"},
 		{"             ", "#e0e0e0", "#2b3339"},
 	}
-	cellText := rich.NewText("hi", rich.WithTextStyle(rich.NewStyle(
-		rich.WithColor("#ff0000"),
-		rich.WithBgcolor("#0000ff"),
+	cellText := richcore.NewText("hi", richcore.WithTextStyle(richstyle.NewStyle(
+		richstyle.WithColor("#ff0000"),
+		richstyle.WithBgcolor("#0000ff"),
 	)))
 	// Each case recreates the rich Text so tables don't share mutable renderables.
 	makeTable := func(foreground, background CursorPriority) *DataTable {
@@ -5390,17 +5395,17 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 	cases := []dtSnapshotCase{
 		{
 			name:      "default_css_renderable",
-			size:      Size{Width: 20, Height: 6},
+			size:      txgeom.Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
-				_, _ = d.AddRow([]any{rich.NewText("hi", rich.WithTextStyle(rich.NewStyle(
-					rich.WithColor("#ff0000"),
-					rich.WithBgcolor("#0000ff"),
+				_, _ = d.AddRow([]any{richcore.NewText("hi", richcore.WithTextStyle(richstyle.NewStyle(
+					richstyle.WithColor("#ff0000"),
+					richstyle.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{Width: 20, Height: 2},
-			wantVirtual: Size{Width: 7, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 2},
+			wantVirtual: txgeom.Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5413,14 +5418,14 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "renderable_fg",
-			size:      Size{Width: 20, Height: 6},
+			size:      txgeom.Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityRenderable, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
 				_, _ = d.AddRow([]any{cellText})
 			},
-			wantSize:    Size{Width: 20, Height: 2},
-			wantVirtual: Size{Width: 7, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 2},
+			wantVirtual: txgeom.Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5433,17 +5438,17 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "css_bg",
-			size:      Size{Width: 20, Height: 6},
+			size:      txgeom.Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityCSS) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
-				_, _ = d.AddRow([]any{rich.NewText("hi", rich.WithTextStyle(rich.NewStyle(
-					rich.WithColor("#ff0000"),
-					rich.WithBgcolor("#0000ff"),
+				_, _ = d.AddRow([]any{richcore.NewText("hi", richcore.WithTextStyle(richstyle.NewStyle(
+					richstyle.WithColor("#ff0000"),
+					richstyle.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{Width: 20, Height: 2},
-			wantVirtual: Size{Width: 7, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 2},
+			wantVirtual: txgeom.Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {
@@ -5454,17 +5459,17 @@ func TestDataTableCursorColorPriorities(t *testing.T) {
 		},
 		{
 			name:      "renderable_bg",
-			size:      Size{Width: 20, Height: 6},
+			size:      txgeom.Size{Width: 20, Height: 6},
 			makeTable: func() *DataTable { return makeTable(CursorPriorityCSS, CursorPriorityRenderable) },
 			setup: func(d *DataTable) {
 				_, _ = d.AddColumn("A", WithDataTableColumnWidth(5))
-				_, _ = d.AddRow([]any{rich.NewText("hi", rich.WithTextStyle(rich.NewStyle(
-					rich.WithColor("#ff0000"),
-					rich.WithBgcolor("#0000ff"),
+				_, _ = d.AddRow([]any{richcore.NewText("hi", richcore.WithTextStyle(richstyle.NewStyle(
+					richstyle.WithColor("#ff0000"),
+					richstyle.WithBgcolor("#0000ff"),
 				)))})
 			},
-			wantSize:    Size{Width: 20, Height: 2},
-			wantVirtual: Size{Width: 7, Height: 2},
+			wantSize:    txgeom.Size{Width: 20, Height: 2},
+			wantVirtual: txgeom.Size{Width: 7, Height: 2},
 			wantSegs: map[int][]dtWantSegment{
 				0: headerSegments,
 				1: {

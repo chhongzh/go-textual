@@ -7,6 +7,7 @@ import (
 
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // widgets_content_switcher.go is a faithful Go port of
@@ -324,7 +325,7 @@ func (c *ContentSwitcher) AddContent(widget any, options ...ContentSwitcherAddOp
 		}
 	}
 	if dn.ID() == "" {
-		return nil, NewDOMValueError(
+		return nil, txtexterrors.NewDOMValueError(
 			"Widget must have an ID (or set id parameter when calling add_content)",
 		)
 	}

@@ -5,11 +5,13 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
-func mustBindingsMap(t *testing.T, bindings ...BindingType) *BindingsMap {
+func mustBindingsMap(t *testing.T, bindings ...txbinding.BindingType) *txbinding.BindingsMap {
 	t.Helper()
-	result, err := NewBindingsMap(bindings...)
+	result, err := txbinding.NewBindingsMap(bindings...)
 	if err != nil {
 		t.Fatalf("NewBindingsMap(%v) error: %v", bindings, err)
 	}
@@ -17,7 +19,7 @@ func mustBindingsMap(t *testing.T, bindings ...BindingType) *BindingsMap {
 }
 
 func TestBindingDefaultsAndOptions(t *testing.T) {
-	binding := NewBinding("a", "act")
+	binding := txbinding.NewBinding("a", "act")
 	if binding.Key != "a" || binding.Action != "act" {
 		t.Fatalf("unexpected key/action: %+v", binding)
 	}
@@ -29,16 +31,16 @@ func TestBindingDefaultsAndOptions(t *testing.T) {
 		t.Fatalf("unexpected defaults: %+v", binding)
 	}
 
-	group := BindingGroup{Description: "Navigation", Compact: true}
-	binding = NewBinding("ctrl+q", "quit",
-		WithBindingDescription("Quit the app"),
-		WithBindingShow(false),
-		WithBindingKeyDisplay("^Q"),
-		WithBindingPriority(true),
-		WithBindingTooltip("Quit now"),
-		WithBindingID("app.quit"),
-		WithBindingSystem(true),
-		WithBindingGroup(group),
+	group := txbinding.BindingGroup{Description: "Navigation", Compact: true}
+	binding = txbinding.NewBinding("ctrl+q", "quit",
+		txbinding.WithBindingDescription("Quit the app"),
+		txbinding.WithBindingShow(false),
+		txbinding.WithBindingKeyDisplay("^Q"),
+		txbinding.WithBindingPriority(true),
+		txbinding.WithBindingTooltip("Quit now"),
+		txbinding.WithBindingID("app.quit"),
+		txbinding.WithBindingSystem(true),
+		txbinding.WithBindingGroup(group),
 	)
 	if binding.Description != "Quit the app" || binding.Show || !binding.Priority || !binding.System {
 		t.Fatalf("options not applied: %+v", binding)
@@ -76,7 +78,7 @@ func TestBindingParseKey(t *testing.T) {
 		{"ctrl+shift+left", []string{"ctrl", "shift"}, "left"},
 	}
 	for _, test := range tests {
-		modifiers, key := (Binding{Key: test.key}).ParseKey()
+		modifiers, key := (txbinding.Binding{Key: test.key}).ParseKey()
 		if !reflect.DeepEqual(modifiers, test.modifiers) || key != test.actual {
 			t.Errorf("ParseKey(%q) = (%v, %q), want (%v, %q)",
 				test.key, modifiers, key, test.modifiers, test.actual)
@@ -85,11 +87,11 @@ func TestBindingParseKey(t *testing.T) {
 }
 
 func TestBindingWithKeyAndEqual(t *testing.T) {
-	original := NewBinding("a", "act",
-		WithBindingDescription("Desc"),
-		WithBindingKeyDisplay("A"),
-		WithBindingID("id1"),
-		WithBindingGroup(NewBindingGroup("Group", true)),
+	original := txbinding.NewBinding("a", "act",
+		txbinding.WithBindingDescription("Desc"),
+		txbinding.WithBindingKeyDisplay("A"),
+		txbinding.WithBindingID("id1"),
+		txbinding.WithBindingGroup(txbinding.NewBindingGroup("Group", true)),
 	)
 	display := "B"
 	updated := original.WithKey("b", &display)
@@ -99,11 +101,11 @@ func TestBindingWithKeyAndEqual(t *testing.T) {
 	if updated.Key != "b" || updated.KeyDisplay == nil || *updated.KeyDisplay != "B" {
 		t.Fatalf("WithKey result: %+v", updated)
 	}
-	if !updated.Equal(NewBinding("b", "act",
-		WithBindingDescription("Desc"),
-		WithBindingKeyDisplay("B"),
-		WithBindingID("id1"),
-		WithBindingGroup(NewBindingGroup("Group", true)),
+	if !updated.Equal(txbinding.NewBinding("b", "act",
+		txbinding.WithBindingDescription("Desc"),
+		txbinding.WithBindingKeyDisplay("B"),
+		txbinding.WithBindingID("id1"),
+		txbinding.WithBindingGroup(txbinding.NewBindingGroup("Group", true)),
 	)) {
 		t.Fatalf("Equal should compare values")
 	}
@@ -112,27 +114,27 @@ func TestBindingWithKeyAndEqual(t *testing.T) {
 		t.Fatalf("WithKey(nil) should clear key display, got %v", cleared.KeyDisplay)
 	}
 
-	base := NewBinding("a", "act", WithBindingDescription("d"))
+	base := txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"))
 	otherDisplay := "x"
-	variants := []Binding{
-		NewBinding("b", "act"),
-		NewBinding("a", "other"),
-		NewBinding("a", "act", WithBindingDescription("x")),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingShow(false)),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingKeyDisplay(otherDisplay)),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingPriority(true)),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingTooltip("tip")),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingID("id")),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingSystem(true)),
-		NewBinding("a", "act", WithBindingDescription("d"), WithBindingGroup(NewBindingGroup("g"))),
+	variants := []txbinding.Binding{
+		txbinding.NewBinding("b", "act"),
+		txbinding.NewBinding("a", "other"),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("x")),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingKeyDisplay(otherDisplay)),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingPriority(true)),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingTooltip("tip")),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingID("id")),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingSystem(true)),
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("d"), txbinding.WithBindingGroup(txbinding.NewBindingGroup("g"))),
 	}
 	for index, variant := range variants {
 		if base.Equal(variant) || variant.Equal(base) {
 			t.Errorf("variant %d should not equal base: %+v", index, variant)
 		}
 	}
-	groupBinding := NewBinding("a", "act", WithBindingGroup(NewBindingGroup("g", false)))
-	groupBindingOther := NewBinding("a", "act", WithBindingGroup(NewBindingGroup("g", true)))
+	groupBinding := txbinding.NewBinding("a", "act", txbinding.WithBindingGroup(txbinding.NewBindingGroup("g", false)))
+	groupBindingOther := txbinding.NewBinding("a", "act", txbinding.WithBindingGroup(txbinding.NewBindingGroup("g", true)))
 	if groupBinding.Equal(groupBindingOther) {
 		t.Errorf("bindings with different groups should not be equal")
 	}
@@ -145,13 +147,13 @@ func TestMakeBindings(t *testing.T) {
 	}
 	tests := []struct {
 		name    string
-		input   []BindingType
+		input   []txbinding.BindingType
 		want    []wantBinding
 		wantErr string
 	}{
 		{
 			name:  "compound binding",
-			input: []BindingType{NewBinding("a,b", "action1", WithBindingDescription("description1"))},
+			input: []txbinding.BindingType{txbinding.NewBinding("a,b", "action1", txbinding.WithBindingDescription("description1"))},
 			want: []wantBinding{
 				{"a", "action1", "description1", true},
 				{"b", "action1", "description1", true},
@@ -159,7 +161,7 @@ func TestMakeBindings(t *testing.T) {
 		},
 		{
 			name:  "spaced list",
-			input: []BindingType{NewBinding(" d   , e ", "action3", WithBindingDescription("description3"))},
+			input: []txbinding.BindingType{txbinding.NewBinding(" d   , e ", "action3", txbinding.WithBindingDescription("description3"))},
 			want: []wantBinding{
 				{"d", "action3", "description3", true},
 				{"e", "action3", "description3", true},
@@ -167,7 +169,7 @@ func TestMakeBindings(t *testing.T) {
 		},
 		{
 			name:  "single character normalization",
-			input: []BindingType{NewBinding("?,space", "help")},
+			input: []txbinding.BindingType{txbinding.NewBinding("?,space", "help")},
 			want: []wantBinding{
 				{"question_mark", "help", "", false},
 				{"space", "help", "", false},
@@ -175,7 +177,7 @@ func TestMakeBindings(t *testing.T) {
 		},
 		{
 			name:  "punctuation normalized",
-			input: []BindingType{NewBinding(".,!", "act")},
+			input: []txbinding.BindingType{txbinding.NewBinding(".,!", "act")},
 			want: []wantBinding{
 				{"full_stop", "act", "", false},
 				{"exclamation_mark", "act", "", false},
@@ -183,78 +185,78 @@ func TestMakeBindings(t *testing.T) {
 		},
 		{
 			name:  "uppercase single char kept",
-			input: []BindingType{NewBinding("A", "act")},
+			input: []txbinding.BindingType{txbinding.NewBinding("A", "act")},
 			want:  []wantBinding{{"A", "act", "", false}},
 		},
 		{
 			name:  "modifier key kept",
-			input: []BindingType{NewBinding("ctrl+a", "act")},
+			input: []txbinding.BindingType{txbinding.NewBinding("ctrl+a", "act")},
 			want:  []wantBinding{{"ctrl+a", "act", "", false}},
 		},
 		{
 			name:  "show requires description",
-			input: []BindingType{NewBinding("x", "act", WithBindingShow(true))},
+			input: []txbinding.BindingType{txbinding.NewBinding("x", "act", txbinding.WithBindingShow(true))},
 			want:  []wantBinding{{"x", "act", "", false}},
 		},
 		{
 			name:  "show false hides described binding",
-			input: []BindingType{NewBinding("x", "act", WithBindingDescription("Desc"), WithBindingShow(false))},
+			input: []txbinding.BindingType{txbinding.NewBinding("x", "act", txbinding.WithBindingDescription("Desc"), txbinding.WithBindingShow(false))},
 			want:  []wantBinding{{"x", "act", "Desc", false}},
 		},
 		{
 			name:  "tuple 2",
-			input: []BindingType{BindingTuple2{"c", "action2"}},
+			input: []txbinding.BindingType{txbinding.BindingTuple2{"c", "action2"}},
 			want:  []wantBinding{{"c", "action2", "", false}},
 		},
 		{
 			name:  "tuple 3",
-			input: []BindingType{BindingTuple3{"c", "action2", "description2"}},
+			input: []txbinding.BindingType{txbinding.BindingTuple3{"c", "action2", "description2"}},
 			want:  []wantBinding{{"c", "action2", "description2", true}},
 		},
 		{
 			name:  "array 2",
-			input: []BindingType{[2]string{"c", "action2"}},
+			input: []txbinding.BindingType{[2]string{"c", "action2"}},
 			want:  []wantBinding{{"c", "action2", "", false}},
 		},
 		{
 			name:  "array 3",
-			input: []BindingType{[3]string{"c", "action2", "description2"}},
+			input: []txbinding.BindingType{[3]string{"c", "action2", "description2"}},
 			want:  []wantBinding{{"c", "action2", "description2", true}},
 		},
 		{
 			name:  "string slice 2",
-			input: []BindingType{[]string{"c", "action2"}},
+			input: []txbinding.BindingType{[]string{"c", "action2"}},
 			want:  []wantBinding{{"c", "action2", "", false}},
 		},
 		{
 			name:  "string slice 3",
-			input: []BindingType{[]string{"c", "action2", "description2"}},
+			input: []txbinding.BindingType{[]string{"c", "action2", "description2"}},
 			want:  []wantBinding{{"c", "action2", "description2", true}},
 		},
 		{
 			name:    "empty binding",
-			input:   []BindingType{NewBinding(",,,", "foo", WithBindingDescription("Broken"))},
+			input:   []txbinding.BindingType{txbinding.NewBinding(",,,", "foo", txbinding.WithBindingDescription("Broken"))},
 			wantErr: "Can not bind empty string in ',,,'",
 		},
 		{
 			name:    "empty binding with spaces",
-			input:   []BindingType{NewBinding(", ,", "foo", WithBindingDescription("Broken"))},
+			input:   []txbinding.BindingType{txbinding.NewBinding(", ,", "foo", txbinding.WithBindingDescription("Broken"))},
 			wantErr: "Can not bind empty string in ', ,'",
 		},
 		{
 			name:    "short tuple",
-			input:   []BindingType{[]string{"a"}},
+			input:   []txbinding.BindingType{[]string{"a"}},
 			wantErr: "BINDINGS must contain a tuple of two or three strings, not ('a',)",
 		},
 		{
 			name:    "long tuple",
-			input:   []BindingType{[]string{"a", "action", "description", "too much"}},
+			input:   []txbinding.BindingType{[]string{"a", "action", "description", "too much"}},
 			wantErr: "BINDINGS must contain a tuple of two or three strings, not ('a', 'action', 'description', 'too much')",
 		},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got, err := MakeBindings(test.input)
+			got, err := txbinding.MakeBindings(test.input)
 			if test.wantErr != "" {
 				if err == nil {
 					t.Fatalf("expected error %q, got nil", test.wantErr)
@@ -282,38 +284,38 @@ func TestMakeBindings(t *testing.T) {
 }
 
 func TestMakeBindingsErrorsAreTyped(t *testing.T) {
-	if _, err := MakeBindings([]BindingType{[]string{"a"}}); err == nil {
+	if _, err := txbinding.MakeBindings([]txbinding.BindingType{[]string{"a"}}); err == nil {
 		t.Fatal("expected error")
 	} else {
-		var bindingError *BindingError
+		var bindingError *txbinding.BindingError
 		if !errors.As(err, &bindingError) {
 			t.Fatalf("expected *BindingError, got %T", err)
 		}
 	}
-	if _, err := MakeBindings([]BindingType{NewBinding(", ,", "foo")}); err == nil {
+	if _, err := txbinding.MakeBindings([]txbinding.BindingType{txbinding.NewBinding(", ,", "foo")}); err == nil {
 		t.Fatal("expected error")
 	} else {
-		var invalidBinding *InvalidBinding
+		var invalidBinding *txbinding.InvalidBinding
 		if !errors.As(err, &invalidBinding) {
 			t.Fatalf("expected *InvalidBinding, got %T", err)
 		}
 	}
-	if _, err := MakeBindings([]BindingType{42}); err == nil {
+	if _, err := txbinding.MakeBindings([]txbinding.BindingType{42}); err == nil {
 		t.Fatal("expected error for unsupported binding type")
 	}
 }
 
 func TestBindingsMapLookup(t *testing.T) {
-	BINDING1 := NewBinding("a,b", "action1", WithBindingDescription("description1"))
-	BINDING2 := NewBinding("c", "action2", WithBindingDescription("description2"))
-	BINDING3 := NewBinding(" d   , e ", "action3", WithBindingDescription("description3"))
+	BINDING1 := txbinding.NewBinding("a,b", "action1", txbinding.WithBindingDescription("description1"))
+	BINDING2 := txbinding.NewBinding("c", "action2", txbinding.WithBindingDescription("description2"))
+	BINDING3 := txbinding.NewBinding(" d   , e ", "action3", txbinding.WithBindingDescription("description3"))
 
 	bindings := mustBindingsMap(t, BINDING1, BINDING2)
 	b, err := bindings.GetBindingsForKey("b")
 	if err != nil {
 		t.Fatalf("lookup b: %v", err)
 	}
-	wantB := []Binding{NewBinding("b", "action1", WithBindingDescription("description1"))}
+	wantB := []txbinding.Binding{txbinding.NewBinding("b", "action1", txbinding.WithBindingDescription("description1"))}
 	if !reflect.DeepEqual(b, wantB) {
 		t.Errorf("bindings for b = %+v, want %+v", b, wantB)
 	}
@@ -321,14 +323,14 @@ func TestBindingsMapLookup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("lookup c: %v", err)
 	}
-	wantC := []Binding{NewBinding("c", "action2", WithBindingDescription("description2"))}
+	wantC := []txbinding.Binding{txbinding.NewBinding("c", "action2", txbinding.WithBindingDescription("description2"))}
 	if !reflect.DeepEqual(c, wantC) {
 		t.Errorf("bindings for c = %+v, want %+v", c, wantC)
 	}
 	if _, lookupErr := bindings.GetBindingsForKey("control+meta+alt+shift+super+hyper+t"); lookupErr == nil {
 		t.Fatal("expected NoBinding error")
 	} else {
-		var noBinding *NoBinding
+		var noBinding *txbinding.NoBinding
 		if !errors.As(lookupErr, &noBinding) {
 			t.Fatalf("expected *NoBinding, got %T", lookupErr)
 		}
@@ -352,13 +354,13 @@ func TestBindingsMapLookup(t *testing.T) {
 }
 
 func TestBindingsMapMerge(t *testing.T) {
-	binding1 := NewBinding("a,b", "action1", WithBindingDescription("description1"))
-	binding2 := NewBinding("c", "action2", WithBindingDescription("description2"))
+	binding1 := txbinding.NewBinding("a,b", "action1", txbinding.WithBindingDescription("description1"))
+	binding2 := txbinding.NewBinding("c", "action2", txbinding.WithBindingDescription("description2"))
 	bindings := mustBindingsMap(t, binding1, binding2)
 
 	left := mustBindingsMap(t, binding1)
 	right := mustBindingsMap(t, binding2)
-	merged := BindingsMapMerge([]*BindingsMap{left, right})
+	merged := txbinding.BindingsMapMerge([]*txbinding.BindingsMap{left, right})
 	if !reflect.DeepEqual(merged.KeyToBindings, bindings.KeyToBindings) {
 		t.Errorf("simple merge = %+v, want %+v", merged.KeyToBindings, bindings.KeyToBindings)
 	}
@@ -366,15 +368,15 @@ func TestBindingsMapMerge(t *testing.T) {
 		t.Errorf("merged keys = %v", merged.Keys())
 	}
 
-	another := NewBinding("a", "another_action", WithBindingDescription("another_description"))
+	another := txbinding.NewBinding("a", "another_action", txbinding.WithBindingDescription("another_description"))
 	leftOverlap := mustBindingsMap(t, binding1)
-	mergedOverlap := BindingsMapMerge([]*BindingsMap{leftOverlap, mustBindingsMap(t, another)})
-	want := map[string][]Binding{
+	mergedOverlap := txbinding.BindingsMapMerge([]*txbinding.BindingsMap{leftOverlap, mustBindingsMap(t, another)})
+	want := map[string][]txbinding.Binding{
 		"a": {
-			NewBinding("a", "action1", WithBindingDescription("description1")),
+			txbinding.NewBinding("a", "action1", txbinding.WithBindingDescription("description1")),
 			another,
 		},
-		"b": {NewBinding("b", "action1", WithBindingDescription("description1"))},
+		"b": {txbinding.NewBinding("b", "action1", txbinding.WithBindingDescription("description1"))},
 	}
 	if !reflect.DeepEqual(mergedOverlap.KeyToBindings, want) {
 		t.Errorf("overlap merge = %+v, want %+v", mergedOverlap.KeyToBindings, want)
@@ -383,27 +385,27 @@ func TestBindingsMapMerge(t *testing.T) {
 		t.Errorf("overlap merge keys = %v", mergedOverlap.Keys())
 	}
 	// MergeBindings is an alias.
-	alias := MergeBindings([]*BindingsMap{left, right})
+	alias := txbinding.MergeBindings([]*txbinding.BindingsMap{left, right})
 	if !reflect.DeepEqual(alias.KeyToBindings, bindings.KeyToBindings) {
 		t.Errorf("MergeBindings alias differs: %+v", alias.KeyToBindings)
 	}
 }
 
 func TestBindingsMapFromKeysAndCopy(t *testing.T) {
-	bindings := map[string][]Binding{
-		"z": {NewBinding("z", "zact")},
-		"a": {NewBinding("a", "aact")},
-		"m": {NewBinding("m", "mact")},
+	bindings := map[string][]txbinding.Binding{
+		"z": {txbinding.NewBinding("z", "zact")},
+		"a": {txbinding.NewBinding("a", "aact")},
+		"m": {txbinding.NewBinding("m", "mact")},
 	}
-	fromKeys := BindingsMapFromKeys(bindings)
+	fromKeys := txbinding.BindingsMapFromKeys(bindings)
 	if got := fromKeys.Keys(); !reflect.DeepEqual(got, []string{"a", "m", "z"}) {
 		t.Errorf("FromKeys order = %v, want sorted", got)
 	}
-	entries := []BindingKeyEntry{
-		{Key: "z", Bindings: []Binding{NewBinding("z", "zact")}},
-		{Key: "a", Bindings: []Binding{NewBinding("a", "aact")}},
+	entries := []txbinding.BindingKeyEntry{
+		{Key: "z", Bindings: []txbinding.Binding{txbinding.NewBinding("z", "zact")}},
+		{Key: "a", Bindings: []txbinding.Binding{txbinding.NewBinding("a", "aact")}},
 	}
-	ordered := BindingsMapFromKeysOrdered(entries)
+	ordered := txbinding.BindingsMapFromKeysOrdered(entries)
 	if got := ordered.Keys(); !reflect.DeepEqual(got, []string{"z", "a"}) {
 		t.Errorf("FromKeysOrdered order = %v", got)
 	}
@@ -422,7 +424,7 @@ func TestBindingsMapFromKeysAndCopy(t *testing.T) {
 }
 
 func TestBindingsMapIterAndShownKeys(t *testing.T) {
-	var bindings []BindingType
+	var bindings []txbinding.BindingType
 	var shownCount int
 	for index := 0; index < 26; index++ {
 		key := string(rune('a' + index))
@@ -430,8 +432,8 @@ func TestBindingsMapIterAndShownKeys(t *testing.T) {
 		if show {
 			shownCount++
 		}
-		bindings = append(bindings, NewBinding(key, "action_"+key,
-			WithBindingDescription("Emits "+key), WithBindingShow(show)))
+		bindings = append(bindings, txbinding.NewBinding(key, "action_"+key,
+			txbinding.WithBindingDescription("Emits "+key), txbinding.WithBindingShow(show)))
 	}
 	collection := mustBindingsMap(t, bindings...)
 	shown := collection.ShownKeys()
@@ -464,11 +466,11 @@ func TestBindingsMapIterAndShownKeys(t *testing.T) {
 }
 
 func TestBindingsMapBind(t *testing.T) {
-	bindings, err := NewBindingsMap()
+	bindings, err := txbinding.NewBindingsMap()
 	if err != nil {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
-	bindings.Bind("x, y", "act", WithBindingDescription("Desc"), WithBindingPriority(true))
+	bindings.Bind("x, y", "act", txbinding.WithBindingDescription("Desc"), txbinding.WithBindingPriority(true))
 	if got := bindings.Keys(); !reflect.DeepEqual(got, []string{"x", "y"}) {
 		t.Fatalf("keys = %v", got)
 	}
@@ -481,7 +483,7 @@ func TestBindingsMapBind(t *testing.T) {
 		t.Errorf("bound binding = %+v", x)
 	}
 
-	noDescription, err := NewBindingsMap()
+	noDescription, err := txbinding.NewBindingsMap()
 	if err != nil {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
@@ -492,7 +494,7 @@ func TestBindingsMapBind(t *testing.T) {
 	}
 
 	// Bind does not normalize single-character keys (unlike MakeBindings).
-	punct, err := NewBindingsMap()
+	punct, err := txbinding.NewBindingsMap()
 	if err != nil {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
@@ -502,11 +504,11 @@ func TestBindingsMapBind(t *testing.T) {
 	}
 
 	// Explicit show false option.
-	hidden, err := NewBindingsMap()
+	hidden, err := txbinding.NewBindingsMap()
 	if err != nil {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
-	hidden.Bind("h", "hide", WithBindingDescription("Hidden"), WithBindingShow(false))
+	hidden.Bind("h", "hide", txbinding.WithBindingDescription("Hidden"), txbinding.WithBindingShow(false))
 	h, _ := hidden.GetBindingsForKey("h")
 	if len(h) != 1 || h[0].Show {
 		t.Errorf("WithBindingShow(false) ignored: %+v", h)
@@ -514,19 +516,19 @@ func TestBindingsMapBind(t *testing.T) {
 }
 
 func TestBindingsMapZeroValue(t *testing.T) {
-	var bindings BindingsMap
-	bindings.Bind("a", "act", WithBindingDescription("A"))
+	var bindings txbinding.BindingsMap
+	bindings.Bind("a", "act", txbinding.WithBindingDescription("A"))
 	if got := bindings.Keys(); !reflect.DeepEqual(got, []string{"a"}) {
 		t.Fatalf("zero value keys = %v", got)
 	}
 	// Keys added directly to KeyToBindings still work (sorted after known keys).
-	bindings.KeyToBindings["b"] = []Binding{NewBinding("b", "bact")}
+	bindings.KeyToBindings["b"] = []txbinding.Binding{txbinding.NewBinding("b", "bact")}
 	if got := bindings.Keys(); !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Fatalf("keys with direct map insertion = %v", got)
 	}
 }
 
-func summarizeKeymap(m *BindingsMap) map[string][]string {
+func summarizeKeymap(m *txbinding.BindingsMap) map[string][]string {
 	result := map[string][]string{}
 	for _, key := range m.Keys() {
 		for _, binding := range m.KeyToBindings[key] {
@@ -541,12 +543,12 @@ func summarizeKeymap(m *BindingsMap) map[string][]string {
 }
 
 func TestBindingsMapApplyKeymap(t *testing.T) {
-	increment := NewBinding("i,up", "increment", WithBindingID("app.increment"))
-	decrement := NewBinding("d,down", "decrement", WithBindingID("app.decrement"))
+	increment := txbinding.NewBinding("i,up", "increment", txbinding.WithBindingID("app.increment"))
+	decrement := txbinding.NewBinding("d,down", "decrement", txbinding.WithBindingID("app.decrement"))
 
 	t.Run("replace old binding", func(t *testing.T) {
 		bindings := mustBindingsMap(t, increment, decrement)
-		result := bindings.ApplyKeymap(Keymap{"app.increment": "right,k"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"app.increment": "right,k"})
 		if len(result.ClashedBindings) != 0 {
 			t.Errorf("unexpected clashes: %+v", result.ClashedBindings)
 		}
@@ -575,7 +577,7 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("clash with unkeyed binding", func(t *testing.T) {
 		bindings := mustBindingsMap(t, increment, decrement)
-		result := bindings.ApplyKeymap(Keymap{"app.increment": "d"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"app.increment": "d"})
 		want := map[string][]string{
 			"down": {"decrement:app.decrement"},
 			"d":    {"increment:app.increment", "increment:app.increment"},
@@ -597,10 +599,10 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("clash with binding without id", func(t *testing.T) {
 		bindings := mustBindingsMap(t,
-			NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")),
-			NewBinding("b", "act", WithBindingDescription("desc")),
+			txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")),
+			txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("desc")),
 		)
-		result := bindings.ApplyKeymap(Keymap{"id1": "b"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "b"})
 		want := map[string][]string{"b": {"act:id1"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -612,10 +614,10 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("swap ids have no clash", func(t *testing.T) {
 		bindings := mustBindingsMap(t,
-			NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")),
-			NewBinding("b", "act", WithBindingDescription("desc"), WithBindingID("id2")),
+			txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")),
+			txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id2")),
 		)
-		result := bindings.ApplyKeymap(Keymap{"id1": "b", "id2": "a"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "b", "id2": "a"})
 		want := map[string][]string{"b": {"act:id1"}, "a": {"act:id2"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -626,8 +628,8 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 	})
 
 	t.Run("multiple keymap keys", func(t *testing.T) {
-		bindings := mustBindingsMap(t, NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")))
-		result := bindings.ApplyKeymap(Keymap{"id1": "x,y"})
+		bindings := mustBindingsMap(t, txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")))
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "x,y"})
 		want := map[string][]string{"x": {"act:id1"}, "y": {"act:id1"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -638,8 +640,8 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 	})
 
 	t.Run("empty keymap value is ignored", func(t *testing.T) {
-		bindings := mustBindingsMap(t, NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")))
-		result := bindings.ApplyKeymap(Keymap{"id1": ""})
+		bindings := mustBindingsMap(t, txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")))
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": ""})
 		want := map[string][]string{"a": {"act:id1"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -651,7 +653,7 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("unknown id is a noop", func(t *testing.T) {
 		bindings := mustBindingsMap(t, increment, decrement)
-		result := bindings.ApplyKeymap(Keymap{"this.is.an.unknown.id": "d"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"this.is.an.unknown.id": "d"})
 		want := map[string][]string{
 			"i":    {"increment:app.increment"},
 			"up":   {"increment:app.increment"},
@@ -671,10 +673,10 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 		// binding key, so the binding is treated as being rebound and is not
 		// reported as a clash (but it is still removed when its key is used).
 		bindings := mustBindingsMap(t,
-			NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")),
-			NewBinding("b", "act", WithBindingDescription("desc"), WithBindingID("id2")),
+			txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")),
+			txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id2")),
 		)
-		result := bindings.ApplyKeymap(Keymap{"id1": "b"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "b"})
 		want := map[string][]string{"b": {"act:id1"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -686,10 +688,10 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("same key leaves clashing ids", func(t *testing.T) {
 		bindings := mustBindingsMap(t,
-			NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")),
-			NewBinding("b", "act", WithBindingDescription("desc"), WithBindingID("id2")),
+			txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")),
+			txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id2")),
 		)
-		result := bindings.ApplyKeymap(Keymap{"id1": "b", "id2": "b"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "b", "id2": "b"})
 		want := map[string][]string{"b": {"act:id1", "act:id2"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -701,10 +703,10 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 	t.Run("two ids moved without clash", func(t *testing.T) {
 		bindings := mustBindingsMap(t,
-			NewBinding("a", "act", WithBindingDescription("desc"), WithBindingID("id1")),
-			NewBinding("b", "act", WithBindingDescription("desc"), WithBindingID("id2")),
+			txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id1")),
+			txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("desc"), txbinding.WithBindingID("id2")),
 		)
-		result := bindings.ApplyKeymap(Keymap{"id1": "b", "id2": "c"})
+		result := bindings.ApplyKeymap(txbinding.Keymap{"id1": "b", "id2": "c"})
 		want := map[string][]string{"b": {"act:id1"}, "c": {"act:id2"}}
 		if got := summarizeKeymap(bindings); !reflect.DeepEqual(got, want) {
 			t.Errorf("bindings = %v, want %v", got, want)
@@ -725,8 +727,8 @@ func TestBindingsMapApplyKeymap(t *testing.T) {
 
 func TestActiveBindingAndKeymapResult(t *testing.T) {
 	node := struct{ name string }{name: "node"}
-	binding := NewBinding("q", "quit", WithBindingDescription("Quit"))
-	active := ActiveBinding{Node: node, Binding: binding, Enabled: true, Tooltip: "Quit"}
+	binding := txbinding.NewBinding("q", "quit", txbinding.WithBindingDescription("Quit"))
+	active := txbinding.ActiveBinding{Node: node, Binding: binding, Enabled: true, Tooltip: "Quit"}
 	if active.Node != node || !active.Enabled || active.Tooltip != "Quit" || !active.Binding.Equal(binding) {
 		t.Errorf("ActiveBinding fields not preserved: %+v", active)
 	}
@@ -734,42 +736,42 @@ func TestActiveBindingAndKeymapResult(t *testing.T) {
 		t.Errorf("ActiveBinding.Node should preserve a typed value")
 	}
 
-	result := KeymapApplyResult{ClashedBindings: []Binding{binding}}
+	result := txbinding.KeymapApplyResult{ClashedBindings: []txbinding.Binding{binding}}
 	if len(result.ClashedBindings) != 1 {
 		t.Errorf("unexpected result: %+v", result)
 	}
 }
 
 func TestBindingErrorHelpers(t *testing.T) {
-	if got := NewBindingError("boom").Error(); got != "boom" {
+	if got := txbinding.NewBindingError("boom").Error(); got != "boom" {
 		t.Errorf("BindingError = %q", got)
 	}
-	if got := NewInvalidBinding("bad").Error(); got != "bad" {
+	if got := txbinding.NewInvalidBinding("bad").Error(); got != "bad" {
 		t.Errorf("InvalidBinding = %q", got)
 	}
-	if got := NewNoBinding("x").Error(); got != "No binding for x" {
+	if got := txbinding.NewNoBinding("x").Error(); got != "No binding for x" {
 		t.Errorf("NoBinding = %q", got)
 	}
-	if got := (&NoBinding{Key: "x", Message: "custom"}).Error(); got != "custom" {
+	if got := (&txbinding.NoBinding{Key: "x", Message: "custom"}).Error(); got != "custom" {
 		t.Errorf("NoBinding custom = %q", got)
 	}
-	if got := (&BindingError{Message: "b"}).Error(); got != "b" {
+	if got := (&txbinding.BindingError{Message: "b"}).Error(); got != "b" {
 		t.Errorf("BindingError value = %q", got)
 	}
-	if got := NewBindingGroup("g").Compact; got {
+	if got := txbinding.NewBindingGroup("g").Compact; got {
 		t.Errorf("NewBindingGroup default compact should be false")
 	}
 }
 
 func TestBindingsMapErrorsFromConstructor(t *testing.T) {
-	if _, err := NewBindingsMap([]string{"only"}); err == nil {
+	if _, err := txbinding.NewBindingsMap([]string{"only"}); err == nil {
 		t.Fatal("expected error from NewBindingsMap with invalid tuple")
 	}
-	if _, err := NewBindingsMap(NewBinding(",,,", "foo")); err == nil {
+	if _, err := txbinding.NewBindingsMap(txbinding.NewBinding(",,,", "foo")); err == nil {
 		t.Fatal("expected error from NewBindingsMap with invalid key")
 	}
 	// Valid: variadic binding values.
-	m, err := NewBindingsMap(NewBinding("a", "act", WithBindingDescription("A")), BindingTuple2{"b", "be"})
+	m, err := txbinding.NewBindingsMap(txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("A")), txbinding.BindingTuple2{"b", "be"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -779,9 +781,9 @@ func TestBindingsMapErrorsFromConstructor(t *testing.T) {
 }
 
 func TestNewBindingsMapFromBindings(t *testing.T) {
-	first := NewBinding("a", "first", WithBindingDescription("First"))
-	second := NewBinding("b", "second")
-	m := NewBindingsMapFromBindings(first, second)
+	first := txbinding.NewBinding("a", "first", txbinding.WithBindingDescription("First"))
+	second := txbinding.NewBinding("b", "second")
+	m := txbinding.NewBindingsMapFromBindings(first, second)
 	if got := strings.Join(m.Keys(), ","); got != "a,b" {
 		t.Fatalf("keys = %q, want a,b", got)
 	}
@@ -792,7 +794,7 @@ func TestNewBindingsMapFromBindings(t *testing.T) {
 	if len(bindings) != 1 || bindings[0].Action != "first" || bindings[0].Description != "First" {
 		t.Fatalf("bindings for a = %+v", bindings)
 	}
-	empty := NewBindingsMapFromBindings()
+	empty := txbinding.NewBindingsMapFromBindings()
 	if len(empty.Keys()) != 0 {
 		t.Fatalf("empty map keys = %v", empty.Keys())
 	}

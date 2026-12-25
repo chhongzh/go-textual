@@ -11,6 +11,8 @@ import (
 	"time"
 
 	textual "github.com/chhongzh/go-textualize"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // merlinColors is a nice rainbow of colors (Python: COLORS).
@@ -109,17 +111,17 @@ const timerDefaultCSS = `
 // defines textual.Timer (the timer.go Timer class).
 type TimerWidget struct {
 	textual.DigitsWidget
-	startTime *textual.Reactive[float64]
-	running   *textual.Reactive[bool]
+	startTime *txreactive.Reactive[float64]
+	running   *txreactive.Reactive[bool]
 }
 
 // NewTimerWidget creates the timer Digits widget.
 func NewTimerWidget() *TimerWidget {
 	timer := &TimerWidget{}
 	timer.Init(timer)
-	timer.startTime = textual.NewVar(0.0)
+	timer.startTime = txreactive.NewVar(0.0)
 	_ = timer.startTime.Bind(timer, "start_time")
-	timer.running = textual.NewVar(true)
+	timer.running = txreactive.NewVar(true)
 	_ = timer.running.Bind(timer, "running")
 	return timer
 }
@@ -219,10 +221,10 @@ func NewMerlinApp() *MerlinApp {
 // Render renders a gradient, when the background is transparent
 // (Python: render).
 func (a *MerlinApp) Render() any {
-	stops := make([]textual.GradientStop, 0, len(merlinColors))
+	stops := make([]txcolor.GradientStop, 0, len(merlinColors))
 	last := float64(len(merlinColors) - 1)
 	for i, color := range merlinColors {
-		stop, err := textual.ParseGradientStop(float64(i)/last, color)
+		stop, err := txcolor.ParseGradientStop(float64(i)/last, color)
 		if err != nil {
 			continue
 		}

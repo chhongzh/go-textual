@@ -3,6 +3,9 @@ package textual
 import (
 	"errors"
 	"testing"
+
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 type markupTestSpan struct {
@@ -321,10 +324,10 @@ func TestEscapeMarkup(t *testing.T) {
 func TestParseStyleMarkup(t *testing.T) {
 	bold := true
 	falseValue := false
-	color := NewColor(10, 20, 30)
-	halfColor := NewColorAlpha(10, 20, 30, 0.5)
-	red := NewColor(255, 0, 0)
-	blue := NewColor(0, 0, 255)
+	color := txcolor.NewColor(10, 20, 30)
+	halfColor := txcolor.NewColorAlpha(10, 20, 30, 0.5)
+	red := txcolor.NewColor(255, 0, 0)
+	blue := txcolor.NewColor(0, 0, 255)
 	tests := []struct {
 		text string
 		want Style
@@ -381,7 +384,7 @@ func TestParseStyleMarkup(t *testing.T) {
 func markupTestStringPtr(value string) *string { return &value }
 
 func TestParseStyleAutoAndVariables(t *testing.T) {
-	auto := Automatic()
+	auto := txcolor.Automatic()
 	got, err := ParseStyle("auto")
 	if err != nil {
 		t.Fatalf("ParseStyle(auto) error: %v", err)
@@ -430,7 +433,7 @@ func TestParseStyleAutoAndVariables(t *testing.T) {
 }
 
 func TestStyleTokenizerTokens(t *testing.T) {
-	stream := newStyleTokenStream("bold red on blue", CSSLocation{Path: "inline style"})
+	stream := newStyleTokenStream("bold red on blue", txcsstypes.CSSLocation{Path: "inline style"})
 	var names []string
 	for {
 		token, ok, err := stream.Next()

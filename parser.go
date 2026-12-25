@@ -19,7 +19,7 @@ import (
 type ParseError struct {
 	Message string
 	// Cause holds the underlying error, for example a recovered panic wrapped
-	// in a *rich.PanicError so tracebacks keep the panic frames.
+	// in a *traceback.PanicError so tracebacks keep the panic frames.
 	Cause error
 }
 

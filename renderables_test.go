@@ -12,7 +12,15 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------
@@ -21,20 +29,20 @@ import (
 
 // renderablesTestConsole returns a truecolor console matching the Python
 // test helper (width 100, color_system="truecolor", force_terminal).
-func renderablesTestConsole() *rich.Console {
-	return rich.NewConsole(
-		rich.WithWidth(100),
-		rich.WithColorSystem("truecolor"),
-		rich.WithForceTerminal(true),
+func renderablesTestConsole() *richconsole.Console {
+	return richconsole.NewConsole(
+		richconsole.WithWidth(100),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithForceTerminal(true),
 	)
 }
 
 // renderablesRender renders a renderable to a string of ANSI output, mirroring
 // the Python tests' render() helper: console.print(renderable, end="").
-func renderablesRender(renderable any, opts ...rich.PrintOption) string {
+func renderablesRender(renderable any, opts ...richcore.PrintOption) string {
 	console := renderablesTestConsole()
-	allOpts := make([]rich.PrintOption, 0, len(opts)+1)
-	allOpts = append(allOpts, rich.WithPrintEnd(""))
+	allOpts := make([]richcore.PrintOption, 0, len(opts)+1)
+	allOpts = append(allOpts, richcore.WithPrintEnd(""))
 	allOpts = append(allOpts, opts...)
 	return console.Capture(func() {
 		console.PrintWith([]any{renderable}, allOpts...)
@@ -97,16 +105,16 @@ func TestBlendColorsOracle(t *testing.T) {
 	}
 	want := oracleCall[[]*[3]int](t, renderablesBlendOracleScript, map[string]any{"cases": cases})
 
-	toRich := func(spec map[string]any) rich.Color {
+	toRich := func(spec map[string]any) richcolor.Color {
 		if d, _ := spec["default"].(bool); d {
-			return rich.DefaultColor()
+			return richcolor.DefaultColor()
 		}
 		rgb := spec["rgb"].([]int)
-		return rich.ColorFromRGB(float64(rgb[0]), float64(rgb[1]), float64(rgb[2]))
+		return richcolor.ColorFromRGB(float64(rgb[0]), float64(rgb[1]), float64(rgb[2]))
 	}
 	for index, c := range cases {
 		ratio := c["ratio"].(float64)
-		got := BlendColors(toRich(c["c1"].(map[string]any)), toRich(c["c2"].(map[string]any)), ratio)
+		got := txcolor.BlendColors(toRich(c["c1"].(map[string]any)), toRich(c["c2"].(map[string]any)), ratio)
 		if want[index] == nil {
 			if got.HasTriplet {
 				t.Errorf("case %d: got triplet %v, want no triplet", index, got.Triplet)
@@ -172,9 +180,9 @@ func TestBoxDrawingOracle(t *testing.T) {
 	}
 	for _, entry := range result.Chars {
 		q := entry[0].([]any)
-		quad := Quad{int(q[0].(float64)), int(q[1].(float64)), int(q[2].(float64)), int(q[3].(float64))}
+		quad := txrender.Quad{int(q[0].(float64)), int(q[1].(float64)), int(q[2].(float64)), int(q[3].(float64))}
 		wantChar := entry[1].(string)
-		gotChar, ok := BoxCharacters[quad]
+		gotChar, ok := txrender.BoxCharacters[quad]
 		if !ok {
 			t.Errorf("BoxCharacters missing quad %v (want %q)", quad, wantChar)
 			continue
@@ -185,25 +193,25 @@ func TestBoxDrawingOracle(t *testing.T) {
 	}
 
 	for index, pair := range pairs {
-		got := CombineQuads(Quad(pair[0]), Quad(pair[1]))
+		got := txrender.CombineQuads(txrender.Quad(pair[0]), txrender.Quad(pair[1]))
 		want := result.Combined[index]
-		if got != Quad(want) {
+		if got != txrender.Quad(want) {
 			t.Errorf("CombineQuads(%v, %v) = %v, want %v", pair[0], pair[1], got, want)
 		}
 	}
 }
 
 func TestBoxDrawingTables(t *testing.T) {
-	if len(BoxCharacters) != 256 {
-		t.Errorf("len(BoxCharacters) = %d, want 256", len(BoxCharacters))
+	if len(txrender.BoxCharacters) != 256 {
+		t.Errorf("len(BoxCharacters) = %d, want 256", len(txrender.BoxCharacters))
 	}
-	if got := BoxCharacters[Quad{0, 0, 0, 0}]; got != " " {
+	if got := txrender.BoxCharacters[txrender.Quad{0, 0, 0, 0}]; got != " " {
 		t.Errorf("BoxCharacters[0,0,0,0] = %q", got)
 	}
-	if got := BoxCharacters[Quad{1, 1, 1, 1}]; got != "┼" {
+	if got := txrender.BoxCharacters[txrender.Quad{1, 1, 1, 1}]; got != "┼" {
 		t.Errorf("BoxCharacters[1,1,1,1] = %q", got)
 	}
-	if got := CombineQuads(Quad{0, 1, 0, 0}, Quad{0, 0, 0, 1}); got != (Quad{0, 1, 0, 1}) {
+	if got := txrender.CombineQuads(txrender.Quad{0, 1, 0, 0}, txrender.Quad{0, 0, 0, 1}); got != (txrender.Quad{0, 1, 0, 1}) {
 		t.Errorf("CombineQuads = %v", got)
 	}
 }
@@ -268,15 +276,15 @@ func barFromOracleCase(t *testing.T, c barOracleCase) *Bar {
 		opts = append(opts, WithBarWidth(*c.Width))
 	}
 	if len(c.Gradient) > 0 {
-		stops := make([]GradientStop, len(c.Gradient))
+		stops := make([]txcolor.GradientStop, len(c.Gradient))
 		for i, stop := range c.Gradient {
-			color, err := ParseColor(stop.Color)
+			color, err := txcolor.ParseColor(stop.Color)
 			if err != nil {
 				t.Fatalf("parse gradient color: %v", err)
 			}
-			stops[i] = GradientStop{Position: stop.Position, Color: color}
+			stops[i] = txcolor.GradientStop{Position: stop.Position, Color: color}
 		}
-		gradient, err := NewGradient(stops)
+		gradient, err := txcolor.NewGradient(stops)
 		if err != nil {
 			t.Fatalf("NewGradient: %v", err)
 		}
@@ -329,7 +337,7 @@ func TestBarClickableRangesMeta(t *testing.T) {
 		WithBarClickableRange("one", 0, 2),
 		WithBarClickableRange("two", 3, 5),
 	)
-	console := rich.NewConsole(rich.WithWidth(6), rich.WithColorSystem("truecolor"))
+	console := richconsole.NewConsole(richconsole.WithWidth(6), richconsole.WithColorSystem("truecolor"))
 	options := console.Options()
 	segments := console.Render(bar, &options)
 
@@ -445,7 +453,7 @@ func TestDigitsMeasure(t *testing.T) {
 	options := console.Options()
 	digits := NewDigits("12a")
 	got := digits.Measure(console, options)
-	want := rich.Measurement{Minimum: 7, Maximum: 7}
+	want := richcore.Measurement{Minimum: 7, Maximum: 7}
 	if got != want {
 		t.Errorf("Measure = %v, want %v", got, want)
 	}
@@ -557,14 +565,14 @@ func sparklineFromOracleCase(t *testing.T, c sparklineOracleCase) *Sparkline[flo
 		opts = append(opts, WithSparklineHeight[float64](*c.Height))
 	}
 	if c.MinColor != "" {
-		color, err := rich.ParseColor(c.MinColor)
+		color, err := richcolor.ParseColor(c.MinColor)
 		if err != nil {
 			t.Fatalf("parse min color: %v", err)
 		}
 		opts = append(opts, WithSparklineMinColor[float64](color))
 	}
 	if c.MaxColor != "" {
-		color, err := rich.ParseColor(c.MaxColor)
+		color, err := richcolor.ParseColor(c.MaxColor)
 		if err != nil {
 			t.Fatalf("parse max color: %v", err)
 		}
@@ -622,7 +630,7 @@ func TestSparklineOracle(t *testing.T) {
 			t.Errorf("case %d (%+v):\n  Go: %q\n  Py: %q", index, c, got, result.Renders[index])
 		}
 		measure := sparkline.Measure(console, options)
-		gotGet := rich.Measurement{}.Get(console, options, sparkline)
+		gotGet := richcore.Measurement{}.Get(console, options, sparkline)
 		gotMeasure := []int{measure.Minimum, measure.Maximum, gotGet.Minimum, gotGet.Maximum}
 		if !reflect.DeepEqual(gotMeasure, result.Measures[index]) {
 			t.Errorf("case %d measure: got %v, want %v", index, gotMeasure, result.Measures[index])
@@ -713,13 +721,13 @@ func TestGradientOracle(t *testing.T) {
 			renderable = gradient
 		} else {
 			rawStops := c["stops"].([]stop)
-			stops := make([]GradientStop, len(rawStops))
+			stops := make([]txcolor.GradientStop, len(rawStops))
 			for i, rawStop := range rawStops {
-				color, err := ParseColor(rawStop.Color)
+				color, err := txcolor.ParseColor(rawStop.Color)
 				if err != nil {
 					t.Fatalf("parse stop: %v", err)
 				}
-				stops[i] = GradientStop{Position: rawStop.Position, Color: color}
+				stops[i] = txcolor.GradientStop{Position: rawStop.Position, Color: color}
 			}
 			gradient, err := NewLinearGradient(c["angle"].(float64), stops)
 			if err != nil {
@@ -727,7 +735,7 @@ func TestGradientOracle(t *testing.T) {
 			}
 			renderable = gradient
 		}
-		got := renderablesRender(renderable, rich.WithPrintHeight(height), rich.WithPrintWidth(width))
+		got := renderablesRender(renderable, richcore.WithPrintHeight(height), richcore.WithPrintWidth(width))
 		if got != want[index] {
 			t.Errorf("case %d (%v):\n  Go: %q\n  Py: %q", index, c["kind"], got, want[index])
 		}
@@ -741,10 +749,10 @@ func TestNewVerticalGradientErrors(t *testing.T) {
 }
 
 func TestNewLinearGradientErrors(t *testing.T) {
-	if _, err := NewLinearGradient(0, []GradientStop{{Position: 0, Color: Black}}); err == nil {
+	if _, err := NewLinearGradient(0, []txcolor.GradientStop{{Position: 0, Color: txcolor.Black}}); err == nil {
 		t.Errorf("expected error for too few stops")
 	}
-	if _, err := NewLinearGradient(0, []GradientStop{{Position: 0.5, Color: Black}, {Position: 1, Color: White}}); err == nil {
+	if _, err := NewLinearGradient(0, []txcolor.GradientStop{{Position: 0.5, Color: txcolor.Black}, {Position: 1, Color: txcolor.White}}); err == nil {
 		t.Errorf("expected error for first stop not 0")
 	}
 }
@@ -795,7 +803,7 @@ func TestStyledOracle(t *testing.T) {
 		if !ok {
 			end = "\n"
 		}
-		text := rich.NewText(c["text"].(string), rich.WithTextStyle(textStyle), rich.WithTextEnd(end))
+		text := richcore.NewText(c["text"].(string), richcore.WithTextStyle(textStyle), richcore.WithTextEnd(end))
 		styled := NewStyled(text, c["pre"], c["post"])
 		got := renderablesRender(styled)
 		if got != result.Renders[index] {
@@ -851,7 +859,7 @@ func TestTextOpacityOracle(t *testing.T) {
 
 	for index, c := range cases {
 		textStyle, _ := c["style"].(string)
-		text := rich.NewText(c["text"].(string), rich.WithTextStyle(textStyle), rich.WithTextEnd(""))
+		text := richcore.NewText(c["text"].(string), richcore.WithTextStyle(textStyle), richcore.WithTextEnd(""))
 		opacity := c["opacity"].(float64)
 		got := renderablesRender(NewTextOpacity(text, opacity))
 		if got != want[index] {
@@ -901,11 +909,11 @@ func TestTextOpacityNativeANSI(t *testing.T) {
 	options := console.Options()
 	for index, c := range cases {
 		textStyle, _ := c["style"].(string)
-		text := rich.NewText(c["text"].(string), rich.WithTextStyle(textStyle), rich.WithTextEnd(""))
+		text := richcore.NewText(c["text"].(string), richcore.WithTextStyle(textStyle), richcore.WithTextEnd(""))
 		segments := console.Render(text, &options)
-		processed := TextOpacityProcessSegments(segments, c["opacity"].(float64), DefaultTerminalTheme, true)
+		processed := TextOpacityProcessSegments(segments, c["opacity"].(float64), txansi.DefaultTerminalTheme, true)
 		got := console.Capture(func() {
-			console.PrintWith([]any{rich.NewSegments(processed)}, rich.WithPrintEnd(""))
+			console.PrintWith([]any{richcore.NewSegments(processed)}, richcore.WithPrintEnd(""))
 		})
 		if got != want[index] {
 			t.Errorf("case %d (%v):\n  Go: %q\n  Py: %q", index, c, got, want[index])
@@ -914,8 +922,8 @@ func TestTextOpacityNativeANSI(t *testing.T) {
 }
 
 func TestTextOpacityProcessSegmentsDirect(t *testing.T) {
-	segments := []rich.Segment{{Text: "abc"}}
-	got := TextOpacityProcessSegments(segments, 1, DefaultTerminalTheme)
+	segments := []richcore.Segment{{Text: "abc"}}
+	got := TextOpacityProcessSegments(segments, 1, txansi.DefaultTerminalTheme)
 	if !reflect.DeepEqual(got, segments) {
 		t.Errorf("opacity 1 should return segments unchanged: %v", got)
 	}
@@ -954,8 +962,8 @@ for case in data["cases"]:
 print(json.dumps(out))
 `
 
-func tintDimmedMonokaiTheme() *rich.TerminalTheme {
-	normal := []rich.ColorTriplet{
+func tintDimmedMonokaiTheme() *richcolor.TerminalTheme {
+	normal := []richcolor.ColorTriplet{
 		{Red: 58, Green: 61, Blue: 67},
 		{Red: 190, Green: 63, Blue: 72},
 		{Red: 135, Green: 154, Blue: 59},
@@ -965,7 +973,7 @@ func tintDimmedMonokaiTheme() *rich.TerminalTheme {
 		{Red: 87, Green: 143, Blue: 164},
 		{Red: 185, Green: 188, Blue: 186},
 	}
-	bright := []rich.ColorTriplet{
+	bright := []richcolor.ColorTriplet{
 		{Red: 136, Green: 137, Blue: 135},
 		{Red: 251, Green: 0, Blue: 31},
 		{Red: 15, Green: 114, Blue: 47},
@@ -975,9 +983,9 @@ func tintDimmedMonokaiTheme() *rich.TerminalTheme {
 		{Red: 46, Green: 112, Blue: 109},
 		{Red: 253, Green: 255, Blue: 185},
 	}
-	return rich.NewTerminalTheme(
-		rich.ColorTriplet{Red: 25, Green: 25, Blue: 25},
-		rich.ColorTriplet{Red: 185, Green: 188, Blue: 186},
+	return richcolor.NewTerminalTheme(
+		richcolor.ColorTriplet{Red: 25, Green: 25, Blue: 25},
+		richcolor.ColorTriplet{Red: 185, Green: 188, Blue: 186},
 		normal,
 		bright,
 	)
@@ -998,25 +1006,25 @@ func TestTintOracle(t *testing.T) {
 	}
 	want := oracleCall[[]string](t, tintOracleScript, map[string]any{"cases": cases})
 
-	console := rich.NewConsole(rich.WithWidth(80), rich.WithColorSystem("truecolor"), rich.WithForceTerminal(true))
+	console := richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithColorSystem("truecolor"), richconsole.WithForceTerminal(true))
 	options := console.Options()
 	for index, c := range cases {
-		text, err := rich.TextFromMarkup(c["markup"].(string))
+		text, err := richcore.TextFromMarkup(c["markup"].(string))
 		if err != nil {
 			t.Fatalf("TextFromMarkup: %v", err)
 		}
 		segments := console.Render(text, &options)
 		colorValues := c["color"].([]any)
-		color := NewColorAlpha(
+		color := txcolor.NewColorAlpha(
 			colorValues[0].(int), colorValues[1].(int), colorValues[2].(int), colorValues[3].(float64),
 		)
-		theme := DefaultTerminalTheme
+		theme := txansi.DefaultTerminalTheme
 		if c["theme"] == "dimmed" {
 			theme = tintDimmedMonokaiTheme()
 		}
-		background := Transparent
+		background := txcolor.Transparent
 		if bg, ok := c["background"].(string); ok {
-			parsed, err := ParseColor(bg)
+			parsed, err := txcolor.ParseColor(bg)
 			if err != nil {
 				t.Fatalf("parse background: %v", err)
 			}
@@ -1024,7 +1032,7 @@ func TestTintOracle(t *testing.T) {
 		}
 		processed := TintProcessSegments(segments, color, theme, background)
 		got := console.Capture(func() {
-			console.Print(rich.NewSegments(processed))
+			console.Print(richcore.NewSegments(processed))
 		})
 		if got != want[index] {
 			t.Errorf("case %d (%v):\n  Go: %q\n  Py: %q", index, c["markup"], got, want[index])
@@ -1161,11 +1169,11 @@ func TestBackgroundScreenOracle(t *testing.T) {
 
 	for index, c := range cases {
 		rawSegments := c["segments"].([]map[string]any)
-		segments := make([]rich.Segment, 0, len(rawSegments))
+		segments := make([]richcore.Segment, 0, len(rawSegments))
 		for _, raw := range rawSegments {
-			var style *rich.Style
+			var style *richstyle.Style
 			if rawStyle, ok := raw["style"].(map[string]any); ok {
-				s := rich.Style{}
+				s := richstyle.Style{}
 				if colorSpec, ok := rawStyle["color"].(map[string]any); ok {
 					s.Color = backgroundScreenOracleColor(t, colorSpec)
 				}
@@ -1183,18 +1191,18 @@ func TestBackgroundScreenOracle(t *testing.T) {
 				}
 				style = &s
 			}
-			segment := rich.Segment{Text: raw["text"].(string), Style: style}
+			segment := richcore.Segment{Text: raw["text"].(string), Style: style}
 			if controlValue, ok := raw["control"]; ok {
 				if list, isList := controlValue.([]any); isList && len(list) > 0 {
-					segment.Control = make([]rich.ControlCode, len(list))
+					segment.Control = make([]richcore.ControlCode, len(list))
 				} else {
-					segment.Control = []rich.ControlCode{}
+					segment.Control = []richcore.ControlCode{}
 				}
 			}
 			segments = append(segments, segment)
 		}
 		colorValues := c["color"].([]any)
-		color := NewColorAlpha(colorValues[0].(int), colorValues[1].(int), colorValues[2].(int), colorValues[3].(float64))
+		color := txcolor.NewColorAlpha(colorValues[0].(int), colorValues[1].(int), colorValues[2].(int), colorValues[3].(float64))
 		got := BackgroundScreenProcessSegments(segments, color)
 		gotJSON, err := json.Marshal(backgroundScreenDescribeSegments(got))
 		if err != nil {
@@ -1206,14 +1214,14 @@ func TestBackgroundScreenOracle(t *testing.T) {
 	}
 }
 
-func backgroundScreenOracleColor(t *testing.T, spec map[string]any) *rich.Color {
+func backgroundScreenOracleColor(t *testing.T, spec map[string]any) *richcolor.Color {
 	t.Helper()
 	if rgb, ok := spec["rgb"].([]int); ok {
-		color := rich.ColorFromRGB(float64(rgb[0]), float64(rgb[1]), float64(rgb[2]))
+		color := richcolor.ColorFromRGB(float64(rgb[0]), float64(rgb[1]), float64(rgb[2]))
 		return &color
 	}
 	if parsed, ok := spec["parse"].(string); ok {
-		color, err := rich.ParseColor(parsed)
+		color, err := richcolor.ParseColor(parsed)
 		if err != nil {
 			t.Fatalf("parse color: %v", err)
 		}
@@ -1223,7 +1231,7 @@ func backgroundScreenOracleColor(t *testing.T, spec map[string]any) *rich.Color 
 	return nil
 }
 
-func backgroundScreenDescribeSegments(segments []rich.Segment) []map[string]any {
+func backgroundScreenDescribeSegments(segments []richcore.Segment) []map[string]any {
 	result := make([]map[string]any, 0, len(segments))
 	for _, segment := range segments {
 		entry := map[string]any{"text": segment.Text, "control": segment.Control != nil}
@@ -1366,7 +1374,7 @@ func TestRenderablesPyRound(t *testing.T) {
 }
 
 func TestRenderablesOptionsHeight(t *testing.T) {
-	options := rich.ConsoleOptions{MaxHeight: 10}
+	options := richgeometry.ConsoleOptions{MaxHeight: 10}
 	if got := renderablesOptionsHeight(options); got != 10 {
 		t.Errorf("height = %d, want 10", got)
 	}
@@ -1383,17 +1391,17 @@ func TestRenderablesOptionsHeight(t *testing.T) {
 }
 
 func TestRenderablesRichColorRoundTrip(t *testing.T) {
-	color := NewColor(10, 20, 30)
+	color := txcolor.NewColor(10, 20, 30)
 	back := renderablesColorFromRich(renderablesRichColor(color))
 	if back.R != 10 || back.G != 20 || back.B != 30 || back.A != 1 {
 		t.Errorf("round trip = %+v", back)
 	}
-	ansi := NewANSIColor(5)
+	ansi := txcolor.NewANSIColor(5)
 	back = renderablesColorFromRich(renderablesRichColor(ansi))
 	if !back.ANSI.Set || back.ANSI.Index != 5 {
 		t.Errorf("ansi round trip = %+v", back)
 	}
-	if got := renderablesColorFromRich(nil); got != Transparent {
+	if got := renderablesColorFromRich(nil); got != txcolor.Transparent {
 		t.Errorf("nil rich color = %+v, want transparent", got)
 	}
 }
@@ -1403,53 +1411,53 @@ func TestRenderablesRichColorRoundTrip(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 type renderablesFakeAppMethod struct {
-	theme *rich.TerminalTheme
+	theme *richcolor.TerminalTheme
 }
 
-func (a renderablesFakeAppMethod) ANSITheme() *rich.TerminalTheme { return a.theme }
+func (a renderablesFakeAppMethod) ANSITheme() *richcolor.TerminalTheme { return a.theme }
 
 type renderablesFakeAppValue struct {
-	theme rich.TerminalTheme
+	theme richcolor.TerminalTheme
 }
 
-func (a renderablesFakeAppValue) ANSITheme() rich.TerminalTheme { return a.theme }
+func (a renderablesFakeAppValue) ANSITheme() richcolor.TerminalTheme { return a.theme }
 
 type renderablesFakeAppGetter struct {
-	theme *rich.TerminalTheme
+	theme *richcolor.TerminalTheme
 }
 
-func (a renderablesFakeAppGetter) GetANSITheme() *rich.TerminalTheme { return a.theme }
+func (a renderablesFakeAppGetter) GetANSITheme() *richcolor.TerminalTheme { return a.theme }
 
 type renderablesFakeAppField struct {
-	ANSITheme *rich.TerminalTheme
+	ANSITheme *richcolor.TerminalTheme
 }
 
 func TestTextOpacityThemeFromContext(t *testing.T) {
 	custom := tintDimmedMonokaiTheme()
 	ctx := context.Background()
-	if got := renderablesTextOpacityThemeFromContext(ctx); got != DefaultTerminalTheme {
+	if got := renderablesTextOpacityThemeFromContext(ctx); got != txansi.DefaultTerminalTheme {
 		t.Errorf("no active app theme = %p, want default", got)
 	}
-	if got := renderablesTextOpacityTheme(); got != DefaultTerminalTheme {
+	if got := renderablesTextOpacityTheme(); got != txansi.DefaultTerminalTheme {
 		t.Errorf("default theme = %p, want default", got)
 	}
 
 	cases := []struct {
 		name string
 		app  any
-		want *rich.TerminalTheme
+		want *richcolor.TerminalTheme
 	}{
 		{"method pointer", renderablesFakeAppMethod{theme: custom}, custom},
-		{"method nil", renderablesFakeAppMethod{theme: nil}, DefaultTerminalTheme},
+		{"method nil", renderablesFakeAppMethod{theme: nil}, txansi.DefaultTerminalTheme},
 		{"method value", renderablesFakeAppValue{theme: *custom}, custom},
 		{"getter", renderablesFakeAppGetter{theme: custom}, custom},
 		{"field", &renderablesFakeAppField{ANSITheme: custom}, custom},
-		{"field nil", &renderablesFakeAppField{ANSITheme: nil}, DefaultTerminalTheme},
-		{"no theme", struct{}{}, DefaultTerminalTheme},
-		{"nil app", nil, DefaultTerminalTheme},
+		{"field nil", &renderablesFakeAppField{ANSITheme: nil}, txansi.DefaultTerminalTheme},
+		{"no theme", struct{}{}, txansi.DefaultTerminalTheme},
+		{"nil app", nil, txansi.DefaultTerminalTheme},
 	}
 	for _, c := range cases {
-		appCtx := WithActiveApp(context.Background(), c.app)
+		appCtx := txappctx.WithActiveApp(context.Background(), c.app)
 		got := renderablesTextOpacityThemeFromContext(appCtx)
 		if !reflect.DeepEqual(*got, *c.want) {
 			t.Errorf("%s: got %+v, want %+v", c.name, *got, *c.want)
@@ -1459,15 +1467,15 @@ func TestTextOpacityThemeFromContext(t *testing.T) {
 
 func TestTextOpacityMethodProcessSegments(t *testing.T) {
 	opacity := NewTextOpacity("x", 0.5)
-	segments := []rich.Segment{{Text: "abc"}}
-	got := opacity.ProcessSegments(segments, 1, DefaultTerminalTheme)
+	segments := []richcore.Segment{{Text: "abc"}}
+	got := opacity.ProcessSegments(segments, 1, txansi.DefaultTerminalTheme)
 	if !reflect.DeepEqual(got, segments) {
 		t.Errorf("ProcessSegments = %v, want %v", got, segments)
 	}
 }
 
 func TestTextOpacityNilStyleSegments(t *testing.T) {
-	segments := []rich.Segment{{Text: "abc"}}
+	segments := []richcore.Segment{{Text: "abc"}}
 	// A nil style passes through the non-native filter unchanged.
 	got := TextOpacityProcessSegments(segments, 0.5, nil)
 	if len(got) != 1 || got[0].Text != "abc" {
@@ -1481,19 +1489,19 @@ func TestTextOpacityNilStyleSegments(t *testing.T) {
 }
 
 func TestTextOpacityDefaultConsole(t *testing.T) {
-	text := rich.NewText("hi", rich.WithTextStyle("#ff0000 on #00ff00"), rich.WithTextEnd(""))
-	got := NewTextOpacity(text, 0.5).Render(nil, rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	text := richcore.NewText("hi", richcore.WithTextStyle("#ff0000 on #00ff00"), richcore.WithTextEnd(""))
+	got := NewTextOpacity(text, 0.5).Render(nil, richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(got) == 0 {
 		t.Errorf("Render with nil console returned no segments")
 	}
 }
 
 func TestBarGradientEdgeCases(t *testing.T) {
-	gradient, err := NewGradient([]GradientStop{{Position: 0, Color: NewColor(255, 0, 0)}, {Position: 1, Color: NewColor(0, 255, 0)}})
+	gradient, err := txcolor.NewGradient([]txcolor.GradientStop{{Position: 0, Color: txcolor.NewColor(255, 0, 0)}, {Position: 1, Color: txcolor.NewColor(0, 255, 0)}})
 	if err != nil {
 		t.Fatalf("NewGradient: %v", err)
 	}
-	text := rich.NewText("abc", rich.WithTextEnd(""))
+	text := richcore.NewText("abc", richcore.WithTextEnd(""))
 	barApplyGradient(text, gradient, 0)
 	if text.Len() != 3 {
 		t.Errorf("gradient with width 0 changed text")
@@ -1567,7 +1575,7 @@ func TestBarClickableRangeDuplicateName(t *testing.T) {
 
 func TestBarRenderWithNilConsole(t *testing.T) {
 	bar := NewBar(WithBarWidth(4), WithBarHighlightRange(0, 2))
-	segments := bar.Render(nil, rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	segments := bar.Render(nil, richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("Render with nil console returned no segments")
 	}
@@ -1596,7 +1604,7 @@ func TestDigitsAccessors(t *testing.T) {
 	if plain.Style() != nil {
 		t.Errorf("default Style = %v, want nil", plain.Style())
 	}
-	got := plain.Render(nil, rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	got := plain.Render(nil, richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(got) != 6 {
 		t.Errorf("Render with nil console returned %d segments, want 6", len(got))
 	}
@@ -1639,8 +1647,8 @@ func TestSparklineNilSummaryAndColors(t *testing.T) {
 	// NewSparkline, and zero-value fields are covered by direct construction.
 	sparkline := &Sparkline[int]{
 		Data:            []int{1, 2},
-		MinColor:        rich.StyleFromColor(rich.ColorFromRGB(0, 255, 0)),
-		MaxColor:        rich.StyleFromColor(rich.ColorFromRGB(255, 0, 0)),
+		MinColor:        richstyle.StyleFromColor(richcolor.ColorFromRGB(0, 255, 0)),
+		MaxColor:        richstyle.StyleFromColor(richcolor.ColorFromRGB(255, 0, 0)),
 		SummaryFunction: sparklineMax[int],
 	}
 	console := renderablesTestConsole()
@@ -1657,7 +1665,7 @@ func TestNewVerticalGradientSecondColorError(t *testing.T) {
 }
 
 func TestLinearGradientZeroWidthPanics(t *testing.T) {
-	gradient, err := NewLinearGradient(0, []GradientStop{{Position: 0, Color: Black}, {Position: 1, Color: White}})
+	gradient, err := NewLinearGradient(0, []txcolor.GradientStop{{Position: 0, Color: txcolor.Black}, {Position: 1, Color: txcolor.White}})
 	if err != nil {
 		t.Fatalf("NewLinearGradient: %v", err)
 	}
@@ -1666,16 +1674,16 @@ func TestLinearGradientZeroWidthPanics(t *testing.T) {
 			t.Errorf("expected panic for width 0")
 		}
 	}()
-	gradient.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 0, MaxHeight: 1})
+	gradient.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 0, MaxHeight: 1})
 }
 
 func TestBlendColorsCacheAndNilTheme(t *testing.T) {
 	filter := newRenderablesANSIToTruecolor(nil)
-	if filter.theme != DefaultTerminalTheme {
+	if filter.theme != txansi.DefaultTerminalTheme {
 		t.Errorf("nil theme should default to DefaultTerminalTheme")
 	}
-	bg := rich.ColorFromRGB(0, 0, 0)
-	fg := rich.ColorFromRGB(255, 0, 0)
+	bg := richcolor.ColorFromRGB(0, 0, 0)
+	fg := richcolor.ColorFromRGB(255, 0, 0)
 	first := renderablesBlendedStyle(bg, fg, 0.5)
 	second := renderablesBlendedStyle(bg, fg, 0.5)
 	if !first.Equal(second) {
@@ -1684,17 +1692,17 @@ func TestBlendColorsCacheAndNilTheme(t *testing.T) {
 }
 
 func TestTintHelpers(t *testing.T) {
-	tint := NewTint("renderable", NewColorAlpha(0, 100, 0, 0.5))
+	tint := NewTint("renderable", txcolor.NewColorAlpha(0, 100, 0, 0.5))
 	if tint.Renderable != "renderable" || tint.Color.A != 0.5 {
 		t.Errorf("NewTint = %+v", tint)
 	}
-	segments := []rich.Segment{
-		{Text: "foo", Style: &rich.Style{Color: &rich.Color{HasTriplet: true, Triplet: rich.ColorTriplet{Red: 170, Green: 187, Blue: 204}}}},
+	segments := []richcore.Segment{
+		{Text: "foo", Style: &richstyle.Style{Color: &richcolor.Color{HasTriplet: true, Triplet: richcolor.ColorTriplet{Red: 170, Green: 187, Blue: 204}}}},
 		{Text: "\n"},
 		{Text: "nil-style"},
-		{Text: "ctl", Control: []rich.ControlCode{{}}},
+		{Text: "ctl", Control: []richcore.ControlCode{{}}},
 	}
-	got := tint.ProcessSegments(segments, DefaultTerminalTheme)
+	got := tint.ProcessSegments(segments, txansi.DefaultTerminalTheme)
 	if len(got) != 4 {
 		t.Fatalf("ProcessSegments returned %d segments, want 4", len(got))
 	}
@@ -1716,19 +1724,19 @@ type renderablesFakeCompositorAny struct {
 func (f renderablesFakeCompositorAny) Compositor() any { return f.renderable }
 
 type renderablesFakeCompositorRenderable struct {
-	renderable rich.Renderable
+	renderable richcore.Renderable
 }
 
-func (f renderablesFakeCompositorRenderable) Compositor() rich.Renderable { return f.renderable }
+func (f renderablesFakeCompositorRenderable) Compositor() richcore.Renderable { return f.renderable }
 
 // renderablesLegacyText adapts a go-rich *Text (which implements the split
-// core.Renderable protocol) to the legacy rich.Renderable protocol that takes
-// a concrete *rich.Console.
+// core.Renderable protocol) to the same core.Renderable protocol taking the
+// core.Console interface.
 type renderablesLegacyText struct {
-	text *rich.Text
+	text *richcore.Text
 }
 
-func (r renderablesLegacyText) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (r renderablesLegacyText) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	return r.text.Render(console, options)
 }
 
@@ -1737,9 +1745,9 @@ type renderablesFakeScreenField struct {
 }
 
 func TestBackgroundScreenMethodsAndRender(t *testing.T) {
-	color := NewColorAlpha(0, 100, 0, 0.5)
+	color := txcolor.NewColorAlpha(0, 100, 0, 0.5)
 	screen := &BackgroundScreen{Screen: nil, Color: color}
-	got := screen.ProcessSegments([]rich.Segment{{Text: "x", Style: &rich.Style{}}}, color)
+	got := screen.ProcessSegments([]richcore.Segment{{Text: "x", Style: &richstyle.Style{}}}, color)
 	if len(got) != 1 {
 		t.Errorf("ProcessSegments returned %d segments", len(got))
 	}
@@ -1747,63 +1755,63 @@ func TestBackgroundScreenMethodsAndRender(t *testing.T) {
 		t.Errorf("NewBackgroundScreen did not set color")
 	}
 
-	text := rich.NewText("hello", rich.WithTextStyle("#ff0000 on #00ff00"), rich.WithTextEnd(""))
+	text := richcore.NewText("hello", richcore.WithTextStyle("#ff0000 on #00ff00"), richcore.WithTextEnd(""))
 
-	// Screen implements rich.Renderable directly.
+	// Screen implements richcore.Renderable directly.
 	direct := NewBackgroundScreen(text, color)
-	segments := direct.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	segments := direct.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("direct Render returned no segments")
 	}
 
 	// Screen exposes Compositor() any.
 	anyScreen := NewBackgroundScreen(renderablesFakeCompositorAny{renderable: text}, color)
-	segments = anyScreen.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	segments = anyScreen.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("Compositor() any Render returned no segments")
 	}
 
-	// Screen exposes Compositor() rich.Renderable.
+	// Screen exposes Compositor() richcore.Renderable.
 	renderableScreen := NewBackgroundScreen(renderablesFakeCompositorRenderable{renderable: renderablesLegacyText{text: text}}, color)
-	segments = renderableScreen.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	segments = renderableScreen.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("Compositor() Renderable Render returned no segments")
 	}
 
 	// Screen exposes an exported Compositor field.
 	fieldScreen := NewBackgroundScreen(&renderablesFakeScreenField{Compositor: text}, color)
-	segments = fieldScreen.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
+	segments = fieldScreen.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25})
 	if len(segments) == 0 {
 		t.Errorf("Compositor field Render returned no segments")
 	}
 
 	// No compositor yields no segments.
 	empty := NewBackgroundScreen(nil, color)
-	if got := empty.Render(renderablesTestConsole(), rich.ConsoleOptions{MaxWidth: 80, MaxHeight: 25}); len(got) != 0 {
+	if got := empty.Render(renderablesTestConsole(), richgeometry.ConsoleOptions{MaxWidth: 80, MaxHeight: 25}); len(got) != 0 {
 		t.Errorf("nil screen Render = %v", got)
 	}
 }
 
 func TestBlankColorVariants(t *testing.T) {
-	blank, err := NewBlank(NewColor(1, 2, 3))
+	blank, err := NewBlank(txcolor.NewColor(1, 2, 3))
 	if err != nil {
 		t.Fatalf("NewBlank(Color): %v", err)
 	}
-	if blank.RichStyle().Bgcolor == nil || blank.RichStyle().Bgcolor.Triplet != (rich.ColorTriplet{Red: 1, Green: 2, Blue: 3}) {
+	if blank.RichStyle().Bgcolor == nil || blank.RichStyle().Bgcolor.Triplet != (richcolor.ColorTriplet{Red: 1, Green: 2, Blue: 3}) {
 		t.Errorf("blank bgcolor = %v", blank.RichStyle().Bgcolor)
 	}
-	pointer := NewColor(4, 5, 6)
+	pointer := txcolor.NewColor(4, 5, 6)
 	blank, err = NewBlank(&pointer)
 	if err != nil {
 		t.Fatalf("NewBlank(*Color): %v", err)
 	}
-	if blank.RichStyle().Bgcolor == nil || blank.RichStyle().Bgcolor.Triplet != (rich.ColorTriplet{Red: 4, Green: 5, Blue: 6}) {
+	if blank.RichStyle().Bgcolor == nil || blank.RichStyle().Bgcolor.Triplet != (richcolor.ColorTriplet{Red: 4, Green: 5, Blue: 6}) {
 		t.Errorf("blank bgcolor = %v", blank.RichStyle().Bgcolor)
 	}
 	if blank, err = NewBlank(nil); err != nil || blank == nil {
 		t.Errorf("NewBlank(nil) = %v, %v", blank, err)
 	}
-	var nilColor *Color
+	var nilColor *txcolor.Color
 	if blank, err = NewBlank(nilColor); err != nil || blank == nil {
 		t.Errorf("NewBlank(nil *Color) = %v, %v", blank, err)
 	}
@@ -1814,29 +1822,29 @@ func TestBlankColorVariants(t *testing.T) {
 
 func TestCombineQuadsCacheReuseAndReset(t *testing.T) {
 	// Repeat the same pair to exercise the cache hit path.
-	want := Quad{1, 2, 3, 1}
+	want := txrender.Quad{1, 2, 3, 1}
 	for i := 0; i < 3; i++ {
-		if got := CombineQuads(Quad{1, 2, 3, 0}, Quad{0, 0, 0, 1}); got != want {
+		if got := txrender.CombineQuads(txrender.Quad{1, 2, 3, 0}, txrender.Quad{0, 0, 0, 1}); got != want {
 			t.Errorf("CombineQuads = %v, want %v", got, want)
 		}
 	}
 	// Fill the cache beyond its limit to exercise the reset path.
-	quads := make([]Quad, 0, 256)
+	quads := make([]txrender.Quad, 0, 256)
 	for a := 0; a < 4; a++ {
 		for b := 0; b < 4; b++ {
 			for c := 0; c < 4; c++ {
 				for d := 0; d < 4; d++ {
-					quads = append(quads, Quad{a, b, c, d})
+					quads = append(quads, txrender.Quad{a, b, c, d})
 				}
 			}
 		}
 	}
 	for round := 0; round < 5; round++ {
 		for index := range quads {
-			CombineQuads(quads[index], quads[(index+round)%len(quads)])
+			txrender.CombineQuads(quads[index], quads[(index+round)%len(quads)])
 		}
 	}
-	if got := CombineQuads(Quad{0, 1, 0, 2}, Quad{1, 0, 3, 0}); got != (Quad{1, 1, 3, 2}) {
+	if got := txrender.CombineQuads(txrender.Quad{0, 1, 0, 2}, txrender.Quad{1, 0, 3, 0}); got != (txrender.Quad{1, 1, 3, 2}) {
 		t.Errorf("CombineQuads after reset = %v", got)
 	}
 }

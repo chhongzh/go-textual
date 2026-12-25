@@ -11,7 +11,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcells "github.com/chhongzh/go-textualize/cells"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -1499,7 +1500,7 @@ func (w *WrappedDocument) GetTargetDocumentColumn(lineIndex int, xOffset int, yO
 // WrappedDocument.get_sections).
 func (w *WrappedDocument) GetSections(lineIndex int) []string {
 	lineOffsets := w.wrapOffsets[lineIndex]
-	text := rich.NewText(w.Document.At(lineIndex), rich.WithTextEnd(""))
+	text := richcore.NewText(w.Document.At(lineIndex), richcore.WithTextEnd(""))
 	lines := text.Divide(lineOffsets...)
 	result := make([]string, 0, lines.Len())
 	for _, line := range lines.All() {
@@ -2113,7 +2114,7 @@ func WithTextAreaHighlightCursorLine(highlightCursorLine bool) TextAreaOption {
 
 // WithTextAreaPlaceholder sets the placeholder content shown when the text
 // area is empty (Python's placeholder=). placeholder may be a string, *Content
-// or *rich.Text.
+// or *richcore.Text.
 func WithTextAreaPlaceholder(placeholder any) TextAreaOption {
 	return func(config *textAreaConfig) { config.placeholder = placeholder }
 }
@@ -2750,7 +2751,7 @@ func (t *TextArea) HideSuggestionOnBlurReactive() *txreactive.Reactive[bool] {
 
 // Placeholder returns the placeholder shown when the TextArea is empty
 // (Python's placeholder reactive). The value may be a string, *Content or
-// *rich.Text.
+// *richcore.Text.
 func (t *TextArea) Placeholder() any { return t.placeholderReactive.Get() }
 
 // SetPlaceholder sets the placeholder.
@@ -3259,9 +3260,9 @@ func (t *TextArea) CheckConsumeKey(key string, character *string) bool {
 
 // GetLine retrieves the line at the given line index as a rich Text
 // (Python's get_line).
-func (t *TextArea) GetLine(lineIndex int) *rich.Text {
+func (t *TextArea) GetLine(lineIndex int) *richcore.Text {
 	lineString := t.Document.GetLine(lineIndex)
-	return rich.NewText(lineString, rich.WithTextEnd(""), rich.WithTextNoWrap(true))
+	return richcore.NewText(lineString, richcore.WithTextEnd(""), richcore.WithTextNoWrap(true))
 }
 
 // Refresh requests a refresh of the widget (Python's Widget.refresh). It
@@ -3353,7 +3354,7 @@ func (t *TextArea) placeholderTruthy() bool {
 		return value != nil && value.Bool()
 	case Content:
 		return value.Bool()
-	case *rich.Text:
+	case *richcore.Text:
 		return value != nil && value.Plain() != ""
 	default:
 		return true
@@ -3362,7 +3363,7 @@ func (t *TextArea) placeholderTruthy() bool {
 
 // taStyleTruthy reports whether a rich style pointer is truthy (a nil or null
 // style is falsy, matching rich's Style.__bool__).
-func taStyleTruthy(style *rich.Style) bool {
+func taStyleTruthy(style *richstyle.Style) bool {
 	return style != nil && !style.IsNull()
 }
 
@@ -3512,7 +3513,7 @@ func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 	selectionBottomRow, selectionBottomColumn := selectionBottom.Row, selectionBottom.Column
 
 	highlightCursorLine := t.HighlightCursorLine() && t.hasCursor()
-	var cursorLineStyle *rich.Style
+	var cursorLineStyle *richstyle.Style
 	if theme != nil && highlightCursorLine {
 		cursorLineStyle = theme.CursorLineStyle
 	}
@@ -3551,7 +3552,7 @@ func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 	}
 
 	// Stylize the line the cursor is currently on.
-	var lineStylePtr *rich.Style
+	var lineStylePtr *richstyle.Style
 	if cursorRow == lineIndex && t.HighlightCursorLine() {
 		lineStylePtr = cursorLineStyle
 	} else if theme != nil {
@@ -3570,7 +3571,7 @@ func (t *TextArea) renderLineInternal(y int) *txrender.Strip {
 // applySelectionStyle applies the selection highlight to line when it
 // intersects the selection range.
 func applySelectionStyle(
-	line *rich.Text,
+	line *richcore.Text,
 	theme *TextAreaTheme,
 	start, end Location,
 	lineIndex int,
@@ -3590,7 +3591,7 @@ func applySelectionStyle(
 }
 
 // taThemeSelectionStyle returns theme.SelectionStyle, if any.
-func taThemeSelectionStyle(theme *TextAreaTheme) *rich.Style {
+func taThemeSelectionStyle(theme *TextAreaTheme) *richstyle.Style {
 	if theme == nil {
 		return nil
 	}
@@ -3600,8 +3601,8 @@ func taThemeSelectionStyle(theme *TextAreaTheme) *rich.Style {
 // applySelectionRange highlights line according to where it falls in the
 // selection.
 func applySelectionRange(
-	line *rich.Text,
-	selectionStyle *rich.Style,
+	line *richcore.Text,
+	selectionStyle *richstyle.Style,
 	lineIndex, cursorRow, lineCharacterCount int,
 	selectionTopRow, selectionTopColumn int,
 	selectionBottomRow, selectionBottomColumn int,
@@ -3610,7 +3611,7 @@ func applySelectionRange(
 	case lineCharacterCount == 0 && lineIndex != cursorRow:
 		// A simple highlight to show empty lines are included in the selection.
 		line.SetPlain("▌")
-		line.Stylize(rich.NewStyle(rich.WithColor(selectionStyle.Bgcolor)))
+		line.Stylize(richstyle.NewStyle(richstyle.WithColor(selectionStyle.Bgcolor)))
 	case lineIndex == selectionTopRow && selectionTopRow == selectionBottomRow:
 		// Selection within a single line.
 		line.Stylize(*selectionStyle, selectionTopColumn, selectionBottomColumn)
@@ -3625,7 +3626,7 @@ func applySelectionRange(
 }
 
 // applySyntaxHighlights applies tree-sitter syntax highlights to line.
-func (t *TextArea) applySyntaxHighlights(line *rich.Text, theme *TextAreaTheme, lineIndex int) {
+func (t *TextArea) applySyntaxHighlights(line *richcore.Text, theme *TextAreaTheme, lineIndex int) {
 	if len(t.highlights) == 0 || theme == nil {
 		return
 	}
@@ -3659,11 +3660,11 @@ func syntaxHighlightEndCodepoint(byteToCodepoint map[int]int, highlight TextArea
 // applyCursorHighlights applies bracket, suggestion and cursor highlighting
 // for the line. It returns the (possibly rebuilt) line.
 func (t *TextArea) applyCursorHighlights(
-	line *rich.Text,
+	line *richcore.Text,
 	theme *TextAreaTheme,
 	lineIndex, cursorRow, cursorColumn int,
 	hasCursor, selectionEmpty bool,
-) *rich.Text {
+) *richcore.Text {
 	matchingBracket := t.matchingBracketLocation
 	drawMatchedBrackets := hasCursor && t.MatchCursorBracket() && matchingBracket != nil && selectionEmpty
 	if cursorRow == lineIndex {
@@ -3676,11 +3677,11 @@ func (t *TextArea) applyCursorHighlights(
 }
 
 // applyCursorBracketHighlight highlights the bracket under the cursor.
-func applyCursorBracketHighlight(line *rich.Text, theme *TextAreaTheme, cursorColumn int, drawMatchedBrackets bool) {
+func applyCursorBracketHighlight(line *richcore.Text, theme *TextAreaTheme, cursorColumn int, drawMatchedBrackets bool) {
 	if !drawMatchedBrackets {
 		return
 	}
-	var matchingBracketStyle *rich.Style
+	var matchingBracketStyle *richstyle.Style
 	if theme != nil {
 		matchingBracketStyle = theme.BracketMatchingStyle
 	}
@@ -3690,24 +3691,24 @@ func applyCursorBracketHighlight(line *rich.Text, theme *TextAreaTheme, cursorCo
 }
 
 // applyCursorSuggestion inserts the suggestion at the cursor position.
-func (t *TextArea) applyCursorSuggestion(line *rich.Text, cursorColumn int) *rich.Text {
+func (t *TextArea) applyCursorSuggestion(line *richcore.Text, cursorColumn int) *richcore.Text {
 	if t.Suggestion() == "" || (!t.HasFocus() && t.HideSuggestionOnBlur()) {
 		return line
 	}
 	suggestionStyle := taComponentRichStyle(t, []string{TextAreaSuggestionComponent}, false)
-	return rich.TextAssemble([]any{
+	return richcore.TextAssemble([]any{
 		line.GetItemSlice(0, cursorColumn),
-		rich.TextPart{Text: t.Suggestion(), Style: suggestionStyle},
+		richcore.TextPart{Text: t.Suggestion(), Style: suggestionStyle},
 		line.GetItemSlice(cursorColumn, line.Len()),
 	})
 }
 
 // applyCursorStyle styles the cursor cell.
-func (t *TextArea) applyCursorStyle(line *rich.Text, theme *TextAreaTheme, cursorColumn int) {
+func (t *TextArea) applyCursorStyle(line *richcore.Text, theme *TextAreaTheme, cursorColumn int) {
 	if !t.drawCursor() {
 		return
 	}
-	var cursorStyle *rich.Style
+	var cursorStyle *richstyle.Style
 	if theme != nil {
 		cursorStyle = theme.CursorStyle
 	}
@@ -3719,7 +3720,7 @@ func (t *TextArea) applyCursorStyle(line *rich.Text, theme *TextAreaTheme, curso
 // applyPartnerBracketHighlight highlights the matching bracket when it is on
 // the same line.
 func applyPartnerBracketHighlight(
-	line *rich.Text,
+	line *richcore.Text,
 	theme *TextAreaTheme,
 	lineIndex int,
 	matchingBracket *Location,
@@ -3738,7 +3739,7 @@ func (t *TextArea) gutterSegmentsForLine(
 	theme *TextAreaTheme,
 	lineIndex, sectionOffset, gutterWidth, cursorRow int,
 	highlightCursorLine bool,
-) []rich.Segment {
+) []richcore.Segment {
 	if !t.ShowLineNumbers() {
 		return nil
 	}
@@ -3749,11 +3750,11 @@ func (t *TextArea) gutterSegmentsForLine(
 		gutterContent = strconv.Itoa(lineIndex + t.LineNumberStart())
 	}
 	gutterText := fmt.Sprintf("%*s  ", gutterWidthNoMargin, gutterContent)
-	return []rich.Segment{{Text: gutterText, Style: gutterStyle}}
+	return []richcore.Segment{{Text: gutterText, Style: gutterStyle}}
 }
 
 // taGutterStyle returns the gutter style for the given line.
-func taGutterStyle(theme *TextAreaTheme, cursorLine bool) *rich.Style {
+func taGutterStyle(theme *TextAreaTheme, cursorLine bool) *richstyle.Style {
 	if theme == nil {
 		return nil
 	}
@@ -3765,7 +3766,7 @@ func taGutterStyle(theme *TextAreaTheme, cursorLine bool) *rich.Style {
 
 // wrapRenderedLine splits line into wrapped sections and expands tabs in the
 // selected section.
-func (t *TextArea) wrapRenderedLine(line *rich.Text, wrappedDocument *WrappedDocument, lineIndex, sectionOffset int) *rich.Text {
+func (t *TextArea) wrapRenderedLine(line *richcore.Text, wrappedDocument *WrappedDocument, lineIndex, sectionOffset int) *richcore.Text {
 	wrapOffsets := wrappedDocument.GetOffsets(lineIndex)
 	if len(wrapOffsets) == 0 {
 		line.ExpandTabs(t.IndentWidth())

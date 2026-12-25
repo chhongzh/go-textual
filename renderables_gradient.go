@@ -3,7 +3,10 @@ package textual
 import (
 	"math"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -31,8 +34,8 @@ func NewVerticalGradient(color1, color2 string) (*VerticalGradient, error) {
 	return &VerticalGradient{Color1: first, Color2: second}, nil
 }
 
-// Render implements [rich.Renderable]. It mirrors VerticalGradient.__rich_console__.
-func (g *VerticalGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors VerticalGradient.__rich_console__.
+func (g *VerticalGradient) Render(_ richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	width := options.MaxWidth
 	height := renderablesOptionsHeight(options)
 	color1 := g.Color1
@@ -41,17 +44,17 @@ func (g *VerticalGradient) Render(_ *rich.Console, options rich.ConsoleOptions) 
 	defaultRichColor := renderablesRichColor(defaultColor)
 	richColor1 := renderablesRichColor(color1)
 
-	segments := make([]rich.Segment, 0, max(height, 0))
+	segments := make([]richcore.Segment, 0, max(height, 0))
 	for y := 0; y < height; y++ {
-		var background *rich.Color
+		var background *richcolor.Color
 		if height > 1 {
 			lineColor := color1.Blend(color2, float64(y)/float64(height-1))
 			background = renderablesRichColor(lineColor)
 		} else {
 			background = richColor1
 		}
-		lineStyle := rich.StyleFromColor(defaultRichColor, background)
-		segments = append(segments, rich.Segment{
+		lineStyle := richstyle.StyleFromColor(defaultRichColor, background)
+		segments = append(segments, richcore.Segment{
 			Text:  renderablesRepeat(" ", width) + "\n",
 			Style: &lineStyle,
 		})
@@ -89,8 +92,8 @@ func NewLinearGradient(angle float64, stops []txcolor.GradientStop) (*LinearGrad
 	}, nil
 }
 
-// Render implements [rich.Renderable]. It mirrors LinearGradient.__rich_console__.
-func (g *LinearGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors LinearGradient.__rich_console__.
+func (g *LinearGradient) Render(_ richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	width := options.MaxWidth
 	height := renderablesOptionsHeight(options)
 
@@ -106,12 +109,12 @@ func (g *LinearGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []
 	centerX := float64(width) / 2
 	centerY := float64(height)
 
-	newLine := rich.SegmentLine()
-	getColor := func(position float64) *rich.Color {
+	newLine := richcore.SegmentLine()
+	getColor := func(position float64) *richcolor.Color {
 		return renderablesRichColor(g.ColorGradient.GetColor(position))
 	}
 
-	segments := make([]rich.Segment, 0)
+	segments := make([]richcore.Segment, 0)
 	for lineY := 0; lineY < height; lineY++ {
 		pointY := float64(lineY)*2 - centerY
 		pointX := 0.0 - centerX
@@ -124,19 +127,19 @@ func (g *LinearGradient) Render(_ *rich.Console, options rich.ConsoleOptions) []
 
 		if math.Abs(deltaX) < 0.0001 {
 			// Special case for verticals.
-			lineStyle := rich.StyleFromColor(getColor(x1), getColor(x2))
-			segments = append(segments, rich.Segment{
+			lineStyle := richstyle.StyleFromColor(getColor(x1), getColor(x2))
+			segments = append(segments, richcore.Segment{
 				Text:  renderablesRepeat("▀", width),
 				Style: &lineStyle,
 			})
 		} else {
 			for x := 0; x < width; x++ {
 				offset := float64(x) * deltaX
-				lineStyle := rich.StyleFromColor(
+				lineStyle := richstyle.StyleFromColor(
 					getColor(x1+offset),
 					getColor(x2+offset),
 				)
-				segments = append(segments, rich.Segment{
+				segments = append(segments, richcore.Segment{
 					Text:  "▀",
 					Style: &lineStyle,
 				})

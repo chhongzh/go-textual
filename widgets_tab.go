@@ -152,7 +152,7 @@ func (t *Tab) Init(owner any, options ...WidgetOption) {
 
 // NewTab creates a Tab.
 //
-// label may be a string (parsed as markup), a *Content or a *rich.Text. The
+// label may be a string (parsed as markup), a *Content or a *richcore.Text. The
 // options are WidgetOption values (name, id, classes, disabled).
 func NewTab(label any, options ...WidgetOption) *Tab {
 	tab := &Tab{}
@@ -194,7 +194,7 @@ func (t *Tab) Label() *Content {
 }
 
 // SetLabel sets the label for the tab (Python's Tab.label setter). label may
-// be a string, *Content or *rich.Text.
+// be a string, *Content or *richcore.Text.
 func (t *Tab) SetLabel(label any) error {
 	content, err := ContentFromText(label)
 	if err != nil {

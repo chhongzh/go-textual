@@ -4,7 +4,12 @@ import (
 	"errors"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // These tests cover edge branches in widgets_list_view.go and
@@ -51,12 +56,12 @@ func (ccwVisualPrompt) Visualize() Visual { return ccwNilStripVisual{} }
 
 type ccwNilStripVisual struct{}
 
-func (ccwNilStripVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
-	return []*Strip{nil}
+func (ccwNilStripVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
+	return []*txrender.Strip{nil}
 }
-func (ccwNilStripVisual) GetOptimalWidth(rules RulesMap, containerWidth int) int { return 1 }
-func (ccwNilStripVisual) GetMinimalWidth(rules RulesMap) int                     { return 1 }
-func (ccwNilStripVisual) GetHeight(rules RulesMap, width int) int                { return 1 }
+func (ccwNilStripVisual) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int { return 1 }
+func (ccwNilStripVisual) GetMinimalWidth(rules txcss.RulesMap) int                     { return 1 }
+func (ccwNilStripVisual) GetHeight(rules txcss.RulesMap, width int) int                { return 1 }
 
 func TestCoverageListViewHelpersAndNil(t *testing.T) {
 	// Optional value conversions.
@@ -205,7 +210,7 @@ func TestCoverageListViewHelpersAndNil(t *testing.T) {
 		t.Errorf("awaitRemovalTasks(nil) = %v", err)
 	}
 	sentinel := errors.New("task failed")
-	tasks := &AwaitRemove{Tasks: []Awaitable{
+	tasks := &AwaitRemove{Tasks: []txreactive.Awaitable{
 		nil,
 		AwaitableFunc(func() error { return nil }),
 		AwaitableFunc(func() error { return sentinel }),
@@ -268,11 +273,11 @@ func TestCoverageOptionListHelpers(t *testing.T) {
 	if optionPromptRepr(nil) != "None" {
 		t.Errorf("optionPromptRepr(nil) = %q", optionPromptRepr(nil))
 	}
-	var nilText *rich.Text
+	var nilText *richcore.Text
 	if optionPromptRepr(nilText) != "None" {
 		t.Errorf("optionPromptRepr(nil text) = %q", optionPromptRepr(nilText))
 	}
-	text := rich.NewText("hello")
+	text := richcore.NewText("hello")
 	if got := optionPromptRepr(text); got != "Text('hello')" {
 		t.Errorf("optionPromptRepr(text) = %q", got)
 	}
@@ -444,19 +449,19 @@ func TestCoverageOptionListHelpers(t *testing.T) {
 	}
 	// getContentWidth and rendering with component padding and nil visuals.
 	widthList := NewOptionList("a", "bb")
-	if width := widthList.GetContentWidth(Size{Width: 10}, Size{Width: 10}); width <= 0 {
+	if width := widthList.GetContentWidth(txgeom.Size{Width: 10}, txgeom.Size{Width: 10}); width <= 0 {
 		t.Errorf("GetContentWidth = %d", width)
 	}
 	nilVisualList := NewOptionList(ccwNilVisualPrompt{}, "bbb")
-	if width := nilVisualList.GetContentWidth(Size{Width: 10}, Size{Width: 10}); width <= 0 {
+	if width := nilVisualList.GetContentWidth(txgeom.Size{Width: 10}, txgeom.Size{Width: 10}); width <= 0 {
 		t.Errorf("GetContentWidth with nil visual = %d", width)
 	}
-	compStyles := NewStyles()
-	if err := compStyles.SetPadding(Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}); err != nil {
+	compStyles := txcss.NewStyles()
+	if err := compStyles.SetPadding(txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}); err != nil {
 		t.Errorf("SetPadding error = %v", err)
 	}
 	paddedList := NewOptionList("a")
-	paddedList.ComponentStyles()[OptionListOptionComponent] = NewRenderStyles(nil, compStyles, nil)
+	paddedList.ComponentStyles()[OptionListOptionComponent] = txcss.NewRenderStyles(nil, compStyles, nil)
 	_ = paddedList.getOptionRender(paddedList.Options()[0], NullStyle)
 	visualList := NewOptionList(&Option{Prompt: ccwVisualPrompt{}})
 	visualList.mu.Lock()
@@ -516,9 +521,9 @@ func TestCoverageOptionListHelpers(t *testing.T) {
 	_ = lineList.RenderLine(0)
 
 	// movePage early returns and ActionSelect invalid index.
-	NewOptionList().movePage(DirectionForward)
+	NewOptionList().movePage(txnavigation.DirectionForward)
 	unmounted := NewOptionList("a", "b")
-	unmounted.movePage(DirectionForward)
+	unmounted.movePage(txnavigation.DirectionForward)
 	invalid := NewOptionList("a")
 	_ = invalid.SetHighlightedIndex(0)
 	invalid.mu.Lock()
@@ -547,7 +552,7 @@ func TestCoverageListViewAppEdges(t *testing.T) {
 					complete := list.RemoveItems([]int{99})
 					if complete == nil {
 						t.Errorf("RemoveItems(99) returned nil")
-					} else if err := complete.Await(); !errors.Is(err, errListIndexOutOfRange) {
+					} else if err := complete.Await(); !errors.Is(err, txcss.ErrListIndexOutOfRange) {
 						t.Errorf("RemoveItems(99) error = %v", err)
 					}
 					dupA := NewListItem(NewLabel("a"), WithID("dup-id"))
@@ -572,7 +577,7 @@ func TestCoverageOptionListAppEdges(t *testing.T) {
 		wllPump(t, pilot, app.Screen(), func() {
 			list.updateLines()
 			_ = list.RenderLine(0)
-			_ = list.RenderLines(Region{X: 0, Y: 0, Width: 20, Height: 8})
+			_ = list.RenderLines(txgeom.Region{X: 0, Y: 0, Width: 20, Height: 8})
 		})
 		return nil
 	})

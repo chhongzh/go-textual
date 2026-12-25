@@ -5,7 +5,8 @@ package cells
 import (
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richcore "github.com/chhongzh/go-rich/core"
 )
 
 // TabSection is a section of a line which precedes a tab character: the text
@@ -81,7 +82,7 @@ func GetTabWidths(line string, tabSize ...int) []TabSection {
 		if strings.HasSuffix(match, "\t") {
 			// Remove the tab, and check the width of the rest of the line.
 			match = match[:len(match)-1]
-			cellPosition += rich.CellLen(match)
+			cellPosition += richcells.CellLen(match)
 			// Now move along the line by the width of the tab.
 			tabRemainder := cellPosition % size
 			expansionWidth = size - tabRemainder
@@ -116,13 +117,13 @@ func ExpandTabsInline(line string, tabSize ...int) string {
 // integer in the tabWidths list. Consequently, the length of tabWidths should
 // match the number of tab characters in line. If line contains no tabs, it is
 // returned unchanged.
-func ExpandTextTabsFromWidths(line *rich.Text, tabWidths []int) *rich.Text {
+func ExpandTextTabsFromWidths(line *richcore.Text, tabWidths []int) *richcore.Text {
 	if line == nil || !strings.Contains(line.Plain(), "\t") {
 		return line
 	}
-	parts := line.Split("\t", rich.SplitOptions{IncludeSeparator: true})
+	parts := line.Split("\t", richcore.SplitOptions{IncludeSeparator: true})
 	widthIndex := 0
-	newParts := make([]*rich.Text, 0, parts.Len())
+	newParts := make([]*richcore.Text, 0, parts.Len())
 	for _, part := range parts.All() {
 		plain := part.Plain()
 		if strings.HasSuffix(plain, "\t") {
@@ -136,6 +137,6 @@ func ExpandTextTabsFromWidths(line *rich.Text, tabWidths []int) *rich.Text {
 		}
 		newParts = append(newParts, part)
 	}
-	separator := rich.NewText("", rich.WithTextEnd(""))
+	separator := richcore.NewText("", richcore.WithTextEnd(""))
 	return separator.Join(newParts...)
 }

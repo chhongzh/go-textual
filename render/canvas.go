@@ -5,7 +5,8 @@ import (
 	"iter"
 	"sort"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
@@ -281,7 +282,7 @@ type canvasSpanPoint struct {
 //
 // The primitives are rendered first, then the box drawing characters are
 // resolved and colored strips are produced from the recorded spans.
-func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRenderable {
+func (c *Canvas) Render(primitives []Primitive, baseStyle richstyle.Style) *StripRenderable {
 	for _, primitive := range primitives {
 		if primitive != nil {
 			primitive.Render(c)
@@ -306,7 +307,7 @@ func (c *Canvas) Render(primitives []Primitive, baseStyle rich.Style) *StripRend
 			continue
 		}
 		style := baseStyle
-		strips = append(strips, NewStrip([]rich.Segment{{Text: text, Style: &style}}, width))
+		strips = append(strips, NewStrip([]richcore.Segment{{Text: text, Style: &style}}, width))
 	}
 
 	return NewStripRenderable(strips, width)
@@ -332,7 +333,7 @@ func (c *Canvas) renderBoxes() {
 }
 
 // renderCanvasSpans renders one line's spans into colored segments.
-func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txcolor.Color, baseStyle rich.Style) []rich.Segment {
+func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txcolor.Color, baseStyle richstyle.Style) []richcore.Segment {
 	colors := make([]txcolor.Color, 0, len(rawSpans)+1)
 	colors = append(colors, color)
 	for _, span := range rawSpans {
@@ -340,7 +341,7 @@ func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txco
 	}
 
 	points := canvasSpanPoints(rawSpans, width)
-	segments := make([]rich.Segment, 0, len(points))
+	segments := make([]richcore.Segment, 0, len(points))
 	active := make(map[int]struct{})
 	for index := 0; index+1 < len(points); index++ {
 		point := points[index]
@@ -362,9 +363,9 @@ func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txco
 				}
 			}
 		}
-		foreground := rich.StyleFromColor(StripRichColor(colors[styleIndex]))
+		foreground := richstyle.StyleFromColor(StripRichColor(colors[styleIndex]))
 		style := baseStyle.Add(&foreground)
-		segments = append(segments, rich.Segment{
+		segments = append(segments, richcore.Segment{
 			Text:  CanvasPySlice(text, point.offset, nextOffset),
 			Style: &style,
 		})

@@ -6,7 +6,9 @@ import (
 	"sort"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -153,8 +155,8 @@ func (b *Bar) clickableRangeNames() []string {
 	return names
 }
 
-// Render implements [rich.Renderable]. It mirrors Bar.__rich_console__.
-func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors Bar.__rich_console__.
+func (b *Bar) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	console = renderablesConsole(console)
 	highlightStyle := console.GetStyle(b.HighlightStyle)
 	backgroundStyle := console.GetStyle(b.BackgroundStyle)
@@ -169,13 +171,13 @@ func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.
 	start = math.Max(start, 0)
 	end = math.Min(end, float64(width))
 
-	outputBar := rich.NewText("", rich.WithTextEnd(""))
+	outputBar := richcore.NewText("", richcore.WithTextEnd(""))
 
 	if (start == 0 && end == 0) || end < 0 || start > end {
-		outputBar.Append(rich.NewText(
+		outputBar.Append(richcore.NewText(
 			renderablesRepeat(BarBar, width),
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(backgroundStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(backgroundStyle),
 		))
 		return console.Render(outputBar, &options)
 	}
@@ -199,40 +201,40 @@ func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.
 	}
 
 	// Initial non-highlighted portion of bar.
-	outputBar.Append(rich.NewText(
+	outputBar.Append(richcore.NewText(
 		renderablesRepeat(backgroundBar, int(start-0.5)),
-		rich.WithTextEnd(""),
-		rich.WithTextStyle(backgroundStyle),
+		richcore.WithTextEnd(""),
+		richcore.WithTextStyle(backgroundStyle),
 	))
 	if !halfStart && start > 0 {
-		outputBar.Append(rich.NewText(
+		outputBar.Append(richcore.NewText(
 			backgroundHalfBarRight,
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(backgroundStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(backgroundStyle),
 		))
 	}
 
-	highlightBar := rich.NewText("", rich.WithTextEnd(""))
+	highlightBar := richcore.NewText("", richcore.WithTextEnd(""))
 	// The highlighted portion.
 	barWidth := int(end) - int(start)
 	if halfStart {
-		highlightBar.Append(rich.NewText(
+		highlightBar.Append(richcore.NewText(
 			BarHalfBarLeft+renderablesRepeat(BarBar, barWidth-1),
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(highlightStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(highlightStyle),
 		))
 	} else {
-		highlightBar.Append(rich.NewText(
+		highlightBar.Append(richcore.NewText(
 			renderablesRepeat(BarBar, barWidth),
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(highlightStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(highlightStyle),
 		))
 	}
 	if halfEnd {
-		highlightBar.Append(rich.NewText(
+		highlightBar.Append(richcore.NewText(
 			BarHalfBarRight,
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(highlightStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(highlightStyle),
 		))
 	}
 
@@ -243,16 +245,16 @@ func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.
 
 	// The non-highlighted tail.
 	if !halfEnd && end-float64(width) != 0 {
-		outputBar.Append(rich.NewText(
+		outputBar.Append(richcore.NewText(
 			backgroundHalfBarLeft,
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(backgroundStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(backgroundStyle),
 		))
 	}
-	outputBar.Append(rich.NewText(
+	outputBar.Append(richcore.NewText(
 		renderablesRepeat(backgroundBar, width-int(end)-1),
-		rich.WithTextEnd(""),
-		rich.WithTextStyle(backgroundStyle),
+		richcore.WithTextEnd(""),
+		richcore.WithTextStyle(backgroundStyle),
 	))
 
 	// Fire actions when certain ranges are clicked (e.g. for tabs).
@@ -268,7 +270,7 @@ func (b *Bar) Render(console *rich.Console, options rich.ConsoleOptions) []rich.
 }
 
 // barApplyGradient applies a gradient to a Rich Text instance.
-func barApplyGradient(text *rich.Text, gradient *txcolor.Gradient, width int) {
+func barApplyGradient(text *richcore.Text, gradient *txcolor.Gradient, width int) {
 	if width == 0 {
 		return
 	}
@@ -278,13 +280,13 @@ func barApplyGradient(text *rich.Text, gradient *txcolor.Gradient, width int) {
 	maxWidth := width - 1
 	if maxWidth == 0 {
 		color := gradient.GetColor(0)
-		text.Stylize(rich.StyleFromColor(renderablesRichColor(color)))
+		text.Stylize(richstyle.StyleFromColor(renderablesRichColor(color)))
 		return
 	}
 	textLength := text.Len()
 	for offset := 0; offset < textLength; offset++ {
 		barOffset := textLength - offset
 		color := gradient.GetColor(float64(barOffset) / float64(maxWidth))
-		text.Stylize(rich.StyleFromColor(renderablesRichColor(color)), offset, offset+1)
+		text.Stylize(richstyle.StyleFromColor(renderablesRichColor(color)), offset, offset+1)
 	}
 }

@@ -10,6 +10,15 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -21,8 +30,8 @@ type animatorAnimateTest struct {
 	Foo     any
 	Bar     any
 	MyValue float64
-	Col     Color
-	Width   Scalar
+	Col     txcolor.Color
+	Width   txcssscalar.Scalar
 }
 
 func newAnimatorAnimateTest() *animatorAnimateTest {
@@ -80,24 +89,24 @@ func (o *animatorHostObject) SetAnimatedAttribute(attribute string, value any) e
 
 // animatorReactiveHost is a minimal ReactiveHost.
 type animatorReactiveHost struct {
-	ReactiveHostBase
-	state       *ReactiveState
+	txreactive.ReactiveHostBase
+	state       *txreactive.ReactiveState
 	initialized bool
 }
 
-func (h *animatorReactiveHost) ReactiveNodeName() string      { return "AnimatorReactiveHost" }
-func (h *animatorReactiveHost) ReactiveInitialized() bool     { return h.initialized }
-func (h *animatorReactiveHost) ReactiveState() *ReactiveState { return h.state }
+func (h *animatorReactiveHost) ReactiveNodeName() string                 { return "AnimatorReactiveHost" }
+func (h *animatorReactiveHost) ReactiveInitialized() bool                { return h.initialized }
+func (h *animatorReactiveHost) ReactiveState() *txreactive.ReactiveState { return h.state }
 
 type animatorReactiveObject struct {
 	host  *animatorReactiveHost
-	Count *Reactive[int]
+	Count *txreactive.Reactive[int]
 }
 
-func newAnimatorReactiveObject(t *testing.T, initial int) (*animatorReactiveObject, *Reactive[int]) {
+func newAnimatorReactiveObject(t *testing.T, initial int) (*animatorReactiveObject, *txreactive.Reactive[int]) {
 	t.Helper()
-	host := &animatorReactiveHost{state: NewReactiveState(), initialized: true}
-	reactive := NewReactive[int](initial)
+	host := &animatorReactiveHost{state: txreactive.NewReactiveState(), initialized: true}
+	reactive := txreactive.NewReactive[int](initial)
 	if err := reactive.Bind(host, "count"); err != nil {
 		t.Fatalf("bind reactive: %v", err)
 	}
@@ -120,7 +129,7 @@ func (o *animatorProviderObject) TextualAnimation(
 	startValue any,
 	value any,
 	startTime float64,
-	options ScalarAnimationOptions,
+	options txcss.ScalarAnimationOptions,
 ) (Animation, error) {
 	o.called = true
 	o.startVal = startValue
@@ -146,21 +155,21 @@ func (o *animatorProviderErrorObject) TextualAnimation(
 	startValue any,
 	value any,
 	startTime float64,
-	options ScalarAnimationOptions,
+	options txcss.ScalarAnimationOptions,
 ) (Animation, error) {
 	return nil, NewAnimationError("provider failed")
 }
 
 // animatorTestWidget implements ScalarAnimationWidget.
 type animatorTestWidget struct {
-	outer          Size
-	appSize        Size
+	outer          txgeom.Size
+	appSize        txgeom.Size
 	callLaterCalls []func()
 }
 
-func (w *animatorTestWidget) OuterSize() Size     { return w.outer }
-func (w *animatorTestWidget) AppSize() Size       { return w.appSize }
-func (w *animatorTestWidget) CallLater(cb func()) { w.callLaterCalls = append(w.callLaterCalls, cb) }
+func (w *animatorTestWidget) OuterSize() txgeom.Size { return w.outer }
+func (w *animatorTestWidget) AppSize() txgeom.Size   { return w.appSize }
+func (w *animatorTestWidget) CallLater(cb func())    { w.callLaterCalls = append(w.callLaterCalls, cb) }
 
 type animatorTestTimer struct {
 	delay    float64
@@ -171,18 +180,18 @@ type animatorTestTimer struct {
 // animatorTestApp is an AnimatorApp double recording call_later, set_timer and
 // exception handling.
 type animatorTestApp struct {
-	level       AnimationLevel
+	level       txcontracts.AnimationLevel
 	callLaters  []func()
 	timers      []animatorTestTimer
 	handled     []error
 	startTimers bool
 }
 
-func newAnimatorTestApp(level AnimationLevel) *animatorTestApp {
+func newAnimatorTestApp(level txcontracts.AnimationLevel) *animatorTestApp {
 	return &animatorTestApp{level: level}
 }
 
-func (a *animatorTestApp) AnimationLevel() AnimationLevel { return a.level }
+func (a *animatorTestApp) AnimationLevel() txcontracts.AnimationLevel { return a.level }
 
 func (a *animatorTestApp) CallLater(callback func()) bool {
 	if callback != nil {
@@ -297,9 +306,9 @@ func TestSimpleAnimationNumeric(t *testing.T) {
 			complete bool
 			check    func(any) bool
 		}{
-			{100.0, false, func(v any) bool { return styleRuleValuesEqual(v, 20.0) }},
-			{101.0, false, func(v any) bool { return styleRuleValuesEqual(v, 30.0) }},
-			{102.0, false, func(v any) bool { return styleRuleValuesEqual(v, 40.0) }},
+			{100.0, false, func(v any) bool { return txcss.StyleRuleValuesEqual(v, 20.0) }},
+			{101.0, false, func(v any) bool { return txcss.StyleRuleValuesEqual(v, 30.0) }},
+			{102.0, false, func(v any) bool { return txcss.StyleRuleValuesEqual(v, 40.0) }},
 			{102.9, false, func(v any) bool { return math.Abs(v.(float64)-49.0) < 1e-6 }},
 			{103.0, true, func(v any) bool { return v == nil }},
 			{103.0, true, func(v any) bool { return v == nil }},
@@ -320,10 +329,10 @@ func TestSimpleAnimationNumeric(t *testing.T) {
 		if !animation.Call(100.0) {
 			t.Errorf("Call(100) = false, want true")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 50.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 			t.Errorf("foo = %v, want 50", obj.Foo)
 		}
-		if !animation.Call(101.0) || !styleRuleValuesEqual(obj.Foo, 50.0) {
+		if !animation.Call(101.0) || !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 			t.Errorf("Call(101) did not keep final value: %v", obj.Foo)
 		}
 	})
@@ -345,7 +354,7 @@ func TestSimpleAnimationNumeric(t *testing.T) {
 			if complete != (step.at == 103.0) {
 				t.Errorf("Call(%v) complete = %v", step.at, complete)
 			}
-			if !styleRuleValuesEqual(obj.Foo, step.want) {
+			if !txcss.StyleRuleValuesEqual(obj.Foo, step.want) {
 				t.Errorf("Call(%v): foo = %v, want %v", step.at, obj.Foo, step.want)
 			}
 		}
@@ -355,19 +364,19 @@ func TestSimpleAnimationNumeric(t *testing.T) {
 		obj := newAnimatorAnimateTest()
 		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, nil)
 		animation.Call(5.0)
-		if !styleRuleValuesEqual(obj.Foo, 50.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 			t.Errorf("foo at half = %v, want 50", obj.Foo)
 		}
-		if got, want := animation.Easing(0.25), Easing[DefaultEasing](0.25); got != want {
+		if got, want := animation.Easing(0.25), txpycompat.Easing[txpycompat.DefaultEasing](0.25); got != want {
 			t.Errorf("default easing(0.25) = %v, want %v", got, want)
 		}
 	})
 
 	t.Run("easing curve", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, Easing["in_quad"])
+		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, txpycompat.Easing["in_quad"])
 		animation.Call(5.0) // factor 0.5 -> 0.25 -> 25
-		if !styleRuleValuesEqual(obj.Foo, 25.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 25.0) {
 			t.Errorf("foo with in_quad at half = %v, want 25", obj.Foo)
 		}
 	})
@@ -432,31 +441,31 @@ func TestSimpleAnimationAnimatable(t *testing.T) {
 
 	t.Run("Color blend", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		black, _ := ParseColor("#000000")
-		white, _ := ParseColor("#ffffff")
+		black, _ := txcolor.ParseColor("#000000")
+		white, _ := txcolor.ParseColor("#ffffff")
 		obj.Bar = black
 		animation := NewSimpleAnimation(obj, "bar", 0.0, 2.0, black, white, white, linear)
 		animation.Call(1.0)
-		mid := obj.Bar.(Color)
+		mid := obj.Bar.(txcolor.Color)
 		if mid.R != 127 || mid.G != 127 || mid.B != 127 {
 			t.Errorf("mid Color = %+v, want (127,127,127)", mid)
 		}
-		if got := animation.Call(2.0); !got || obj.Bar.(Color).R != 255 {
+		if got := animation.Call(2.0); !got || obj.Bar.(txcolor.Color).R != 255 {
 			t.Errorf("final Color = %+v", obj.Bar)
 		}
 	})
 
 	t.Run("Offset blend", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		start := Offset{X: 0, Y: 0}
-		end := Offset{X: 10, Y: 20}
+		start := txgeom.Offset{X: 0, Y: 0}
+		end := txgeom.Offset{X: 10, Y: 20}
 		obj.Bar = start
 		animation := NewSimpleAnimation(obj, "bar", 0.0, 6.0, start, end, end, linear)
 		animation.Call(3.0)
-		if got := obj.Bar.(Offset); got != (Offset{X: 5, Y: 10}) {
+		if got := obj.Bar.(txgeom.Offset); got != (txgeom.Offset{X: 5, Y: 10}) {
 			t.Errorf("mid Offset = %v, want (5,10)", got)
 		}
-		if got := animation.Call(6.0); !got || obj.Bar.(Offset) != end {
+		if got := animation.Call(6.0); !got || obj.Bar.(txgeom.Offset) != end {
 			t.Errorf("final Offset = %v", obj.Bar)
 		}
 	})
@@ -468,43 +477,43 @@ func TestSimpleAnimationLevels(t *testing.T) {
 	t.Run("none sets final", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
 		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear)
-		if !animation.Call(1.0, AnimationLevelNone) {
+		if !animation.Call(1.0, txcontracts.AnimationLevelNone) {
 			t.Errorf("Call with level none should complete")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 			t.Errorf("foo = %v, want 100", obj.Foo)
 		}
 	})
 
 	t.Run("basic skips full animation", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: AnimationLevelFull})
-		if !animation.Call(1.0, AnimationLevelBasic) {
+		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: txcontracts.AnimationLevelFull})
+		if !animation.Call(1.0, txcontracts.AnimationLevelBasic) {
 			t.Errorf("full animation should complete under basic level")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 			t.Errorf("foo = %v, want 100", obj.Foo)
 		}
 	})
 
 	t.Run("basic runs basic animation", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: AnimationLevelBasic})
-		if animation.Call(5.0, AnimationLevelBasic) {
+		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: txcontracts.AnimationLevelBasic})
+		if animation.Call(5.0, txcontracts.AnimationLevelBasic) {
 			t.Errorf("basic animation should not complete at half")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 50.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 			t.Errorf("foo = %v, want 50", obj.Foo)
 		}
 	})
 
 	t.Run("empty level defaults to full", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: AnimationLevelBasic})
+		animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{Level: txcontracts.AnimationLevelBasic})
 		if animation.Call(5.0, "") {
 			t.Errorf("empty app level should behave as full and animate basic animation")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 50.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 			t.Errorf("foo = %v, want 50", obj.Foo)
 		}
 	})
@@ -516,9 +525,9 @@ func TestSimpleAnimationCallbackStopAndEquality(t *testing.T) {
 	calls := 0
 	animation := NewSimpleAnimation(obj, "foo", 0.0, 10.0, 0.0, 100.0, 100.0, linear, SimpleAnimationOptions{
 		OnComplete: func() { calls++ },
-		Level:      AnimationLevelBasic,
+		Level:      txcontracts.AnimationLevelBasic,
 	})
-	if animation.Level != AnimationLevelBasic {
+	if animation.Level != txcontracts.AnimationLevelBasic {
 		t.Errorf("Level = %v", animation.Level)
 	}
 	if animation.OnCompleteCallback() == nil {
@@ -532,7 +541,7 @@ func TestSimpleAnimationCallbackStopAndEquality(t *testing.T) {
 	// Stop(true) completes to EndValue and invokes callback.
 	animation.Call(1.0)
 	animation.Stop()
-	if !styleRuleValuesEqual(obj.Foo, 100.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 		t.Errorf("Stop() foo = %v, want 100", obj.Foo)
 	}
 	if calls != 2 {
@@ -542,7 +551,7 @@ func TestSimpleAnimationCallbackStopAndEquality(t *testing.T) {
 	// Stop(false) leaves the attribute untouched but still invokes callback.
 	obj.Foo = 42.0
 	animation.Stop(false)
-	if !styleRuleValuesEqual(obj.Foo, 42.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 42.0) {
 		t.Errorf("Stop(false) changed foo to %v", obj.Foo)
 	}
 	if calls != 3 {
@@ -604,7 +613,7 @@ func TestSimpleAnimationPanics(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestAnimatorConstruction(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := NewAnimator(app)
 	if animator.App != app || animator.FramesPerSecond != 60 {
 		t.Fatalf("unexpected fields: app=%v fps=%d", animator.App, animator.FramesPerSecond)
@@ -631,7 +640,7 @@ func TestAnimatorConstruction(t *testing.T) {
 }
 
 func TestAnimatorStartAndStop(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := NewAnimator(app)
 	animator.Start()
 	if !animator.IsIdle() || !animator.IsComplete() {
@@ -673,13 +682,13 @@ func TestAnimatorStartAndStop(t *testing.T) {
 }
 
 func TestAnimatorFrameLifecycle(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 	currentTime := 0.0
 	animator.TimeFunc = func() float64 { return currentTime }
 	obj := newAnimatorAnimateTest()
 
-	if err := animator.Animate(obj, "foo", 100.0, WithAnimateDuration(10.0)); err != nil {
+	if err := animator.Animate(obj, "foo", 100.0, txcss.WithAnimateDuration(10.0)); err != nil {
 		t.Fatalf("Animate: %v", err)
 	}
 	if !animator.IsBeingAnimated(obj, "foo") {
@@ -694,47 +703,47 @@ func TestAnimatorFrameLifecycle(t *testing.T) {
 		t.Fatalf("expected *SimpleAnimation")
 	}
 	if animation.Obj != obj || animation.Attribute != "foo" || animation.StartTime != 0.0 ||
-		animation.Duration != 10.0 || !styleRuleValuesEqual(animation.StartValue, 0.0) ||
-		!styleRuleValuesEqual(animation.EndValue, 100.0) || !styleRuleValuesEqual(animation.FinalValue, 100.0) ||
-		animation.Level != AnimationLevelFull {
+		animation.Duration != 10.0 || !txcss.StyleRuleValuesEqual(animation.StartValue, 0.0) ||
+		!txcss.StyleRuleValuesEqual(animation.EndValue, 100.0) || !txcss.StyleRuleValuesEqual(animation.FinalValue, 100.0) ||
+		animation.Level != txcontracts.AnimationLevelFull {
 		t.Errorf("unexpected animation fields: %+v", animation)
 	}
-	if got, want := animation.Easing(0.25), Easing[DefaultEasing](0.25); got != want {
+	if got, want := animation.Easing(0.25), txpycompat.Easing[txpycompat.DefaultEasing](0.25); got != want {
 		t.Errorf("default easing(0.25) = %v, want %v", got, want)
 	}
 
 	// Frame at t=0.
 	animator.Call()
-	if !styleRuleValuesEqual(obj.Foo, 0.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 0.0) {
 		t.Errorf("foo at t=0 = %v, want 0", obj.Foo)
 	}
 
 	// Frame at t=5.
 	currentTime = 5.0
 	animator.Call()
-	if !styleRuleValuesEqual(obj.Foo, 50.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 		t.Errorf("foo at t=5 = %v, want 50", obj.Foo)
 	}
 
 	// A new animation in the middle of an existing one.
-	if err := animator.Animate(obj, "foo", 200.0, WithAnimateDuration(1.0)); err != nil {
+	if err := animator.Animate(obj, "foo", 200.0, txcss.WithAnimateDuration(1.0)); err != nil {
 		t.Fatalf("re-Animate: %v", err)
 	}
-	if !styleRuleValuesEqual(obj.Foo, 50.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 		t.Errorf("re-Animate changed foo immediately to %v", obj.Foo)
 	}
 	replacement, ok := animatorGetAnimation(t, animator, obj, "foo").(*SimpleAnimation)
 	if !ok {
 		t.Fatalf("expected *SimpleAnimation replacement")
 	}
-	if replacement.Duration != 1.0 || !styleRuleValuesEqual(replacement.StartValue, 50.0) ||
-		!styleRuleValuesEqual(replacement.EndValue, 200.0) {
+	if replacement.Duration != 1.0 || !txcss.StyleRuleValuesEqual(replacement.StartValue, 50.0) ||
+		!txcss.StyleRuleValuesEqual(replacement.EndValue, 200.0) {
 		t.Errorf("unexpected replacement: %+v", replacement)
 	}
 
 	currentTime = 6.0
 	animator.Call()
-	if !styleRuleValuesEqual(obj.Foo, 200.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 200.0) {
 		t.Errorf("foo at t=6 = %v, want 200", obj.Foo)
 	}
 	if animator.IsBeingAnimated(obj, "foo") {
@@ -754,17 +763,17 @@ func TestAnimatorFrameLifecycle(t *testing.T) {
 }
 
 func TestAnimatorMultipleAnimations(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 	currentTime := 0.0
 	animator.TimeFunc = func() float64 { return currentTime }
 	obj1 := newAnimatorAnimateTest()
 	obj2 := newAnimatorAnimateTest()
 
-	if err := animator.Animate(obj1, "foo", 100.0, WithAnimateDuration(10.0)); err != nil {
+	if err := animator.Animate(obj1, "foo", 100.0, txcss.WithAnimateDuration(10.0)); err != nil {
 		t.Fatalf("Animate obj1: %v", err)
 	}
-	if err := animator.Animate(obj2, "foo", 200.0, WithAnimateDuration(20.0)); err != nil {
+	if err := animator.Animate(obj2, "foo", 200.0, txcss.WithAnimateDuration(20.0)); err != nil {
 		t.Fatalf("Animate obj2: %v", err)
 	}
 	if len(animator.animationOrder) != 2 {
@@ -773,10 +782,10 @@ func TestAnimatorMultipleAnimations(t *testing.T) {
 
 	currentTime = 10.0
 	animator.Call()
-	if !styleRuleValuesEqual(obj1.Foo, 100.0) {
+	if !txcss.StyleRuleValuesEqual(obj1.Foo, 100.0) {
 		t.Errorf("obj1.Foo = %v, want 100", obj1.Foo)
 	}
-	if !styleRuleValuesEqual(obj2.Foo, 100.0) {
+	if !txcss.StyleRuleValuesEqual(obj2.Foo, 100.0) {
 		t.Errorf("obj2.Foo = %v, want 100", obj2.Foo)
 	}
 	if animator.IsBeingAnimated(obj1, "foo") {
@@ -791,7 +800,7 @@ func TestAnimatorMultipleAnimations(t *testing.T) {
 
 	currentTime = 20.0
 	animator.Call()
-	if !styleRuleValuesEqual(obj2.Foo, 200.0) {
+	if !txcss.StyleRuleValuesEqual(obj2.Foo, 200.0) {
 		t.Errorf("obj2.Foo = %v, want 200", obj2.Foo)
 	}
 	animator.Call()
@@ -810,57 +819,57 @@ func TestAnimatorTimingOptions(t *testing.T) {
 	}
 	cases := []struct {
 		name         string
-		options      []AnimateOption
+		options      []txcss.AnimateOption
 		wantDuration float64
 		steps        []step
 		wantFinal    any
 	}{
 		{
 			name:         "duration default easing",
-			options:      []AnimateOption{WithAnimateDuration(10.0)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateDuration(10.0)},
 			wantDuration: 10.0,
 			steps:        []step{{0.0, 0.0}, {5.0, 50.0}, {10.0, 100.0}},
 			wantFinal:    100.0,
 		},
 		{
 			name:         "linear easing name",
-			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateEasing("linear")},
+			options:      []txcss.AnimateOption{txcss.WithAnimateDuration(10.0), txcss.WithAnimateEasing("linear")},
 			wantDuration: 10.0,
 			steps:        []step{{2.5, 25.0}, {10.0, 100.0}},
 		},
 		{
 			name:         "custom easing function",
-			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateEasing(quadratic)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateDuration(10.0), txcss.WithAnimateEasing(quadratic)},
 			wantDuration: 10.0,
 			steps:        []step{{5.0, 25.0}},
 		},
 		{
 			name:         "named easing function type",
-			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateEasing(linear)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateDuration(10.0), txcss.WithAnimateEasing(linear)},
 			wantDuration: 10.0,
 			steps:        []step{{2.5, 25.0}},
 		},
 		{
 			name:         "speed",
-			options:      []AnimateOption{WithAnimateSpeed(50.0)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateSpeed(50.0)},
 			wantDuration: 2.0,
 			steps:        []step{{1.0, 50.0}},
 		},
 		{
 			name:         "speed zero defaults to 50",
-			options:      []AnimateOption{WithAnimateSpeed(0.0)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateSpeed(0.0)},
 			wantDuration: 2.0,
 			steps:        []step{{1.0, 50.0}},
 		},
 		{
 			name:         "speed 25",
-			options:      []AnimateOption{WithAnimateSpeed(25.0)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateSpeed(25.0)},
 			wantDuration: 4.0,
 			steps:        []step{{2.0, 50.0}},
 		},
 		{
 			name:         "final value nil",
-			options:      []AnimateOption{WithAnimateDuration(10.0), WithAnimateFinalValue(nil)},
+			options:      []txcss.AnimateOption{txcss.WithAnimateDuration(10.0), txcss.WithAnimateFinalValue(nil)},
 			wantDuration: 10.0,
 			steps:        []step{{5.0, 50.0}, {10.0, nil}},
 			wantFinal:    nil,
@@ -869,7 +878,7 @@ func TestAnimatorTimingOptions(t *testing.T) {
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			app := newAnimatorTestApp(AnimationLevelFull)
+			app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 			animator := newTestAnimator(app)
 			currentTime := 0.0
 			animator.TimeFunc = func() float64 { return currentTime }
@@ -882,14 +891,14 @@ func TestAnimatorTimingOptions(t *testing.T) {
 				t.Errorf("Duration = %v, want %v", animation.Duration, testCase.wantDuration)
 			}
 			if testCase.wantFinal != nil || testCase.name == "final value nil" {
-				if !styleRuleValuesEqual(animation.FinalValue, testCase.wantFinal) {
+				if !txcss.StyleRuleValuesEqual(animation.FinalValue, testCase.wantFinal) {
 					t.Errorf("FinalValue = %v, want %v", animation.FinalValue, testCase.wantFinal)
 				}
 			}
 			for _, s := range testCase.steps {
 				currentTime = s.at
 				animator.Call()
-				if !styleRuleValuesEqual(obj.Foo, s.want) {
+				if !txcss.StyleRuleValuesEqual(obj.Foo, s.want) {
 					t.Errorf("at t=%v: foo = %v, want %v", s.at, obj.Foo, s.want)
 				}
 			}
@@ -899,13 +908,13 @@ func TestAnimatorTimingOptions(t *testing.T) {
 
 func TestAnimatorCallbacks(t *testing.T) {
 	t.Run("not fired before duration", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		obj := newAnimatorAnimateTest()
 		calls := 0
-		if err := animator.Animate(obj, "foo", 200.0, WithAnimateDuration(10.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 200.0, txcss.WithAnimateDuration(10.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		currentTime = 9.0
@@ -913,19 +922,19 @@ func TestAnimatorCallbacks(t *testing.T) {
 		if calls != 0 || len(app.callLaters) != 0 {
 			t.Errorf("callback fired early: calls=%d callLaters=%d", calls, len(app.callLaters))
 		}
-		if styleRuleValuesEqual(obj.Foo, 200.0) {
+		if txcss.StyleRuleValuesEqual(obj.Foo, 200.0) {
 			t.Errorf("foo reached final value before duration")
 		}
 	})
 
 	t.Run("scheduled at duration", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		obj := newAnimatorAnimateTest()
 		calls := 0
-		if err := animator.Animate(obj, "foo", 200.0, WithAnimateDuration(10.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 200.0, txcss.WithAnimateDuration(10.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		currentTime = 10.0
@@ -943,18 +952,18 @@ func TestAnimatorCallbacks(t *testing.T) {
 	})
 
 	t.Run("replacing animation schedules old callback", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		obj := newAnimatorAnimateTest()
 		calls := 0
-		if err := animator.Animate(obj, "foo", 100.0, WithAnimateDuration(10.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 100.0, txcss.WithAnimateDuration(10.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		currentTime = 1.0
 		animator.Call()
-		if err := animator.Animate(obj, "foo", 300.0, WithAnimateDuration(1.0)); err != nil {
+		if err := animator.Animate(obj, "foo", 300.0, txcss.WithAnimateDuration(1.0)); err != nil {
 			t.Fatalf("re-Animate: %v", err)
 		}
 		if calls != 0 {
@@ -970,11 +979,11 @@ func TestAnimatorCallbacks(t *testing.T) {
 	})
 
 	t.Run("start value equals target", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		obj := &animatorAnimateTest{Foo: 5.0}
 		calls := 0
-		if err := animator.Animate(obj, "foo", 5.0, WithAnimateDuration(1.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 5.0, txcss.WithAnimateDuration(1.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		if animator.IsBeingAnimated(obj, "foo") {
@@ -993,10 +1002,10 @@ func TestAnimatorCallbacks(t *testing.T) {
 	})
 
 	t.Run("start value equals target without callback", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		obj := &animatorAnimateTest{Foo: 5.0}
-		if err := animator.Animate(obj, "foo", 5.0, WithAnimateDuration(1.0)); err != nil {
+		if err := animator.Animate(obj, "foo", 5.0, txcss.WithAnimateDuration(1.0)); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		if animator.IsBeingAnimated(obj, "foo") || len(app.callLaters) != 0 {
@@ -1006,19 +1015,19 @@ func TestAnimatorCallbacks(t *testing.T) {
 }
 
 func TestAnimatorForceStop(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 	obj := &animatorAnimateTest{Foo: 10.0}
 	calls := 0
 	if err := animator.Animate(
 		obj, "foo", 200.0,
-		WithAnimateDuration(10.0),
-		WithAnimateFinalValue(nil),
-		WithAnimateOnComplete(func() { calls++ }),
+		txcss.WithAnimateDuration(10.0),
+		txcss.WithAnimateFinalValue(nil),
+		txcss.WithAnimateOnComplete(func() { calls++ }),
 	); err != nil {
 		t.Fatalf("Animate: %v", err)
 	}
-	if !animator.IsBeingAnimated(obj, "foo") || styleRuleValuesEqual(obj.Foo, 200.0) {
+	if !animator.IsBeingAnimated(obj, "foo") || txcss.StyleRuleValuesEqual(obj.Foo, 200.0) {
 		t.Fatalf("unexpected initial state")
 	}
 	animator.ForceStopAnimation(obj, "foo")
@@ -1026,7 +1035,7 @@ func TestAnimatorForceStop(t *testing.T) {
 		t.Errorf("animation still registered after ForceStopAnimation")
 	}
 	// force_stop_animation sets end_value (not final_value).
-	if !styleRuleValuesEqual(obj.Foo, 200.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 200.0) {
 		t.Errorf("foo = %v, want end_value 200", obj.Foo)
 	}
 	if calls != 0 {
@@ -1051,7 +1060,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 	currentTime := 0.0
 	newAnimator := func(t *testing.T) (*animatorTestApp, *Animator) {
 		t.Helper()
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		animator.TimeFunc = func() float64 { return currentTime }
 		return app, animator
@@ -1062,7 +1071,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		app, animator := newAnimator(t)
 		obj := newAnimatorAnimateTest()
 		calls := 0
-		if err := animator.Animate(obj, "foo", 100.0, WithAnimateDuration(10.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 100.0, txcss.WithAnimateDuration(10.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		animator.Call()
@@ -1072,7 +1081,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		if animator.IsBeingAnimated(obj, "foo") {
 			t.Errorf("animation still registered")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 0.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 0.0) {
 			t.Errorf("complete=false changed foo to %v", obj.Foo)
 		}
 		if len(app.callLaters) != 1 {
@@ -1089,7 +1098,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		app, animator := newAnimator(t)
 		obj := newAnimatorAnimateTest()
 		calls := 0
-		if err := animator.Animate(obj, "foo", 100.0, WithAnimateDuration(10.0), WithAnimateOnComplete(func() { calls++ })); err != nil {
+		if err := animator.Animate(obj, "foo", 100.0, txcss.WithAnimateDuration(10.0), txcss.WithAnimateOnComplete(func() { calls++ })); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		animator.Call()
@@ -1099,7 +1108,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		if animator.IsBeingAnimated(obj, "foo") {
 			t.Errorf("animation still registered")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 			t.Errorf("foo = %v, want 100", obj.Foo)
 		}
 		app.flushCallLaters()
@@ -1115,9 +1124,9 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		calls := 0
 		if err := animator.Animate(
 			obj, "foo", 100.0,
-			WithAnimateDuration(5.0),
-			WithAnimateDelay(1000.0),
-			WithAnimateOnComplete(func() { calls++ }),
+			txcss.WithAnimateDuration(5.0),
+			txcss.WithAnimateDelay(1000.0),
+			txcss.WithAnimateOnComplete(func() { calls++ }),
 		); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
@@ -1131,7 +1140,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		if animator.IsBeingAnimated(obj, "foo") {
 			t.Errorf("scheduled animation still registered")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 0.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 0.0) {
 			t.Errorf("foo = %v, want unchanged 0", obj.Foo)
 		}
 		if len(app.callLaters) != 0 {
@@ -1154,9 +1163,9 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		calls := 0
 		if err := animator.Animate(
 			obj, "foo", 100.0,
-			WithAnimateDuration(5.0),
-			WithAnimateDelay(1000.0),
-			WithAnimateOnComplete(func() { calls++ }),
+			txcss.WithAnimateDuration(5.0),
+			txcss.WithAnimateDelay(1000.0),
+			txcss.WithAnimateOnComplete(func() { calls++ }),
 		); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
@@ -1167,7 +1176,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 		if animator.IsBeingAnimated(obj, "foo") {
 			t.Errorf("scheduled animation still registered")
 		}
-		if !styleRuleValuesEqual(obj.Foo, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 			t.Errorf("foo = %v, want 100", obj.Foo)
 		}
 		if len(app.callLaters) != 1 {
@@ -1196,7 +1205,7 @@ func TestAnimatorStopAnimation(t *testing.T) {
 }
 
 func TestAnimatorDelayedAnimation(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 	currentTime := 0.0
 	animator.TimeFunc = func() float64 { return currentTime }
@@ -1205,9 +1214,9 @@ func TestAnimatorDelayedAnimation(t *testing.T) {
 
 	if err := animator.Animate(
 		obj, "foo", 100.0,
-		WithAnimateDuration(5.0),
-		WithAnimateDelay(2.0),
-		WithAnimateOnComplete(func() { calls++ }),
+		txcss.WithAnimateDuration(5.0),
+		txcss.WithAnimateDelay(2.0),
+		txcss.WithAnimateOnComplete(func() { calls++ }),
 	); err != nil {
 		t.Fatalf("Animate: %v", err)
 	}
@@ -1245,7 +1254,7 @@ func TestAnimatorDelayedAnimation(t *testing.T) {
 	if scheduled || !running {
 		t.Errorf("after timer: expected scheduled=%v running=%v", scheduled, running)
 	}
-	if !styleRuleValuesEqual(obj.Foo, 0.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 0.0) {
 		t.Errorf("animation changed foo before first frame: %v", obj.Foo)
 	}
 	if animator.IsIdle() || animator.IsComplete() {
@@ -1254,12 +1263,12 @@ func TestAnimatorDelayedAnimation(t *testing.T) {
 
 	currentTime = 4.5
 	animator.Call()
-	if !styleRuleValuesEqual(obj.Foo, 50.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 50.0) {
 		t.Errorf("foo midway = %v, want 50", obj.Foo)
 	}
 	currentTime = 7.0
 	animator.Call()
-	if !styleRuleValuesEqual(obj.Foo, 100.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 		t.Errorf("foo final = %v, want 100", obj.Foo)
 	}
 	if len(app.callLaters) != 1 {
@@ -1276,12 +1285,12 @@ func TestAnimatorDelayedAnimation(t *testing.T) {
 }
 
 func TestAnimatorDelayedAnimationErrorHandling(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 	obj := newAnimatorAnimateTest()
 	// Both duration and speed missing: animateWithOptions schedules it, and the
 	// timer callback reports the error to the app's exception handler.
-	if err := animator.Animate(obj, "foo", 10.0, WithAnimateDelay(1.0)); err != nil {
+	if err := animator.Animate(obj, "foo", 10.0, txcss.WithAnimateDelay(1.0)); err != nil {
 		t.Fatalf("Animate should schedule without error: %v", err)
 	}
 	if len(app.timers) != 1 {
@@ -1302,12 +1311,12 @@ func TestAnimatorDelayedAnimationErrorHandling(t *testing.T) {
 }
 
 func TestAnimatorErrors(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
 
 	t.Run("duration and speed", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		err := animator.Animate(obj, "foo", 10.0, WithAnimateDuration(1.0), WithAnimateSpeed(1.0))
+		err := animator.Animate(obj, "foo", 10.0, txcss.WithAnimateDuration(1.0), txcss.WithAnimateSpeed(1.0))
 		if err == nil || !strings.Contains(err.Error(), "duration OR a speed") {
 			t.Errorf("err = %v", err)
 		}
@@ -1323,7 +1332,7 @@ func TestAnimatorErrors(t *testing.T) {
 
 	t.Run("unanimatable value", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		err := animator.Animate(obj, "foo", "nope", WithAnimateDuration(1.0))
+		err := animator.Animate(obj, "foo", "nope", txcss.WithAnimateDuration(1.0))
 		var animationErr *AnimationError
 		if !errors.As(err, &animationErr) {
 			t.Fatalf("err = %v (%T), want *AnimationError", err, err)
@@ -1338,8 +1347,8 @@ func TestAnimatorErrors(t *testing.T) {
 
 	t.Run("missing attribute", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		err := animator.Animate(obj, "missing", 10.0, WithAnimateDuration(1.0))
-		var attributeErr *DOMAttributeError
+		err := animator.Animate(obj, "missing", 10.0, txcss.WithAnimateDuration(1.0))
+		var attributeErr *txtexterrors.DOMAttributeError
 		if !errors.As(err, &attributeErr) {
 			t.Fatalf("err = %v (%T), want *DOMAttributeError", err, err)
 		}
@@ -1351,7 +1360,7 @@ func TestAnimatorErrors(t *testing.T) {
 
 	t.Run("unknown easing", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		err := animator.Animate(obj, "foo", 10.0, WithAnimateDuration(1.0), WithAnimateEasing("no_such_easing"))
+		err := animator.Animate(obj, "foo", 10.0, txcss.WithAnimateDuration(1.0), txcss.WithAnimateEasing("no_such_easing"))
 		if err == nil || !strings.Contains(err.Error(), "unknown easing") {
 			t.Errorf("err = %v", err)
 		}
@@ -1359,7 +1368,7 @@ func TestAnimatorErrors(t *testing.T) {
 
 	t.Run("invalid easing type", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
-		err := animator.Animate(obj, "foo", 10.0, WithAnimateDuration(1.0), WithAnimateEasing(123))
+		err := animator.Animate(obj, "foo", 10.0, txcss.WithAnimateDuration(1.0), txcss.WithAnimateEasing(123))
 		if err == nil || !strings.Contains(err.Error(), "easing must be") {
 			t.Errorf("err = %v", err)
 		}
@@ -1367,7 +1376,7 @@ func TestAnimatorErrors(t *testing.T) {
 
 	t.Run("nil animator", func(t *testing.T) {
 		var nilAnimator *Animator
-		err := nilAnimator.Animate(newAnimatorAnimateTest(), "foo", 10.0, WithAnimateDuration(1.0))
+		err := nilAnimator.Animate(newAnimatorAnimateTest(), "foo", 10.0, txcss.WithAnimateDuration(1.0))
 		if err == nil || !strings.Contains(err.Error(), "animator is nil") {
 			t.Errorf("err = %v", err)
 		}
@@ -1378,7 +1387,7 @@ func TestAnimatorErrors(t *testing.T) {
 		records := newTestAnimator(app)
 		records.RecordAnimation = func(attribute string) { recorded = append(recorded, attribute) }
 		obj := newAnimatorAnimateTest()
-		if err := records.Animate(obj, "foo", 10.0, WithAnimateDuration(1.0)); err != nil {
+		if err := records.Animate(obj, "foo", 10.0, txcss.WithAnimateDuration(1.0)); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		if len(recorded) != 1 || recorded[0] != "foo" {
@@ -1393,36 +1402,36 @@ func TestAnimatorErrors(t *testing.T) {
 
 func TestAnimatorBind(t *testing.T) {
 	t.Run("numeric attribute", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		obj := newAnimatorAnimateTest()
 		binding := animator.Bind(obj)
 		if binding.Animator() != animator || binding.Object() != obj {
 			t.Errorf("binding accessors unexpected")
 		}
-		if err := binding.Call("foo", 100.0, WithAnimateDuration(10)); err != nil {
+		if err := binding.Call("foo", 100.0, txcss.WithAnimateDuration(10)); err != nil {
 			t.Fatalf("Call: %v", err)
 		}
 		animation := animatorGetAnimation(t, animator, obj, "foo").(*SimpleAnimation)
-		if animation.Duration != 10 || !styleRuleValuesEqual(animation.StartValue, 0.0) ||
-			!styleRuleValuesEqual(animation.EndValue, 100.0) {
+		if animation.Duration != 10 || !txcss.StyleRuleValuesEqual(animation.StartValue, 0.0) ||
+			!txcss.StyleRuleValuesEqual(animation.EndValue, 100.0) {
 			t.Errorf("animation fields = %+v", animation)
 		}
 	})
 
 	t.Run("color parsed from string", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
-		black, _ := ParseColor("#000000")
+		black, _ := txcolor.ParseColor("#000000")
 		obj := &animatorAnimateTest{Col: black}
 		binding := animator.Bind(obj)
-		if err := binding.Call("col", "#ffffff", WithAnimateDuration(1.0), WithAnimateEasing("linear")); err != nil {
+		if err := binding.Call("col", "#ffffff", txcss.WithAnimateDuration(1.0), txcss.WithAnimateEasing("linear")); err != nil {
 			t.Fatalf("Call: %v", err)
 		}
 		animation := animatorGetAnimation(t, animator, obj, "col").(*SimpleAnimation)
-		if animation.EndValue.(Color).R != 255 {
+		if animation.EndValue.(txcolor.Color).R != 255 {
 			t.Errorf("parsed end value = %#v", animation.EndValue)
 		}
 		currentTime = 0.5
@@ -1438,12 +1447,12 @@ func TestAnimatorBind(t *testing.T) {
 	})
 
 	t.Run("parse failure", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
-		black, _ := ParseColor("#000000")
+		black, _ := txcolor.ParseColor("#000000")
 		obj := &animatorAnimateTest{Col: black}
 		binding := animator.Bind(obj)
-		err := binding.Call("col", "not-a-color", WithAnimateDuration(1.0))
+		err := binding.Call("col", "not-a-color", txcss.WithAnimateDuration(1.0))
 		if err == nil {
 			t.Fatalf("expected parse error")
 		}
@@ -1453,17 +1462,17 @@ func TestAnimatorBind(t *testing.T) {
 	})
 
 	t.Run("missing attribute", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		obj := newAnimatorAnimateTest()
 		binding := animator.Bind(obj)
-		err := binding.AnimateChecked("missing", 1.0, DefaultAnimateOptions())
-		var attributeErr *DOMAttributeError
+		err := binding.AnimateChecked("missing", 1.0, txcss.DefaultAnimateOptions())
+		var attributeErr *txtexterrors.DOMAttributeError
 		if !errors.As(err, &attributeErr) {
 			t.Errorf("err = %v, want *DOMAttributeError", err)
 		}
 		animatorExpectPanic(t, "attribute does not exist", func() {
-			binding.Animate("missing", 1.0, DefaultAnimateOptions())
+			binding.Animate("missing", 1.0, txcss.DefaultAnimateOptions())
 		})
 	})
 
@@ -1472,7 +1481,7 @@ func TestAnimatorBind(t *testing.T) {
 		if binding.Animator() != nil || binding.Object() != nil {
 			t.Errorf("nil binding accessors should be nil")
 		}
-		if err := binding.AnimateChecked("foo", 1.0, DefaultAnimateOptions()); err == nil {
+		if err := binding.AnimateChecked("foo", 1.0, txcss.DefaultAnimateOptions()); err == nil {
 			t.Errorf("nil binding AnimateChecked should error")
 		}
 		if err := binding.Call("foo", 1.0); err == nil {
@@ -1481,12 +1490,12 @@ func TestAnimatorBind(t *testing.T) {
 	})
 
 	t.Run("compiles against BoundAnimator interface", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		binding := newTestAnimator(app).Bind(newAnimatorAnimateTest())
 		if binding == nil {
 			t.Errorf("binding should not be nil")
 		}
-		var _ BoundAnimator = binding
+		var _ txcss.BoundAnimator = binding
 	})
 }
 
@@ -1510,10 +1519,10 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 
 	t.Run("struct fields and snake case", func(t *testing.T) {
 		obj := &animatorAnimateTest{Foo: 1.0, MyValue: 2.0}
-		if value, err := animatorGetAttribute(obj, "foo"); err != nil || !styleRuleValuesEqual(value, 1.0) {
+		if value, err := animatorGetAttribute(obj, "foo"); err != nil || !txcss.StyleRuleValuesEqual(value, 1.0) {
 			t.Errorf("get foo = %v, %v", value, err)
 		}
-		if value, err := animatorGetAttribute(obj, "my_value"); err != nil || !styleRuleValuesEqual(value, 2.0) {
+		if value, err := animatorGetAttribute(obj, "my_value"); err != nil || !txcss.StyleRuleValuesEqual(value, 2.0) {
 			t.Errorf("get my_value = %v, %v", value, err)
 		}
 		if err := animatorSetAttribute(obj, "my_value", 3.5); err != nil {
@@ -1526,7 +1535,7 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 			t.Errorf("animatorHasAttribute unexpected")
 		}
 		// Case-insensitive fallback.
-		if value, err := animatorGetAttribute(obj, "FOO"); err != nil || !styleRuleValuesEqual(value, 1.0) {
+		if value, err := animatorGetAttribute(obj, "FOO"); err != nil || !txcss.StyleRuleValuesEqual(value, 1.0) {
 			t.Errorf("get FOO = %v, %v", value, err)
 		}
 	})
@@ -1534,7 +1543,7 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 	t.Run("getter and setter methods", func(t *testing.T) {
 		obj := &animatorMethodObject{value: 2.0}
 		value, err := animatorGetAttribute(obj, "value")
-		if err != nil || !styleRuleValuesEqual(value, 2.0) {
+		if err != nil || !txcss.StyleRuleValuesEqual(value, 2.0) {
 			t.Errorf("get value = %v, %v", value, err)
 		}
 		if !animatorHasAttribute(obj, "value") {
@@ -1551,7 +1560,7 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 	t.Run("animated attribute host", func(t *testing.T) {
 		obj := &animatorHostObject{values: map[string]any{"alpha": 1.0}}
 		value, err := animatorGetAttribute(obj, "alpha")
-		if err != nil || !styleRuleValuesEqual(value, 1.0) {
+		if err != nil || !txcss.StyleRuleValuesEqual(value, 1.0) {
 			t.Errorf("get alpha = %v, %v", value, err)
 		}
 		if !animatorHasAttribute(obj, "alpha") || animatorHasAttribute(obj, "beta") {
@@ -1574,7 +1583,7 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 	t.Run("reactive field", func(t *testing.T) {
 		obj, reactive := newAnimatorReactiveObject(t, 0)
 		value, err := animatorGetAttribute(obj, "count")
-		if err != nil || !styleRuleValuesEqual(value, 0) {
+		if err != nil || !txcss.StyleRuleValuesEqual(value, 0) {
 			t.Errorf("get count = %v, %v", value, err)
 		}
 		if err := animatorSetAttribute(obj, "count", 5.0); err != nil {
@@ -1589,12 +1598,12 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 	})
 
 	t.Run("reactive field animation", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		obj, reactive := newAnimatorReactiveObject(t, 0)
-		if err := animator.Animate(obj, "count", 10.0, WithAnimateDuration(2.0), WithAnimateEasing("linear")); err != nil {
+		if err := animator.Animate(obj, "count", 10.0, txcss.WithAnimateDuration(2.0), txcss.WithAnimateEasing("linear")); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		currentTime = 1.0
@@ -1642,27 +1651,27 @@ func TestAnimatorAttributeAccess(t *testing.T) {
 
 func TestAnimatorStylesIntegration(t *testing.T) {
 	newWidget := func() *animatorTestWidget {
-		return &animatorTestWidget{outer: Size{Width: 10, Height: 10}, appSize: Size{Width: 100, Height: 50}}
+		return &animatorTestWidget{outer: txgeom.Size{Width: 10, Height: 10}, appSize: txgeom.Size{Width: 100, Height: 50}}
 	}
 
 	t.Run("animate scalar style with TextualAnimation", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		widget := newWidget()
-		styles := NewRenderStyles(widget, NewStyles(), NewStyles())
-		styles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
+		styles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+		styles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
 
 		calls := 0
 		if err := animator.Animate(
 			styles, "width", 20.0,
-			WithAnimateDuration(10.0),
-			WithAnimateOnComplete(func() { calls++ }),
+			txcss.WithAnimateDuration(10.0),
+			txcss.WithAnimateOnComplete(func() { calls++ }),
 		); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
-		animation, ok := animatorGetAnimation(t, animator, styles, "width").(*ScalarAnimation)
+		animation, ok := animatorGetAnimation(t, animator, styles, "width").(*txcss.ScalarAnimation)
 		if !ok {
 			t.Fatalf("expected *ScalarAnimation")
 		}
@@ -1706,15 +1715,15 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 	})
 
 	t.Run("scalar offset style with speed", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		widget := newWidget()
-		styles := NewRenderStyles(widget, NewStyles(), NewStyles())
-		styles.SetRule("offset", ScalarOffsetFromOffset(Offset{X: 0, Y: 0}))
-		if err := animator.Animate(styles, "offset", ScalarOffsetFromOffset(Offset{X: 30, Y: 40}), WithAnimateSpeed(5.0)); err != nil {
+		styles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+		styles.SetRule("offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 0, Y: 0}))
+		if err := animator.Animate(styles, "offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 30, Y: 40}), txcss.WithAnimateSpeed(5.0)); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
-		animation, ok := animatorGetAnimation(t, animator, styles, "offset").(*ScalarAnimation)
+		animation, ok := animatorGetAnimation(t, animator, styles, "offset").(*txcss.ScalarAnimation)
 		if !ok {
 			t.Fatalf("expected *ScalarAnimation")
 		}
@@ -1722,10 +1731,10 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 		if animation.Duration != 10.0 {
 			t.Errorf("Duration = %v, want 10", animation.Duration)
 		}
-		if start, ok := animation.Start.(Offset); !ok || start != (Offset{X: 0, Y: 0}) {
+		if start, ok := animation.Start.(txgeom.Offset); !ok || start != (txgeom.Offset{X: 0, Y: 0}) {
 			t.Errorf("Start = %v", animation.Start)
 		}
-		if destination, ok := animation.Destination.(Offset); !ok || destination != (Offset{X: 30, Y: 40}) {
+		if destination, ok := animation.Destination.(txgeom.Offset); !ok || destination != (txgeom.Offset{X: 30, Y: 40}) {
 			t.Errorf("Destination = %v", animation.Destination)
 		}
 		animator.ForceStopAnimation(styles, "offset")
@@ -1736,12 +1745,12 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 	})
 
 	t.Run("scalar style speed requires offset", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		widget := newWidget()
-		styles := NewRenderStyles(widget, NewStyles(), NewStyles())
-		styles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
-		err := animator.Animate(styles, "width", 20.0, WithAnimateSpeed(2.0))
+		styles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+		styles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
+		err := animator.Animate(styles, "width", 20.0, txcss.WithAnimateSpeed(2.0))
 		if err == nil || !strings.Contains(err.Error(), "get_distance_to") {
 			t.Errorf("err = %v", err)
 		}
@@ -1751,20 +1760,20 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 	})
 
 	t.Run("non-scalar style uses SimpleAnimation", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		widget := newWidget()
-		styles := NewRenderStyles(widget, NewStyles(), NewStyles())
-		if err := animator.Animate(styles, "opacity", 0.5, WithAnimateDuration(10.0), WithAnimateEasing("linear")); err != nil {
+		styles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+		if err := animator.Animate(styles, "opacity", 0.5, txcss.WithAnimateDuration(10.0), txcss.WithAnimateEasing("linear")); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		animation, ok := animatorGetAnimation(t, animator, styles, "opacity").(*SimpleAnimation)
 		if !ok {
 			t.Fatalf("expected *SimpleAnimation")
 		}
-		if !styleRuleValuesEqual(animation.StartValue, 1.0) || !styleRuleValuesEqual(animation.EndValue, 0.5) {
+		if !txcss.StyleRuleValuesEqual(animation.StartValue, 1.0) || !txcss.StyleRuleValuesEqual(animation.EndValue, 0.5) {
 			t.Errorf("animation values = %+v", animation)
 		}
 		currentTime = 5.0
@@ -1781,13 +1790,13 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 
 	t.Run("styles get and set helpers", func(t *testing.T) {
 		widget := newWidget()
-		styles := NewRenderStyles(widget, NewStyles(), NewStyles())
-		styles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
+		styles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+		styles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
 		value, err := animatorGetAttribute(styles, "width")
 		if err != nil {
 			t.Fatalf("get width: %v", err)
 		}
-		if scalar, ok := value.(Scalar); !ok || scalar.Value != 10 {
+		if scalar, ok := value.(txcssscalar.Scalar); !ok || scalar.Value != 10 {
 			t.Errorf("get width = %#v", value)
 		}
 		if err := animatorSetAttribute(styles, "width", 25.0); err != nil {
@@ -1805,13 +1814,13 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 	})
 
 	t.Run("styles node required for scalar animation", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
-		styles := NewRenderStyles(nil, NewStyles(), NewStyles())
-		styles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
+		styles := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
+		styles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
 		// Node is nil: TextualAnimation returns (nil, nil) and the animator falls
 		// back to SimpleAnimation, which cannot animate a Scalar.
-		err := animator.Animate(styles, "width", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, WithAnimateDuration(1.0))
+		err := animator.Animate(styles, "width", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.WithAnimateDuration(1.0))
 		if err == nil || !strings.Contains(err.Error(), "Don't know how to animate") {
 			t.Errorf("err = %v", err)
 		}
@@ -1820,18 +1829,18 @@ func TestAnimatorStylesIntegration(t *testing.T) {
 
 func TestAnimatorTextualAnimationProvider(t *testing.T) {
 	t.Run("provider animation used", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		currentTime := 0.0
 		animator.TimeFunc = func() float64 { return currentTime }
 		obj := &animatorProviderObject{Value: 5.0}
-		if err := animator.Animate(obj, "value", 100.0, WithAnimateDuration(1.0)); err != nil {
+		if err := animator.Animate(obj, "value", 100.0, txcss.WithAnimateDuration(1.0)); err != nil {
 			t.Fatalf("Animate: %v", err)
 		}
 		if !obj.called {
 			t.Errorf("provider was not called")
 		}
-		if !styleRuleValuesEqual(obj.startVal, 5.0) || !styleRuleValuesEqual(obj.endVal, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.startVal, 5.0) || !txcss.StyleRuleValuesEqual(obj.endVal, 100.0) {
 			t.Errorf("provider args = (%v, %v)", obj.startVal, obj.endVal)
 		}
 		animation := animatorGetAnimation(t, animator, obj, "value")
@@ -1840,21 +1849,21 @@ func TestAnimatorTextualAnimationProvider(t *testing.T) {
 		}
 		currentTime = 0.5
 		animator.Call()
-		if !styleRuleValuesEqual(obj.Value, 50.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Value, 50.0) {
 			t.Errorf("provider value at half = %v, want 50", obj.Value)
 		}
 		currentTime = 1.0
 		animator.Call()
-		if !styleRuleValuesEqual(obj.Value, 100.0) {
+		if !txcss.StyleRuleValuesEqual(obj.Value, 100.0) {
 			t.Errorf("provider value final = %v, want 100", obj.Value)
 		}
 	})
 
 	t.Run("provider error", func(t *testing.T) {
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		obj := &animatorProviderErrorObject{Value: 5.0}
-		err := animator.Animate(obj, "value", 100.0, WithAnimateDuration(1.0))
+		err := animator.Animate(obj, "value", 100.0, txcss.WithAnimateDuration(1.0))
 		if err == nil || !strings.Contains(err.Error(), "provider failed") {
 			t.Errorf("err = %v", err)
 		}
@@ -1865,12 +1874,12 @@ func TestAnimatorTextualAnimationProvider(t *testing.T) {
 }
 
 func TestAnimatorStylesheetAdapter(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := newTestAnimator(app)
-	widget := &animatorTestWidget{outer: Size{Width: 10, Height: 10}, appSize: Size{Width: 100, Height: 50}}
+	widget := &animatorTestWidget{outer: txgeom.Size{Width: 10, Height: 10}, appSize: txgeom.Size{Width: 100, Height: 50}}
 	// StylesheetAnimator operates on *Styles (StylesBase) with a node attached.
-	styles := NewStyles(WithStylesNode(widget))
-	styles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
+	styles := txcss.NewStyles(txcss.WithStylesNode(widget))
+	styles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
 
 	adapter := animator.StylesheetAnimator()
 	if adapter == nil {
@@ -1879,7 +1888,7 @@ func TestAnimatorStylesheetAdapter(t *testing.T) {
 	if adapter.IsBeingAnimated(styles, "width") {
 		t.Errorf("nothing should be animated yet")
 	}
-	adapter.Animate(styles, "width", 20.0, WithAnimateDuration(5.0))
+	adapter.Animate(styles, "width", 20.0, txcss.WithAnimateDuration(5.0))
 	if !adapter.IsBeingAnimated(styles, "width") || !animator.IsBeingAnimated(styles, "width") {
 		t.Errorf("adapter animation not registered")
 	}
@@ -1890,18 +1899,18 @@ func TestAnimatorStylesheetAdapter(t *testing.T) {
 
 	// Errors panic, mirroring Python exceptions raised by Animator.animate.
 	animatorExpectPanic(t, "attribute does not exist", func() {
-		adapter.Animate(styles, "missing", 1.0, WithAnimateDuration(1.0))
+		adapter.Animate(styles, "missing", 1.0, txcss.WithAnimateDuration(1.0))
 	})
 
 	// BindStyleAnimator returns a BoundAnimator for a RenderStyles object.
-	renderStyles := NewRenderStyles(widget, NewStyles(), NewStyles())
-	renderStyles.SetRule("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth})
+	renderStyles := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
+	renderStyles.SetRule("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth})
 	bound := animator.BindStyleAnimator(renderStyles)
 	if bound == nil {
 		t.Fatalf("BindStyleAnimator() = nil")
 	}
-	options := DefaultAnimateOptions()
-	WithAnimateDuration(5.0)(&options)
+	options := txcss.DefaultAnimateOptions()
+	txcss.WithAnimateDuration(5.0)(&options)
 	bound.Animate("width", 30.0, options)
 	if !animator.IsBeingAnimated(renderStyles, "width") {
 		t.Errorf("bound style animation not registered")
@@ -1995,7 +2004,7 @@ func TestAnimatorEventWaitContextNil(t *testing.T) {
 }
 
 func TestAnimatorWaitTimeouts(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := NewAnimator(app) // events start unset
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
 	defer cancel()
@@ -2011,12 +2020,12 @@ func TestAnimatorWaitTimeouts(t *testing.T) {
 }
 
 func TestAnimatorRealTimerIntegration(t *testing.T) {
-	app := newAnimatorTestApp(AnimationLevelFull)
+	app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 	animator := NewAnimator(app, 200)
 	animator.Start()
 	defer animator.Stop()
 	obj := newAnimatorAnimateTest()
-	if err := animator.Animate(obj, "foo", 100.0, WithAnimateDuration(0.05), WithAnimateEasing("linear")); err != nil {
+	if err := animator.Animate(obj, "foo", 100.0, txcss.WithAnimateDuration(0.05), txcss.WithAnimateEasing("linear")); err != nil {
 		t.Fatalf("Animate: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
@@ -2027,7 +2036,7 @@ func TestAnimatorRealTimerIntegration(t *testing.T) {
 	if err := animator.WaitUntilCompleteContext(ctx); err != nil {
 		t.Fatalf("WaitUntilCompleteContext: %v", err)
 	}
-	if !styleRuleValuesEqual(obj.Foo, 100.0) {
+	if !txcss.StyleRuleValuesEqual(obj.Foo, 100.0) {
 		t.Errorf("foo final = %v, want 100", obj.Foo)
 	}
 	if !animator.IsIdle() || !animator.IsComplete() {
@@ -2067,16 +2076,16 @@ func TestAnimatorValueHelpers(t *testing.T) {
 	})
 
 	t.Run("blend helpers", func(t *testing.T) {
-		black, _ := ParseColor("#000000")
-		white, _ := ParseColor("#ffffff")
+		black, _ := txcolor.ParseColor("#000000")
+		white, _ := txcolor.ParseColor("#ffffff")
 		mid, ok := animatorBlend(black, white, 0.5)
-		if !ok || mid.(Color).R != 127 {
+		if !ok || mid.(txcolor.Color).R != 127 {
 			t.Errorf("blend Color = %v, %v", mid, ok)
 		}
-		startOffset := Offset{X: 0, Y: 0}
-		endOffset := Offset{X: 10, Y: 0}
+		startOffset := txgeom.Offset{X: 0, Y: 0}
+		endOffset := txgeom.Offset{X: 10, Y: 0}
 		midOffset, ok := animatorBlend(startOffset, endOffset, 0.5)
-		if !ok || midOffset.(Offset) != (Offset{X: 5, Y: 0}) {
+		if !ok || midOffset.(txgeom.Offset) != (txgeom.Offset{X: 5, Y: 0}) {
 			t.Errorf("blend Offset = %v, %v", midOffset, ok)
 		}
 		if _, ok := animatorBlend("a", "b", 0.5); ok {
@@ -2091,7 +2100,7 @@ func TestAnimatorValueHelpers(t *testing.T) {
 	})
 
 	t.Run("distance", func(t *testing.T) {
-		distance, ok := animatorGetDistanceTo(Offset{X: 3, Y: 4}, Offset{})
+		distance, ok := animatorGetDistanceTo(txgeom.Offset{X: 3, Y: 4}, txgeom.Offset{})
 		if !ok || distance != 5 {
 			t.Errorf("distance = %v, %v, want 5", distance, ok)
 		}
@@ -2104,29 +2113,29 @@ func TestAnimatorValueHelpers(t *testing.T) {
 	})
 
 	t.Run("parse value", func(t *testing.T) {
-		black, _ := ParseColor("#000000")
+		black, _ := txcolor.ParseColor("#000000")
 		parsed, err := animatorParseValue(black, "#ffffff")
-		if err != nil || parsed.(Color).R != 255 {
+		if err != nil || parsed.(txcolor.Color).R != 255 {
 			t.Errorf("parse color = %v, %v", parsed, err)
 		}
 		if _, err = animatorParseValue(black, "not-a-color"); err == nil {
 			t.Errorf("invalid color should error")
 		}
-		scalar, err := animatorParseValue(Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, "20")
-		if err != nil || scalar.(Scalar).Value != 20 {
+		scalar, err := animatorParseValue(txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "20")
+		if err != nil || scalar.(txcssscalar.Scalar).Value != 20 {
 			t.Errorf("parse scalar = %v, %v", scalar, err)
 		}
 		if value, err := animatorParseValue(1.0, "hello"); err != nil || value != "hello" {
 			t.Errorf("non-parsable pass-through = %v, %v", value, err)
 		}
-		if value, err := animatorParseValue(1.0, 5.0); err != nil || !styleRuleValuesEqual(value, 5.0) {
+		if value, err := animatorParseValue(1.0, 5.0); err != nil || !txcss.StyleRuleValuesEqual(value, 5.0) {
 			t.Errorf("non-string value = %v, %v", value, err)
 		}
 	})
 
 	t.Run("easing resolution", func(t *testing.T) {
 		fn, err := animatorResolveEasing(nil)
-		if err != nil || fn(0.5) != Easing[DefaultEasing](0.5) {
+		if err != nil || fn(0.5) != txpycompat.Easing[txpycompat.DefaultEasing](0.5) {
 			t.Errorf("nil easing = %v, %v", fn, err)
 		}
 		fn, err = animatorResolveEasing("linear")
@@ -2173,7 +2182,7 @@ func TestAnimatorValueHelpers(t *testing.T) {
 	})
 
 	t.Run("animation levels", func(t *testing.T) {
-		for _, level := range []AnimationLevel{AnimationLevelNone, AnimationLevelBasic, AnimationLevelFull} {
+		for _, level := range []txcontracts.AnimationLevel{txcontracts.AnimationLevelNone, txcontracts.AnimationLevelBasic, txcontracts.AnimationLevelFull} {
 			if got := normalizeAnimationLevel(level); got != level {
 				t.Errorf("normalizeAnimationLevel(%q) = %q", level, got)
 			}
@@ -2181,8 +2190,8 @@ func TestAnimatorValueHelpers(t *testing.T) {
 		if got := normalizeAnimationLevel("invalid"); got != getTextualAnimations() {
 			t.Errorf("invalid level = %q, want %q", got, getTextualAnimations())
 		}
-		app := newAnimatorTestApp(AnimationLevelBasic)
-		if got := animatorAppAnimationLevel(app); got != AnimationLevelBasic {
+		app := newAnimatorTestApp(txcontracts.AnimationLevelBasic)
+		if got := animatorAppAnimationLevel(app); got != txcontracts.AnimationLevelBasic {
 			t.Errorf("app level = %q", got)
 		}
 		if got := animatorAppAnimationLevel(nil); got != getTextualAnimations() {
@@ -2202,7 +2211,7 @@ func TestAnimatorValueHelpers(t *testing.T) {
 			t.Errorf("nil app call_later should invoke directly")
 		}
 		animatorCallLater(nil, nil) // nil callback safe
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animatorCallLater(app, callback)
 		if calls != 1 || len(app.callLaters) != 1 {
 			t.Errorf("app call_later scheduling unexpected: calls=%d len=%d", calls, len(app.callLaters))
@@ -2760,7 +2769,7 @@ type animatorCovCustomAnimation struct {
 	onComplete func()
 }
 
-func (a *animatorCovCustomAnimation) Call(time float64, appAnimationLevel ...AnimationLevel) bool {
+func (a *animatorCovCustomAnimation) Call(time float64, appAnimationLevel ...txcontracts.AnimationLevel) bool {
 	return true
 }
 func (a *animatorCovCustomAnimation) InvokeCallback() {
@@ -2875,10 +2884,12 @@ func (animatorCovParserSingle) Parse(text string) int { return len(text) }
 
 type animatorCovLevelProvider struct{}
 
-func (animatorCovLevelProvider) GetAnimationLevel() AnimationLevel { return AnimationLevelBasic }
+func (animatorCovLevelProvider) GetAnimationLevel() txcontracts.AnimationLevel {
+	return txcontracts.AnimationLevelBasic
+}
 
 type animatorCovLevelField struct {
-	AnimationLevel AnimationLevel
+	AnimationLevel txcontracts.AnimationLevel
 }
 
 type animatorCovLevelMethod struct{}
@@ -2955,7 +2966,7 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 	t.Run("simple animation defaults and panics", func(t *testing.T) {
 		obj := newAnimatorAnimateTest()
 		animation := NewSimpleAnimation(obj, "foo", 0, 1, 0.0, 10.0, 10.0, nil, SimpleAnimationOptions{})
-		if animation.Level != AnimationLevelFull {
+		if animation.Level != txcontracts.AnimationLevelFull {
 			t.Errorf("zero options Level = %q, want full", animation.Level)
 		}
 		if animation.Easing == nil {
@@ -2985,10 +2996,10 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 	})
 
 	t.Run("attribute helpers", func(t *testing.T) {
-		if _, ok := animatorStylesBase((*RenderStyles)(nil)); ok {
+		if _, ok := animatorStylesBase((*txcss.RenderStyles)(nil)); ok {
 			t.Errorf("typed nil *RenderStyles should not resolve")
 		}
-		if _, ok := animatorStylesBase((*StylesBase)(nil)); ok {
+		if _, ok := animatorStylesBase((*txcss.StylesBase)(nil)); ok {
 			t.Errorf("typed nil *StylesBase should not resolve")
 		}
 		if got := animatorGoName("a__b"); got != "AB" {
@@ -3006,7 +3017,7 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 		if animatorIsReactiveField(reflect.Value{}) {
 			t.Errorf("invalid field should not be reactive")
 		}
-		var nilReactive *Reactive[int]
+		var nilReactive *txreactive.Reactive[int]
 		field := reflect.ValueOf(&nilReactive).Elem()
 		if _, ok := animatorReactiveGet(field); ok {
 			t.Errorf("nil reactive Get should fail")
@@ -3129,7 +3140,7 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 
 	t.Run("easing and parse fallbacks", func(t *testing.T) {
 		var nilEasing EasingFunction
-		if fn, err := animatorResolveEasing(nilEasing); err != nil || fn(0.5) != Easing[DefaultEasing](0.5) {
+		if fn, err := animatorResolveEasing(nilEasing); err != nil || fn(0.5) != txpycompat.Easing[txpycompat.DefaultEasing](0.5) {
 			t.Errorf("nil easing func = %v, %v", fn, err)
 		}
 		named := animatorCovEasing(func(x float64) float64 { return x * 3 })
@@ -3137,14 +3148,14 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 			t.Errorf("named easing = %v, %v", fn, err)
 		}
 
-		black, _ := ParseColor("#000000")
+		black, _ := txcolor.ParseColor("#000000")
 		parsed, err := animatorParseValue(&black, "#ffffff")
-		if err != nil || parsed.(Color).R != 255 {
+		if err != nil || parsed.(txcolor.Color).R != 255 {
 			t.Errorf("parse *Color = %v, %v", parsed, err)
 		}
-		scalar := Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}
+		scalar := txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 		parsedScalar, err := animatorParseValue(&scalar, "20")
-		if err != nil || parsedScalar.(Scalar).Value != 20 {
+		if err != nil || parsedScalar.(txcssscalar.Scalar).Value != 20 {
 			t.Errorf("parse *Scalar = %v, %v", parsedScalar, err)
 		}
 		parser := &animatorCovParser{}
@@ -3233,20 +3244,20 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 		if value, ok := animatorMemberValue(struct{}{}, "X"); ok {
 			t.Errorf("animatorMemberValue(missing) = %v", value)
 		}
-		if value, ok := animatorMemberValue(&animatorCovLevelField{AnimationLevel: AnimationLevelBasic}, "AnimationLevel"); !ok || value.Interface() != AnimationLevelBasic {
+		if value, ok := animatorMemberValue(&animatorCovLevelField{AnimationLevel: txcontracts.AnimationLevelBasic}, "AnimationLevel"); !ok || value.Interface() != txcontracts.AnimationLevelBasic {
 			t.Errorf("animatorMemberValue(field) = %v, %v", value, ok)
 		}
 		if value, ok := animatorMemberValue(&animatorCovLevelMethod{}, "GetAnimationLevel"); !ok || value.Interface() != "basic" {
 			t.Errorf("animatorMemberValue(method) = %v, %v", value, ok)
 		}
 
-		if got := animatorAppAnimationLevel(animatorCovLevelProvider{}); got != AnimationLevelBasic {
+		if got := animatorAppAnimationLevel(animatorCovLevelProvider{}); got != txcontracts.AnimationLevelBasic {
 			t.Errorf("GetAnimationLevel provider = %q", got)
 		}
-		if got := animatorAppAnimationLevel(&animatorCovLevelField{AnimationLevel: AnimationLevelBasic}); got != AnimationLevelBasic {
+		if got := animatorAppAnimationLevel(&animatorCovLevelField{AnimationLevel: txcontracts.AnimationLevelBasic}); got != txcontracts.AnimationLevelBasic {
 			t.Errorf("AnimationLevel field = %q", got)
 		}
-		if got := animatorAppAnimationLevel(&animatorCovLevelMethod{}); got != AnimationLevelBasic {
+		if got := animatorAppAnimationLevel(&animatorCovLevelMethod{}); got != txcontracts.AnimationLevelBasic {
 			t.Errorf("GetAnimationLevel method = %q", got)
 		}
 		if got := animatorAppAnimationLevel(struct{}{}); got != getTextualAnimations() {
@@ -3284,7 +3295,7 @@ func TestAnimatorCoverageHelpers(t *testing.T) {
 			t.Errorf("objectID(struct) = %d", got)
 		}
 
-		app := newAnimatorTestApp(AnimationLevelFull)
+		app := newAnimatorTestApp(txcontracts.AnimationLevelFull)
 		animator := newTestAnimator(app)
 		animator.WaitForIdle()
 		animator.WaitUntilComplete()

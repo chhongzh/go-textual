@@ -12,7 +12,13 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -113,9 +119,9 @@ type mockStyleNode struct {
 	parent     any
 	children   []any
 	events     []mockRefreshEvent
-	richStyle  rich.Style
-	outerSize  Size
-	appSize    Size
+	richStyle  richstyle.Style
+	outerSize  txgeom.Size
+	appSize    txgeom.Size
 	callLater  []func()
 	animator   *mockBoundAnimator
 	scrollbars int
@@ -134,21 +140,21 @@ type mockRefreshEvent struct {
 }
 
 type mockBoundAnimator struct {
-	boundTarget *RenderStyles
+	boundTarget *txcss.RenderStyles
 	calls       []mockAnimateCall
 }
 
 type mockAnimateCall struct {
 	attribute string
 	value     any
-	options   AnimateOptions
+	options   txcss.AnimateOptions
 }
 
 func newMockStyleNode() *mockStyleNode {
 	return &mockStyleNode{
 		mounted:   true,
-		outerSize: Size{Width: 30, Height: 20},
-		appSize:   Size{Width: 80, Height: 24},
+		outerSize: txgeom.Size{Width: 30, Height: 20},
+		appSize:   txgeom.Size{Width: 80, Height: 24},
 		animator:  &mockBoundAnimator{},
 	}
 }
@@ -184,18 +190,18 @@ func (n *mockStyleNode) RefreshVerticalScrollbar() {
 	n.events = append(n.events, mockRefreshEvent{kind: "v_scrollbar"})
 	n.vRefreshes++
 }
-func (n *mockStyleNode) OuterSize() Size { return n.outerSize }
-func (n *mockStyleNode) AppSize() Size   { return n.appSize }
+func (n *mockStyleNode) OuterSize() txgeom.Size { return n.outerSize }
+func (n *mockStyleNode) AppSize() txgeom.Size   { return n.appSize }
 func (n *mockStyleNode) CallLater(callback func()) {
 	n.callLater = append(n.callLater, callback)
 }
-func (n *mockStyleNode) RichStyle() rich.Style { return n.richStyle }
-func (n *mockStyleNode) BindStyleAnimator(target *RenderStyles) BoundAnimator {
+func (n *mockStyleNode) RichStyle() richstyle.Style { return n.richStyle }
+func (n *mockStyleNode) BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator {
 	n.animator.boundTarget = target
 	return n.animator
 }
 
-func (a *mockBoundAnimator) Animate(attribute string, value any, options AnimateOptions) {
+func (a *mockBoundAnimator) Animate(attribute string, value any, options txcss.AnimateOptions) {
 	a.calls = append(a.calls, mockAnimateCall{attribute: attribute, value: value, options: options})
 }
 
@@ -215,35 +221,35 @@ func refreshOnly(layout bool) []mockRefreshEvent {
 // ---------------------------------------------------------------------------
 
 func TestTransition(t *testing.T) {
-	defaults := DefaultTransition()
-	if defaults != (Transition{Duration: 1.0, Easing: "linear", Delay: 0.0}) {
+	defaults := txcss.DefaultTransition()
+	if defaults != (txcss.Transition{Duration: 1.0, Easing: "linear", Delay: 0.0}) {
 		t.Errorf("DefaultTransition() = %+v", defaults)
 	}
 	cases := []struct {
-		transition Transition
+		transition txcss.Transition
 		want       string
 	}{
-		{Transition{Duration: 1.0, Easing: "linear", Delay: 0}, "1.0s"},
-		{Transition{Duration: 0.5, Easing: "in_out_cubic", Delay: 0}, "0.5s in_out_cubic"},
-		{Transition{Duration: 2.0, Easing: "linear", Delay: 1.0}, "2.0s linear 1.0"},
-		{Transition{Duration: 2.5, Easing: "ease_in_out", Delay: 0.25}, "2.5s ease_in_out 0.2"},
-		{Transition{Duration: 1.25, Easing: "linear", Delay: 0.05}, "1.2s linear 0.1"},
+		{txcss.Transition{Duration: 1.0, Easing: "linear", Delay: 0}, "1.0s"},
+		{txcss.Transition{Duration: 0.5, Easing: "in_out_cubic", Delay: 0}, "0.5s in_out_cubic"},
+		{txcss.Transition{Duration: 2.0, Easing: "linear", Delay: 1.0}, "2.0s linear 1.0"},
+		{txcss.Transition{Duration: 2.5, Easing: "ease_in_out", Delay: 0.25}, "2.5s ease_in_out 0.2"},
+		{txcss.Transition{Duration: 1.25, Easing: "linear", Delay: 0.05}, "1.2s linear 0.1"},
 	}
 	for _, testCase := range cases {
 		if got := testCase.transition.String(); got != testCase.want {
 			t.Errorf("Transition%+v.String() = %q, want %q", testCase.transition, got, testCase.want)
 		}
 	}
-	if !defaults.Equal(DefaultTransition()) || defaults.Equal(NewTransition(2, "linear", 0)) {
+	if !defaults.Equal(txcss.DefaultTransition()) || defaults.Equal(txcss.NewTransition(2, "linear", 0)) {
 		t.Errorf("Transition.Equal mismatch")
 	}
 }
 
 func TestTransitionsMapping(t *testing.T) {
-	first := NewTransition(1, "linear", 0)
-	second := NewTransition(2, "in_out_cubic", 0.5)
+	first := txcss.NewTransition(1, "linear", 0)
+	second := txcss.NewTransition(2, "in_out_cubic", 0.5)
 
-	transitions := NewTransitions()
+	transitions := txcss.NewTransitions()
 	if !transitions.IsEmpty() || transitions.Len() != 0 {
 		t.Fatalf("new transitions not empty")
 	}
@@ -269,7 +275,7 @@ func TestTransitionsMapping(t *testing.T) {
 	}
 
 	items := transitions.Items()
-	wantItems := []TransitionItem{
+	wantItems := []txcss.TransitionItem{
 		{Name: "background", Transition: second},
 		{Name: "offset", Transition: second},
 		{Name: "color", Transition: first},
@@ -298,7 +304,7 @@ func TestTransitionsMapping(t *testing.T) {
 		t.Errorf("Map() = %+v", got)
 	}
 
-	fromMap := TransitionsFromMap(map[string]Transition{
+	fromMap := txcss.TransitionsFromMap(map[string]txcss.Transition{
 		"offset":     second,
 		"background": second,
 		"color":      first,
@@ -332,7 +338,7 @@ print(json.dumps([str(Transition(*item)) for item in data]))
 		{0, "linear", 0},
 	}
 	want := stylesOracleCall[[]string](t, script, input)
-	inputs := []Transition{
+	inputs := []txcss.Transition{
 		{Duration: 1, Easing: "linear"},
 		{Duration: 0.5, Easing: "in_out_cubic"},
 		{Duration: 2, Easing: "linear", Delay: 1},
@@ -352,37 +358,37 @@ print(json.dumps([str(Transition(*item)) for item in data]))
 // ---------------------------------------------------------------------------
 
 func TestStylesDefaults(t *testing.T) {
-	if len(RuleNames) != 89 {
-		t.Errorf("len(RuleNames) = %d, want 89", len(RuleNames))
+	if len(txcss.RuleNames) != 89 {
+		t.Errorf("len(RuleNames) = %d, want 89", len(txcss.RuleNames))
 	}
-	green := NewColor(0, 255, 0)
-	emptyBackground := NewColorAlpha(0, 0, 0, 0)
-	expected := RulesMap{
+	green := txcolor.NewColor(0, 255, 0)
+	emptyBackground := txcolor.NewColorAlpha(0, 0, 0, 0)
+	expected := txcss.RulesMap{
 		"display":                     "block",
 		"visibility":                  "visible",
 		"layout":                      nil,
 		"auto_color":                  false,
-		"color":                       NewColor(255, 255, 255),
+		"color":                       txcolor.NewColor(255, 255, 255),
 		"background":                  emptyBackground,
-		"text_style":                  rich.NullStyle(),
+		"text_style":                  richstyle.NullStyle(),
 		"background_tint":             emptyBackground,
 		"opacity":                     1.0,
 		"text_opacity":                1.0,
-		"padding":                     NullSpacing,
-		"margin":                      NullSpacing,
-		"offset":                      NullScalar,
+		"padding":                     txgeom.NullSpacing,
+		"margin":                      txgeom.NullSpacing,
+		"offset":                      txcssscalar.NullScalar,
 		"position":                    "relative",
-		"border_top":                  EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"border_right":                EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"border_bottom":               EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"border_left":                 EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
+		"border_top":                  txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"border_right":                txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"border_bottom":               txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"border_left":                 txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
 		"border_title_align":          "left",
 		"border_subtitle_align":       "right",
-		"outline_top":                 EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"outline_right":               EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"outline_bottom":              EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"outline_left":                EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		"keyline":                     EdgeStyle{Edge: EdgeTypeNone, Color: Transparent},
+		"outline_top":                 txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"outline_right":               txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"outline_bottom":              txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"outline_left":                txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		"keyline":                     txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeNone, Color: txcolor.Transparent},
 		"box_sizing":                  "border-box",
 		"width":                       nil,
 		"height":                      nil,
@@ -396,15 +402,15 @@ func TestStylesDefaults(t *testing.T) {
 		"overflow_y":                  "hidden",
 		"layers":                      []string{},
 		"layer":                       "",
-		"transitions":                 NewTransitions(),
+		"transitions":                 txcss.NewTransitions(),
 		"tint":                        emptyBackground,
-		"scrollbar_color":             Color{R: 255, G: 0, B: 255, A: 1, ANSI: ANSIIndex{Set: true, Index: 13}},
-		"scrollbar_color_hover":       Color{R: 128, G: 128, B: 0, A: 1, ANSI: ANSIIndex{Set: true, Index: 3}},
-		"scrollbar_color_active":      Color{R: 255, G: 255, B: 0, A: 1, ANSI: ANSIIndex{Set: true, Index: 11}},
-		"scrollbar_corner_color":      NewColor(102, 102, 102),
-		"scrollbar_background":        NewColor(85, 85, 85),
-		"scrollbar_background_hover":  NewColor(68, 68, 68),
-		"scrollbar_background_active": NewColor(0, 0, 0),
+		"scrollbar_color":             txcolor.Color{R: 255, G: 0, B: 255, A: 1, ANSI: txcolor.ANSIIndex{Set: true, Index: 13}},
+		"scrollbar_color_hover":       txcolor.Color{R: 128, G: 128, B: 0, A: 1, ANSI: txcolor.ANSIIndex{Set: true, Index: 3}},
+		"scrollbar_color_active":      txcolor.Color{R: 255, G: 255, B: 0, A: 1, ANSI: txcolor.ANSIIndex{Set: true, Index: 11}},
+		"scrollbar_corner_color":      txcolor.NewColor(102, 102, 102),
+		"scrollbar_background":        txcolor.NewColor(85, 85, 85),
+		"scrollbar_background_hover":  txcolor.NewColor(68, 68, 68),
+		"scrollbar_background_active": txcolor.NewColor(0, 0, 0),
 		"scrollbar_gutter":            "auto",
 		"scrollbar_size_vertical":     2,
 		"scrollbar_size_horizontal":   1,
@@ -425,19 +431,19 @@ func TestStylesDefaults(t *testing.T) {
 		"link_color":                  emptyBackground,
 		"auto_link_color":             false,
 		"link_background":             emptyBackground,
-		"link_style":                  rich.NullStyle(),
+		"link_style":                  richstyle.NullStyle(),
 		"link_color_hover":            emptyBackground,
 		"auto_link_color_hover":       false,
 		"link_background_hover":       emptyBackground,
-		"link_style_hover":            rich.NullStyle(),
+		"link_style_hover":            richstyle.NullStyle(),
 		"auto_border_title_color":     false,
-		"border_title_color":          NewColorAlpha(255, 255, 255, 0),
+		"border_title_color":          txcolor.NewColorAlpha(255, 255, 255, 0),
 		"border_title_background":     emptyBackground,
-		"border_title_style":          rich.NullStyle(),
+		"border_title_style":          richstyle.NullStyle(),
 		"auto_border_subtitle_color":  false,
-		"border_subtitle_color":       NewColorAlpha(255, 255, 255, 0),
+		"border_subtitle_color":       txcolor.NewColorAlpha(255, 255, 255, 0),
 		"border_subtitle_background":  emptyBackground,
-		"border_subtitle_style":       rich.NullStyle(),
+		"border_subtitle_style":       richstyle.NullStyle(),
 		"hatch":                       nil,
 		"overlay":                     "none",
 		"constrain_x":                 "none",
@@ -448,35 +454,35 @@ func TestStylesDefaults(t *testing.T) {
 		"line_pad":                    0,
 		"pointer":                     "default",
 	}
-	if len(expected) != len(RuleNames) {
-		t.Fatalf("expected table has %d entries, RuleNames has %d", len(expected), len(RuleNames))
+	if len(expected) != len(txcss.RuleNames) {
+		t.Fatalf("expected table has %d entries, RuleNames has %d", len(expected), len(txcss.RuleNames))
 	}
-	renderRules := NewStyles().GetRenderRules()
-	for _, name := range RuleNames {
+	renderRules := txcss.NewStyles().GetRenderRules()
+	for _, name := range txcss.RuleNames {
 		want, ok := expected[name]
 		if !ok {
 			t.Errorf("missing expected default for %q", name)
 			continue
 		}
 		got := renderRules[name]
-		if !styleRuleValuesEqual(got, want) {
+		if !txcss.StyleRuleValuesEqual(got, want) {
 			t.Errorf("default %s = %#v (%T), want %#v (%T)", name, got, got, want, want)
 		}
-		if _, ok := styleRuleProperties[name]; !ok {
+		if _, ok := txcss.StyleRuleProperties[name]; !ok {
 			t.Errorf("missing descriptor for %q", name)
 		}
 	}
 }
 
 func TestStylesPropertySetters(t *testing.T) {
-	red := NewColor(255, 0, 0)
-	green := NewColor(0, 128, 0)
-	blue := NewColor(0, 0, 255)
-	red50 := Color{R: 255, G: 0, B: 0, A: 0.5}
-	blue50 := Color{R: 0, G: 0, B: 255, A: 0.5}
+	red := txcolor.NewColor(255, 0, 0)
+	green := txcolor.NewColor(0, 128, 0)
+	blue := txcolor.NewColor(0, 0, 255)
+	red50 := txcolor.Color{R: 255, G: 0, B: 0, A: 0.5}
+	blue50 := txcolor.Color{R: 0, G: 0, B: 255, A: 0.5}
 
-	scalarPtrCheck := func(get func(*StylesBase) *Scalar) func(*StylesBase) any {
-		return func(s *StylesBase) any {
+	scalarPtrCheck := func(get func(*txcss.StylesBase) *txcssscalar.Scalar) func(*txcss.StylesBase) any {
+		return func(s *txcss.StylesBase) any {
 			value := get(s)
 			if value == nil {
 				return nil
@@ -489,101 +495,101 @@ func TestStylesPropertySetters(t *testing.T) {
 		name   string
 		value  any
 		want   any
-		getter func(*StylesBase) any
+		getter func(*txcss.StylesBase) any
 	}{
-		{"display", "none", "none", func(s *StylesBase) any { return string(s.Display()) }},
-		{"visibility", "hidden", "hidden", func(s *StylesBase) any { return string(s.Visibility()) }},
-		{"auto_color", true, true, func(s *StylesBase) any { return s.AutoColor() }},
-		{"color", "red", red, func(s *StylesBase) any { return s.Color() }},
-		{"color", "blue 50%", blue50, func(s *StylesBase) any { return s.Color() }},
-		{"background", "red 50%", red50, func(s *StylesBase) any { return s.Background() }},
-		{"background_tint", "red", red, func(s *StylesBase) any { return s.BackgroundTint() }},
-		{"text_style", "bold italic", rich.MustParseStyle("bold italic"), func(s *StylesBase) any { return s.TextStyle() }},
-		{"opacity", "25%", 0.25, func(s *StylesBase) any { return s.Opacity() }},
-		{"text_opacity", 0.75, 0.75, func(s *StylesBase) any { return s.TextOpacity() }},
-		{"padding", []any{1, 2}, Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}, func(s *StylesBase) any { return s.Padding() }},
-		{"margin", 3, Spacing{Top: 3, Right: 3, Bottom: 3, Left: 3}, func(s *StylesBase) any { return s.Margin() }},
-		{"offset", []any{1, "2%"}, ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitPercent, PercentUnit: UnitHeight}}, func(s *StylesBase) any { return s.Offset() }},
-		{"position", "absolute", "absolute", func(s *StylesBase) any { return string(s.Position()) }},
-		{"border_top", BorderSpec{Edge: "heavy", Color: "red"}, EdgeStyle{Edge: EdgeTypeHeavy, Color: red}, func(s *StylesBase) any { return s.BorderTop() }},
-		{"border_right", EdgeStyle{Edge: EdgeTypeRound, Color: green}, EdgeStyle{Edge: EdgeTypeRound, Color: green}, func(s *StylesBase) any { return s.BorderRight() }},
-		{"border_bottom", BorderSpec{Edge: "none", Color: "blue"}, EdgeStyle{Edge: EdgeTypeEmpty, Color: blue}, func(s *StylesBase) any { return s.BorderBottom() }},
-		{"border_left", BorderSpec{Edge: "hidden", Color: "blue"}, EdgeStyle{Edge: EdgeTypeEmpty, Color: blue}, func(s *StylesBase) any { return s.BorderLeft() }},
-		{"border_title_align", "center", "center", func(s *StylesBase) any { return string(s.BorderTitleAlign()) }},
-		{"border_subtitle_align", "left", "left", func(s *StylesBase) any { return string(s.BorderSubtitleAlign()) }},
-		{"outline_top", BorderSpec{Edge: "double", Color: "green"}, EdgeStyle{Edge: EdgeTypeDouble, Color: green}, func(s *StylesBase) any { return s.OutlineTop() }},
-		{"outline_right", BorderSpec{Edge: "thick", Color: "red"}, EdgeStyle{Edge: EdgeTypeThick, Color: red}, func(s *StylesBase) any { return s.OutlineRight() }},
-		{"outline_bottom", BorderSpec{Edge: "dashed", Color: "blue"}, EdgeStyle{Edge: EdgeTypeDashed, Color: blue}, func(s *StylesBase) any { return s.OutlineBottom() }},
-		{"outline_left", BorderSpec{Edge: "solid", Color: "red"}, EdgeStyle{Edge: EdgeTypeSolid, Color: red}, func(s *StylesBase) any { return s.OutlineLeft() }},
-		{"keyline", EdgeStyle{Edge: EdgeType("thin"), Color: red}, EdgeStyle{Edge: EdgeType("thin"), Color: red}, func(s *StylesBase) any { return s.Keyline() }},
-		{"box_sizing", "content-box", "content-box", func(s *StylesBase) any { return string(s.BoxSizing()) }},
-		{"width", "50%", Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Width() })},
-		{"height", 10, Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.Height() })},
-		{"min_width", 5, Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinWidth() })},
-		{"min_height", "20%", Scalar{Value: 20, Unit: UnitHeight, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MinHeight() })},
-		{"max_width", "1fr", Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxWidth() })},
-		{"max_height", Scalar{Value: 30, Unit: UnitPercent, PercentUnit: UnitHeight}, Scalar{Value: 30, Unit: UnitHeight, PercentUnit: UnitWidth}, scalarPtrCheck(func(s *StylesBase) *Scalar { return s.MaxHeight() })},
-		{"dock", "left", DockEdgeLeft, func(s *StylesBase) any { return s.Dock() }},
-		{"split", "bottom", DockEdgeBottom, func(s *StylesBase) any { return s.Split() }},
-		{"overflow_x", "scroll", "scroll", func(s *StylesBase) any { return string(s.OverflowX()) }},
-		{"overflow_y", "auto", "auto", func(s *StylesBase) any { return string(s.OverflowY()) }},
-		{"layers", "Main Header", []string{"main", "header"}, func(s *StylesBase) any { return s.Layers() }},
-		{"layer", "foo", "foo", func(s *StylesBase) any { return s.Layer() }},
-		{"tint", "dodgerblue 20%", Color{R: 30, G: 144, B: 255, A: 0.2}, func(s *StylesBase) any { return s.Tint() }},
-		{"scrollbar_color", "red", red, func(s *StylesBase) any { return s.ScrollbarColor() }},
-		{"scrollbar_color_hover", "blue", blue, func(s *StylesBase) any { return s.ScrollbarColorHover() }},
-		{"scrollbar_color_active", "green", green, func(s *StylesBase) any { return s.ScrollbarColorActive() }},
-		{"scrollbar_corner_color", "red", red, func(s *StylesBase) any { return s.ScrollbarCornerColor() }},
-		{"scrollbar_background", "blue", blue, func(s *StylesBase) any { return s.ScrollbarBackground() }},
-		{"scrollbar_background_hover", "green", green, func(s *StylesBase) any { return s.ScrollbarBackgroundHover() }},
-		{"scrollbar_background_active", "red", red, func(s *StylesBase) any { return s.ScrollbarBackgroundActive() }},
-		{"scrollbar_gutter", "stable", "stable", func(s *StylesBase) any { return string(s.ScrollbarGutter()) }},
-		{"scrollbar_size_vertical", 5, 5, func(s *StylesBase) any { return s.ScrollbarSizeVertical() }},
-		{"scrollbar_size_horizontal", 4, 4, func(s *StylesBase) any { return s.ScrollbarSizeHorizontal() }},
-		{"scrollbar_visibility", "hidden", "hidden", func(s *StylesBase) any { return string(s.ScrollbarVisibility()) }},
-		{"align_horizontal", "center", "center", func(s *StylesBase) any { return string(s.AlignHorizontal()) }},
-		{"align_vertical", "middle", "middle", func(s *StylesBase) any { return string(s.AlignVertical()) }},
-		{"content_align_horizontal", "right", "right", func(s *StylesBase) any { return string(s.ContentAlignHorizontal()) }},
-		{"content_align_vertical", "bottom", "bottom", func(s *StylesBase) any { return string(s.ContentAlignVertical()) }},
-		{"grid_rows", "10% 20", []Scalar{{Value: 10, Unit: UnitPercent, PercentUnit: UnitHeight}, {Value: 20, Unit: UnitCells, PercentUnit: UnitHeight}}, func(s *StylesBase) any { return s.GridRows() }},
-		{"grid_columns", "1fr 2 50%", []Scalar{{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, {Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}}, func(s *StylesBase) any { return s.GridColumns() }},
-		{"grid_size_columns", 3, 3, func(s *StylesBase) any { return s.GridSizeColumns() }},
-		{"grid_size_rows", 2, 2, func(s *StylesBase) any { return s.GridSizeRows() }},
-		{"grid_gutter_horizontal", 1, 1, func(s *StylesBase) any { return s.GridGutterHorizontal() }},
-		{"grid_gutter_vertical", 2, 2, func(s *StylesBase) any { return s.GridGutterVertical() }},
-		{"row_span", 2, 2, func(s *StylesBase) any { return s.RowSpan() }},
-		{"column_span", 3, 3, func(s *StylesBase) any { return s.ColumnSpan() }},
-		{"text_align", "justify", "justify", func(s *StylesBase) any { return string(s.TextAlign()) }},
-		{"link_color", "red", red, func(s *StylesBase) any { return s.LinkColor() }},
-		{"auto_link_color", true, true, func(s *StylesBase) any { return s.AutoLinkColor() }},
-		{"link_background", "blue", blue, func(s *StylesBase) any { return s.LinkBackground() }},
-		{"link_style", "underline bold", rich.MustParseStyle("underline bold"), func(s *StylesBase) any { return s.LinkStyle() }},
-		{"link_color_hover", "green", green, func(s *StylesBase) any { return s.LinkColorHover() }},
-		{"auto_link_color_hover", true, true, func(s *StylesBase) any { return s.AutoLinkColorHover() }},
-		{"link_background_hover", "red", red, func(s *StylesBase) any { return s.LinkBackgroundHover() }},
-		{"link_style_hover", "italic", rich.MustParseStyle("italic"), func(s *StylesBase) any { return s.LinkStyleHover() }},
-		{"auto_border_title_color", true, true, func(s *StylesBase) any { return s.AutoBorderTitleColor() }},
-		{"border_title_color", "red", red, func(s *StylesBase) any { return s.BorderTitleColor() }},
-		{"border_title_background", "blue", blue, func(s *StylesBase) any { return s.BorderTitleBackground() }},
-		{"border_title_style", "bold", rich.MustParseStyle("bold"), func(s *StylesBase) any { return s.BorderTitleStyle() }},
-		{"auto_border_subtitle_color", true, true, func(s *StylesBase) any { return s.AutoBorderSubtitleColor() }},
-		{"border_subtitle_color", "green", green, func(s *StylesBase) any { return s.BorderSubtitleColor() }},
-		{"border_subtitle_background", "red", red, func(s *StylesBase) any { return s.BorderSubtitleBackground() }},
-		{"border_subtitle_style", "dim", rich.MustParseStyle("dim"), func(s *StylesBase) any { return s.BorderSubtitleStyle() }},
-		{"hatch", HatchStyle{Character: "x", Color: blue}, HatchStyle{Character: "x", Color: blue}, func(s *StylesBase) any { return s.Hatch() }},
-		{"overlay", "screen", "screen", func(s *StylesBase) any { return string(s.Overlay()) }},
-		{"constrain_x", "inflect", "inflect", func(s *StylesBase) any { return string(s.ConstrainX()) }},
-		{"constrain_y", "inside", "inside", func(s *StylesBase) any { return string(s.ConstrainY()) }},
-		{"text_wrap", "nowrap", "nowrap", func(s *StylesBase) any { return string(s.TextWrap()) }},
-		{"text_overflow", "ellipsis", "ellipsis", func(s *StylesBase) any { return string(s.TextOverflow()) }},
-		{"expand", "optimal", "optimal", func(s *StylesBase) any { return string(s.Expand()) }},
-		{"line_pad", 2, 2, func(s *StylesBase) any { return s.LinePad() }},
-		{"pointer", "pointer", "pointer", func(s *StylesBase) any { return string(s.Pointer()) }},
+		{"display", "none", "none", func(s *txcss.StylesBase) any { return string(s.Display()) }},
+		{"visibility", "hidden", "hidden", func(s *txcss.StylesBase) any { return string(s.Visibility()) }},
+		{"auto_color", true, true, func(s *txcss.StylesBase) any { return s.AutoColor() }},
+		{"color", "red", red, func(s *txcss.StylesBase) any { return s.Color() }},
+		{"color", "blue 50%", blue50, func(s *txcss.StylesBase) any { return s.Color() }},
+		{"background", "red 50%", red50, func(s *txcss.StylesBase) any { return s.Background() }},
+		{"background_tint", "red", red, func(s *txcss.StylesBase) any { return s.BackgroundTint() }},
+		{"text_style", "bold italic", richstyle.MustParseStyle("bold italic"), func(s *txcss.StylesBase) any { return s.TextStyle() }},
+		{"opacity", "25%", 0.25, func(s *txcss.StylesBase) any { return s.Opacity() }},
+		{"text_opacity", 0.75, 0.75, func(s *txcss.StylesBase) any { return s.TextOpacity() }},
+		{"padding", []any{1, 2}, txgeom.Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}, func(s *txcss.StylesBase) any { return s.Padding() }},
+		{"margin", 3, txgeom.Spacing{Top: 3, Right: 3, Bottom: 3, Left: 3}, func(s *txcss.StylesBase) any { return s.Margin() }},
+		{"offset", []any{1, "2%"}, txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}}, func(s *txcss.StylesBase) any { return s.Offset() }},
+		{"position", "absolute", "absolute", func(s *txcss.StylesBase) any { return string(s.Position()) }},
+		{"border_top", txcss.BorderSpec{Edge: "heavy", Color: "red"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}, func(s *txcss.StylesBase) any { return s.BorderTop() }},
+		{"border_right", txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: green}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: green}, func(s *txcss.StylesBase) any { return s.BorderRight() }},
+		{"border_bottom", txcss.BorderSpec{Edge: "none", Color: "blue"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: blue}, func(s *txcss.StylesBase) any { return s.BorderBottom() }},
+		{"border_left", txcss.BorderSpec{Edge: "hidden", Color: "blue"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: blue}, func(s *txcss.StylesBase) any { return s.BorderLeft() }},
+		{"border_title_align", "center", "center", func(s *txcss.StylesBase) any { return string(s.BorderTitleAlign()) }},
+		{"border_subtitle_align", "left", "left", func(s *txcss.StylesBase) any { return string(s.BorderSubtitleAlign()) }},
+		{"outline_top", txcss.BorderSpec{Edge: "double", Color: "green"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeDouble, Color: green}, func(s *txcss.StylesBase) any { return s.OutlineTop() }},
+		{"outline_right", txcss.BorderSpec{Edge: "thick", Color: "red"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeThick, Color: red}, func(s *txcss.StylesBase) any { return s.OutlineRight() }},
+		{"outline_bottom", txcss.BorderSpec{Edge: "dashed", Color: "blue"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeDashed, Color: blue}, func(s *txcss.StylesBase) any { return s.OutlineBottom() }},
+		{"outline_left", txcss.BorderSpec{Edge: "solid", Color: "red"}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeSolid, Color: red}, func(s *txcss.StylesBase) any { return s.OutlineLeft() }},
+		{"keyline", txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("thin"), Color: red}, txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("thin"), Color: red}, func(s *txcss.StylesBase) any { return s.Keyline() }},
+		{"box_sizing", "content-box", "content-box", func(s *txcss.StylesBase) any { return string(s.BoxSizing()) }},
+		{"width", "50%", txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.Width() })},
+		{"height", 10, txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.Height() })},
+		{"min_width", 5, txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.MinWidth() })},
+		{"min_height", "20%", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.MinHeight() })},
+		{"max_width", "1fr", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.MaxWidth() })},
+		{"max_height", txcssscalar.Scalar{Value: 30, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}, txcssscalar.Scalar{Value: 30, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}, scalarPtrCheck(func(s *txcss.StylesBase) *txcssscalar.Scalar { return s.MaxHeight() })},
+		{"dock", "left", txcsstypes.DockEdgeLeft, func(s *txcss.StylesBase) any { return s.Dock() }},
+		{"split", "bottom", txcsstypes.DockEdgeBottom, func(s *txcss.StylesBase) any { return s.Split() }},
+		{"overflow_x", "scroll", "scroll", func(s *txcss.StylesBase) any { return string(s.OverflowX()) }},
+		{"overflow_y", "auto", "auto", func(s *txcss.StylesBase) any { return string(s.OverflowY()) }},
+		{"layers", "Main Header", []string{"main", "header"}, func(s *txcss.StylesBase) any { return s.Layers() }},
+		{"layer", "foo", "foo", func(s *txcss.StylesBase) any { return s.Layer() }},
+		{"tint", "dodgerblue 20%", txcolor.Color{R: 30, G: 144, B: 255, A: 0.2}, func(s *txcss.StylesBase) any { return s.Tint() }},
+		{"scrollbar_color", "red", red, func(s *txcss.StylesBase) any { return s.ScrollbarColor() }},
+		{"scrollbar_color_hover", "blue", blue, func(s *txcss.StylesBase) any { return s.ScrollbarColorHover() }},
+		{"scrollbar_color_active", "green", green, func(s *txcss.StylesBase) any { return s.ScrollbarColorActive() }},
+		{"scrollbar_corner_color", "red", red, func(s *txcss.StylesBase) any { return s.ScrollbarCornerColor() }},
+		{"scrollbar_background", "blue", blue, func(s *txcss.StylesBase) any { return s.ScrollbarBackground() }},
+		{"scrollbar_background_hover", "green", green, func(s *txcss.StylesBase) any { return s.ScrollbarBackgroundHover() }},
+		{"scrollbar_background_active", "red", red, func(s *txcss.StylesBase) any { return s.ScrollbarBackgroundActive() }},
+		{"scrollbar_gutter", "stable", "stable", func(s *txcss.StylesBase) any { return string(s.ScrollbarGutter()) }},
+		{"scrollbar_size_vertical", 5, 5, func(s *txcss.StylesBase) any { return s.ScrollbarSizeVertical() }},
+		{"scrollbar_size_horizontal", 4, 4, func(s *txcss.StylesBase) any { return s.ScrollbarSizeHorizontal() }},
+		{"scrollbar_visibility", "hidden", "hidden", func(s *txcss.StylesBase) any { return string(s.ScrollbarVisibility()) }},
+		{"align_horizontal", "center", "center", func(s *txcss.StylesBase) any { return string(s.AlignHorizontal()) }},
+		{"align_vertical", "middle", "middle", func(s *txcss.StylesBase) any { return string(s.AlignVertical()) }},
+		{"content_align_horizontal", "right", "right", func(s *txcss.StylesBase) any { return string(s.ContentAlignHorizontal()) }},
+		{"content_align_vertical", "bottom", "bottom", func(s *txcss.StylesBase) any { return string(s.ContentAlignVertical()) }},
+		{"grid_rows", "10% 20", []txcssscalar.Scalar{{Value: 10, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}, {Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}}, func(s *txcss.StylesBase) any { return s.GridRows() }},
+		{"grid_columns", "1fr 2 50%", []txcssscalar.Scalar{{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, {Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, {Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}}, func(s *txcss.StylesBase) any { return s.GridColumns() }},
+		{"grid_size_columns", 3, 3, func(s *txcss.StylesBase) any { return s.GridSizeColumns() }},
+		{"grid_size_rows", 2, 2, func(s *txcss.StylesBase) any { return s.GridSizeRows() }},
+		{"grid_gutter_horizontal", 1, 1, func(s *txcss.StylesBase) any { return s.GridGutterHorizontal() }},
+		{"grid_gutter_vertical", 2, 2, func(s *txcss.StylesBase) any { return s.GridGutterVertical() }},
+		{"row_span", 2, 2, func(s *txcss.StylesBase) any { return s.RowSpan() }},
+		{"column_span", 3, 3, func(s *txcss.StylesBase) any { return s.ColumnSpan() }},
+		{"text_align", "justify", "justify", func(s *txcss.StylesBase) any { return string(s.TextAlign()) }},
+		{"link_color", "red", red, func(s *txcss.StylesBase) any { return s.LinkColor() }},
+		{"auto_link_color", true, true, func(s *txcss.StylesBase) any { return s.AutoLinkColor() }},
+		{"link_background", "blue", blue, func(s *txcss.StylesBase) any { return s.LinkBackground() }},
+		{"link_style", "underline bold", richstyle.MustParseStyle("underline bold"), func(s *txcss.StylesBase) any { return s.LinkStyle() }},
+		{"link_color_hover", "green", green, func(s *txcss.StylesBase) any { return s.LinkColorHover() }},
+		{"auto_link_color_hover", true, true, func(s *txcss.StylesBase) any { return s.AutoLinkColorHover() }},
+		{"link_background_hover", "red", red, func(s *txcss.StylesBase) any { return s.LinkBackgroundHover() }},
+		{"link_style_hover", "italic", richstyle.MustParseStyle("italic"), func(s *txcss.StylesBase) any { return s.LinkStyleHover() }},
+		{"auto_border_title_color", true, true, func(s *txcss.StylesBase) any { return s.AutoBorderTitleColor() }},
+		{"border_title_color", "red", red, func(s *txcss.StylesBase) any { return s.BorderTitleColor() }},
+		{"border_title_background", "blue", blue, func(s *txcss.StylesBase) any { return s.BorderTitleBackground() }},
+		{"border_title_style", "bold", richstyle.MustParseStyle("bold"), func(s *txcss.StylesBase) any { return s.BorderTitleStyle() }},
+		{"auto_border_subtitle_color", true, true, func(s *txcss.StylesBase) any { return s.AutoBorderSubtitleColor() }},
+		{"border_subtitle_color", "green", green, func(s *txcss.StylesBase) any { return s.BorderSubtitleColor() }},
+		{"border_subtitle_background", "red", red, func(s *txcss.StylesBase) any { return s.BorderSubtitleBackground() }},
+		{"border_subtitle_style", "dim", richstyle.MustParseStyle("dim"), func(s *txcss.StylesBase) any { return s.BorderSubtitleStyle() }},
+		{"hatch", txcss.HatchStyle{Character: "x", Color: blue}, txcss.HatchStyle{Character: "x", Color: blue}, func(s *txcss.StylesBase) any { return s.Hatch() }},
+		{"overlay", "screen", "screen", func(s *txcss.StylesBase) any { return string(s.Overlay()) }},
+		{"constrain_x", "inflect", "inflect", func(s *txcss.StylesBase) any { return string(s.ConstrainX()) }},
+		{"constrain_y", "inside", "inside", func(s *txcss.StylesBase) any { return string(s.ConstrainY()) }},
+		{"text_wrap", "nowrap", "nowrap", func(s *txcss.StylesBase) any { return string(s.TextWrap()) }},
+		{"text_overflow", "ellipsis", "ellipsis", func(s *txcss.StylesBase) any { return string(s.TextOverflow()) }},
+		{"expand", "optimal", "optimal", func(s *txcss.StylesBase) any { return string(s.Expand()) }},
+		{"line_pad", 2, 2, func(s *txcss.StylesBase) any { return s.LinePad() }},
+		{"pointer", "pointer", "pointer", func(s *txcss.StylesBase) any { return string(s.Pointer()) }},
 	}
 
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
-			styles := NewStyles()
+			styles := txcss.NewStyles()
 			if err := styles.SetStyleProperty(testCase.name, testCase.value); err != nil {
 				t.Fatalf("SetStyleProperty(%q, %#v): %v", testCase.name, testCase.value, err)
 			}
@@ -591,7 +597,7 @@ func TestStylesPropertySetters(t *testing.T) {
 				t.Errorf("HasRule(%q) = false", testCase.name)
 			}
 			got := testCase.getter(styles)
-			if !styleRuleValuesEqual(got, testCase.want) {
+			if !txcss.StyleRuleValuesEqual(got, testCase.want) {
 				t.Errorf("getter after set %q = %#v (%T), want %#v (%T)", testCase.name, got, got, testCase.want, testCase.want)
 			}
 		})
@@ -599,11 +605,11 @@ func TestStylesPropertySetters(t *testing.T) {
 }
 
 func TestStylesCompositeSetters(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetAlign("center", "middle"); err != nil {
 		t.Fatalf("SetAlign: %v", err)
 	}
-	if horizontal, vertical := styles.Align(); horizontal != AlignHorizontalCenter || vertical != AlignVerticalMiddle {
+	if horizontal, vertical := styles.Align(); horizontal != txcsstypes.AlignHorizontalCenter || vertical != txcsstypes.AlignVerticalMiddle {
 		t.Errorf("Align() = %v, %v", horizontal, vertical)
 	}
 	if err := styles.SetAlign("bogus", "middle"); err == nil {
@@ -612,14 +618,14 @@ func TestStylesCompositeSetters(t *testing.T) {
 	if err := styles.SetContentAlign("right", "bottom"); err != nil {
 		t.Fatalf("SetContentAlign: %v", err)
 	}
-	if horizontal, vertical := styles.ContentAlign(); horizontal != AlignHorizontalRight || vertical != AlignVerticalBottom {
+	if horizontal, vertical := styles.ContentAlign(); horizontal != txcsstypes.AlignHorizontalRight || vertical != txcsstypes.AlignVerticalBottom {
 		t.Errorf("ContentAlign() = %v, %v", horizontal, vertical)
 	}
 	// SetStyleProperty on composite names accepts a two-element sequence.
 	if err := styles.SetStyleProperty("align", []string{"left", "top"}); err != nil {
 		t.Fatalf("SetStyleProperty(align): %v", err)
 	}
-	if horizontal, vertical := styles.Align(); horizontal != AlignHorizontalLeft || vertical != AlignVerticalTop {
+	if horizontal, vertical := styles.Align(); horizontal != txcsstypes.AlignHorizontalLeft || vertical != txcsstypes.AlignVerticalTop {
 		t.Errorf("Align() after SetStyleProperty = %v, %v", horizontal, vertical)
 	}
 	if err := styles.SetStyleProperty("align", []string{"left"}); err == nil {
@@ -638,7 +644,7 @@ func TestStylesCompositeSetters(t *testing.T) {
 }
 
 func TestStylesDimensionHelpers(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if styles.AutoDimensions() || styles.IsRelativeWidth() || styles.IsRelativeHeight() ||
 		styles.IsAutoWidth() || styles.IsAutoHeight() || styles.IsDynamicHeight() {
 		t.Errorf("dimension helpers should be false for unset styles")
@@ -654,7 +660,7 @@ func TestStylesDimensionHelpers(t *testing.T) {
 	}
 	// Python normalizes percent scalars to the percent unit, so "50%" becomes
 	// "50w" and is no longer considered a relative width.
-	if got := styles.Width(); got == nil || *got != (Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}) {
+	if got := styles.Width(); got == nil || *got != (txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("width 50%% = %#v", got)
 	}
 	if styles.IsRelativeWidth() || styles.AutoDimensions() || styles.IsAutoWidth() {
@@ -734,7 +740,7 @@ func TestStylesValidationErrors(t *testing.T) {
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
-			styles := NewStyles()
+			styles := txcss.NewStyles()
 			err := styles.SetStyleProperty(testCase.property, testCase.value)
 			if err == nil {
 				t.Fatalf("expected error, got nil (rules: %v)", styles.GetRules())
@@ -742,29 +748,29 @@ func TestStylesValidationErrors(t *testing.T) {
 			if testCase.wantType != "" {
 				switch testCase.wantType {
 				case "StyleValueError":
-					var target *StyleValueError
+					var target *txcsserrors.StyleValueError
 					if !errors.As(err, &target) {
 						t.Errorf("error type = %T (%v), want *StyleValueError", err, err)
 					}
 				case "StyleTypeError":
-					var target *StyleTypeError
+					var target *txcsserrors.StyleTypeError
 					if !errors.As(err, &target) {
 						t.Errorf("error type = %T (%v), want *StyleTypeError", err, err)
 					}
 				case "ScalarParseError":
-					var target *ScalarParseError
+					var target *txcssscalar.ScalarParseError
 					if !errors.As(err, &target) {
 						t.Errorf("error type = %T (%v), want *ScalarParseError", err, err)
 					}
 				case "ColorParseError":
-					var target *ColorParseError
+					var target *txcolor.ColorParseError
 					if !errors.As(err, &target) {
 						t.Errorf("error type = %T (%v), want *ColorParseError", err, err)
 					}
 				case "StyleSyntaxError":
-					var target *rich.StyleSyntaxError
+					var target *richstyle.StyleSyntaxError
 					if !errors.As(err, &target) {
-						t.Errorf("error type = %T (%v), want *rich.StyleSyntaxError", err, err)
+						t.Errorf("error type = %T (%v), want *style.StyleSyntaxError", err, err)
 					}
 				}
 			}
@@ -780,35 +786,35 @@ func TestStylesValidationErrors(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestColorProperty(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	// Empty color string parses as white (Python's default parsed color).
 	if err := styles.SetColor("   "); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Color(); got != NewColor(255, 255, 255) {
+	if got := styles.Color(); got != txcolor.NewColor(255, 255, 255) {
 		t.Errorf("empty color = %#v", got)
 	}
 	if err := styles.SetColor("red 50%"); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Color(); got != (Color{R: 255, G: 0, B: 0, A: 0.5}) {
+	if got := styles.Color(); got != (txcolor.Color{R: 255, G: 0, B: 0, A: 0.5}) {
 		t.Errorf("red 50%% = %#v", got)
 	}
 	if err := styles.SetColor("red 100%"); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Color(); got != NewColor(255, 0, 0) {
+	if got := styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("red 100%% = %#v", got)
 	}
 	// Multiple colors: the last one wins.
 	if err := styles.SetColor("red blue"); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Color(); got != NewColor(0, 0, 255) {
+	if got := styles.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("red blue = %#v", got)
 	}
 	// A Color value is stored directly.
-	direct := Color{R: 1, G: 2, B: 3, A: 1}
+	direct := txcolor.Color{R: 1, G: 2, B: 3, A: 1}
 	if err := styles.SetColor(direct); err != nil {
 		t.Fatal(err)
 	}
@@ -822,27 +828,27 @@ func TestColorProperty(t *testing.T) {
 	if styles.HasRule("color") {
 		t.Errorf("color rule not cleared")
 	}
-	if got := styles.Color(); got != NewColor(255, 255, 255) {
+	if got := styles.Color(); got != txcolor.NewColor(255, 255, 255) {
 		t.Errorf("cleared color = %#v", got)
 	}
 }
 
 func TestScalarProperty(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	cases := []struct {
 		name  string
 		value any
-		want  Scalar
+		want  txcssscalar.Scalar
 	}{
-		{"int", 5, Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{"float", 1.5, Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{"bool", true, Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{"string cells", "20", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{"string percent", "25%", Scalar{Value: 25, Unit: UnitWidth, PercentUnit: UnitWidth}},
-		{"scalar", Scalar{Value: 100, Unit: UnitCells, PercentUnit: UnitWidth}, Scalar{Value: 100, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{"percent scalar normalized", Scalar{Value: 10.6, Unit: UnitPercent, PercentUnit: UnitPercent}, Scalar{Value: 10.6, Unit: UnitWidth, PercentUnit: UnitWidth}},
-		{"other unit scalar", Scalar{Value: 10.4, Unit: UnitCells, PercentUnit: UnitHeight}, Scalar{Value: 10.4, Unit: UnitCells, PercentUnit: UnitHeight}},
-		{"auto", "auto", Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
+		{"int", 5, txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{"float", 1.5, txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{"bool", true, txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{"string cells", "20", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{"string percent", "25%", txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}},
+		{"scalar", txcssscalar.Scalar{Value: 100, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcssscalar.Scalar{Value: 100, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{"percent scalar normalized", txcssscalar.Scalar{Value: 10.6, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitPercent}, txcssscalar.Scalar{Value: 10.6, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}},
+		{"other unit scalar", txcssscalar.Scalar{Value: 10.4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}, txcssscalar.Scalar{Value: 10.4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}},
+		{"auto", "auto", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -859,11 +865,11 @@ func TestScalarProperty(t *testing.T) {
 	if err := styles.SetHeight("10%"); err != nil {
 		t.Fatal(err)
 	}
-	if height := styles.Height(); height == nil || *height != (Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}) {
+	if height := styles.Height(); height == nil || *height != (txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("Height() = %#v", height)
 	}
 	// Unit restrictions on a custom descriptor.
-	limited := NewScalarProperty("custom", UnitWidth, WithScalarUnits(UnitWidth, UnitCells))
+	limited := txcss.NewScalarProperty("custom", txcssscalar.UnitWidth, txcss.WithScalarUnits(txcssscalar.UnitWidth, txcssscalar.UnitCells))
 	if err := limited.Set(styles, "10%"); err == nil || !strings.Contains(err.Error(), "'w'") {
 		t.Errorf("limited percent error = %v", err)
 	}
@@ -876,28 +882,28 @@ func TestScalarProperty(t *testing.T) {
 }
 
 func TestScalarListProperty(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if values := styles.GridColumns(); values != nil {
 		t.Errorf("unset GridColumns = %v, want nil", values)
 	}
 	if err := styles.SetGridColumns("1fr 2 50%"); err != nil {
 		t.Fatal(err)
 	}
-	want := []Scalar{{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, {Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}}
+	want := []txcssscalar.Scalar{{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, {Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, {Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}}
 	if got := styles.GridColumns(); !reflect.DeepEqual(got, want) {
 		t.Errorf("GridColumns() = %#v, want %#v", got, want)
 	}
 	if err := styles.SetGridColumns([]any{1, 2.5, "3fr"}); err != nil {
 		t.Fatal(err)
 	}
-	want = []Scalar{{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, {Value: 3, Unit: UnitFraction, PercentUnit: UnitWidth}}
+	want = []txcssscalar.Scalar{{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, {Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, {Value: 3, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}}
 	if got := styles.GridColumns(); !reflect.DeepEqual(got, want) {
 		t.Errorf("GridColumns() from slice = %#v, want %#v", got, want)
 	}
 	if err := styles.SetGridRows("10%"); err != nil {
 		t.Fatal(err)
 	}
-	wantRows := []Scalar{{Value: 10, Unit: UnitPercent, PercentUnit: UnitHeight}}
+	wantRows := []txcssscalar.Scalar{{Value: 10, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}}
 	if got := styles.GridRows(); !reflect.DeepEqual(got, wantRows) {
 		t.Errorf("GridRows() = %#v, want %#v", got, wantRows)
 	}
@@ -917,16 +923,16 @@ func TestScalarListProperty(t *testing.T) {
 }
 
 func TestSpacingAndOffsetProperties(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	for _, testCase := range []struct {
 		value any
-		want  Spacing
+		want  txgeom.Spacing
 	}{
-		{2, Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}},
-		{[]int{1}, Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-		{[]int{1, 2}, Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}},
-		{[]any{1, 2, 3, 4}, Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
-		{Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}, Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
+		{2, txgeom.Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}},
+		{[]int{1}, txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{[]int{1, 2}, txgeom.Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}},
+		{[]any{1, 2, 3, 4}, txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
+		{txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}, txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
 	} {
 		if err := styles.SetPadding(testCase.value); err != nil {
 			t.Fatalf("SetPadding(%#v): %v", testCase.value, err)
@@ -938,26 +944,26 @@ func TestSpacingAndOffsetProperties(t *testing.T) {
 	if err := styles.SetPadding(nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Padding(); got != NullSpacing {
+	if got := styles.Padding(); got != txgeom.NullSpacing {
 		t.Errorf("cleared Padding() = %v", got)
 	}
 
 	// Offset forms.
 	offsetCases := []struct {
 		value any
-		want  ScalarOffset
+		want  txcssscalar.ScalarOffset
 	}{
-		{Offset{X: 1, Y: 2}, ScalarOffset{
-			X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth},
-			Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitHeight},
+		{txgeom.Offset{X: 1, Y: 2}, txcssscalar.ScalarOffset{
+			X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+			Y: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
 		}},
-		{[]any{"1vw", "2vh"}, ScalarOffset{
-			X: Scalar{Value: 1, Unit: UnitViewWidth, PercentUnit: UnitWidth},
-			Y: Scalar{Value: 2, Unit: UnitViewHeight, PercentUnit: UnitHeight},
+		{[]any{"1vw", "2vh"}, txcssscalar.ScalarOffset{
+			X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth},
+			Y: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitHeight},
 		}},
-		{ScalarOffset{X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight}}, ScalarOffset{
-			X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
-			Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight},
+		{txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 3, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}}, txcssscalar.ScalarOffset{
+			X: txcssscalar.Scalar{Value: 3, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+			Y: txcssscalar.Scalar{Value: 4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
 		}},
 	}
 	for _, testCase := range offsetCases {
@@ -971,56 +977,56 @@ func TestSpacingAndOffsetProperties(t *testing.T) {
 	if err := styles.SetOffset(nil); err != nil {
 		t.Fatal(err)
 	}
-	if got := styles.Offset(); got != NullScalar {
+	if got := styles.Offset(); got != txcssscalar.NullScalar {
 		t.Errorf("cleared Offset() = %#v", got)
 	}
 }
 
 func TestBorderProperties(t *testing.T) {
-	styles := NewStyles()
-	red := NewColor(255, 0, 0)
-	blue := NewColor(0, 0, 255)
-	green := NewColor(0, 128, 0)
+	styles := txcss.NewStyles()
+	red := txcolor.NewColor(255, 0, 0)
+	blue := txcolor.NewColor(0, 0, 255)
+	green := txcolor.NewColor(0, 128, 0)
 
 	// Empty border is false and has no spacing.
-	if styles.Border().Bool() || styles.Border().Spacing() != NullSpacing {
+	if styles.Border().Bool() || styles.Border().Spacing() != txgeom.NullSpacing {
 		t.Errorf("empty border = %#v", styles.Border())
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)}) {
+	if got := styles.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: txcolor.NewColor(0, 255, 0)}) {
 		t.Errorf("default BorderTop = %#v", got)
 	}
 
-	if err := styles.SetBorder(EdgeStyle{Edge: EdgeTypeHeavy, Color: red}); err != nil {
+	if err := styles.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}); err != nil {
 		t.Fatal(err)
 	}
-	wantEdges := Edges{
-		Top:    EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
-		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
-		Bottom: EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
-		Left:   EdgeStyle{Edge: EdgeTypeHeavy, Color: red},
+	wantEdges := txcss.Edges{
+		Top:    txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red},
+		Right:  txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red},
+		Bottom: txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red},
+		Left:   txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("Border() = %#v, want %#v", got, wantEdges)
 	}
-	if !styles.Border().Bool() || styles.Border().Spacing() != SpacingAll(1) {
+	if !styles.Border().Bool() || styles.Border().Spacing() != txgeom.SpacingAll(1) {
 		t.Errorf("border spacing wrong: %v", styles.Border().Spacing())
 	}
-	if got := styles.Gutter(); got != SpacingAll(1) {
+	if got := styles.Gutter(); got != txgeom.SpacingAll(1) {
 		t.Errorf("Gutter() = %v", got)
 	}
 
 	// Two values: first top/bottom, second right/left.
-	if err := styles.SetBorder([]BorderSpec{
+	if err := styles.SetBorder([]txcss.BorderSpec{
 		{Edge: "round", Color: "red"},
 		{Edge: "heavy", Color: "blue"},
 	}); err != nil {
 		t.Fatal(err)
 	}
-	wantEdges = Edges{
-		Top:    EdgeStyle{Edge: EdgeTypeRound, Color: red},
-		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
-		Bottom: EdgeStyle{Edge: EdgeTypeRound, Color: red},
-		Left:   EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
+	wantEdges = txcss.Edges{
+		Top:    txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: red},
+		Right:  txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: blue},
+		Bottom: txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: red},
+		Left:   txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: blue},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("2-value Border() = %#v, want %#v", got, wantEdges)
@@ -1035,16 +1041,16 @@ func TestBorderProperties(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	wantEdges = Edges{
-		Top:    EdgeStyle{Edge: EdgeTypeRound, Color: red},
-		Right:  EdgeStyle{Edge: EdgeTypeHeavy, Color: blue},
-		Bottom: EdgeStyle{Edge: EdgeTypeEmpty, Color: green},
-		Left:   EdgeStyle{Edge: EdgeTypeDouble, Color: NewColor(255, 255, 255)},
+	wantEdges = txcss.Edges{
+		Top:    txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: red},
+		Right:  txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: blue},
+		Bottom: txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: green},
+		Left:   txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeDouble, Color: txcolor.NewColor(255, 255, 255)},
 	}
 	if got := styles.Border(); got != wantEdges {
 		t.Errorf("4-value Border() = %#v, want %#v", got, wantEdges)
 	}
-	if got := styles.Border().Spacing(); got != (Spacing{Top: 1, Right: 1, Bottom: 0, Left: 1}) {
+	if got := styles.Border().Spacing(); got != (txgeom.Spacing{Top: 1, Right: 1, Bottom: 0, Left: 1}) {
 		t.Errorf("4-value spacing = %v", got)
 	}
 
@@ -1052,10 +1058,10 @@ func TestBorderProperties(t *testing.T) {
 	if err := styles.SetBorder("none"); err != nil {
 		t.Fatal(err)
 	}
-	if styles.Border().Bool() || styles.Border().Spacing() != NullSpacing {
+	if styles.Border().Bool() || styles.Border().Spacing() != txgeom.NullSpacing {
 		t.Errorf("border after none = %#v", styles.Border())
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: red}) {
+	if got := styles.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: red}) {
 		t.Errorf("border top after none = %#v", got)
 	}
 
@@ -1070,22 +1076,22 @@ func TestBorderProperties(t *testing.T) {
 	}
 
 	// Setting border "none" on an unset border mirrors Python's TypeError.
-	fresh := NewStyles()
+	fresh := txcss.NewStyles()
 	if err := fresh.SetBorder("none"); err == nil {
 		t.Errorf("expected error setting border none on unset styles")
 	}
 
 	// Single edge property.
-	if err := fresh.SetBorderTop(EdgeStyle{Edge: EdgeTypeHeavy, Color: red}); err != nil {
+	if err := fresh.SetBorderTop(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fresh.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) {
+	if got := fresh.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}) {
 		t.Errorf("BorderTop() = %#v", got)
 	}
 	if err := fresh.SetBorderTop("none"); err != nil {
 		t.Fatalf("SetBorderTop(none): %v", err)
 	}
-	if got := fresh.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeEmpty, Color: red}) {
+	if got := fresh.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: red}) {
 		t.Errorf("BorderTop() after none = %#v", got)
 	}
 	if err := fresh.SetBorderTop(nil); err != nil {
@@ -1096,10 +1102,10 @@ func TestBorderProperties(t *testing.T) {
 	}
 
 	// Outline has its own rules.
-	if err := fresh.SetOutline(EdgeStyle{Edge: EdgeTypeSolid, Color: blue}); err != nil {
+	if err := fresh.SetOutline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeSolid, Color: blue}); err != nil {
 		t.Fatal(err)
 	}
-	if got := fresh.Outline(); got.Top != (EdgeStyle{Edge: EdgeTypeSolid, Color: blue}) {
+	if got := fresh.Outline(); got.Top != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeSolid, Color: blue}) {
 		t.Errorf("Outline() = %#v", got)
 	}
 	// A string other than "none" is rejected.
@@ -1109,14 +1115,14 @@ func TestBorderProperties(t *testing.T) {
 }
 
 func TestStyleFlagsProperty(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if got := styles.TextStyle(); !got.IsNull() {
 		t.Errorf("default TextStyle = %#v", got)
 	}
 	if err := styles.SetTextStyle("not bold"); err != nil {
 		t.Fatal(err)
 	}
-	want := rich.MustParseStyle("not bold")
+	want := richstyle.MustParseStyle("not bold")
 	if got := styles.TextStyle(); !got.Equal(want) {
 		t.Errorf("TextStyle() = %v, want %v", got, want)
 	}
@@ -1126,7 +1132,7 @@ func TestStyleFlagsProperty(t *testing.T) {
 	if got := styles.TextStyle(); !got.IsNull() {
 		t.Errorf("TextStyle(none) = %v", got)
 	}
-	direct := rich.MustParseStyle("underline")
+	direct := richstyle.MustParseStyle("underline")
 	if err := styles.SetTextStyle(direct); err != nil {
 		t.Fatal(err)
 	}
@@ -1145,7 +1151,7 @@ func TestStyleFlagsProperty(t *testing.T) {
 }
 
 func TestNameLayersAndHatch(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if got := styles.Layer(); got != "" {
 		t.Errorf("default Layer = %q", got)
 	}
@@ -1176,7 +1182,7 @@ func TestNameLayersAndHatch(t *testing.T) {
 		{[]string{"A", "B"}, []string{"A", "B"}},
 		{5, nil}, // unsupported types are ignored, as in Python
 	} {
-		local := NewStyles()
+		local := txcss.NewStyles()
 		if err := local.SetLayers(testCase.value); err != nil {
 			t.Fatalf("SetLayers(%#v): %v", testCase.value, err)
 		}
@@ -1197,7 +1203,7 @@ func TestNameLayersAndHatch(t *testing.T) {
 	if err := styles.SetHatch([]any{"right", "red"}); err != nil {
 		t.Fatal(err)
 	}
-	wantHatch := HatchStyle{Character: "╱", Color: NewColor(255, 0, 0)}
+	wantHatch := txcss.HatchStyle{Character: "╱", Color: txcolor.NewColor(255, 0, 0)}
 	if got := styles.GetRule("hatch"); got != wantHatch {
 		t.Errorf("hatch rule = %#v, want %#v", got, wantHatch)
 	}
@@ -1216,20 +1222,20 @@ func TestNameLayersAndHatch(t *testing.T) {
 }
 
 func TestTransitionsProperty(t *testing.T) {
-	styles := NewStyles()
-	transitions := NewTransitions()
-	transitions.Set("offset", NewTransition(1, "linear", 0))
-	transitions.Set("background", NewTransition(2, "in_out_cubic", 0.5))
+	styles := txcss.NewStyles()
+	transitions := txcss.NewTransitions()
+	transitions.Set("offset", txcss.NewTransition(1, "linear", 0))
+	transitions.Set("background", txcss.NewTransition(2, "in_out_cubic", 0.5))
 	if err := styles.SetTransitions(transitions); err != nil {
 		t.Fatal(err)
 	}
 	// TransitionsProperty copies the mapping.
-	transitions.Set("color", NewTransition(3, "linear", 0))
+	transitions.Set("color", txcss.NewTransition(3, "linear", 0))
 	got := styles.Transitions()
 	if got.Len() != 2 {
 		t.Errorf("Transitions() copied mapping has %d entries, want 2", got.Len())
 	}
-	if value, ok := styles.GetTransition("offset"); !ok || !value.Equal(NewTransition(1, "linear", 0)) {
+	if value, ok := styles.GetTransition("offset"); !ok || !value.Equal(txcss.NewTransition(1, "linear", 0)) {
 		t.Errorf("GetTransition(offset) = %+v, %v", value, ok)
 	}
 	if _, ok := styles.GetTransition("background"); !ok {
@@ -1249,7 +1255,7 @@ func TestTransitionsProperty(t *testing.T) {
 		t.Errorf("cleared Transitions = %+v", got)
 	}
 	// Plain Go maps are accepted too.
-	if err := styles.SetTransitions(map[string]Transition{"offset": NewTransition(1, "linear", 0)}); err != nil {
+	if err := styles.SetTransitions(map[string]txcss.Transition{"offset": txcss.NewTransition(1, "linear", 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := styles.Transitions().Len(); got != 1 {
@@ -1272,7 +1278,7 @@ func TestFractionalPropertyBehavior(t *testing.T) {
 		{true, 1.0},
 	}
 	for _, testCase := range cases {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetTextOpacity(testCase.value); err != nil {
 			t.Fatalf("SetTextOpacity(%#v): %v", testCase.value, err)
 		}
@@ -1280,7 +1286,7 @@ func TestFractionalPropertyBehavior(t *testing.T) {
 			t.Errorf("SetTextOpacity(%#v) -> %v, want %v", testCase.value, got, testCase.want)
 		}
 	}
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetOpacity(nil); err != nil {
 		t.Fatal(err)
 	}
@@ -1290,7 +1296,7 @@ func TestFractionalPropertyBehavior(t *testing.T) {
 }
 
 func TestLayoutProperty(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if got := styles.Layout(); got != nil {
 		t.Errorf("default Layout = %#v", got)
 	}
@@ -1298,8 +1304,8 @@ func TestLayoutProperty(t *testing.T) {
 		t.Fatal(err)
 	}
 	layout := styles.Layout()
-	if styleLayoutName(layout) != "grid" {
-		t.Errorf("Layout name = %q, want grid", styleLayoutName(layout))
+	if txcss.StyleLayoutName(layout) != "grid" {
+		t.Errorf("Layout name = %q, want grid", txcss.StyleLayoutName(layout))
 	}
 	if !strings.Contains(fmt.Sprintf("%v", layout), "grid") {
 		t.Errorf("layout string = %v", layout)
@@ -1318,20 +1324,20 @@ func TestLayoutProperty(t *testing.T) {
 		t.Errorf("setting same layout changed updates")
 	}
 	// A layout object is accepted.
-	if err := styles.SetLayout(namedLayout{Name: "vertical"}); err != nil {
+	if err := styles.SetLayout(txcss.NamedLayout{Name: "vertical"}); err != nil {
 		t.Fatal(err)
 	}
-	if styleLayoutName(styles.Layout()) != "vertical" {
-		t.Errorf("layout name after object = %q", styleLayoutName(styles.Layout()))
+	if txcss.StyleLayoutName(styles.Layout()) != "vertical" {
+		t.Errorf("layout name after object = %q", txcss.StyleLayoutName(styles.Layout()))
 	}
 	// Custom layout factories can be registered.
-	RegisterLayoutFactory("custom", func() any { return namedLayout{Name: "custom"} })
-	defer RegisterLayoutFactory("custom", nil)
+	txcss.RegisterLayoutFactory("custom", func() any { return txcss.NamedLayout{Name: "custom"} })
+	defer txcss.RegisterLayoutFactory("custom", nil)
 	if err := styles.SetLayout("custom"); err != nil {
 		t.Fatal(err)
 	}
-	if styleLayoutName(styles.Layout()) != "custom" {
-		t.Errorf("custom layout name = %q", styleLayoutName(styles.Layout()))
+	if txcss.StyleLayoutName(styles.Layout()) != "custom" {
+		t.Errorf("custom layout name = %q", txcss.StyleLayoutName(styles.Layout()))
 	}
 	if err := styles.SetLayout(nil); err != nil {
 		t.Fatal(err)
@@ -1346,7 +1352,7 @@ func TestLayoutProperty(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestStylesRuleStore(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if styles.HasRule("color") {
 		t.Fatalf("fresh styles has color rule")
 	}
@@ -1397,7 +1403,7 @@ func TestStylesRuleStore(t *testing.T) {
 	// A rule explicitly stored as nil (only possible via the raw rules map in
 	// Go) still counts as present; GetRule returns nil and ClearRule removes it
 	// while reporting false (Python's pop is None check).
-	nilValued := &Styles{Rules: RulesMap{"display": nil}}
+	nilValued := &txcss.Styles{Rules: txcss.RulesMap{"display": nil}}
 	if !nilValued.HasRule("display") {
 		t.Errorf("nil-valued rule not present")
 	}
@@ -1412,7 +1418,7 @@ func TestStylesRuleStore(t *testing.T) {
 	}
 
 	// Updates counter matches Python semantics.
-	counted := NewStyles()
+	counted := txcss.NewStyles()
 	if counted.Updates != 0 {
 		t.Errorf("initial Updates = %d", counted.Updates)
 	}
@@ -1432,7 +1438,7 @@ func TestStylesRuleStore(t *testing.T) {
 }
 
 func TestStylesCopyMergeEqual(t *testing.T) {
-	original := NewStyles(WithStylesNode("node"))
+	original := txcss.NewStyles(txcss.WithStylesNode("node"))
 	if err := original.SetColor("red"); err != nil {
 		t.Fatal(err)
 	}
@@ -1455,7 +1461,7 @@ func TestStylesCopyMergeEqual(t *testing.T) {
 	if err := copied.SetColor("blue"); err != nil {
 		t.Fatal(err)
 	}
-	if got := original.Color(); got != NewColor(255, 0, 0) {
+	if got := original.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("modifying copy changed original: %v", got)
 	}
 	copied.Important["display"] = struct{}{}
@@ -1463,7 +1469,7 @@ func TestStylesCopyMergeEqual(t *testing.T) {
 		t.Errorf("Important set is not shared")
 	}
 
-	other := NewStyles()
+	other := txcss.NewStyles()
 	if err := other.SetDisplay("none"); err != nil {
 		t.Fatal(err)
 	}
@@ -1471,25 +1477,25 @@ func TestStylesCopyMergeEqual(t *testing.T) {
 		t.Fatal(err)
 	}
 	original.Merge(other)
-	if got := original.Display(); got != DisplayNone {
+	if got := original.Display(); got != txcsstypes.DisplayNone {
 		t.Errorf("merged Display() = %v", got)
 	}
-	if got := original.TextStyle(); !got.Equal(rich.MustParseStyle("bold")) {
+	if got := original.TextStyle(); !got.Equal(richstyle.MustParseStyle("bold")) {
 		t.Errorf("merged TextStyle() = %v", got)
 	}
-	original.MergeRules(RulesMap{"layer": "foo"})
+	original.MergeRules(txcss.RulesMap{"layer": "foo"})
 	if got := original.Layer(); got != "foo" {
 		t.Errorf("MergeRules layer = %q", got)
 	}
 	// Merge accepts RenderStyles as well.
-	base := NewStyles()
+	base := txcss.NewStyles()
 	if err := base.SetColor("green"); err != nil {
 		t.Fatal(err)
 	}
-	render := NewRenderStyles(nil, base, NewStyles())
-	target := NewStyles()
+	render := txcss.NewRenderStyles(nil, base, txcss.NewStyles())
+	target := txcss.NewStyles()
 	target.Merge(render)
-	if got := target.Color(); got != NewColor(0, 128, 0) {
+	if got := target.Color(); got != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("Merge(RenderStyles) color = %v", got)
 	}
 
@@ -1503,11 +1509,11 @@ func TestStylesCopyMergeEqual(t *testing.T) {
 }
 
 func TestStylesExtractRules(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	styles.SetRule("color", "red")
 	styles.SetRule("display", "none")
 	styles.Important["color"] = struct{}{}
-	rules := styles.ExtractRules(Specificity3{1, 2, 3}, false, 7)
+	rules := styles.ExtractRules(txcsstypes.Specificity3{1, 2, 3}, false, 7)
 	if len(rules) != 2 {
 		t.Fatalf("ExtractRules returned %d rules", len(rules))
 	}
@@ -1515,88 +1521,88 @@ func TestStylesExtractRules(t *testing.T) {
 	if rules[0].Name != "color" {
 		t.Fatalf("first rule = %q", rules[0].Name)
 	}
-	wantColorSpec := Specificity6{1, 1, 1, 2, 3, 7}
+	wantColorSpec := txcsstypes.Specificity6{1, 1, 1, 2, 3, 7}
 	if rules[0].Specificity != wantColorSpec || rules[0].Value != "red" {
 		t.Errorf("color extracted = %+v", rules[0])
 	}
-	wantDisplaySpec := Specificity6{1, 0, 1, 2, 3, 7}
+	wantDisplaySpec := txcsstypes.Specificity6{1, 0, 1, 2, 3, 7}
 	if rules[1].Name != "display" || rules[1].Specificity != wantDisplaySpec {
 		t.Errorf("display extracted = %+v", rules[1])
 	}
-	defaultRules := styles.ExtractRules(Specificity3{0, 0, 1}, true, 0)
+	defaultRules := styles.ExtractRules(txcsstypes.Specificity3{0, 0, 1}, true, 0)
 	if defaultRules[0].Specificity[0] != 0 || defaultRules[1].Specificity[0] != 0 {
 		t.Errorf("isDefaultRules did not clear first specificity component: %v", defaultRules)
 	}
 }
 
 func TestStylesExtractRulesOrder(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	styles.SetRule("display", "none")
 	styles.SetRule("color", "red")
 	styles.SetRule("layer", "main")
-	names := func(extracted []ExtractedRule) []string {
+	names := func(extracted []txcss.ExtractedRule) []string {
 		result := make([]string, len(extracted))
 		for index, rule := range extracted {
 			result[index] = rule.Name
 		}
 		return result
 	}
-	if got := names(styles.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "color", "layer"}) {
+	if got := names(styles.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "color", "layer"}) {
 		t.Errorf("initial extraction order = %v", got)
 	}
 	// Updating an existing rule keeps its position; clearing and re-adding
 	// moves it to the end, like a Python dict.
 	styles.SetRule("display", "block")
-	if got := names(styles.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "color", "layer"}) {
+	if got := names(styles.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "color", "layer"}) {
 		t.Errorf("after update order = %v", got)
 	}
 	styles.ClearRule("color")
 	styles.SetRule("color", "blue")
-	if got := names(styles.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "layer", "color"}) {
+	if got := names(styles.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "layer", "color"}) {
 		t.Errorf("after re-add order = %v", got)
 	}
-	other := NewStyles()
+	other := txcss.NewStyles()
 	other.SetRule("layer", "other")
 	other.SetRule("width", "10")
 	styles.Merge(other)
-	if got := names(styles.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "layer", "color", "width"}) {
+	if got := names(styles.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"display", "layer", "color", "width"}) {
 		t.Errorf("after merge order = %v", got)
 	}
 	// Rules set directly on the map are reconciled in sorted order.
-	direct := &Styles{Rules: RulesMap{"z": 1, "a": 2}}
-	if got := names(direct.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"a", "z"}) {
+	direct := &txcss.Styles{Rules: txcss.RulesMap{"z": 1, "a": 2}}
+	if got := names(direct.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"a", "z"}) {
 		t.Errorf("direct rules order = %v", got)
 	}
 	// RenderStyles combines base and inline order, with inline new keys last.
-	base := NewStyles()
+	base := txcss.NewStyles()
 	base.SetRule("color", "red")
 	base.SetRule("display", "none")
-	inline := NewStyles()
+	inline := txcss.NewStyles()
 	inline.SetRule("color", "blue")
 	inline.SetRule("layer", "foo")
-	render := NewRenderStyles(nil, base, inline)
-	if got := names(render.ExtractRules(Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"color", "display", "layer"}) {
+	render := txcss.NewRenderStyles(nil, base, inline)
+	if got := names(render.ExtractRules(txcsstypes.Specificity3{}, false, 0)); !reflect.DeepEqual(got, []string{"color", "display", "layer"}) {
 		t.Errorf("render extraction order = %v", got)
 	}
 }
 
 func TestStylesCollectionAccessors(t *testing.T) {
-	styles := NewStyles()
-	if styles.Len() != len(RuleNames) {
+	styles := txcss.NewStyles()
+	if styles.Len() != len(txcss.RuleNames) {
 		t.Errorf("Len() = %d", styles.Len())
 	}
 	if !styles.Contains("color") || styles.Contains("border") || styles.Contains("bogus") {
 		t.Errorf("Contains() mismatch")
 	}
 	keys := styles.Keys()
-	if !reflect.DeepEqual(keys, RuleNames) {
+	if !reflect.DeepEqual(keys, txcss.RuleNames) {
 		t.Errorf("Keys() mismatch")
 	}
 	keys[0] = "changed"
-	if RuleNames[0] == "changed" {
+	if txcss.RuleNames[0] == "changed" {
 		t.Errorf("Keys() did not copy RuleNames")
 	}
-	if got := styles.Get("color"); got != NewColor(255, 255, 255) {
+	if got := styles.Get("color"); got != txcolor.NewColor(255, 255, 255) {
 		t.Errorf("Get(color) = %#v", got)
 	}
 	if got := styles.Get("bogus", "fallback"); got != "fallback" {
@@ -1613,17 +1619,17 @@ func TestStylesCollectionAccessors(t *testing.T) {
 		t.Errorf("GetItem(display) = %#v, %v", item, err)
 	}
 	values := styles.Values()
-	if len(values) != len(RuleNames) {
+	if len(values) != len(txcss.RuleNames) {
 		t.Errorf("Values len = %d", len(values))
 	}
 	items := styles.Items()
-	if len(items) != len(RuleNames) || items[0].Name != "display" || items[0].Value != "block" {
+	if len(items) != len(txcss.RuleNames) || items[0].Name != "display" || items[0].Value != "block" {
 		t.Errorf("Items[0] = %+v", items[0])
 	}
 	if !styles.IsAnimatable("color") || styles.IsAnimatable("border_top") {
 		t.Errorf("IsAnimatable mismatch")
 	}
-	if !IsAnimatable("opacity") || IsAnimatable("display") {
+	if !txcss.IsAnimatable("opacity") || txcss.IsAnimatable("display") {
 		t.Errorf("package IsAnimatable mismatch")
 	}
 }
@@ -1633,7 +1639,7 @@ func TestStylesCollectionAccessors(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestStylesCSSLines(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if lines := styles.CSSLines(); len(lines) != 0 {
 		t.Errorf("empty CSSLines = %v", lines)
 	}
@@ -1669,7 +1675,7 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// !important markers.
-	important := NewStyles()
+	important := txcss.NewStyles()
 	important.SetRule("color", "red")
 	important.SetRule("display", "none")
 	important.Important["color"] = struct{}{}
@@ -1678,8 +1684,8 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Border all-equal yields a single border: line.
-	border := NewStyles()
-	if err := border.SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
+	border := txcss.NewStyles()
+	if err := border.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := border.CSS(); got != "border: round #FF0000;" {
@@ -1694,8 +1700,8 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Single edge.
-	single := NewStyles()
-	if err := single.SetBorderTop(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
+	single := txcss.NewStyles()
+	if err := single.SetBorderTop(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := single.CSS(); got != "border-top: round #FF0000;" {
@@ -1703,14 +1709,14 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Keyline with type "none" is omitted.
-	keyline := NewStyles()
-	if err := keyline.SetKeyline(EdgeStyle{Edge: EdgeTypeNone, Color: NewColor(255, 0, 0)}); err != nil {
+	keyline := txcss.NewStyles()
+	if err := keyline.SetKeyline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeNone, Color: txcolor.NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := keyline.CSS(); got != "" {
 		t.Errorf("keyline none CSS = %q", got)
 	}
-	if err := keyline.SetKeyline(EdgeStyle{Edge: EdgeType("thin"), Color: NewColor(255, 0, 0)}); err != nil {
+	if err := keyline.SetKeyline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("thin"), Color: txcolor.NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if got := keyline.CSS(); got != "keyline: thin, rgb(255,0,0);" {
@@ -1718,7 +1724,7 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Hatch.
-	hatch := NewStyles()
+	hatch := txcss.NewStyles()
 	if err := hatch.SetHatch([]any{"right", "red"}); err != nil {
 		t.Fatal(err)
 	}
@@ -1727,7 +1733,7 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Border subtitle style is not rendered due to upstream's typo.
-	subtitle := NewStyles()
+	subtitle := txcss.NewStyles()
 	if err := subtitle.SetBorderSubtitleStyle("bold"); err != nil {
 		t.Fatal(err)
 	}
@@ -1736,7 +1742,7 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// Constrain single and pair forms.
-	constrain := NewStyles()
+	constrain := txcss.NewStyles()
 	if err := constrain.SetConstrainX("inflect"); err != nil {
 		t.Fatal(err)
 	}
@@ -1760,20 +1766,20 @@ func TestStylesCSSLines(t *testing.T) {
 	}
 
 	// scrollbar-size combined form when the internal "scrollbar_size" rule is set.
-	sizes := NewStyles()
+	sizes := txcss.NewStyles()
 	sizes.SetRule("scrollbar_size", true)
 	if got := sizes.CSS(); got != "scrollbar-size: 1 2;" {
 		t.Errorf("scrollbar-size CSS = %q", got)
 	}
 
 	// Layout, transitions and alignment.
-	combined := NewStyles()
+	combined := txcss.NewStyles()
 	if err := combined.SetLayout("grid"); err != nil {
 		t.Fatal(err)
 	}
-	transitions := NewTransitions()
-	transitions.Set("offset", NewTransition(1, "linear", 0))
-	transitions.Set("background", NewTransition(2.5, "in_out_cubic", 0.5))
+	transitions := txcss.NewTransitions()
+	transitions.Set("offset", txcss.NewTransition(1, "linear", 0))
+	transitions.Set("background", txcss.NewTransition(2.5, "in_out_cubic", 0.5))
 	if err := combined.SetTransitions(transitions); err != nil {
 		t.Fatal(err)
 	}
@@ -2033,7 +2039,7 @@ print(json.dumps(results))
 					break
 				}
 			}
-			styles := NewStyles()
+			styles := txcss.NewStyles()
 			for _, op := range testCase.Ops {
 				switch op[0] {
 				case "set":
@@ -2094,7 +2100,7 @@ print(json.dumps({"css": styles.css, "rules": sorted(styles.get_rules().keys())}
 		Rules []string `json:"rules"`
 	}](t, script, struct{}{})
 
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetBorderTitleStyle("bold"); err != nil {
 		t.Fatal(err)
 	}
@@ -2137,11 +2143,11 @@ print(json.dumps({
 		GetDisplay bool   `json:"get_display"`
 	}](t, script, input)
 
-	styles := NewStyles()
-	transitions := NewTransitions()
-	transitions.Set("offset", NewTransition(1, "linear", 0))
-	transitions.Set("background", NewTransition(2.5, "in_out_cubic", 0.5))
-	transitions.Set("color", NewTransition(0.25, "linear", 0))
+	styles := txcss.NewStyles()
+	transitions := txcss.NewTransitions()
+	transitions.Set("offset", txcss.NewTransition(1, "linear", 0))
+	transitions.Set("background", txcss.NewTransition(2.5, "in_out_cubic", 0.5))
+	transitions.Set("color", txcss.NewTransition(0.25, "linear", 0))
 	if err := styles.SetTransitions(transitions); err != nil {
 		t.Fatal(err)
 	}
@@ -2193,19 +2199,19 @@ print(json.dumps(results))
 		Size   []int `json:"size"`
 	}](t, script, cases)
 	for index, testCase := range cases {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetAlign(testCase.AlignHorizontal, testCase.AlignVertical); err != nil {
 			t.Fatal(err)
 		}
 		width := styles.AlignWidth(testCase.Width, testCase.ParentWidth)
 		height := styles.AlignHeight(testCase.Height, testCase.ParentHeight)
-		size := styles.AlignSize(Size{Width: testCase.Width, Height: testCase.Height}, Size{Width: testCase.ParentWidth, Height: testCase.ParentHeight})
-		if width != want[index].Width || height != want[index].Height || size != (Offset{X: want[index].Size[0], Y: want[index].Size[1]}) {
+		size := styles.AlignSize(txgeom.Size{Width: testCase.Width, Height: testCase.Height}, txgeom.Size{Width: testCase.ParentWidth, Height: testCase.ParentHeight})
+		if width != want[index].Width || height != want[index].Height || size != (txgeom.Offset{X: want[index].Size[0], Y: want[index].Size[1]}) {
 			t.Errorf("case %d: got width=%d height=%d size=%v, want %+v", index, width, height, size, want[index])
 		}
 	}
 	// Also exercise floor division with negative differences directly.
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetAlign("center", "middle"); err != nil {
 		t.Fatal(err)
 	}
@@ -2221,57 +2227,57 @@ print(json.dumps(results))
 func TestStylesRefreshBehavior(t *testing.T) {
 	tests := []struct {
 		name string
-		set  func(s *StylesBase) error
+		set  func(s *txcss.StylesBase) error
 		want []mockRefreshEvent
 	}{
 		{
 			name: "color",
-			set:  func(s *StylesBase) error { return s.SetColor("red") },
+			set:  func(s *txcss.StylesBase) error { return s.SetColor("red") },
 			want: refreshOnly(false),
 		},
 		{
 			name: "text style",
-			set:  func(s *StylesBase) error { return s.SetTextStyle("bold") },
+			set:  func(s *txcss.StylesBase) error { return s.SetTextStyle("bold") },
 			want: refreshOnly(false),
 		},
 		{
 			name: "width",
-			set:  func(s *StylesBase) error { return s.SetWidth(10) },
+			set:  func(s *txcss.StylesBase) error { return s.SetWidth(10) },
 			want: refreshOnly(true),
 		},
 		{
 			name: "padding",
-			set:  func(s *StylesBase) error { return s.SetPadding(1) },
+			set:  func(s *txcss.StylesBase) error { return s.SetPadding(1) },
 			want: refreshOnly(true),
 		},
 		{
 			name: "offset",
-			set:  func(s *StylesBase) error { return s.SetOffset([]any{1, 2}) },
+			set:  func(s *txcss.StylesBase) error { return s.SetOffset([]any{1, 2}) },
 			want: refreshOnly(true),
 		},
 		{
 			name: "display",
-			set:  func(s *StylesBase) error { return s.SetDisplay("none") },
+			set:  func(s *txcss.StylesBase) error { return s.SetDisplay("none") },
 			want: refreshOnly(true),
 		},
 		{
 			name: "visibility",
-			set:  func(s *StylesBase) error { return s.SetVisibility("hidden") },
+			set:  func(s *txcss.StylesBase) error { return s.SetVisibility("hidden") },
 			want: refreshOnly(true),
 		},
 		{
 			name: "layer",
-			set:  func(s *StylesBase) error { return s.SetLayer("foo") },
+			set:  func(s *txcss.StylesBase) error { return s.SetLayer("foo") },
 			want: refreshOnly(true),
 		},
 		{
 			name: "opacity",
-			set:  func(s *StylesBase) error { return s.SetOpacity(0.5) },
+			set:  func(s *txcss.StylesBase) error { return s.SetOpacity(0.5) },
 			want: refreshOnly(false),
 		},
 		{
 			name: "overflow",
-			set:  func(s *StylesBase) error { return s.SetOverflowX("scroll") },
+			set:  func(s *txcss.StylesBase) error { return s.SetOverflowX("scroll") },
 			want: []mockRefreshEvent{
 				{kind: "scrollbars"},
 				{kind: "refresh", layout: false, repaint: true},
@@ -2279,8 +2285,8 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		},
 		{
 			name: "border changes spacing",
-			set: func(s *StylesBase) error {
-				return s.SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)})
+			set: func(s *txcss.StylesBase) error {
+				return s.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(255, 0, 0)})
 			},
 			want: []mockRefreshEvent{
 				// Each edge property refreshes (layout true because edge presence changed).
@@ -2294,8 +2300,8 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		},
 		{
 			name: "outline does not layout",
-			set: func(s *StylesBase) error {
-				return s.SetOutline(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)})
+			set: func(s *txcss.StylesBase) error {
+				return s.SetOutline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(255, 0, 0)})
 			},
 			want: []mockRefreshEvent{
 				{kind: "refresh", layout: true, repaint: true},
@@ -2308,12 +2314,12 @@ func TestStylesRefreshBehavior(t *testing.T) {
 		},
 		{
 			name: "layout",
-			set:  func(s *StylesBase) error { return s.SetLayout("grid") },
+			set:  func(s *txcss.StylesBase) error { return s.SetLayout("grid") },
 			want: refreshOnly(true),
 		},
 		{
 			name: "pointer",
-			set:  func(s *StylesBase) error { return s.SetPointer("pointer") },
+			set:  func(s *txcss.StylesBase) error { return s.SetPointer("pointer") },
 			want: []mockRefreshEvent{
 				{kind: "refresh", layout: false, repaint: true},
 				{kind: "pointer"},
@@ -2324,7 +2330,7 @@ func TestStylesRefreshBehavior(t *testing.T) {
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
 			node := newMockStyleNode()
-			styles := NewStyles(WithStylesNode(node))
+			styles := txcss.NewStyles(txcss.WithStylesNode(node))
 			if err := testCase.set(styles); err != nil {
 				t.Fatalf("set: %v", err)
 			}
@@ -2340,12 +2346,12 @@ func TestStylesRefreshTree(t *testing.T) {
 	node.parent = parent
 	node.children = []any{child}
 
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	styles.Refresh(
-		WithRefreshLayout(true),
-		WithRefreshParent(true),
-		WithRefreshChildren(true),
-		WithRefreshRepaint(false),
+		txcss.WithRefreshLayout(true),
+		txcss.WithRefreshParent(true),
+		txcss.WithRefreshChildren(true),
+		txcss.WithRefreshRepaint(false),
 	)
 	parentEvents := parent.events
 	if len(parentEvents) != 1 || parentEvents[0].layout != false || parentEvents[0].repaint != false {
@@ -2362,7 +2368,7 @@ func TestStylesRefreshTree(t *testing.T) {
 func TestStylesRefreshUnmountedAndNil(t *testing.T) {
 	node := newMockStyleNode()
 	node.mounted = false
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := styles.SetColor("red"); err != nil {
 		t.Fatal(err)
 	}
@@ -2370,7 +2376,7 @@ func TestStylesRefreshUnmountedAndNil(t *testing.T) {
 		t.Errorf("unmounted node received events: %#v", node.events)
 	}
 	// No node is a no-op.
-	detached := NewStyles()
+	detached := txcss.NewStyles()
 	if err := detached.SetColor("red"); err != nil {
 		t.Fatal(err)
 	}
@@ -2380,7 +2386,7 @@ func TestStylesDisplayNodesUpdated(t *testing.T) {
 	parent := newMockStyleNode()
 	node := newMockStyleNode()
 	node.parent = parent
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := styles.SetDisplay("none"); err != nil {
 		t.Fatal(err)
 	}
@@ -2396,7 +2402,7 @@ func TestStylesDisplayNodesUpdated(t *testing.T) {
 	}
 	// Without a parent the node list is not notified.
 	orphan := newMockStyleNode()
-	orphanStyles := NewStyles(WithStylesNode(orphan))
+	orphanStyles := txcss.NewStyles(txcss.WithStylesNode(orphan))
 	if err := orphanStyles.SetDisplay("none"); err != nil {
 		t.Fatal(err)
 	}
@@ -2409,7 +2415,7 @@ func TestStylesScrollbarColorRefresh(t *testing.T) {
 	node := newMockStyleNode()
 	node.showH = true
 	node.showV = false
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := styles.SetScrollbarColor("red"); err != nil {
 		t.Fatal(err)
 	}
@@ -2429,7 +2435,7 @@ func TestStylesChildrenRefresh(t *testing.T) {
 	node := newMockStyleNode()
 	child := newMockStyleNode()
 	node.children = []any{child}
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := styles.SetOpacity(0.5); err != nil { // opacity has children=True
 		t.Fatal(err)
 	}
@@ -2440,7 +2446,7 @@ func TestStylesChildrenRefresh(t *testing.T) {
 	node2 := newMockStyleNode()
 	child2 := newMockStyleNode()
 	node2.children = []any{child2}
-	styles2 := NewStyles(WithStylesNode(node2))
+	styles2 := txcss.NewStyles(txcss.WithStylesNode(node2))
 	if err := styles2.SetGridColumns("1fr 2"); err != nil { // grid_columns refresh_children
 		t.Fatal(err)
 	}
@@ -2451,7 +2457,7 @@ func TestStylesChildrenRefresh(t *testing.T) {
 
 func TestStylesPropertyNoRefreshWhenUnchanged(t *testing.T) {
 	node := newMockStyleNode()
-	styles := NewStyles(WithStylesNode(node))
+	styles := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := styles.SetColor("red"); err != nil {
 		t.Fatal(err)
 	}
@@ -2486,9 +2492,9 @@ func TestStylesPropertyNoRefreshWhenUnchanged(t *testing.T) {
 
 func TestRenderStyles(t *testing.T) {
 	node := newMockStyleNode()
-	base := NewStyles()
-	inline := NewStyles()
-	render := NewRenderStyles(node, base, inline)
+	base := txcss.NewStyles()
+	inline := txcss.NewStyles()
+	render := txcss.NewRenderStyles(node, base, inline)
 
 	if render.Base() != base || render.Inline() != inline {
 		t.Errorf("Base/Inline accessors mismatch")
@@ -2501,23 +2507,23 @@ func TestRenderStyles(t *testing.T) {
 	if err := base.SetBorderTop([]any{"heavy", "red"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := render.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)}) {
+	if got := render.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: txcolor.NewColor(255, 0, 0)}) {
 		t.Errorf("BorderTop via render = %#v", got)
 	}
 	if err := inline.SetBorderLeft([]any{"round", "green"}); err != nil {
 		t.Fatal(err)
 	}
-	if got := render.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)}) {
+	if got := render.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: txcolor.NewColor(255, 0, 0)}) {
 		t.Errorf("render BorderTop = %#v", got)
 	}
-	if got := render.BorderLeft(); got != (EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(0, 128, 0)}) {
+	if got := render.BorderLeft(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(0, 128, 0)}) {
 		t.Errorf("render BorderLeft = %#v", got)
 	}
-	wantEdges := Edges{
-		Top:    EdgeStyle{Edge: EdgeTypeHeavy, Color: NewColor(255, 0, 0)},
-		Right:  EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)},
-		Bottom: EdgeStyle{Edge: EdgeTypeEmpty, Color: NewColor(0, 255, 0)},
-		Left:   EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(0, 128, 0)},
+	wantEdges := txcss.Edges{
+		Top:    txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: txcolor.NewColor(255, 0, 0)},
+		Right:  txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: txcolor.NewColor(0, 255, 0)},
+		Bottom: txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeEmpty, Color: txcolor.NewColor(0, 255, 0)},
+		Left:   txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(0, 128, 0)},
 	}
 	if got := render.Border(); got != wantEdges {
 		t.Errorf("render Border() = %#v, want %#v", got, wantEdges)
@@ -2536,17 +2542,17 @@ func TestRenderStyles(t *testing.T) {
 	if err := inline.SetColor("blue"); err != nil {
 		t.Fatal(err)
 	}
-	if got := render.Color(); got != NewColor(0, 0, 255) {
+	if got := render.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("render Color = %#v", got)
 	}
-	if got := render.GetRule("color"); got != NewColor(0, 0, 255) {
+	if got := render.GetRule("color"); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("render GetRule(color) = %#v", got)
 	}
-	if got := render.GetRules()["color"]; got != NewColor(0, 0, 255) {
+	if got := render.GetRules()["color"]; got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("render GetRules color = %#v", got)
 	}
 	render.ClearRule("color")
-	if got := render.Color(); got != NewColor(255, 0, 0) {
+	if got := render.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("render Color after clearing inline = %#v", got)
 	}
 	if !base.HasRule("color") {
@@ -2556,10 +2562,10 @@ func TestRenderStyles(t *testing.T) {
 	if err := render.SetColor("green"); err != nil {
 		t.Fatal(err)
 	}
-	if !inline.HasRule("color") || inline.Color() != NewColor(0, 128, 0) {
+	if !inline.HasRule("color") || inline.Color() != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("render SetColor did not write inline")
 	}
-	if base.Color() != NewColor(255, 0, 0) {
+	if base.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("render SetColor modified base")
 	}
 	if !render.SetRule("layer", "foo") {
@@ -2573,16 +2579,16 @@ func TestRenderStyles(t *testing.T) {
 	}
 
 	// merge / merge_rules / reset update inline and render updates.
-	otherBase := NewStyles()
+	otherBase := txcss.NewStyles()
 	if err := otherBase.SetDisplay("none"); err != nil {
 		t.Fatal(err)
 	}
 	render.Merge(otherBase)
-	if render.Display() != DisplayNone || !inline.HasRule("display") {
+	if render.Display() != txcsstypes.DisplayNone || !inline.HasRule("display") {
 		t.Errorf("render Merge did not merge into inline")
 	}
 	before := render.Updates
-	render.MergeRules(RulesMap{"layer": "bar"})
+	render.MergeRules(txcss.RulesMap{"layer": "bar"})
 	if render.Layer() != "bar" || render.Updates != before+1 {
 		t.Errorf("render MergeRules layer=%q updates=%d (before %d)", render.Layer(), render.Updates, before)
 	}
@@ -2591,22 +2597,22 @@ func TestRenderStyles(t *testing.T) {
 	if len(inline.GetRules()) != 0 {
 		t.Errorf("render Reset left inline rules: %v", inline.GetRules())
 	}
-	if len(render.GetRules()) == 0 || !render.HasRule("border_top") || render.Color() != NewColor(255, 0, 0) {
+	if len(render.GetRules()) == 0 || !render.HasRule("border_top") || render.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("render Reset cleared base rules: %v", render.GetRules())
 	}
 
 	// Gutter cache responds to cache key changes.
-	baseGutter := NewRenderStyles(nil, NewStyles(), NewStyles())
-	if got := baseGutter.Gutter(); got != NullSpacing {
+	baseGutter := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
+	if got := baseGutter.Gutter(); got != txgeom.NullSpacing {
 		t.Errorf("initial gutter = %v", got)
 	}
-	if err := baseGutter.Inline().SetBorder(EdgeStyle{Edge: EdgeTypeRound, Color: NewColor(255, 0, 0)}); err != nil {
+	if err := baseGutter.Inline().SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(255, 0, 0)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := baseGutter.Inline().SetPadding(1); err != nil {
 		t.Fatal(err)
 	}
-	if got := baseGutter.Gutter(); got != (Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
+	if got := baseGutter.Gutter(); got != (txgeom.Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
 		t.Errorf("gutter after inline = %v", got)
 	}
 	key := baseGutter.CacheKey()
@@ -2620,9 +2626,9 @@ func TestRenderStyles(t *testing.T) {
 	}
 
 	// Equality compares raw base and inline rules.
-	first := NewRenderStyles(nil, NewStyles(), NewStyles())
-	second := NewRenderStyles(nil, NewStyles(), NewStyles())
-	if !first.Equal(second) || first.Equal(NewStyles()) {
+	first := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
+	second := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
+	if !first.Equal(second) || first.Equal(txcss.NewStyles()) {
 		t.Errorf("RenderStyles.Equal mismatch")
 	}
 	if err := first.Base().SetColor("red"); err != nil {
@@ -2654,7 +2660,7 @@ func TestRenderStyles(t *testing.T) {
 	}
 
 	// RichStyle delegates to the node.
-	node.richStyle = rich.MustParseStyle("bold red")
+	node.richStyle = richstyle.MustParseStyle("bold red")
 	if got := render.RichStyle(); !got.Equal(node.richStyle) {
 		t.Errorf("render RichStyle = %v", got)
 	}
@@ -2671,22 +2677,22 @@ func TestRenderStyles(t *testing.T) {
 
 func TestRenderStylesRefreshAndAnimate(t *testing.T) {
 	node := newMockStyleNode()
-	base := NewStyles()
-	inline := NewStyles(WithStylesNode(node))
-	render := NewRenderStyles(node, base, inline)
+	base := txcss.NewStyles()
+	inline := txcss.NewStyles(txcss.WithStylesNode(node))
+	render := txcss.NewRenderStyles(node, base, inline)
 
 	// Refresh delegates to the inline styles.
-	render.Refresh(WithRefreshLayout(true))
+	render.Refresh(txcss.WithRefreshLayout(true))
 	want := refreshOnly(true)
 	assertRefreshEvents(t, node.events, want)
 
 	// Animate binds an animator once and forwards options.
 	if err := render.Animate("background", "white",
-		WithAnimateDuration(1.5),
-		WithAnimateDelay(0.25),
-		WithAnimateEasing("linear"),
-		WithAnimateLevel("basic"),
-		WithAnimateFinalValue("black"),
+		txcss.WithAnimateDuration(1.5),
+		txcss.WithAnimateDelay(0.25),
+		txcss.WithAnimateEasing("linear"),
+		txcss.WithAnimateLevel("basic"),
+		txcss.WithAnimateFinalValue("black"),
 	); err != nil {
 		t.Fatalf("Animate: %v", err)
 	}
@@ -2731,10 +2737,10 @@ func TestRenderStylesRefreshAndAnimate(t *testing.T) {
 	}
 
 	// No node / no animator provider errors.
-	if err := NewRenderStyles(nil, NewStyles(), NewStyles()).Animate("color", "red"); err == nil {
+	if err := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles()).Animate("color", "red"); err == nil {
 		t.Errorf("expected error animating without node")
 	}
-	if err := NewRenderStyles("not a node", NewStyles(), NewStyles()).Animate("color", "red"); err == nil {
+	if err := txcss.NewRenderStyles("not a node", txcss.NewStyles(), txcss.NewStyles()).Animate("color", "red"); err == nil {
 		t.Errorf("expected error animating with non-provider node")
 	}
 }
@@ -2745,13 +2751,13 @@ func TestRenderStylesRefreshAndAnimate(t *testing.T) {
 
 func TestScalarAnimationScalarProperty(t *testing.T) {
 	widget := newMockStyleNode()
-	styles := NewStyles()
-	if err := styles.SetHeight(Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}); err != nil {
+	styles := txcss.NewStyles()
+	if err := styles.SetHeight(txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}); err != nil {
 		t.Fatal(err)
 	}
 	easing := func(factor float64) float64 { return factor }
 
-	animation, err := NewScalarAnimation(widget, styles, 0.0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	animation, err := txcss.NewScalarAnimation(widget, styles, 0.0, "height", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration: float64Ptr(2.0),
 		Easing:   easing,
 		Level:    "full",
@@ -2776,7 +2782,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 		t.Errorf("Call(1.0) completed early")
 	}
 	height := styles.Height()
-	if height == nil || *height != (Scalar{Value: 15, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if height == nil || *height != (txcssscalar.Scalar{Value: 15, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height at halfway = %#v", height)
 	}
 	// At t=3 (past the end): completes and applies FinalValue.
@@ -2784,16 +2790,16 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 		t.Errorf("Call(3.0) not complete")
 	}
 	height = styles.Height()
-	if height == nil || *height != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if height == nil || *height != (txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height after completion = %#v", height)
 	}
 
 	// App animation levels.
-	styles2 := NewStyles()
+	styles2 := txcss.NewStyles()
 	if err = styles2.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	basicAnimation, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	basicAnimation, err := txcss.NewScalarAnimation(widget, styles2, 0, "height", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration: float64Ptr(1),
 		Easing:   easing,
 		Level:    "full",
@@ -2804,15 +2810,15 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if !basicAnimation.Call(0.1, "basic") {
 		t.Errorf("level basic with full animation should complete")
 	}
-	if got := styles2.Height(); got == nil || *got != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles2.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height after basic skip = %#v", got)
 	}
 
-	styles3 := NewStyles()
+	styles3 := txcss.NewStyles()
 	if err = styles3.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	noneAnimation, err := NewScalarAnimation(widget, styles3, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	noneAnimation, err := txcss.NewScalarAnimation(widget, styles3, 0, "height", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration: float64Ptr(1),
 		Easing:   easing,
 	})
@@ -2822,16 +2828,16 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if !noneAnimation.Call(0.1, "none") {
 		t.Errorf("level none should complete")
 	}
-	if got := styles3.Height(); got == nil || *got != (Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles3.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height after none skip = %#v", got)
 	}
 
 	// Level basic animations run normally at app level basic.
-	styles4 := NewStyles()
+	styles4 := txcss.NewStyles()
 	if err = styles4.SetHeight(10); err != nil {
 		t.Fatal(err)
 	}
-	runAnimation, err := NewScalarAnimation(widget, styles4, 0, "height", Scalar{Value: 20, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	runAnimation, err := txcss.NewScalarAnimation(widget, styles4, 0, "height", txcssscalar.Scalar{Value: 20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration: float64Ptr(2),
 		Easing:   easing,
 		Level:    "basic",
@@ -2842,7 +2848,7 @@ func TestScalarAnimationScalarProperty(t *testing.T) {
 	if runAnimation.Call(1, "basic") {
 		t.Errorf("level basic animation skipped")
 	}
-	if got := styles4.Height(); got == nil || *got != (Scalar{Value: 15, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles4.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 15, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height at basic halfway = %#v", got)
 	}
 }
@@ -2860,15 +2866,15 @@ func ratFloat64(value any) (float64, bool) {
 
 func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 	widget := newMockStyleNode()
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetOffset([]any{0, 0}); err != nil {
 		t.Fatal(err)
 	}
 	easing := func(factor float64) float64 { return factor }
-	animation, err := NewScalarAnimation(widget, styles, 0, "offset", ScalarOffset{
-		X: Scalar{Value: 6, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: 8, Unit: UnitCells, PercentUnit: UnitHeight},
-	}, ScalarAnimationOptions{
+	animation, err := txcss.NewScalarAnimation(widget, styles, 0, "offset", txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 6, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: 8, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
+	}, txcss.ScalarAnimationOptions{
 		Speed:  float64Ptr(10),
 		Easing: easing,
 	})
@@ -2878,15 +2884,15 @@ func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 	if animation.Duration != 1.0 {
 		t.Errorf("Duration from speed = %v, want 1", animation.Duration)
 	}
-	if _, ok := animation.Start.(Offset); !ok {
+	if _, ok := animation.Start.(txgeom.Offset); !ok {
 		t.Errorf("Start is %T, want Offset", animation.Start)
 	}
 	if complete := animation.Call(0.5); complete {
 		t.Errorf("offset animation completed early")
 	}
-	wantOffset := ScalarOffset{
-		X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: 4, Unit: UnitCells, PercentUnit: UnitHeight},
+	wantOffset := txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 3, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: 4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
 	}
 	if got := styles.Offset(); got != wantOffset {
 		t.Errorf("offset at halfway = %#v, want %#v", got, wantOffset)
@@ -2894,9 +2900,9 @@ func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 	if !animation.Call(2.0) {
 		t.Errorf("offset animation not complete at end")
 	}
-	wantFinal := ScalarOffset{
-		X: Scalar{Value: 6, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: 8, Unit: UnitCells, PercentUnit: UnitHeight},
+	wantFinal := txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 6, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: 8, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
 	}
 	if got := styles.Offset(); got != wantFinal {
 		t.Errorf("offset final = %#v, want %#v", got, wantFinal)
@@ -2905,12 +2911,12 @@ func TestScalarAnimationOffsetAndSpeed(t *testing.T) {
 
 func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	widget := newMockStyleNode()
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetHeight(0); err != nil {
 		t.Fatal(err)
 	}
 	completed := 0
-	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	animation, err := txcss.NewScalarAnimation(widget, styles, 0, "height", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration:   float64Ptr(1),
 		OnComplete: func() { completed++ },
 	})
@@ -2925,7 +2931,7 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	if completed != 1 {
 		t.Errorf("callback count = %d, want 1", completed)
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height changed on incomplete stop: %#v", got)
 	}
 	// Stop with completion applies the final value.
@@ -2933,7 +2939,7 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	if completed != 2 {
 		t.Errorf("callback count = %d, want 2", completed)
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height after complete stop = %#v", got)
 	}
 	self := animation
@@ -2950,37 +2956,37 @@ func TestScalarAnimationCallbacksAndEquality(t *testing.T) {
 	}
 
 	// Validation errors.
-	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "height", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{}); err == nil {
 		t.Errorf("expected error without duration or speed")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "height", 5, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "height", 5, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for numeric destination")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "width", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for unset start property")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Speed: float64Ptr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "height", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{Speed: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error using speed with scalar property")
 	}
-	if _, err := NewScalarAnimation(nil, styles, 0, "height", Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(nil, styles, 0, "height", txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error without widget")
 	}
 }
 
 func TestStylesTextualAnimation(t *testing.T) {
 	widget := newMockStyleNode()
-	styles := NewStyles(WithStylesNode(widget))
-	if err := styles.SetWidth(Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}); err != nil {
+	styles := txcss.NewStyles(txcss.WithStylesNode(widget))
+	if err := styles.SetWidth(txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}); err != nil {
 		t.Fatal(err)
 	}
 
 	onComplete := func() {}
 	animation, err := styles.TextualAnimation(
 		"width",
-		Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth},
+		txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
 		100,
 		1.0,
-		ScalarAnimationOptions{
+		txcss.ScalarAnimationOptions{
 			Duration:   float64Ptr(1),
 			Easing:     func(f float64) float64 { return f },
 			OnComplete: onComplete,
@@ -2993,8 +2999,8 @@ func TestStylesTextualAnimation(t *testing.T) {
 		t.Fatalf("TextualAnimation returned nil")
 	}
 	// Numeric destination converted to Scalar(value, CELLS, CELLS).
-	wantFinal := Scalar{Value: 100, Unit: UnitCells, PercentUnit: UnitCells}
-	if !styleRuleValuesEqual(animation.FinalValue, wantFinal) {
+	wantFinal := txcssscalar.Scalar{Value: 100, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitCells}
+	if !txcss.StyleRuleValuesEqual(animation.FinalValue, wantFinal) {
 		t.Errorf("FinalValue = %#v, want %#v", animation.FinalValue, wantFinal)
 	}
 	// onComplete is wrapped in app.call_later.
@@ -3010,38 +3016,38 @@ func TestStylesTextualAnimation(t *testing.T) {
 	}
 
 	// Non-scalar start values return nil, nil.
-	if result, err := styles.TextualAnimation("color", "red", "blue", 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
+	if result, err := styles.TextualAnimation("color", "red", "blue", 0, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
 		t.Errorf("non-scalar start returned %v, %v", result, err)
 	}
 	// Missing node returns nil, nil.
-	detached := NewStyles()
+	detached := txcss.NewStyles()
 	if err := detached.SetWidth(10); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := detached.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
+	if result, err := detached.TextualAnimation("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, 20, 0, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
 		t.Errorf("nil node returned %v, %v", result, err)
 	}
 	// Invalid destination type returns nil, nil.
-	if result, err := styles.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, "bogus", 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
+	if result, err := styles.TextualAnimation("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "bogus", 0, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result != nil {
 		t.Errorf("invalid destination returned %v, %v", result, err)
 	}
 	// ScalarOffset start creates a scalar animation.
 	if err := styles.SetOffset([]any{0, 0}); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := styles.TextualAnimation("offset", styles.Offset(), ScalarOffset{
-		X: Scalar{Value: 5, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitHeight},
-	}, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result == nil {
+	if result, err := styles.TextualAnimation("offset", styles.Offset(), txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
+	}, 0, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err != nil || result == nil {
 		t.Errorf("offset TextualAnimation = %v, %v", result, err)
 	}
 	// Node that is not a widget (does not implement OuterSize/AppSize/CallLater).
 	nonWidget := "node"
-	nonWidgetStyles := NewStyles(WithStylesNode(nonWidget))
+	nonWidgetStyles := txcss.NewStyles(txcss.WithStylesNode(nonWidget))
 	if err := nonWidgetStyles.SetWidth(10); err != nil {
 		t.Fatal(err)
 	}
-	if result, err := nonWidgetStyles.TextualAnimation("width", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, 20, 0, ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
+	if result, err := nonWidgetStyles.TextualAnimation("width", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, 20, 0, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)}); err == nil {
 		t.Errorf("expected error for non-widget node, got %v", result)
 	}
 }
@@ -3051,7 +3057,7 @@ func TestStylesTextualAnimation(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestStylesPartialRichStyle(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if got := styles.PartialRichStyle(); !got.IsNull() {
 		t.Errorf("empty PartialRichStyle = %v", got)
 	}
@@ -3069,7 +3075,7 @@ func TestStylesPartialRichStyle(t *testing.T) {
 		t.Errorf("PartialRichStyle = %q, want %q", got.String(), "bold italic #ff0000 on #0000ff")
 	}
 	// Rule set to a transparent color does not set the rich color.
-	transparent := NewStyles()
+	transparent := txcss.NewStyles()
 	if err := transparent.SetColor("transparent"); err != nil {
 		t.Fatal(err)
 	}
@@ -3077,7 +3083,7 @@ func TestStylesPartialRichStyle(t *testing.T) {
 		t.Errorf("transparent color set rich Color = %v", got.Color)
 	}
 	// ANSI colors are converted too.
-	ansi := NewStyles()
+	ansi := txcss.NewStyles()
 	if err := ansi.SetColor("ansi_red"); err != nil {
 		t.Fatal(err)
 	}
@@ -3088,51 +3094,51 @@ func TestStylesPartialRichStyle(t *testing.T) {
 }
 
 type testDeclarationBuilder struct {
-	styles *Styles
+	styles *txcss.Styles
 }
 
-func (b *testDeclarationBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b *testDeclarationBuilder) AddDeclaration(declaration txcss.Declaration) *txcsserrors.DeclarationError {
 	if declaration.Name == "color" {
-		b.styles.SetRule("color", NewColor(255, 0, 0))
+		b.styles.SetRule("color", txcolor.NewColor(255, 0, 0))
 	}
 	return nil
 }
 
-func (b *testDeclarationBuilder) Styles() *Styles { return b.styles }
+func (b *testDeclarationBuilder) Styles() *txcss.Styles { return b.styles }
 
 func TestParseStyles(t *testing.T) {
-	RegisterDeclarationBuilder(func() DeclarationBuilder {
-		return &testDeclarationBuilder{styles: NewStyles()}
+	txcss.RegisterDeclarationBuilder(func() txcss.DeclarationBuilder {
+		return &testDeclarationBuilder{styles: txcss.NewStyles()}
 	})
-	defer RegisterDeclarationBuilder(nil)
+	defer txcss.RegisterDeclarationBuilder(nil)
 
 	node := newMockStyleNode()
-	styles, err := ParseStyles("color: red;", CSSLocation{Path: "test.tcss"}, WithStylesParseNode(node))
+	styles, err := txcss.ParseStyles("color: red;", txcsstypes.CSSLocation{Path: "test.tcss"}, txcss.WithStylesParseNode(node))
 	if err != nil {
 		t.Fatalf("ParseStyles: %v", err)
 	}
 	if styles.Node != node {
 		t.Errorf("ParseStyles node = %v, want %v", styles.Node, node)
 	}
-	if got := styles.Color(); got != NewColor(255, 0, 0) {
+	if got := styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("ParseStyles color = %#v", got)
 	}
 
 	// Method form.
-	styles2, err := NewStyles().Parse("color: red;", CSSLocation{Path: "test.tcss"})
+	styles2, err := txcss.NewStyles().Parse("color: red;", txcsstypes.CSSLocation{Path: "test.tcss"})
 	if err != nil {
 		t.Fatalf("Styles.Parse: %v", err)
 	}
 	if styles2.Node != nil {
 		t.Errorf("Styles.Parse default node = %v", styles2.Node)
 	}
-	if got := styles2.Color(); got != NewColor(255, 0, 0) {
+	if got := styles2.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("Styles.Parse color = %#v", got)
 	}
 }
 
 func TestStylesNilAndZeroValue(t *testing.T) {
-	var styles *Styles
+	var styles *txcss.Styles
 	if lines := styles.CSSLines(); lines != nil {
 		t.Errorf("nil Styles.CSSLines() = %v, want nil", lines)
 	}
@@ -3142,10 +3148,10 @@ func TestStylesNilAndZeroValue(t *testing.T) {
 	if styles.Copy() != nil {
 		t.Errorf("nil Styles.Copy() should be nil")
 	}
-	var nilProvider StylesProvider
+	var nilProvider txcss.StylesProvider
 
 	// Zero value works for rule access and CSS lines.
-	var zero Styles
+	var zero txcss.Styles
 	if zero.HasRule("color") {
 		t.Errorf("zero Styles has color rule")
 	}
@@ -3158,7 +3164,7 @@ func TestStylesNilAndZeroValue(t *testing.T) {
 	if got := zero.CSS(); got != "color: #FF0000;" {
 		t.Errorf("zero Styles CSS = %q", got)
 	}
-	if got := zero.Display(); got != DisplayBlock {
+	if got := zero.Display(); got != txcsstypes.DisplayBlock {
 		t.Errorf("zero Styles Display = %v", got)
 	}
 	// Merging a nil provider is a no-op.
@@ -3177,18 +3183,18 @@ func TestStylesNilAndZeroValue(t *testing.T) {
 func TestStylesEdgeCaseFidelity(t *testing.T) {
 	// A two-element Go slice starting with an edge string is a single border
 	// pair even when the color is a Color value rather than a string.
-	styles := NewStyles()
-	red := NewColor(255, 0, 0)
+	styles := txcss.NewStyles()
+	red := txcolor.NewColor(255, 0, 0)
 	if err := styles.SetBorder([]any{"heavy", red}); err != nil {
 		t.Fatalf("SetBorder([]any{string, Color}): %v", err)
 	}
-	if got := styles.Border(); got.Top != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) || got.Left != (EdgeStyle{Edge: EdgeTypeHeavy, Color: red}) {
+	if got := styles.Border(); got.Top != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}) || got.Left != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeHeavy, Color: red}) {
 		t.Errorf("Border() = %#v", got)
 	}
 	if err := styles.SetBorderTop([]any{"round", red}); err != nil {
 		t.Fatalf("SetBorderTop([]any{string, Color}): %v", err)
 	}
-	if got := styles.BorderTop(); got != (EdgeStyle{Edge: EdgeTypeRound, Color: red}) {
+	if got := styles.BorderTop(); got != (txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeRound, Color: red}) {
 		t.Errorf("BorderTop() = %#v", got)
 	}
 	// A string border with more than two characters matches Python's unpacking
@@ -3201,11 +3207,11 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 	}
 
 	// Style flag words are stripped for validation, as in Python.
-	flags := NewStyles()
+	flags := txcss.NewStyles()
 	if err := flags.SetTextStyle("bold \titalic"); err != nil {
 		t.Fatalf("SetTextStyle with tab: %v", err)
 	}
-	if got := flags.TextStyle(); !got.Equal(rich.MustParseStyle("bold italic")) {
+	if got := flags.TextStyle(); !got.Equal(richstyle.MustParseStyle("bold italic")) {
 		t.Errorf("TextStyle() = %v", got)
 	}
 	if err := flags.SetTextStyle("bold \t"); err == nil || !strings.Contains(err.Error(), "unknown word ''") {
@@ -3213,7 +3219,7 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 	}
 
 	// Hatch unpack errors.
-	hatch := NewStyles()
+	hatch := txcss.NewStyles()
 	if err := hatch.SetHatch([]any{"x"}); err == nil || !strings.Contains(err.Error(), "not enough values to unpack") {
 		t.Errorf("hatch short error = %v", err)
 	}
@@ -3222,11 +3228,11 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 	}
 
 	// RuleNamesSet mirrors RULE_NAMES_SET.
-	if len(RuleNamesSet) != len(RuleNames) {
-		t.Errorf("len(RuleNamesSet) = %d", len(RuleNamesSet))
+	if len(txcss.RuleNamesSet) != len(txcss.RuleNames) {
+		t.Errorf("len(RuleNamesSet) = %d", len(txcss.RuleNamesSet))
 	}
-	for _, name := range RuleNames {
-		if _, ok := RuleNamesSet[name]; !ok {
+	for _, name := range txcss.RuleNames {
+		if _, ok := txcss.RuleNamesSet[name]; !ok {
 			t.Errorf("RuleNamesSet missing %q", name)
 		}
 	}
@@ -3234,7 +3240,7 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 	// Clearing overflow calls _before_refresh even when clearing, refreshing
 	// widget scrollbars.
 	node := newMockStyleNode()
-	overflow := NewStyles(WithStylesNode(node))
+	overflow := txcss.NewStyles(txcss.WithStylesNode(node))
 	if err := overflow.SetOverflowX("scroll"); err != nil {
 		t.Fatal(err)
 	}
@@ -3251,12 +3257,12 @@ func TestStylesEdgeCaseFidelity(t *testing.T) {
 
 func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 	widget := newMockStyleNode()
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if err := styles.SetHeight(0); err != nil {
 		t.Fatal(err)
 	}
 	squared := func(factor float64) float64 { return factor * factor }
-	animation, err := NewScalarAnimation(widget, styles, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{
+	animation, err := txcss.NewScalarAnimation(widget, styles, 0, "height", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{
 		Duration: float64Ptr(2),
 		Easing:   squared,
 	})
@@ -3267,36 +3273,36 @@ func TestScalarAnimationEasingAndStopDefault(t *testing.T) {
 	if animation.Call(1) {
 		t.Fatalf("animation completed early")
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height with eased factor = %#v", got)
 	}
 	// Completion is based on eased factor >= 1. At t=2 factor is 1 and eased 1.
 	if !animation.Call(2) {
 		t.Errorf("animation not complete at end")
 	}
-	if got := styles.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height at end = %#v", got)
 	}
 
 	// Stop() defaults to completing the animation, matching complete=True.
-	styles2 := NewStyles()
+	styles2 := txcss.NewStyles()
 	if err = styles2.SetHeight(0); err != nil {
 		t.Fatal(err)
 	}
-	animation2, err := NewScalarAnimation(widget, styles2, 0, "height", Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, ScalarAnimationOptions{Duration: float64Ptr(1)})
+	animation2, err := txcss.NewScalarAnimation(widget, styles2, 0, "height", txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcss.ScalarAnimationOptions{Duration: float64Ptr(1)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	animation2.Stop()
-	if got := styles2.Height(); got == nil || *got != (Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := styles2.Height(); got == nil || *got != (txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("height after Stop() = %#v", got)
 	}
 }
 
 func TestStylesCSSWithInvalidValuesDoesNotPanic(t *testing.T) {
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	// Explicit nil (CSS "initial") rule values should not panic CSS rendering.
-	for _, name := range RuleNames {
+	for _, name := range txcss.RuleNames {
 		styles.SetRule(name, nil)
 	}
 	_ = styles.CSS()
@@ -3313,15 +3319,15 @@ func TestStylesStyleFlagsEdgeCases(t *testing.T) {
 		value string
 		want  string
 	}{
-		{"bold italic", rich.MustParseStyle("bold italic").String()},
+		{"bold italic", richstyle.MustParseStyle("bold italic").String()},
 		{"none", "none"},
-		{"b u", rich.MustParseStyle("b u").String()},
-		{"not bold", rich.MustParseStyle("not bold").String()},
-		{"bold bold", rich.MustParseStyle("bold").String()},
-		{"u uu", rich.MustParseStyle("u uu").String()},
-		{"b i u strike", rich.MustParseStyle("b i u strike").String()},
+		{"b u", richstyle.MustParseStyle("b u").String()},
+		{"not bold", richstyle.MustParseStyle("not bold").String()},
+		{"bold bold", richstyle.MustParseStyle("bold").String()},
+		{"u uu", richstyle.MustParseStyle("u uu").String()},
+		{"b i u strike", richstyle.MustParseStyle("b i u strike").String()},
 	} {
-		styles := NewStyles()
+		styles := txcss.NewStyles()
 		if err := styles.SetTextStyle(testCase.value); err != nil {
 			t.Fatalf("SetTextStyle(%q): %v", testCase.value, err)
 		}

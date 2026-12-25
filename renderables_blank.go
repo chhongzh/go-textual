@@ -1,7 +1,7 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txrender "github.com/chhongzh/go-textualize/render"
@@ -11,7 +11,7 @@ import (
 //
 // It mirrors textual.renderables.blank.Blank.
 type Blank struct {
-	richStyle rich.Style
+	richStyle richstyle.Style
 }
 
 // NewBlank creates a Blank with the given color (a Color or a color definition
@@ -41,12 +41,12 @@ func NewBlank(color ...any) (*Blank, error) {
 			return nil, &txcolor.ColorParseError{Message: "unable to parse color"}
 		}
 	}
-	richStyle := rich.StyleFromColor(nil, renderablesRichColor(parsed))
+	richStyle := richstyle.StyleFromColor(nil, renderablesRichColor(parsed))
 	return &Blank{richStyle: richStyle}, nil
 }
 
 // RichStyle returns the Rich background style used to render the blank.
-func (b *Blank) RichStyle() rich.Style {
+func (b *Blank) RichStyle() richstyle.Style {
 	return b.richStyle
 }
 

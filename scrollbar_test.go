@@ -6,7 +6,13 @@ import (
 	"sync"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -15,7 +21,7 @@ import (
 
 // scrollBarSegmentStyleRepr returns the Python-style repr of a segment's style
 // ("" for nil), for comparison against the Python oracle.
-func scrollBarSegmentStyleRepr(segment rich.Segment) string {
+func scrollBarSegmentStyleRepr(segment richcore.Segment) string {
 	if segment.Style == nil {
 		return ""
 	}
@@ -517,8 +523,8 @@ func TestScrollBarRenderBarOptions(t *testing.T) {
 		t.Fatalf("unexpected default colors: %q %q", config.BackColor.Name, config.BarColor.Name)
 	}
 
-	back, _ := rich.ParseColor("#123456")
-	bar, _ := rich.ParseColor("#abcdef")
+	back, _ := richcolor.ParseColor("#123456")
+	bar, _ := richcolor.ParseColor("#abcdef")
 	config = DefaultScrollBarBarConfig()
 	for _, option := range []ScrollBarBarOption{
 		WithScrollBarBarSize(11),
@@ -606,7 +612,7 @@ json.dump(out, sys.stdout)
 		Segments []scrollBarOracleSegment `json:"segments"`
 	}](t, script, input)
 
-	console := rich.NewConsole(rich.WithWidth(4), rich.WithHeight(3), rich.WithColorSystem("truecolor"), rich.WithLegacyWindows(false))
+	console := richconsole.NewConsole(richconsole.WithWidth(4), richconsole.WithHeight(3), richconsole.WithColorSystem("truecolor"), richconsole.WithLegacyWindows(false))
 	options := console.Options()
 	for index, spec := range renders {
 		renderable := NewScrollBarRender(
@@ -635,7 +641,7 @@ json.dump(out, sys.stdout)
 }
 
 func TestScrollBarRenderConsoleSnapshots(t *testing.T) {
-	console := rich.NewConsole(rich.WithWidth(4), rich.WithHeight(3), rich.WithColorSystem("truecolor"), rich.WithLegacyWindows(false))
+	console := richconsole.NewConsole(richconsole.WithWidth(4), richconsole.WithHeight(3), richconsole.WithColorSystem("truecolor"), richconsole.WithLegacyWindows(false))
 	options := console.Options()
 	renderable := NewScrollBarRender(WithScrollBarRenderVirtualSize(50), WithScrollBarRenderWindowSize(20))
 	segments := renderable.Render(console, options)
@@ -679,14 +685,14 @@ func TestScrollBarRenderConsoleSnapshots(t *testing.T) {
 
 func TestScrollBarRenderNilConsole(t *testing.T) {
 	renderable := &ScrollBarRender{Vertical: true, VirtualSize: 50, WindowSize: 20}
-	segments := renderable.Render(nil, rich.ConsoleOptions{})
+	segments := renderable.Render(nil, richgeometry.ConsoleOptions{})
 	// Without a console the size is 0 -> empty vertical bar.
 	if len(segments) != 0 {
 		t.Fatalf("nil console segments = %d, want 0", len(segments))
 	}
 	// A nil renderer returns nil.
 	var nilRender *ScrollBarRender
-	if got := nilRender.Render(nil, rich.ConsoleOptions{}); got != nil {
+	if got := nilRender.Render(nil, richgeometry.ConsoleOptions{}); got != nil {
 		t.Fatalf("nil renderer returned %v", got)
 	}
 }
@@ -788,7 +794,7 @@ func TestScrollBarReactivesAndValidation(t *testing.T) {
 	if !sb.MouseOver() {
 		t.Fatalf("MouseOver should be true")
 	}
-	offset := Offset{X: 7, Y: 9}
+	offset := txgeom.Offset{X: 7, Y: 9}
 	if err := sb.SetGrabbed(&offset); err != nil {
 		t.Fatalf("SetGrabbed: %v", err)
 	}
@@ -803,7 +809,7 @@ func TestScrollBarReactivesAndValidation(t *testing.T) {
 		t.Fatalf("SetGrabbed(nil) failed: %v", err)
 	}
 	// Python's Offset is falsy at (0, 0), so IsGrabbed mirrors bool(grabbed).
-	zeroOffset := Offset{}
+	zeroOffset := txgeom.Offset{}
 	if err := sb.SetGrabbed(&zeroOffset); err != nil {
 		t.Fatalf("SetGrabbed(zero): %v", err)
 	}
@@ -839,7 +845,7 @@ func TestScrollBarRenderStylesAndBranches(t *testing.T) {
 		render.Thickness != 1 || !render.Vertical {
 		t.Fatalf("render config = %+v", render)
 	}
-	style, ok := render.Style.(rich.Style)
+	style, ok := render.Style.(richstyle.Style)
 	if !ok {
 		t.Fatalf("render style type = %T", render.Style)
 	}
@@ -859,9 +865,9 @@ func TestScrollBarRenderStylesAndBranches(t *testing.T) {
 	`); err != nil {
 		t.Fatalf("SetStyles: %v", err)
 	}
-	styleOf := func() rich.Style {
+	styleOf := func() richstyle.Style {
 		r := sb.Render().(*ScrollBarRender)
-		return r.Style.(rich.Style)
+		return r.Style.(richstyle.Style)
 	}
 	if got, want := styleOf().Repr(), "Style(color=Color('#ff0000', ColorType.TRUECOLOR, triplet=ColorTriplet(red=255, green=0, blue=0)), bgcolor=Color('#111111', ColorType.TRUECOLOR, triplet=ColorTriplet(red=17, green=17, blue=17)))"; got != want {
 		t.Errorf("normal style = %s\nwant %s", got, want)
@@ -872,7 +878,7 @@ func TestScrollBarRenderStylesAndBranches(t *testing.T) {
 	if got, want := styleOf().Repr(), "Style(color=Color('#00ff00', ColorType.TRUECOLOR, triplet=ColorTriplet(red=0, green=255, blue=0)), bgcolor=Color('#222222', ColorType.TRUECOLOR, triplet=ColorTriplet(red=34, green=34, blue=34)))"; got != want {
 		t.Errorf("hover style = %s\nwant %s", got, want)
 	}
-	offset := Offset{X: 1, Y: 2}
+	offset := txgeom.Offset{X: 1, Y: 2}
 	if err := sb.SetGrabbed(&offset); err != nil {
 		t.Fatalf("SetGrabbed: %v", err)
 	}
@@ -912,7 +918,7 @@ func TestScrollBarRenderStylesAndBranches(t *testing.T) {
 	`); err != nil {
 		t.Fatalf("SetStyles: %v", err)
 	}
-	style = sb.Render().(*ScrollBarRender).Style.(rich.Style)
+	style = sb.Render().(*ScrollBarRender).Style.(richstyle.Style)
 	if style.Bgcolor == nil || style.Bgcolor.Triplet.Red != 0 || style.Bgcolor.Triplet.Green != 0 || style.Bgcolor.Triplet.Blue != 25 {
 		t.Fatalf("blended background = %v", style.Bgcolor)
 	}
@@ -957,7 +963,7 @@ func TestScrollBarRenderScreenTransparentColor(t *testing.T) {
 	// When the screen's scrollbar color is transparent, the renderer receives
 	// only vertical and style (defaults for everything else).
 	var captured []ScrollBarRenderConfig
-	sb.Renderer = func(config ScrollBarRenderConfig) rich.RenderableType {
+	sb.Renderer = func(config ScrollBarRenderConfig) richgeometry.RenderableType {
 		captured = append(captured, config)
 		return DefaultScrollBarRendererFactory(config)
 	}
@@ -1000,7 +1006,7 @@ func TestScrollBarDefaultRendererVariable(t *testing.T) {
 	original := ScrollBarDefaultRenderer
 	defer func() { ScrollBarDefaultRenderer = original }()
 	called := 0
-	ScrollBarDefaultRenderer = func(config ScrollBarRenderConfig) rich.RenderableType {
+	ScrollBarDefaultRenderer = func(config ScrollBarRenderConfig) richgeometry.RenderableType {
 		called++
 		return DefaultScrollBarRendererFactory(config)
 	}
@@ -1043,7 +1049,7 @@ func TestScrollBarActionsPostMessages(t *testing.T) {
 				t.Fatalf("posted wrong direction")
 			}
 			// While grabbed, actions do nothing.
-			offset := Offset{X: 1, Y: 1}
+			offset := txgeom.Offset{X: 1, Y: 1}
 			_ = sb.SetGrabbed(&offset)
 			test.action(sb)
 			if messages := scrollbarDrainMessages(sb); len(messages) != 0 {
@@ -1074,7 +1080,7 @@ func TestScrollBarEnterLeaveAndHide(t *testing.T) {
 
 	// Hide releases the mouse when grabbed.
 	app.CaptureMouse(sb)
-	offset := Offset{X: 2, Y: 3}
+	offset := txgeom.Offset{X: 2, Y: 3}
 	_ = sb.SetGrabbed(&offset)
 	sb.OnHide(NewHide())
 	if sb.Grabbed() != nil {
@@ -1098,18 +1104,18 @@ func TestScrollBarMouseCaptureReleaseAndMove(t *testing.T) {
 	}
 
 	// Mouse capture starts dragging.
-	capture := NewMouseCapture(Offset{X: 3, Y: 4})
+	capture := NewMouseCapture(txgeom.Offset{X: 3, Y: 4})
 	sb.OnMouseCapture(capture)
 	if app.realtimeBegin != 1 {
 		t.Fatalf("realtimeBegin = %d, want 1", app.realtimeBegin)
 	}
-	if got := sb.Styles().Pointer(); got != PointerShapeGrabbing {
+	if got := sb.Styles().Pointer(); got != txcsstypes.PointerShapeGrabbing {
 		t.Fatalf("pointer = %q, want grabbing", got)
 	}
 	if release, _ := parent.anchorCalls(); release != 1 {
 		t.Fatalf("ReleaseAnchor calls = %d, want 1", release)
 	}
-	if grabbed := sb.Grabbed(); grabbed == nil || *grabbed != (Offset{X: 3, Y: 4}) {
+	if grabbed := sb.Grabbed(); grabbed == nil || *grabbed != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Fatalf("grabbed = %v", grabbed)
 	}
 	if sb.GrabbedPosition != 2 {
@@ -1158,7 +1164,7 @@ func TestScrollBarMouseCaptureReleaseAndMove(t *testing.T) {
 	}
 
 	// Mouse release finishes dragging and checks the anchor.
-	release := NewMouseRelease(Offset{X: 3, Y: 4})
+	release := NewMouseRelease(txgeom.Offset{X: 3, Y: 4})
 	sb.OnMouseRelease(release)
 	if !release.Stopped() {
 		t.Fatalf("mouse release event was not stopped")
@@ -1166,7 +1172,7 @@ func TestScrollBarMouseCaptureReleaseAndMove(t *testing.T) {
 	if app.realtimeComplete != 1 {
 		t.Fatalf("realtimeComplete = %d, want 1", app.realtimeComplete)
 	}
-	if got := sb.Styles().Pointer(); got != PointerShapeDefault {
+	if got := sb.Styles().Pointer(); got != txcsstypes.PointerShapeDefault {
 		t.Fatalf("pointer = %q, want default", got)
 	}
 	if sb.Grabbed() != nil {
@@ -1181,7 +1187,7 @@ func TestScrollBarMouseCaptureReleaseAndMove(t *testing.T) {
 	_ = horizontal.SetWindowVirtualSize(100)
 	_ = horizontal.SetWindowSize(10)
 	_ = horizontal.SetPosition(1)
-	_ = horizontal.SetGrabbed(&Offset{X: 5, Y: 0})
+	_ = horizontal.SetGrabbed(&txgeom.Offset{X: 5, Y: 0})
 	horizontal.GrabbedPosition = 1
 	sx, sy = 15.0, 0.0
 	move = NewMouseMove(nil, 0, 0, 0, 0, 0, false, false, false, &sx, &sy, nil)
@@ -1210,7 +1216,7 @@ func TestScrollBarMouseDownUpClick(t *testing.T) {
 	}
 
 	app.CaptureMouse(sb)
-	offset := Offset{X: 1, Y: 1}
+	offset := txgeom.Offset{X: 1, Y: 1}
 	_ = sb.SetGrabbed(&offset)
 	up := NewMouseUp(nil, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil)
 	sb.OnMouseUp(up)
@@ -1227,7 +1233,7 @@ func TestScrollBarMouseDownUpClick(t *testing.T) {
 
 func TestScrollBarHorizontalReleaseSkipsAnchorCheck(t *testing.T) {
 	_, parent, sb := scrollbarAttach(t, WithScrollBarVertical(false))
-	sb.OnMouseRelease(NewMouseRelease(Offset{}))
+	sb.OnMouseRelease(NewMouseRelease(txgeom.Offset{}))
 	if _, check := parent.anchorCalls(); check != 0 {
 		t.Fatalf("horizontal release should not check anchor, got %d", check)
 	}
@@ -1237,7 +1243,7 @@ func TestScrollBarReleaseMouseWhenNotCaptured(t *testing.T) {
 	app, _, sb := scrollbarAttach(t)
 	other := NewWidget()
 	app.CaptureMouse(other)
-	offset := Offset{X: 1, Y: 1}
+	offset := txgeom.Offset{X: 1, Y: 1}
 	_ = sb.SetGrabbed(&offset)
 	// OnHide calls releaseMouse, which must not release another widget's capture.
 	sb.OnHide(NewHide())
@@ -1290,16 +1296,16 @@ func TestScrollBarCorner(t *testing.T) {
 
 func TestScrollBarHelpers(t *testing.T) {
 	// pySliceAssign follows Python list slice assignment.
-	segments := []rich.Segment{{Text: "a"}, {Text: "b"}, {Text: "c"}}
-	got := pySliceAssign(segments, 1, 2, []rich.Segment{{Text: "x"}, {Text: "y"}})
+	segments := []richcore.Segment{{Text: "a"}, {Text: "b"}, {Text: "c"}}
+	got := pySliceAssign(segments, 1, 2, []richcore.Segment{{Text: "x"}, {Text: "y"}})
 	if texts := scrollBarSegmentTexts(got); !reflect.DeepEqual(texts, []string{"a", "x", "y", "c"}) {
 		t.Fatalf("pySliceAssign grow = %v", texts)
 	}
-	got = pySliceAssign(segments, 10, 12, []rich.Segment{{Text: "x"}})
+	got = pySliceAssign(segments, 10, 12, []richcore.Segment{{Text: "x"}})
 	if texts := scrollBarSegmentTexts(got); !reflect.DeepEqual(texts, []string{"a", "b", "c", "x"}) {
 		t.Fatalf("pySliceAssign append = %v", texts)
 	}
-	got = pySliceAssign(segments, -1, -1, []rich.Segment{{Text: "z"}})
+	got = pySliceAssign(segments, -1, -1, []richcore.Segment{{Text: "z"}})
 	if texts := scrollBarSegmentTexts(got); !reflect.DeepEqual(texts, []string{"a", "b", "z", "c"}) {
 		t.Fatalf("pySliceAssign negative = %v", texts)
 	}
@@ -1322,17 +1328,17 @@ func TestScrollBarHelpers(t *testing.T) {
 	if parsed.Color == nil || parsed.Bgcolor == nil {
 		t.Fatalf("scrollBarResolveStyle(string) = %+v", parsed)
 	}
-	style := rich.NewStyle(rich.WithBold(true))
+	style := richstyle.NewStyle(richstyle.WithBold(true))
 	if got := scrollBarResolveStyle(nil, style); got.Repr() != style.Repr() {
 		t.Fatalf("scrollBarResolveStyle(Style) = %s", got.Repr())
 	}
 	if got := scrollBarResolveStyle(nil, &style); got.Repr() != style.Repr() {
 		t.Fatalf("scrollBarResolveStyle(*Style) = %s", got.Repr())
 	}
-	if got := scrollBarResolveStyle(nil, nil); got.Repr() != (rich.Style{}).Repr() {
+	if got := scrollBarResolveStyle(nil, nil); got.Repr() != (richstyle.Style{}).Repr() {
 		t.Fatalf("scrollBarResolveStyle(nil) = %s", got.Repr())
 	}
-	if got := scrollBarResolveStyle(nil, "not a style"); got.Repr() != (rich.Style{}).Repr() {
+	if got := scrollBarResolveStyle(nil, "not a style"); got.Repr() != (richstyle.Style{}).Repr() {
 		t.Fatalf("scrollBarResolveStyle(invalid) = %s", got.Repr())
 	}
 
@@ -1357,7 +1363,7 @@ func TestScrollBarHelpers(t *testing.T) {
 	}
 }
 
-func scrollBarSegmentTexts(segments []rich.Segment) []string {
+func scrollBarSegmentTexts(segments []richcore.Segment) []string {
 	texts := make([]string, len(segments))
 	for index, segment := range segments {
 		texts[index] = segment.Text
@@ -1418,17 +1424,17 @@ func TestScrollBarCoverageHelpersAndEdges(t *testing.T) {
 		if quotient, remainder := pyDivMod(-3, 3); quotient != -1 || remainder != 0 {
 			t.Errorf("pyDivMod(-3, 3) = (%d, %d), want (-1, 0)", quotient, remainder)
 		}
-		segments := []rich.Segment{{Text: "a"}, {Text: "b"}, {Text: "c"}}
+		segments := []richcore.Segment{{Text: "a"}, {Text: "b"}, {Text: "c"}}
 		cases := []struct {
 			start, end  int
-			replacement []rich.Segment
+			replacement []richcore.Segment
 			want        []string
 		}{
-			{-10, 1, []rich.Segment{{Text: "x"}}, []string{"x", "b", "c"}},
-			{10, 12, []rich.Segment{{Text: "x"}}, []string{"a", "b", "c", "x"}},
-			{0, -10, []rich.Segment{{Text: "x"}}, []string{"x", "a", "b", "c"}},
-			{0, 10, []rich.Segment{{Text: "x"}}, []string{"x"}},
-			{2, 1, []rich.Segment{{Text: "x"}}, []string{"a", "b", "x", "c"}},
+			{-10, 1, []richcore.Segment{{Text: "x"}}, []string{"x", "b", "c"}},
+			{10, 12, []richcore.Segment{{Text: "x"}}, []string{"a", "b", "c", "x"}},
+			{0, -10, []richcore.Segment{{Text: "x"}}, []string{"x", "a", "b", "c"}},
+			{0, 10, []richcore.Segment{{Text: "x"}}, []string{"x"}},
+			{2, 1, []richcore.Segment{{Text: "x"}}, []string{"a", "b", "x", "c"}},
 		}
 		for _, testCase := range cases {
 			got := pySliceAssign(segments, testCase.start, testCase.end, testCase.replacement)
@@ -1483,7 +1489,7 @@ func TestScrollBarCoverageHelpersAndEdges(t *testing.T) {
 			WithScrollBarRenderVirtualSize(50),
 			WithScrollBarRenderWindowSize(20),
 		)
-		segments := renderable.Render(nil, rich.ConsoleOptions{Height: &height, MaxWidth: 4})
+		segments := renderable.Render(nil, richgeometry.ConsoleOptions{Height: &height, MaxWidth: 4})
 		if len(segments) != 2*(4+1) {
 			t.Fatalf("horizontal options height len = %d, want 10", len(segments))
 		}
@@ -1526,7 +1532,7 @@ func TestScrollBarCoverageHelpersAndEdges(t *testing.T) {
 		if err := nilSB.SetMouseOver(true); err != nil {
 			t.Errorf("nil SetMouseOver = %v", err)
 		}
-		if err := nilSB.SetGrabbed(&Offset{X: 1}); err != nil {
+		if err := nilSB.SetGrabbed(&txgeom.Offset{X: 1}); err != nil {
 			t.Errorf("nil SetGrabbed = %v", err)
 		}
 		if got := nilSB.Repr(); got != "None" {

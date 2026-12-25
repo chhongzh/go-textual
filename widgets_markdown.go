@@ -17,7 +17,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 	txselection "github.com/chhongzh/go-textualize/selection"
@@ -6392,7 +6392,7 @@ func (t *MarkdownTableOfContents) rebuildTableOfContentsNow(tableOfContents Tabl
 				current = current.Add(numeral, nil, WithNodeExpand(true))
 			}
 		}
-		label := rich.NewText("")
+		label := richcore.NewText("")
 		label.Append(numeral+" ", "dim")
 		label.Append(entry.Name)
 		current.AddLeaf(label, map[string]any{"block_id": entry.BlockID})

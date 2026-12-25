@@ -6,7 +6,10 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -257,8 +260,8 @@ type ScrollBarBarConfig struct {
 	Position    float64
 	Thickness   int
 	Vertical    bool
-	BackColor   rich.Color
-	BarColor    rich.Color
+	BackColor   richcolor.Color
+	BarColor    richcolor.Color
 }
 
 // ScrollBarBarOption configures ScrollBarRenderBar.
@@ -269,8 +272,8 @@ type ScrollBarBarOption func(*ScrollBarBarConfig)
 // position=0, thickness=1, vertical=true, back_color=Color.parse("#555555"),
 // bar_color=Color.parse("bright_magenta").
 func DefaultScrollBarBarConfig() ScrollBarBarConfig {
-	backColor, _ := rich.ParseColor("#555555")
-	barColor, _ := rich.ParseColor("bright_magenta")
+	backColor, _ := richcolor.ParseColor("#555555")
+	barColor, _ := richcolor.ParseColor("bright_magenta")
 	return ScrollBarBarConfig{
 		Size:        25,
 		VirtualSize: 50,
@@ -314,12 +317,12 @@ func WithScrollBarBarVertical(vertical bool) ScrollBarBarOption {
 }
 
 // WithScrollBarBarBackColor sets the background (track) color.
-func WithScrollBarBarBackColor(color rich.Color) ScrollBarBarOption {
+func WithScrollBarBarBackColor(color richcolor.Color) ScrollBarBarOption {
 	return func(config *ScrollBarBarConfig) { config.BackColor = color }
 }
 
 // WithScrollBarBarBarColor sets the bar (thumb) color.
-func WithScrollBarBarBarColor(color rich.Color) ScrollBarBarOption {
+func WithScrollBarBarBarColor(color richcolor.Color) ScrollBarBarOption {
 	return func(config *ScrollBarBarConfig) { config.BarColor = color }
 }
 
@@ -337,7 +340,7 @@ func pyDivMod(dividend, divisor int) (int, int) {
 
 // pySliceAssign performs Python list slice assignment segments[start:end] =
 // replacement (step 1), including list growth/shrinking.
-func pySliceAssign(segments []rich.Segment, start, end int, replacement []rich.Segment) []rich.Segment {
+func pySliceAssign(segments []richcore.Segment, start, end int, replacement []richcore.Segment) []richcore.Segment {
 	length := len(segments)
 	if start < 0 {
 		start += length
@@ -360,7 +363,7 @@ func pySliceAssign(segments []rich.Segment, start, end int, replacement []rich.S
 	if end < start {
 		end = start
 	}
-	result := make([]rich.Segment, 0, start+len(replacement)+(length-end))
+	result := make([]richcore.Segment, 0, start+len(replacement)+(length-end))
 	result = append(result, segments[:start]...)
 	result = append(result, replacement...)
 	result = append(result, segments[end:]...)
@@ -368,11 +371,11 @@ func pySliceAssign(segments []rich.Segment, start, end int, replacement []rich.S
 }
 
 // scrollBarRepeated returns a slice containing count copies of segment.
-func scrollBarRepeated(segment rich.Segment, count int) []rich.Segment {
+func scrollBarRepeated(segment richcore.Segment, count int) []richcore.Segment {
 	if count <= 0 {
 		return nil
 	}
-	result := make([]rich.Segment, count)
+	result := make([]richcore.Segment, count)
 	for index := range result {
 		result[index] = segment
 	}
@@ -380,15 +383,15 @@ func scrollBarRepeated(segment rich.Segment, count int) []rich.Segment {
 }
 
 // scrollBarStylePtr returns a pointer to style.
-func scrollBarStylePtr(style rich.Style) *rich.Style { return &style }
+func scrollBarStylePtr(style richstyle.Style) *richstyle.Style { return &style }
 
 // ScrollBarRenderBar renders a scrollbar as segments (Python's
 // ScrollBarRender.render_bar classmethod).
 //
-// For a vertical scrollbar it returns a *rich.Segments with NewLines=true; for
+// For a vertical scrollbar it returns a *richcore.Segments with NewLines=true; for
 // a horizontal scrollbar NewLines=false and the bar is repeated thickness
 // times, each followed by a newline segment.
-func ScrollBarRenderBar(options ...ScrollBarBarOption) *rich.Segments {
+func ScrollBarRenderBar(options ...ScrollBarBarOption) *richcore.Segments {
 	config := DefaultScrollBarBarConfig()
 	for _, option := range options {
 		if option != nil {
@@ -401,12 +404,12 @@ func ScrollBarRenderBar(options ...ScrollBarBarOption) *rich.Segments {
 // RenderBar renders a scrollbar (Python's ScrollBarRender.render_bar
 // classmethod, accessible on an instance). Like the Python classmethod it
 // always starts from the classmethod defaults; pass options to override them.
-func (r *ScrollBarRender) RenderBar(options ...ScrollBarBarOption) *rich.Segments {
+func (r *ScrollBarRender) RenderBar(options ...ScrollBarBarOption) *richcore.Segments {
 	return ScrollBarRenderBar(options...)
 }
 
 // scrollBarRenderBarConfig implements ScrollBarRender.render_bar.
-func scrollBarRenderBarConfig(config ScrollBarBarConfig) *rich.Segments {
+func scrollBarRenderBarConfig(config ScrollBarBarConfig) *richcore.Segments {
 	bars := ScrollBarRenderVerticalBars
 	if !config.Vertical {
 		bars = ScrollBarRenderHorizontalBars
@@ -424,24 +427,24 @@ func scrollBarRenderBarConfig(config ScrollBarBarConfig) *rich.Segments {
 	foregroundMeta := map[string]any{"@mouse.down": "grab"}
 	size := config.Size
 
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	if config.WindowSize != 0 && size != 0 && config.VirtualSize != 0 &&
 		float64(size) != config.VirtualSize {
 		segments = scrollBarRenderThumbSegments(config, bars, blank, foregroundMeta, size, widthThickness)
 	} else {
-		style := rich.NewStyle(rich.WithBgcolor(back))
-		segments = scrollBarRepeated(rich.Segment{Text: blank, Style: scrollBarStylePtr(style)}, size)
+		style := richstyle.NewStyle(richstyle.WithBgcolor(back))
+		segments = scrollBarRepeated(richcore.Segment{Text: blank, Style: scrollBarStylePtr(style)}, size)
 	}
 
 	if config.Vertical {
-		return rich.NewSegments(segments, true)
+		return richcore.NewSegments(segments, true)
 	}
-	combined := append(append([]rich.Segment(nil), segments...), rich.SegmentLine())
-	result := make([]rich.Segment, 0, len(combined)*config.Thickness)
+	combined := append(append([]richcore.Segment(nil), segments...), richcore.SegmentLine())
+	result := make([]richcore.Segment, 0, len(combined)*config.Thickness)
 	for index := 0; index < config.Thickness; index++ {
 		result = append(result, combined...)
 	}
-	return rich.NewSegments(result, false)
+	return richcore.NewSegments(result, false)
 }
 
 // scrollBarRenderThumbSegments renders the thumb, bar ends and background for
@@ -452,7 +455,7 @@ func scrollBarRenderThumbSegments(
 	blank string,
 	foregroundMeta map[string]any,
 	size, widthThickness int,
-) []rich.Segment {
+) []richcore.Segment {
 	back := config.BackColor
 	bar := config.BarColor
 	lenBars := len(bars)
@@ -481,18 +484,18 @@ func scrollBarRenderThumbSegments(
 	startIndex, startBar := pyDivMod(startNonNegative, lenBars)
 	endIndex, endBar := pyDivMod(endNonNegative, lenBars)
 
-	upperBack := rich.Segment{
+	upperBack := richcore.Segment{
 		Text: blank,
-		Style: scrollBarStylePtr(rich.NewStyle(
-			rich.WithBgcolor(back),
-			rich.WithMeta(map[string]any{"@mouse.down": "scroll_up"}),
+		Style: scrollBarStylePtr(richstyle.NewStyle(
+			richstyle.WithBgcolor(back),
+			richstyle.WithMeta(map[string]any{"@mouse.down": "scroll_up"}),
 		)),
 	}
-	lowerBack := rich.Segment{
+	lowerBack := richcore.Segment{
 		Text: blank,
-		Style: scrollBarStylePtr(rich.NewStyle(
-			rich.WithBgcolor(back),
-			rich.WithMeta(map[string]any{"@mouse.down": "scroll_down"}),
+		Style: scrollBarStylePtr(richstyle.NewStyle(
+			richstyle.WithBgcolor(back),
+			richstyle.WithMeta(map[string]any{"@mouse.down": "scroll_down"}),
 		)),
 	}
 
@@ -501,12 +504,12 @@ func scrollBarRenderThumbSegments(
 		segments = pySliceAssign(segments, endIndex, len(segments), scrollBarRepeated(lowerBack, lowerCount))
 	}
 
-	barSegment := rich.Segment{
+	barSegment := richcore.Segment{
 		Text: blank,
-		Style: scrollBarStylePtr(rich.NewStyle(
-			rich.WithColor(bar),
-			rich.WithReverse(true),
-			rich.WithMeta(foregroundMeta),
+		Style: scrollBarStylePtr(richstyle.NewStyle(
+			richstyle.WithColor(bar),
+			richstyle.WithReverse(true),
+			richstyle.WithMeta(foregroundMeta),
 		)),
 	}
 	if barCount := endIndex - startIndex; barCount > 0 {
@@ -518,22 +521,22 @@ func scrollBarRenderThumbSegments(
 	if startIndex < len(segments) {
 		barCharacter := bars[lenBars-1-startBar]
 		if barCharacter != " " {
-			var style rich.Style
+			var style richstyle.Style
 			if config.Vertical {
-				style = rich.NewStyle(
-					rich.WithBgcolor(back),
-					rich.WithColor(bar),
-					rich.WithMeta(foregroundMeta),
+				style = richstyle.NewStyle(
+					richstyle.WithBgcolor(back),
+					richstyle.WithColor(bar),
+					richstyle.WithMeta(foregroundMeta),
 				)
 			} else {
-				style = rich.NewStyle(
-					rich.WithBgcolor(back),
-					rich.WithColor(bar),
-					rich.WithReverse(true),
-					rich.WithMeta(foregroundMeta),
+				style = richstyle.NewStyle(
+					richstyle.WithBgcolor(back),
+					richstyle.WithColor(bar),
+					richstyle.WithReverse(true),
+					richstyle.WithMeta(foregroundMeta),
 				)
 			}
-			segments[startIndex] = rich.Segment{
+			segments[startIndex] = richcore.Segment{
 				Text:  strings.Repeat(barCharacter, widthThickness),
 				Style: scrollBarStylePtr(style),
 			}
@@ -542,22 +545,22 @@ func scrollBarRenderThumbSegments(
 	if endIndex < len(segments) {
 		barCharacter := bars[lenBars-1-endBar]
 		if barCharacter != " " {
-			var style rich.Style
+			var style richstyle.Style
 			if config.Vertical {
-				style = rich.NewStyle(
-					rich.WithBgcolor(back),
-					rich.WithColor(bar),
-					rich.WithReverse(true),
-					rich.WithMeta(foregroundMeta),
+				style = richstyle.NewStyle(
+					richstyle.WithBgcolor(back),
+					richstyle.WithColor(bar),
+					richstyle.WithReverse(true),
+					richstyle.WithMeta(foregroundMeta),
 				)
 			} else {
-				style = rich.NewStyle(
-					rich.WithBgcolor(back),
-					rich.WithColor(bar),
-					rich.WithMeta(foregroundMeta),
+				style = richstyle.NewStyle(
+					richstyle.WithBgcolor(back),
+					richstyle.WithColor(bar),
+					richstyle.WithMeta(foregroundMeta),
 				)
 			}
-			segments[endIndex] = rich.Segment{
+			segments[endIndex] = richcore.Segment{
 				Text:  strings.Repeat(barCharacter, widthThickness),
 				Style: scrollBarStylePtr(style),
 			}
@@ -567,7 +570,7 @@ func scrollBarRenderThumbSegments(
 }
 
 // Render renders the scrollbar (Python's ScrollBarRender.__rich_console__).
-func (r *ScrollBarRender) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (r *ScrollBarRender) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	if r == nil {
 		return nil
 	}
@@ -598,11 +601,11 @@ func (r *ScrollBarRender) Render(console *rich.Console, options rich.ConsoleOpti
 	}
 
 	style := scrollBarResolveStyle(console, r.Style)
-	backColor, _ := rich.ParseColor("#555555")
+	backColor, _ := richcolor.ParseColor("#555555")
 	if style.Bgcolor != nil {
 		backColor = *style.Bgcolor
 	}
-	barColor, _ := rich.ParseColor("bright_magenta")
+	barColor, _ := richcolor.ParseColor("bright_magenta")
 	if style.Color != nil {
 		barColor = *style.Color
 	}
@@ -621,23 +624,23 @@ func (r *ScrollBarRender) Render(console *rich.Console, options rich.ConsoleOpti
 }
 
 // scrollBarResolveStyle resolves a style value with a console.
-func scrollBarResolveStyle(console *rich.Console, style any) rich.Style {
+func scrollBarResolveStyle(console richcore.Console, style any) richstyle.Style {
 	if console != nil {
 		return console.GetStyle(style)
 	}
 	switch typed := style.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return typed
-	case *rich.Style:
+	case *richstyle.Style:
 		if typed != nil {
 			return *typed
 		}
 	case string:
-		if parsed, err := rich.ParseStyle(typed); err == nil {
+		if parsed, err := richstyle.ParseStyle(typed); err == nil {
 			return parsed
 		}
 	}
-	return rich.Style{}
+	return richstyle.Style{}
 }
 
 // ---------------------------------------------------------------------------
@@ -658,10 +661,10 @@ type ScrollBarRenderConfig struct {
 
 // ScrollBarRendererFactory builds a scrollbar renderable from a config. It is
 // the Go counterpart of Python's ScrollBar.renderer class variable.
-type ScrollBarRendererFactory func(config ScrollBarRenderConfig) rich.RenderableType
+type ScrollBarRendererFactory func(config ScrollBarRenderConfig) richgeometry.RenderableType
 
 // DefaultScrollBarRendererFactory creates a *ScrollBarRender from config.
-func DefaultScrollBarRendererFactory(config ScrollBarRenderConfig) rich.RenderableType {
+func DefaultScrollBarRendererFactory(config ScrollBarRenderConfig) richgeometry.RenderableType {
 	style := config.Style
 	if style == nil {
 		style = "bright_magenta on #555555"
@@ -992,7 +995,7 @@ func (s *ScrollBar) Render() any {
 		background = baseBackground.Add(background)
 	}
 	color = background.Add(color)
-	scrollbarStyle := rich.StyleFromColor(richColorFromTextual(color), richColorFromTextual(background))
+	scrollbarStyle := richstyle.StyleFromColor(richColorFromTextual(color), richColorFromTextual(background))
 	if screen := s.Screen(); screen != nil {
 		if screenNode := domNodeOf(screen); screenNode != nil && screenNode.Styles().ScrollbarColor().A == 0 {
 			return s.rendererFactory()(ScrollBarRenderConfig{
@@ -1010,7 +1013,7 @@ func (s *ScrollBar) Render() any {
 
 // renderBar gets a renderable for the scrollbar with the given style
 // (Python's ScrollBar._render_bar).
-func (s *ScrollBar) renderBar(scrollbarStyle rich.Style) any {
+func (s *ScrollBar) renderBar(scrollbarStyle richstyle.Style) any {
 	virtualSize := s.WindowVirtualSize()
 	windowSize := s.WindowSize()
 	if windowSize >= virtualSize {
@@ -1297,11 +1300,11 @@ func (c *ScrollBarCorner) Render() any {
 
 // Compile-time interface checks.
 var (
-	_ MessageItem     = (*ScrollMessage)(nil)
-	_ MessageItem     = (*ScrollUp)(nil)
-	_ MessageItem     = (*ScrollDown)(nil)
-	_ MessageItem     = (*ScrollLeft)(nil)
-	_ MessageItem     = (*ScrollRight)(nil)
-	_ MessageItem     = (*ScrollTo)(nil)
-	_ rich.Renderable = (*ScrollBarRender)(nil)
+	_ MessageItem         = (*ScrollMessage)(nil)
+	_ MessageItem         = (*ScrollUp)(nil)
+	_ MessageItem         = (*ScrollDown)(nil)
+	_ MessageItem         = (*ScrollLeft)(nil)
+	_ MessageItem         = (*ScrollRight)(nil)
+	_ MessageItem         = (*ScrollTo)(nil)
+	_ richcore.Renderable = (*ScrollBarRender)(nil)
 )

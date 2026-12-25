@@ -3,8 +3,9 @@ package textual
 import (
 	"reflect"
 
-	rich "github.com/chhongzh/go-rich"
 	"github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -27,11 +28,11 @@ func NewBackgroundScreen(screen any, color txcolor.Color) *BackgroundScreen {
 // and links. Control segments are passed through unchanged.
 //
 // It mirrors BackgroundScreen.process_segments.
-func BackgroundScreenProcessSegments(segments []rich.Segment, color txcolor.Color) []rich.Segment {
-	nullStyle := rich.NullStyle()
-	result := make([]rich.Segment, 0, len(segments))
+func BackgroundScreenProcessSegments(segments []core.Segment, color txcolor.Color) []core.Segment {
+	nullStyle := richstyle.NullStyle()
+	result := make([]core.Segment, 0, len(segments))
 
-	baseStyle := func(segment rich.Segment) rich.Style {
+	baseStyle := func(segment core.Segment) richstyle.Style {
 		if segment.Style == nil {
 			return nullStyle
 		}
@@ -46,7 +47,7 @@ func BackgroundScreenProcessSegments(segments []rich.Segment, color txcolor.Colo
 				continue
 			}
 			style := baseStyle(segment)
-			result = append(result, rich.Segment{
+			result = append(result, core.Segment{
 				Text:    segment.Text,
 				Style:   &style,
 				Control: segment.Control,
@@ -72,9 +73,9 @@ func BackgroundScreenProcessSegments(segments []rich.Segment, color txcolor.Colo
 			tinted := renderablesColorFromRich(style.Bgcolor).Add(color)
 			backgroundColor = renderablesRichColor(tinted)
 		}
-		colorStyle := rich.StyleFromColor(foreground, backgroundColor)
+		colorStyle := richstyle.StyleFromColor(foreground, backgroundColor)
 		newStyle := style.Add(&colorStyle)
-		result = append(result, rich.Segment{
+		result = append(result, core.Segment{
 			Text:    segment.Text,
 			Style:   &newStyle,
 			Control: segment.Control,
@@ -85,23 +86,21 @@ func BackgroundScreenProcessSegments(segments []rich.Segment, color txcolor.Colo
 
 // ProcessSegments applies the tint to segments. It is a convenience wrapper
 // around [BackgroundScreenProcessSegments].
-func (b *BackgroundScreen) ProcessSegments(segments []rich.Segment, color txcolor.Color) []rich.Segment {
+func (b *BackgroundScreen) ProcessSegments(segments []core.Segment, color txcolor.Color) []core.Segment {
 	return BackgroundScreenProcessSegments(segments, color)
 }
 
 // backgroundScreenCompositor extracts the compositor renderable from the
 // screen (Python: screen._compositor).
-func (b *BackgroundScreen) backgroundScreenCompositor() rich.RenderableType {
+func (b *BackgroundScreen) backgroundScreenCompositor() richgeometry.RenderableType {
 	if b.Screen == nil {
 		return nil
 	}
 	switch screen := b.Screen.(type) {
 	case interface{ Compositor() any }:
 		return screen.Compositor()
-	case interface{ Compositor() rich.Renderable }:
+	case interface{ Compositor() core.Renderable }:
 		return screen.Compositor()
-	case rich.Renderable:
-		return screen
 	case core.Renderable:
 		return screen
 	}
@@ -119,9 +118,9 @@ func (b *BackgroundScreen) backgroundScreenCompositor() rich.RenderableType {
 	return nil
 }
 
-// Render implements [rich.Renderable]. It mirrors
+// Render implements [core.Renderable]. It mirrors
 // BackgroundScreen.__rich_console__.
-func (b *BackgroundScreen) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (b *BackgroundScreen) Render(console core.Console, options richgeometry.ConsoleOptions) []core.Segment {
 	console = renderablesConsole(console)
 	segments := console.Render(b.backgroundScreenCompositor(), &options)
 	return BackgroundScreenProcessSegments(segments, b.Color)

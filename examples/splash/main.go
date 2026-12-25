@@ -8,6 +8,7 @@ import (
 	"time"
 
 	textual "github.com/chhongzh/go-textualize"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 var splashColors = []string{
@@ -26,10 +27,10 @@ var splashColors = []string{
 }
 
 // splashStops is STOPS = [(i / (len(COLORS) - 1), color) for i, color in enumerate(COLORS)].
-var splashStops = func() []textual.GradientStop {
-	stops := make([]textual.GradientStop, len(splashColors))
+var splashStops = func() []txcolor.GradientStop {
+	stops := make([]txcolor.GradientStop, len(splashColors))
 	for i, color := range splashColors {
-		stop, err := textual.ParseGradientStop(float64(i)/(float64(len(splashColors))-1), color)
+		stop, err := txcolor.ParseGradientStop(float64(i)/(float64(len(splashColors))-1), color)
 		if err != nil {
 			panic(err)
 		}

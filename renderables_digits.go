@@ -5,7 +5,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -200,7 +202,7 @@ type Digits struct {
 }
 
 // NewDigits creates a Digits renderable. The optional style is a Rich style
-// definition string or rich.Style (Python's style argument, default "").
+// definition string or richstyle.Style (Python's style argument, default "").
 func NewDigits(text string, style ...any) *Digits {
 	var styleValue any
 	if len(style) > 0 {
@@ -215,8 +217,8 @@ func (d *Digits) Text() string { return d.text }
 // Style returns the style applied to the digits.
 func (d *Digits) Style() any { return d.style }
 
-// Render implements [rich.Renderable]. It mirrors Digits.__rich_console__.
-func (d *Digits) Render(console *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors Digits.__rich_console__.
+func (d *Digits) Render(console richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	console = renderablesConsole(console)
 	style := console.GetStyle(d.style)
 	return d.RenderStyle(style)
@@ -235,7 +237,7 @@ func renderablesLjust(text string, width int) string {
 // RenderStyle renders the digits with the given Rich style.
 //
 // It mirrors Digits.render.
-func (d *Digits) RenderStyle(style rich.Style) []rich.Segment {
+func (d *Digits) RenderStyle(style richstyle.Style) []richcore.Segment {
 	digitPieces := [3][]string{}
 
 	digits := Digits3x3
@@ -260,14 +262,14 @@ func (d *Digits) RenderStyle(style rich.Style) []rich.Segment {
 		}
 	}
 
-	offsetStyle := rich.Style{Meta: map[string]any{"offset": txgeom.Offset{X: 0, Y: 0}}}
+	offsetStyle := richstyle.Style{Meta: map[string]any{"offset": txgeom.Offset{X: 0, Y: 0}}}
 	styled := style.Add(&offsetStyle)
 
-	segments := make([]rich.Segment, 0, 6)
-	newLine := rich.SegmentLine()
+	segments := make([]richcore.Segment, 0, 6)
+	newLine := richcore.SegmentLine()
 	for _, line := range digitPieces {
 		lineStyle := styled
-		segments = append(segments, rich.Segment{Text: strings.Join(line, ""), Style: &lineStyle})
+		segments = append(segments, richcore.Segment{Text: strings.Join(line, ""), Style: &lineStyle})
 		segments = append(segments, newLine)
 	}
 	return segments
@@ -292,8 +294,8 @@ func (d *Digits) GetWidth() int {
 	return DigitsGetWidth(d.text)
 }
 
-// Measure implements [rich.Measurable]. It mirrors Digits.__rich_measure__.
-func (d *Digits) Measure(_ *rich.Console, _ rich.ConsoleOptions) rich.Measurement {
+// Measure implements [richcore.Measurable]. It mirrors Digits.__rich_measure__.
+func (d *Digits) Measure(_ richcore.Console, _ richgeometry.ConsoleOptions) richcore.Measurement {
 	width := DigitsGetWidth(d.text)
-	return rich.Measurement{Minimum: width, Maximum: width}
+	return richcore.Measurement{Minimum: width, Maximum: width}
 }

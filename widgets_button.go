@@ -1,7 +1,8 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -407,7 +408,7 @@ func (b *Button) Init(owner any, options ...WidgetOption) {
 
 // NewButton creates a Button (Python's Button(label, variant="default", ...)).
 //
-// label may be a string, *Content, *rich.Text, or nil (in which case the
+// label may be a string, *Content, *richcore.Text, or nil (in which case the
 // styled CSS identifier is used). Options may be WidgetOption values (name,
 // id, classes, disabled, ...) or ButtonOption values.
 func NewButton(label any, options ...any) *Button {
@@ -500,7 +501,7 @@ func buttonContentFromText(label any) *Content {
 func (b *Button) Label() *Content { return b.labelReactive.Get() }
 
 // SetLabel sets the button label (Python's validate_label + label reactive
-// setter). label may be a string, *Content or *rich.Text.
+// setter). label may be a string, *Content or *richcore.Text.
 func (b *Button) SetLabel(label any) error {
 	content, err := ContentFromText(label)
 	if err != nil {
@@ -604,7 +605,7 @@ func (b *Button) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	}
 	width := 0
 	for index, line := range lines {
-		lineWidth := rich.CellLen(line)
+		lineWidth := richcells.CellLen(line)
 		if index == 0 || lineWidth > width {
 			width = lineWidth
 		}
@@ -616,7 +617,7 @@ func (b *Button) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 func (b *Button) Render() any { return b.Label() }
 
 // PostRender returns the renderable unchanged (Python's Button.post_render).
-func (b *Button) PostRender(renderable any, _ rich.Style) any { return renderable }
+func (b *Button) PostRender(renderable any, _ richstyle.Style) any { return renderable }
 
 // OnClick handles a click on the button: stops the event and presses the
 // button unless the active effect is already playing (Python's _on_click).

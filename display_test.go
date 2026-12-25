@@ -5,7 +5,8 @@ import (
 	"sync"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	txansi "github.com/chhongzh/go-textualize/ansi"
 )
 
 // displayCaptureDriver is a non-headless driver that records everything the
@@ -108,7 +109,7 @@ func TestDisplayIgnoresHeadlessDriverAndBatches(t *testing.T) {
 	}
 
 	// A non-compositor renderable is rendered through the console.
-	app.Display(nil, rich.NewText("renderable text"))
+	app.Display(nil, richcore.NewText("renderable text"))
 	if got := capture.String(); !strings.Contains(got, "renderable text") {
 		t.Fatalf("Display did not render a plain renderable: %q", got)
 	}
@@ -138,7 +139,7 @@ func TestSynchronizedOutputWritesSyncMarkers(t *testing.T) {
 	app.syncAvailable.Store(true)
 	app.Display(nil, &LayoutUpdate{})
 	out := capture.String()
-	if !strings.Contains(out, SyncStart) || !strings.Contains(out, SyncEnd) {
+	if !strings.Contains(out, txansi.SyncStart) || !strings.Contains(out, txansi.SyncEnd) {
 		t.Fatalf("Display did not write sync markers: %q", out)
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // pfComposeWithApp exercises App.Compose flattening of ComposeWith.
@@ -112,7 +114,7 @@ func TestPortingFixesStylesheetConcurrentAddSource(t *testing.T) {
 			for index := 0; index < 30; index++ {
 				path := fmt.Sprintf("concurrent-%d-%d.tcss", worker, index)
 				sheet.AddSource(fmt.Sprintf(".c%d_%d { color: red; }", worker, index),
-					WithSourceReadFrom(CSSLocation{Path: path}))
+					WithSourceReadFrom(txcsstypes.CSSLocation{Path: path}))
 				_ = sheet.HasSource(path)
 				if _, err := sheet.RulesMap(); err != nil {
 					t.Errorf("RulesMap: %v", err)

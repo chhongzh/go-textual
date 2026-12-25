@@ -3,7 +3,7 @@ package textual
 import (
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txkeys "github.com/chhongzh/go-textualize/keys"
 )
@@ -315,7 +315,7 @@ type MouseEvent struct {
 	PointerScreenX float64
 	PointerScreenY float64
 	// Style is the Rich style under the cursor.
-	Style rich.Style
+	Style richstyle.Style
 
 	rawSet                 bool
 	rawX, rawY             float64
@@ -330,7 +330,7 @@ func NewMouseEvent(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseEvent {
 	sx := x
 	if screenX != nil {
@@ -507,7 +507,7 @@ func NewMouseMove(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseMove {
 	event := &MouseMove{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -534,7 +534,7 @@ func NewMouseDown(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseDown {
 	event := &MouseDown{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -561,7 +561,7 @@ func NewMouseUp(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseUp {
 	event := &MouseUp{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -588,7 +588,7 @@ func NewMouseScrollDown(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseScrollDown {
 	event := &MouseScrollDown{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -615,7 +615,7 @@ func NewMouseScrollUp(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseScrollUp {
 	event := &MouseScrollUp{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -642,7 +642,7 @@ func NewMouseScrollRight(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseScrollRight {
 	event := &MouseScrollRight{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -669,7 +669,7 @@ func NewMouseScrollLeft(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 ) *MouseScrollLeft {
 	event := &MouseScrollLeft{MouseEvent: *NewMouseEvent(widget, x, y, deltaX, deltaY, button, shift, meta, ctrl, screenX, screenY, style)}
 	InitMessage(event)
@@ -698,7 +698,7 @@ func NewClick(
 	button int,
 	shift, meta, ctrl bool,
 	screenX, screenY *float64,
-	style *rich.Style,
+	style *richstyle.Style,
 	chain ...int,
 ) *Click {
 	clickChain := 1

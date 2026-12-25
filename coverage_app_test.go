@@ -17,7 +17,18 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richstyle "github.com/chhongzh/go-rich/style"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------
@@ -33,7 +44,7 @@ type cvaClassFieldsApp struct {
 	fieldsCSSPath              string
 	fieldsCSS                  string
 	fieldsDefaultCSS           string
-	fieldsBindings             []BindingType
+	fieldsBindings             []txbinding.BindingType
 	fieldsScreens              map[string]any
 	fieldsModes                map[string]any
 	fieldsEnableCommandPalette bool
@@ -60,27 +71,27 @@ type cvaClassFieldsApp struct {
 	fieldsDefaultClasses       string
 }
 
-func (a *cvaClassFieldsApp) DOMDefaultMode() string           { return "custom" }
-func (a *cvaClassFieldsApp) DOMTitle() string                 { return a.fieldsTitle }
-func (a *cvaClassFieldsApp) DOMSubTitle() string              { return a.fieldsSubTitle }
-func (a *cvaClassFieldsApp) DOMCSSPath() any                  { return a.fieldsCSSPath }
-func (a *cvaClassFieldsApp) DOMCSS() string                   { return a.fieldsCSS }
-func (a *cvaClassFieldsApp) DOMDefaultCSS() string            { return a.fieldsDefaultCSS }
-func (a *cvaClassFieldsApp) DOMBindings() []BindingType       { return a.fieldsBindings }
-func (a *cvaClassFieldsApp) DOMScreens() map[string]any       { return a.fieldsScreens }
-func (a *cvaClassFieldsApp) DOMModes() map[string]any         { return a.fieldsModes }
-func (a *cvaClassFieldsApp) DOMEnableCommandPalette() bool    { return a.fieldsEnableCommandPalette }
-func (a *cvaClassFieldsApp) DOMCommandPaletteBinding() string { return a.fieldsPaletteBinding }
-func (a *cvaClassFieldsApp) DOMCommandPaletteDisplay() string { return a.fieldsPaletteDisplay }
-func (a *cvaClassFieldsApp) DOMNotificationTimeout() float64  { return a.fieldsNotificationTimeout }
-func (a *cvaClassFieldsApp) DOMAutoFocus() string             { return a.fieldsAutoFocus }
-func (a *cvaClassFieldsApp) DOMAllowSelect() bool             { return a.fieldsAllowSelect }
-func (a *cvaClassFieldsApp) DOMEscapeToMinimize() bool        { return a.fieldsEscapeToMinimize }
-func (a *cvaClassFieldsApp) DOMInlinePadding() int            { return a.fieldsInlinePadding }
-func (a *cvaClassFieldsApp) DOMCloseTimeout() float64         { return a.fieldsCloseTimeout }
-func (a *cvaClassFieldsApp) DOMTooltipDelay() float64         { return a.fieldsTooltipDelay }
-func (a *cvaClassFieldsApp) DOMBindingGroupTitle() string     { return a.fieldsBindingGroupTitle }
-func (a *cvaClassFieldsApp) DOMSuspendedScreenClass() string  { return a.fieldsSuspendedScreenClass }
+func (a *cvaClassFieldsApp) DOMDefaultMode() string               { return "custom" }
+func (a *cvaClassFieldsApp) DOMTitle() string                     { return a.fieldsTitle }
+func (a *cvaClassFieldsApp) DOMSubTitle() string                  { return a.fieldsSubTitle }
+func (a *cvaClassFieldsApp) DOMCSSPath() any                      { return a.fieldsCSSPath }
+func (a *cvaClassFieldsApp) DOMCSS() string                       { return a.fieldsCSS }
+func (a *cvaClassFieldsApp) DOMDefaultCSS() string                { return a.fieldsDefaultCSS }
+func (a *cvaClassFieldsApp) DOMBindings() []txbinding.BindingType { return a.fieldsBindings }
+func (a *cvaClassFieldsApp) DOMScreens() map[string]any           { return a.fieldsScreens }
+func (a *cvaClassFieldsApp) DOMModes() map[string]any             { return a.fieldsModes }
+func (a *cvaClassFieldsApp) DOMEnableCommandPalette() bool        { return a.fieldsEnableCommandPalette }
+func (a *cvaClassFieldsApp) DOMCommandPaletteBinding() string     { return a.fieldsPaletteBinding }
+func (a *cvaClassFieldsApp) DOMCommandPaletteDisplay() string     { return a.fieldsPaletteDisplay }
+func (a *cvaClassFieldsApp) DOMNotificationTimeout() float64      { return a.fieldsNotificationTimeout }
+func (a *cvaClassFieldsApp) DOMAutoFocus() string                 { return a.fieldsAutoFocus }
+func (a *cvaClassFieldsApp) DOMAllowSelect() bool                 { return a.fieldsAllowSelect }
+func (a *cvaClassFieldsApp) DOMEscapeToMinimize() bool            { return a.fieldsEscapeToMinimize }
+func (a *cvaClassFieldsApp) DOMInlinePadding() int                { return a.fieldsInlinePadding }
+func (a *cvaClassFieldsApp) DOMCloseTimeout() float64             { return a.fieldsCloseTimeout }
+func (a *cvaClassFieldsApp) DOMTooltipDelay() float64             { return a.fieldsTooltipDelay }
+func (a *cvaClassFieldsApp) DOMBindingGroupTitle() string         { return a.fieldsBindingGroupTitle }
+func (a *cvaClassFieldsApp) DOMSuspendedScreenClass() string      { return a.fieldsSuspendedScreenClass }
 func (a *cvaClassFieldsApp) DOMClickChainTimeThreshold() float64 {
 	return a.fieldsClickChainThreshold
 }
@@ -105,7 +116,7 @@ func cvaNewClassFieldsApp() *cvaClassFieldsApp {
 		fieldsCSSPath:              "app.tcss",
 		fieldsCSS:                  "Screen { background: blue; }",
 		fieldsDefaultCSS:           "Screen { color: green; }",
-		fieldsBindings:             []BindingType{NewBinding("f1", "notify", WithBindingDescription("Notify"))},
+		fieldsBindings:             []txbinding.BindingType{txbinding.NewBinding("f1", "notify", txbinding.WithBindingDescription("Notify"))},
 		fieldsScreens:              map[string]any{"alpha": func() any { return NewScreen(WithID("alpha")) }},
 		fieldsModes:                map[string]any{"custom": (func() any { return NewScreen(WithID("custom")) })},
 		fieldsEnableCommandPalette: true,
@@ -251,7 +262,7 @@ func TestCoverageAppClassConfigFields(t *testing.T) {
 	if len(app.config.bindings) != 1 {
 		t.Fatalf("bindings = %+v", app.config.bindings)
 	}
-	if binding, ok := app.config.bindings[0].(Binding); !ok || binding.Key != "f1" {
+	if binding, ok := app.config.bindings[0].(txbinding.Binding); !ok || binding.Key != "f1" {
 		t.Errorf("bindings[0] = %#v", app.config.bindings[0])
 	}
 }
@@ -309,7 +320,7 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 
 	// appMouseEventOf
 	bold := true
-	style := rich.Style{Bold: &bold}
+	style := richstyle.Style{Bold: &bold}
 	eventBase := []any{
 		NewMouseEvent(nil, 1, 2, 0, 0, 0, false, false, false, nil, nil, nil),
 		NewMouseMove(nil, 1, 2, 0, 0, 0, false, false, false, nil, nil, nil),
@@ -349,8 +360,8 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 	}
 	italic := true
 	styled := struct {
-		Style rich.Style
-	}{Style: rich.Style{Italic: &italic}}
+		Style richstyle.Style
+	}{Style: richstyle.Style{Italic: &italic}}
 	if evStyle, ok := appEventStyle(&styled); !ok || evStyle.Italic == nil || !*evStyle.Italic {
 		t.Errorf("appEventStyle(struct Style) = %v, %v", evStyle, ok)
 	}
@@ -367,9 +378,9 @@ func TestCoverageAppActionAndEventHelpers(t *testing.T) {
 
 type cvaStyleMethodEvent struct{}
 
-func (cvaStyleMethodEvent) Style() rich.Style {
+func (cvaStyleMethodEvent) Style() richstyle.Style {
 	underline := true
-	return rich.Style{Underline: &underline}
+	return richstyle.Style{Underline: &underline}
 }
 
 func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
@@ -383,7 +394,7 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 	if !called {
 		t.Errorf("autoPilot called = %v", called)
 	}
-	// CallFromThread propagates a panic as a *rich.PanicError.
+	// CallFromThread propagates a panic as a *traceback.PanicError.
 	app := cvaNewLiveApp()
 	err := app.RunTest(func(p *Pilot) error {
 		done := make(chan error, 1)
@@ -392,9 +403,9 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 		}()
 		select {
 		case callErr := <-done:
-			var panicErr *rich.PanicError
+			var panicErr *richtraceback.PanicError
 			if !errors.As(callErr, &panicErr) {
-				return fmt.Errorf("CallFromThread panic error = %T (%w), want *rich.PanicError", callErr, callErr)
+				return fmt.Errorf("CallFromThread panic error = %T (%w), want *traceback.PanicError", callErr, callErr)
 			}
 			return nil
 		case <-time.After(2 * time.Second):
@@ -429,103 +440,103 @@ func TestCoverageAppAutoPilotAndCallFromThreadTyped(t *testing.T) {
 
 func TestCoverageAppActionNumberHelpers(t *testing.T) {
 	// actionNumberFromFloat
-	if got := actionNumberFromFloat(math.NaN()); !got.Nan {
+	if got := txbinding.ActionNumberFromFloat(math.NaN()); !got.Nan {
 		t.Errorf("actionNumberFromFloat(NaN) = %+v", got)
 	}
-	if got := actionNumberFromFloat(math.Inf(1)); got.Inf != 1 {
+	if got := txbinding.ActionNumberFromFloat(math.Inf(1)); got.Inf != 1 {
 		t.Errorf("actionNumberFromFloat(+Inf) = %+v", got)
 	}
-	if got := actionNumberFromFloat(math.Inf(-1)); got.Inf != -1 {
+	if got := txbinding.ActionNumberFromFloat(math.Inf(-1)); got.Inf != -1 {
 		t.Errorf("actionNumberFromFloat(-Inf) = %+v", got)
 	}
 	// actionNumberPartEqual
-	if actionNumberPartEqual(actionNumberPart{Nan: true}, actionNumberPart{Nan: true}) {
+	if txbinding.ActionNumberPartEqual(txbinding.ActionNumberPart{Nan: true}, txbinding.ActionNumberPart{Nan: true}) {
 		t.Error("NaN should not equal NaN")
 	}
-	if actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: -1}) {
+	if txbinding.ActionNumberPartEqual(txbinding.ActionNumberPart{Inf: 1}, txbinding.ActionNumberPart{Inf: -1}) {
 		t.Error("+Inf should not equal -Inf")
 	}
-	if actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: 0}) {
+	if txbinding.ActionNumberPartEqual(txbinding.ActionNumberPart{Inf: 1}, txbinding.ActionNumberPart{Inf: 0}) {
 		t.Error("Inf should not equal finite")
 	}
-	if !actionNumberPartEqual(actionNumberPart{Inf: 1}, actionNumberPart{Inf: 1}) {
+	if !txbinding.ActionNumberPartEqual(txbinding.ActionNumberPart{Inf: 1}, txbinding.ActionNumberPart{Inf: 1}) {
 		t.Error("+Inf should equal +Inf")
 	}
 	// actionNumberParts
-	if _, _, ok := actionNumberParts(nil); ok {
+	if _, _, ok := txbinding.ActionNumberParts(nil); ok {
 		t.Error("actionNumberParts(nil) ok")
 	}
-	if _, _, ok := actionNumberParts("text"); ok {
+	if _, _, ok := txbinding.ActionNumberParts("text"); ok {
 		t.Error("actionNumberParts(string) ok")
 	}
 	var nilBig *big.Int
-	if _, _, ok := actionNumberParts(nilBig); ok {
+	if _, _, ok := txbinding.ActionNumberParts(nilBig); ok {
 		t.Error("actionNumberParts(nil *big.Int) ok")
 	}
 	bigOne, _ := new(big.Int).SetString("123456789012345678901234567890", 10)
-	if realPart, imagPart, ok := actionNumberParts(bigOne); !ok || realPart.Rat == nil || imagPart.Rat != nil {
+	if realPart, imagPart, ok := txbinding.ActionNumberParts(bigOne); !ok || realPart.Rat == nil || imagPart.Rat != nil {
 		t.Errorf("actionNumberParts(big) = %+v, %+v, %v", realPart, imagPart, ok)
 	}
-	if realPart, _, ok := actionNumberParts(true); !ok || realPart.Rat.Cmp(big.NewRat(1, 1)) != 0 {
+	if realPart, _, ok := txbinding.ActionNumberParts(true); !ok || realPart.Rat.Cmp(big.NewRat(1, 1)) != 0 {
 		t.Errorf("actionNumberParts(true) = %+v, %v", realPart, ok)
 	}
-	if realPart, imagPart, ok := actionNumberParts(complex(1, 2)); !ok || realPart.Rat == nil || imagPart.Rat == nil {
+	if realPart, imagPart, ok := txbinding.ActionNumberParts(complex(1, 2)); !ok || realPart.Rat == nil || imagPart.Rat == nil {
 		t.Errorf("actionNumberParts(complex) = %+v, %+v, %v", realPart, imagPart, ok)
 	}
 	// actionValuesEqual
-	if actionValuesEqual(nil, 1) || actionValuesEqual(1, nil) || !actionValuesEqual(nil, nil) {
+	if txbinding.ActionValuesEqual(nil, 1) || txbinding.ActionValuesEqual(1, nil) || !txbinding.ActionValuesEqual(nil, nil) {
 		t.Error("nil equality mismatch")
 	}
-	if actionValuesEqual(ActionTuple{1}, ActionTuple{1, 2}) {
+	if txbinding.ActionValuesEqual(txbinding.ActionTuple{1}, txbinding.ActionTuple{1, 2}) {
 		t.Error("tuple length mismatch should not be equal")
 	}
-	if actionValuesEqual(ActionTuple{1}, []any{1}) {
+	if txbinding.ActionValuesEqual(txbinding.ActionTuple{1}, []any{1}) {
 		t.Error("tuple vs list should not be equal")
 	}
-	if actionValuesEqual(ActionTuple{1, 2}, ActionTuple{1, 3}) {
+	if txbinding.ActionValuesEqual(txbinding.ActionTuple{1, 2}, txbinding.ActionTuple{1, 3}) {
 		t.Error("tuple element mismatch should not be equal")
 	}
-	if !actionValuesEqual(ActionTuple{1, "a"}, ActionTuple{1, "a"}) {
+	if !txbinding.ActionValuesEqual(txbinding.ActionTuple{1, "a"}, txbinding.ActionTuple{1, "a"}) {
 		t.Error("equal tuples reported unequal")
 	}
-	if actionValuesEqual(ActionDict{}, ActionDict{}) {
+	if txbinding.ActionValuesEqual(txbinding.ActionDict{}, txbinding.ActionDict{}) {
 		t.Error("dict should not compare equal")
 	}
-	if !actionValuesEqual(ActionEllipsis, ActionEllipsis) || actionValuesEqual(ActionEllipsis, 1) {
+	if !txbinding.ActionValuesEqual(txbinding.ActionEllipsis, txbinding.ActionEllipsis) || txbinding.ActionValuesEqual(txbinding.ActionEllipsis, 1) {
 		t.Error("ellipsis equality mismatch")
 	}
-	if actionValuesEqual(1, "1") {
+	if txbinding.ActionValuesEqual(1, "1") {
 		t.Error("int vs string should not be equal")
 	}
-	if !actionValuesEqual(1, 1.0) || !actionValuesEqual(true, 1) {
+	if !txbinding.ActionValuesEqual(1, 1.0) || !txbinding.ActionValuesEqual(true, 1) {
 		t.Error("numeric equality across types failed")
 	}
-	if actionValuesEqual(1, 2) {
+	if txbinding.ActionValuesEqual(1, 2) {
 		t.Error("1 == 2 should be false")
 	}
-	if !actionValuesEqual("a", "a") || actionValuesEqual("a", "b") || actionValuesEqual("a", 1) {
+	if !txbinding.ActionValuesEqual("a", "a") || txbinding.ActionValuesEqual("a", "b") || txbinding.ActionValuesEqual("a", 1) {
 		t.Error("string equality mismatch")
 	}
-	if !actionValuesEqual([]byte("a"), []byte("a")) || actionValuesEqual([]byte("a"), []byte("b")) || actionValuesEqual([]byte("a"), "a") {
+	if !txbinding.ActionValuesEqual([]byte("a"), []byte("a")) || txbinding.ActionValuesEqual([]byte("a"), []byte("b")) || txbinding.ActionValuesEqual([]byte("a"), "a") {
 		t.Error("bytes equality mismatch")
 	}
-	if actionValuesEqual(struct{}{}, struct{}{}) {
+	if txbinding.ActionValuesEqual(struct{}{}, struct{}{}) {
 		t.Error("unknown types should not be equal")
 	}
-	if actionValuesEqual(ActionTuple{1}, ActionTuple{2}) || actionValuesEqual(ActionTuple{"a", 1}, ActionTuple{"a", 2}) {
+	if txbinding.ActionValuesEqual(txbinding.ActionTuple{1}, txbinding.ActionTuple{2}) || txbinding.ActionValuesEqual(txbinding.ActionTuple{"a", 1}, txbinding.ActionTuple{"a", 2}) {
 		t.Error("tuple element comparison mismatch")
 	}
 	// actionValueHashable
-	if actionValueHashable([]any{1}) || actionValueHashable(ActionDict{}) || actionValueHashable(ActionSet{}) {
+	if txbinding.ActionValueHashable([]any{1}) || txbinding.ActionValueHashable(txbinding.ActionDict{}) || txbinding.ActionValueHashable(txbinding.ActionSet{}) {
 		t.Error("unhashable values reported hashable")
 	}
-	if actionValueHashable(ActionTuple{[]any{1}}) {
+	if txbinding.ActionValueHashable(txbinding.ActionTuple{[]any{1}}) {
 		t.Error("tuple containing list should be unhashable")
 	}
-	if !actionValueHashable(ActionTuple{1, "a"}) {
+	if !txbinding.ActionValueHashable(txbinding.ActionTuple{1, "a"}) {
 		t.Error("tuple of scalars should be hashable")
 	}
-	if !actionValueHashable(1) {
+	if !txbinding.ActionValueHashable(1) {
 		t.Error("int should be hashable")
 	}
 }
@@ -548,7 +559,7 @@ func (a *cvaActionApp) ActionRecord(value string) {
 	a.recorded = append(a.recorded, value)
 }
 func (a *cvaActionApp) ActionFail() error { return errors.New("action failed") }
-func (a *cvaActionApp) ActionSkip() error { return NewSkipAction() }
+func (a *cvaActionApp) ActionSkip() error { return txbinding.NewSkipAction() }
 
 func cvaNewActionApp() *cvaActionApp {
 	app := &cvaActionApp{TargetWidget: &cvaBoolChecker{}}
@@ -585,7 +596,7 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 		t.Error("parseActionTarget(invalid) expected error")
 	}
 	// ActionParseResult and pointer form.
-	parsed := ActionParseResult{Namespace: "app", Name: "record", Arguments: []any{"x"}}
+	parsed := txbinding.ActionParseResult{Namespace: "app", Name: "record", Arguments: []any{"x"}}
 	target, name, params, err = app.parseActionTarget(parsed, nil, nil)
 	if err != nil || target != app.outerSelf() || name != "record" || len(params) != 1 {
 		t.Errorf("parseActionTarget(ActionParseResult) = %v %q %v %v", target, name, params, err)
@@ -594,17 +605,17 @@ func TestCoverageAppActionTargetAndDispatch(t *testing.T) {
 	if err != nil || target != app.outerSelf() || name != "record" {
 		t.Errorf("parseActionTarget(*ActionParseResult) = %v %q %v", target, name, err)
 	}
-	var nilParsed *ActionParseResult
+	var nilParsed *txbinding.ActionParseResult
 	if _, _, _, parseErr := app.parseActionTarget(nilParsed, nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(nil *ActionParseResult) expected error")
 	}
 	// ActionTuple form.
 	args := []any{"a", 2}
-	target, name, params, err = app.parseActionTarget(ActionTuple{"app", "record", args}, nil, nil)
+	target, name, params, err = app.parseActionTarget(txbinding.ActionTuple{"app", "record", args}, nil, nil)
 	if err != nil || target != app.outerSelf() || name != "record" || len(params) != 2 || params[1] != 2 {
 		t.Errorf("parseActionTarget(ActionTuple) = %v %q %#v %v", target, name, params, err)
 	}
-	if _, _, _, parseErr := app.parseActionTarget(ActionTuple{"app", "record"}, nil, nil); parseErr == nil {
+	if _, _, _, parseErr := app.parseActionTarget(txbinding.ActionTuple{"app", "record"}, nil, nil); parseErr == nil {
 		t.Error("parseActionTarget(short tuple) expected error")
 	}
 	if _, _, _, parseErr := app.parseActionTarget(123, nil, nil); parseErr == nil {
@@ -679,12 +690,12 @@ func TestCoverageAppBrokerEvent(t *testing.T) {
 	if app.BrokerEvent("click", struct{}{}, nil) {
 		t.Error("BrokerEvent(no style) = true")
 	}
-	noMeta := struct{ Style rich.Style }{}
+	noMeta := struct{ Style richstyle.Style }{}
 	if app.BrokerEvent("click", noMeta, nil) {
 		t.Error("BrokerEvent(no meta) = true")
 	}
 	metaEvent := func(meta map[string]any) any {
-		return struct{ Style rich.Style }{Style: rich.Style{Meta: meta}}
+		return struct{ Style richstyle.Style }{Style: richstyle.Style{Meta: meta}}
 	}
 	if app.BrokerEvent("click", metaEvent(map[string]any{"@hover": "app.record('x')"}), app) {
 		t.Error("BrokerEvent(no matching handler) = true")
@@ -697,7 +708,7 @@ func TestCoverageAppBrokerEvent(t *testing.T) {
 		t.Errorf("recorded after string action = %v", app.recorded)
 	}
 	// ActionTuple action.
-	tuple := ActionTuple{"app.record", []any{"tuple"}}
+	tuple := txbinding.ActionTuple{"app.record", []any{"tuple"}}
 	if !app.BrokerEvent("click", metaEvent(map[string]any{"@click": tuple}), app) {
 		t.Error("BrokerEvent(ActionTuple) = false")
 	}
@@ -713,9 +724,9 @@ func TestCoverageAppBrokerEvent(t *testing.T) {
 	}
 	// Invalid shapes.
 	badCases := []any{
-		ActionTuple{"app.record"},
+		txbinding.ActionTuple{"app.record"},
 		[]any{"app.record"},
-		ActionTuple{"app.record(01)", []any{}},
+		txbinding.ActionTuple{"app.record(01)", []any{}},
 		[]any{"app.record(01)", []any{}},
 		42,
 	}
@@ -725,7 +736,7 @@ func TestCoverageAppBrokerEvent(t *testing.T) {
 		}
 	}
 	// A message item event is stopped when handled.
-	msg := &cvaMetaMessage{Style: rich.Style{Meta: map[string]any{"@click": "app.record('msg')"}}}
+	msg := &cvaMetaMessage{Style: richstyle.Style{Meta: map[string]any{"@click": "app.record('msg')"}}}
 	InitMessage(msg)
 	if !app.BrokerEvent("click", msg, app) {
 		t.Error("BrokerEvent(message event) = false")
@@ -737,7 +748,7 @@ func TestCoverageAppBrokerEvent(t *testing.T) {
 
 type cvaMetaMessage struct {
 	Event
-	Style rich.Style
+	Style richstyle.Style
 }
 
 // ---------------------------------------------------------------------------
@@ -750,7 +761,7 @@ type cvaFakeScreen struct {
 	forwarded                                []any
 	clearedTooltip                           int
 	autoFocusUpdated                         int
-	resized                                  []Size
+	resized                                  []txgeom.Size
 	focused                                  any
 	maximized                                any
 	minimized                                int
@@ -762,16 +773,16 @@ type cvaFakeScreen struct {
 	pointerUpdated                           int
 	selectionCleared                         int
 	inlineHeight                             int
-	size                                     Size
+	size                                     txgeom.Size
 	cssPaths                                 []string
 	css                                      string
 	cssUpdateCount                           int
 	hover                                    *HoverWidgets
 	hoverErr                                 error
 	widgetAt                                 any
-	region                                   Region
+	region                                   txgeom.Region
 	widgetAtErr                              error
-	layoutRefreshed                          []Size
+	layoutRefreshed                          []txgeom.Size
 }
 
 func (s *cvaFakeScreen) IsActive() bool  { return s.active }
@@ -786,7 +797,7 @@ func (s *cvaFakeScreen) PostMessage(message any) bool {
 func (s *cvaFakeScreen) ForwardEvent(event any) { s.forwarded = append(s.forwarded, event) }
 func (s *cvaFakeScreen) ClearTooltip()          { s.clearedTooltip++ }
 func (s *cvaFakeScreen) UpdateAutoFocus()       { s.autoFocusUpdated++ }
-func (s *cvaFakeScreen) ScreenResized(size Size) {
+func (s *cvaFakeScreen) ScreenResized(size txgeom.Size) {
 	s.resized = append(s.resized, size)
 }
 func (s *cvaFakeScreen) SetFocus(widget any, scrollVisible bool, fromAppFocus bool) {
@@ -811,20 +822,20 @@ func (s *cvaFakeScreen) PushResultCallback(requester any, callback func(any), fu
 	s.pushFuture = future
 }
 func (s *cvaFakeScreen) PopResultCallback() { s.popCallback++ }
-func (s *cvaFakeScreen) GetWidgetAt(x, y int) (any, Region, error) {
+func (s *cvaFakeScreen) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	return s.widgetAt, s.region, s.widgetAtErr
 }
 func (s *cvaFakeScreen) GetHoverWidgetsAt(x, y int) (*HoverWidgets, error) {
 	return s.hover, s.hoverErr
 }
-func (s *cvaFakeScreen) UpdatePointerShape()           { s.pointerUpdated++ }
-func (s *cvaFakeScreen) ClearSelection()               { s.selectionCleared++ }
-func (s *cvaFakeScreen) GetInlineHeight(size Size) int { return s.inlineHeight }
-func (s *cvaFakeScreen) Size() Size                    { return s.size }
-func (s *cvaFakeScreen) CSSPaths() []string            { return s.cssPaths }
-func (s *cvaFakeScreen) CSS() string                   { return s.css }
-func (s *cvaFakeScreen) CSSUpdateCount() int           { return s.cssUpdateCount }
-func (s *cvaFakeScreen) RefreshLayout(size Size) {
+func (s *cvaFakeScreen) UpdatePointerShape()                  { s.pointerUpdated++ }
+func (s *cvaFakeScreen) ClearSelection()                      { s.selectionCleared++ }
+func (s *cvaFakeScreen) GetInlineHeight(size txgeom.Size) int { return s.inlineHeight }
+func (s *cvaFakeScreen) Size() txgeom.Size                    { return s.size }
+func (s *cvaFakeScreen) CSSPaths() []string                   { return s.cssPaths }
+func (s *cvaFakeScreen) CSS() string                          { return s.css }
+func (s *cvaFakeScreen) CSSUpdateCount() int                  { return s.cssUpdateCount }
+func (s *cvaFakeScreen) RefreshLayout(size txgeom.Size) {
 	s.layoutRefreshed = append(s.layoutRefreshed, size)
 }
 
@@ -870,14 +881,14 @@ type cvaMountEmptyScreen struct{}
 
 type cvaGetWidgetAtScreen struct {
 	widget any
-	region Region
+	region txgeom.Region
 	err    error
 	none   bool
 }
 
-func (s *cvaGetWidgetAtScreen) GetWidgetAt(x, y int) (any, Region, error) {
+func (s *cvaGetWidgetAtScreen) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	if s.none {
-		return nil, Region{}, nil
+		return nil, txgeom.Region{}, nil
 	}
 	return s.widget, s.region, s.err
 }
@@ -998,14 +1009,14 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 	if fake.autoFocusUpdated != 1 {
 		t.Errorf("autoFocusUpdated = %d", fake.autoFocusUpdated)
 	}
-	appScreenScreenResized(fake, Size{Width: 80, Height: 24})
-	if len(fake.resized) != 1 || fake.resized[0] != (Size{Width: 80, Height: 24}) {
+	appScreenScreenResized(fake, txgeom.Size{Width: 80, Height: 24})
+	if len(fake.resized) != 1 || fake.resized[0] != (txgeom.Size{Width: 80, Height: 24}) {
 		t.Errorf("resized = %v", fake.resized)
 	}
 	appScreenClearTooltip(screen)
 	appScreenUpdateAutoFocus(screen)
-	appScreenScreenResized(screen, Size{Width: 10, Height: 10})
-	appScreenScreenResized(&cvaBaseHolderNoField{}, Size{Width: 1, Height: 1})
+	appScreenScreenResized(screen, txgeom.Size{Width: 10, Height: 10})
+	appScreenScreenResized(&cvaBaseHolderNoField{}, txgeom.Size{Width: 1, Height: 1})
 	appScreenClearTooltip(&cvaBaseHolderNoField{})
 	appScreenUpdateAutoFocus(&cvaBaseHolderNoField{})
 
@@ -1133,7 +1144,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 		t.Errorf("appScreenGetWidgetAt(fake) = %v, %v", w, err)
 	}
 	fake.widgetAt = "hit"
-	fake.region = Region{X: 1, Y: 2, Width: 3, Height: 4}
+	fake.region = txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}
 	if w, region, err := appScreenGetWidgetAt(fake, 1, 2); err != nil || w != "hit" || region != fake.region {
 		t.Errorf("appScreenGetWidgetAt(fake values) = %v, %v, %v", w, region, err)
 	}
@@ -1141,7 +1152,7 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 	if _, _, err := appScreenGetWidgetAt(fake, 1, 2); err == nil {
 		t.Error("appScreenGetWidgetAt error expected")
 	}
-	if w, region, err := appScreenGetWidgetAt(&cvaGetWidgetAtScreen{widget: "w", region: Region{X: 1}}, 1, 2); err != nil || w != "w" || region.X != 1 {
+	if w, region, err := appScreenGetWidgetAt(&cvaGetWidgetAtScreen{widget: "w", region: txgeom.Region{X: 1}}, 1, 2); err != nil || w != "w" || region.X != 1 {
 		t.Errorf("appScreenGetWidgetAt(3 results) = %v, %v, %v", w, region, err)
 	}
 	if _, _, err := appScreenGetWidgetAt(&cvaGetWidgetAtScreen{widget: "w", err: errors.New("boom")}, 1, 2); err == nil {
@@ -1151,34 +1162,34 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 		t.Errorf("appScreenGetWidgetAt(nil results) error = %v", err)
 	}
 	targetHover := &HoverWidgets{MouseOver: WidgetRegion{Widget: "mouse"}}
-	if hover, err := appScreenGetHoverWidgetsAt(&cvaHoverScreen{hover: targetHover}, Offset{}); err != nil || hover != targetHover {
+	if hover, err := appScreenGetHoverWidgetsAt(&cvaHoverScreen{hover: targetHover}, txgeom.Offset{}); err != nil || hover != targetHover {
 		t.Errorf("appScreenGetHoverWidgetsAt = %v, %v", hover, err)
 	}
-	if _, err := appScreenGetHoverWidgetsAt(&cvaHoverScreen{hover: targetHover, err: errors.New("hover error")}, Offset{}); err == nil {
+	if _, err := appScreenGetHoverWidgetsAt(&cvaHoverScreen{hover: targetHover, err: errors.New("hover error")}, txgeom.Offset{}); err == nil {
 		t.Error("appScreenGetHoverWidgetsAt error expected")
 	}
-	if _, err := appScreenGetHoverWidgetsAt(&cvaHoverWrongScreen{}, Offset{}); err == nil {
+	if _, err := appScreenGetHoverWidgetsAt(&cvaHoverWrongScreen{}, txgeom.Offset{}); err == nil {
 		t.Error("appScreenGetHoverWidgetsAt wrong type expected error")
 	}
-	if _, err := appScreenGetHoverWidgetsAt(&cvaBaseHolderNoField{}, Offset{}); err == nil {
+	if _, err := appScreenGetHoverWidgetsAt(&cvaBaseHolderNoField{}, txgeom.Offset{}); err == nil {
 		t.Error("appScreenGetHoverWidgetsAt no method expected error")
 	}
-	if hover, err := appScreenGetHoverWidgetsAt(screen, Offset{}); err == nil && hover != nil {
+	if hover, err := appScreenGetHoverWidgetsAt(screen, txgeom.Offset{}); err == nil && hover != nil {
 		t.Errorf("appScreenGetHoverWidgetsAt(Screen) = %v, %v", hover, err)
 	}
 
 	// Inline height / size / CSS / update count.
 	fake.inlineHeight = 7
-	if got := appScreenInlineHeight(fake, Size{Width: 10, Height: 20}); got != 7 {
+	if got := appScreenInlineHeight(fake, txgeom.Size{Width: 10, Height: 20}); got != 7 {
 		t.Errorf("appScreenInlineHeight(fake) = %d, want 7", got)
 	}
-	if got := appScreenInlineHeight(&cvaBaseHolderNoField{}, Size{Width: 10, Height: 20}); got != 20 {
+	if got := appScreenInlineHeight(&cvaBaseHolderNoField{}, txgeom.Size{Width: 10, Height: 20}); got != 20 {
 		t.Errorf("appScreenInlineHeight(none) = %d, want 20", got)
 	}
-	if got := appScreenInlineHeight(screen, Size{Width: 10, Height: 20}); got < 0 {
+	if got := appScreenInlineHeight(screen, txgeom.Size{Width: 10, Height: 20}); got < 0 {
 		t.Errorf("appScreenInlineHeight(Screen) = %d", got)
 	}
-	fake.size = Size{Width: 33, Height: 44}
+	fake.size = txgeom.Size{Width: 33, Height: 44}
 	if got, ok := appScreenSize(fake); !ok || got != fake.size {
 		t.Errorf("appScreenSize(fake) = %v, %v", got, ok)
 	}
@@ -1243,13 +1254,13 @@ func TestCoverageAppScreenHelpers(t *testing.T) {
 	if screen.CSSUpdateCount != 11 {
 		t.Errorf("screen.CSSUpdateCount = %d", screen.CSSUpdateCount)
 	}
-	appScreenRefreshLayout(fake, Size{Width: 5, Height: 6})
-	if len(fake.layoutRefreshed) != 1 || fake.layoutRefreshed[0] != (Size{Width: 5, Height: 6}) {
+	appScreenRefreshLayout(fake, txgeom.Size{Width: 5, Height: 6})
+	if len(fake.layoutRefreshed) != 1 || fake.layoutRefreshed[0] != (txgeom.Size{Width: 5, Height: 6}) {
 		t.Errorf("layoutRefreshed = %v", fake.layoutRefreshed)
 	}
-	appScreenRefreshLayout(nil, Size{})
-	appScreenRefreshLayout(&cvaBaseHolderNoField{}, Size{})
-	appScreenRefreshLayout(screen, Size{Width: 1, Height: 1})
+	appScreenRefreshLayout(nil, txgeom.Size{})
+	appScreenRefreshLayout(&cvaBaseHolderNoField{}, txgeom.Size{})
+	appScreenRefreshLayout(screen, txgeom.Size{Width: 1, Height: 1})
 
 	// Background alpha / widget helpers.
 	if got := appScreenBackgroundAlpha(nil); got != 1 {
@@ -1597,7 +1608,7 @@ func TestCoverageAppOnEventKeyFocusAndEscape(t *testing.T) {
 		})
 
 		// Priority binding is handled directly in OnEvent.
-		app.Bind("f7", "record('priority')", WithBindingPriority(true))
+		app.Bind("f7", "record('priority')", txbinding.WithBindingPriority(true))
 		cvaSendEvent(t, app, NewKey("f7", nil))
 		cvaWaitFor(t, "priority record", 2*time.Second, func() bool {
 			for _, record := range app.snapshotRecords() {
@@ -2841,10 +2852,10 @@ func TestCoverageAppDeliverAndScreenshots(t *testing.T) {
 }
 
 type cvaKeyDispatchNode struct {
-	handlers KeyHandlerMap
+	handlers txbinding.KeyHandlerMap
 }
 
-func (n cvaKeyDispatchNode) KeyHandler(key string) (KeyHandler, bool) {
+func (n cvaKeyDispatchNode) KeyHandler(key string) (txbinding.KeyHandler, bool) {
 	return n.handlers.KeyHandler(key)
 }
 
@@ -2924,8 +2935,8 @@ func TestCoverageAppDispatchKeyHelpers(t *testing.T) {
 
 	// KeyDispatchNode path via DispatchKey.
 	handled := false
-	node := cvaKeyDispatchNode{handlers: KeyHandlerMap{
-		"x": {Name: "key_x", Func: func(event KeyDispatchEvent) any {
+	node := cvaKeyDispatchNode{handlers: txbinding.KeyHandlerMap{
+		"x": {Name: "key_x", Func: func(event txbinding.KeyDispatchEvent) any {
 			handled = true
 			return true
 		}},
@@ -2943,13 +2954,13 @@ type cvaInlineScreen struct {
 	height int
 }
 
-func (s cvaInlineScreen) GetInlineHeight(size Size) int { return s.height }
+func (s cvaInlineScreen) GetInlineHeight(size txgeom.Size) int { return s.height }
 
 type cvaBindingsScreen struct {
-	bindings map[string]ActiveBinding
+	bindings map[string]txbinding.ActiveBinding
 }
 
-func (s cvaBindingsScreen) ActiveBindings() map[string]ActiveBinding { return s.bindings }
+func (s cvaBindingsScreen) ActiveBindings() map[string]txbinding.ActiveBinding { return s.bindings }
 
 type cvaWrongBindingsScreen struct{}
 
@@ -3019,7 +3030,7 @@ func TestCoverageAppRenderInlineActiveBindings(t *testing.T) {
 	}
 	// Active bindings via reflection.
 	app.mu.Lock()
-	app.screenStacks[app.currentMode] = []any{cvaBindingsScreen{bindings: map[string]ActiveBinding{"a": {}}}}
+	app.screenStacks[app.currentMode] = []any{cvaBindingsScreen{bindings: map[string]txbinding.ActiveBinding{"a": {}}}}
 	app.mu.Unlock()
 	if bindings := app.ActiveBindings(); len(bindings) != 1 {
 		t.Errorf("ActiveBindings reflected = %v, want 1 entry", bindings)
@@ -3040,7 +3051,7 @@ func TestCoverageAppRenderInlineActiveBindings(t *testing.T) {
 		t.Errorf("GetInlineHeight = %d, want 7", height)
 	}
 	// Base Screen inline height helper.
-	if height := appScreenInlineHeight(NewScreen(WithID("inline-base")), Size{Width: 20, Height: 5}); height < 0 {
+	if height := appScreenInlineHeight(NewScreen(WithID("inline-base")), txgeom.Size{Width: 20, Height: 5}); height < 0 {
 		t.Errorf("appScreenInlineHeight(base) = %d", height)
 	}
 
@@ -3197,7 +3208,7 @@ func TestCoverageAppInitBranches(t *testing.T) {
 	if driverApp.driverFactory == nil {
 		t.Fatal("driverFactory not set by WithAppDriverClass")
 	}
-	driver := driverApp.buildDriver(runConfig{mouse: true, size: &Size{Width: 10, Height: 5}})
+	driver := driverApp.buildDriver(runConfig{mouse: true, size: &txgeom.Size{Width: 10, Height: 5}})
 	if driver == nil || driverApp.driver != driver {
 		t.Errorf("buildDriver(factory) = %v", driver)
 	}
@@ -3205,7 +3216,7 @@ func TestCoverageAppInitBranches(t *testing.T) {
 	driverApp.driverFactory = nil
 	oldPlatform := platformDriverFactory
 	platformDriverFactory = factory
-	driver = driverApp.buildDriver(runConfig{mouse: true, size: &Size{Width: 10, Height: 5}})
+	driver = driverApp.buildDriver(runConfig{mouse: true, size: &txgeom.Size{Width: 10, Height: 5}})
 	platformDriverFactory = oldPlatform
 	driverApp.driverFactory = savedFactory
 	if driver == nil {
@@ -3236,10 +3247,10 @@ func TestCoverageAppInitBranches(t *testing.T) {
 
 	// ANSI theme watchers fire when the reactives change.
 	themeApp := cvaNewLiveApp()
-	if err := themeApp.SetAnsiThemeDark(Alabaster); err != nil {
+	if err := themeApp.SetAnsiThemeDark(txansi.Alabaster); err != nil {
 		t.Errorf("SetAnsiThemeDark: %v", err)
 	}
-	if err := themeApp.SetAnsiThemeLight(Monokai); err != nil {
+	if err := themeApp.SetAnsiThemeLight(txansi.Monokai); err != nil {
 		t.Errorf("SetAnsiThemeLight: %v", err)
 	}
 }
@@ -3491,7 +3502,7 @@ func TestCoverageAppRefreshRecomposeCSSRuntime(t *testing.T) {
 
 	// refreshCSSNow Reparse error logs instead of panicking.
 	badSheetApp := cvaNewLiveApp()
-	badSheetApp.stylesheet.AddSource("{", WithSourceReadFrom(CSSLocation{Path: "", Variable: "Bad.CSS"}))
+	badSheetApp.stylesheet.AddSource("{", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "", Variable: "Bad.CSS"}))
 	badSheetApp.refreshCSSNow()
 }
 
@@ -3698,7 +3709,7 @@ func TestCoverageAppAnimationHooksAndMiscAccessors(t *testing.T) {
 		t.Errorf("realtimeAnimationCount = %d, want 0", count)
 	}
 	// BindStyleAnimator and Animate.
-	bindingTarget := NewRenderStyles(nil, nil, nil)
+	bindingTarget := txcss.NewRenderStyles(nil, nil, nil)
 	if bound := app.BindStyleAnimator(bindingTarget); bound == nil {
 		t.Error("BindStyleAnimator = nil")
 	}
@@ -3796,13 +3807,13 @@ func TestCoverageAppThemeFallbacksAndNoColor(t *testing.T) {
 			return app.Theme() == "textual-light"
 		})
 		before := cssCount()
-		if err := app.SetAnsiThemeLight(Monokai); err != nil {
+		if err := app.SetAnsiThemeLight(txansi.Monokai); err != nil {
 			return err
 		}
 		cvaWaitFor(t, "ansi light theme applied", 2*time.Second, func() bool {
 			return cssCount() > before
 		})
-		if err := app.SetAnsiThemeDark(Alabaster); err != nil {
+		if err := app.SetAnsiThemeDark(txansi.Alabaster); err != nil {
 			return err
 		}
 		_ = pilot.Pause(0.02)
@@ -3832,10 +3843,10 @@ func TestCoverageAppThemeFallbacksAndNoColor(t *testing.T) {
 func TestCoverageAppPrintErrorRenderablesAndPreProcess(t *testing.T) {
 	app := cvaNewLiveApp()
 	buf := &bytes.Buffer{}
-	app.errorConsole = rich.NewConsole(
-		rich.WithFile(buf),
-		rich.WithMarkup(false),
-		rich.WithHighlight(false),
+	app.errorConsole = richconsole.NewConsole(
+		richconsole.WithFile(buf),
+		richconsole.WithMarkup(false),
+		richconsole.WithHighlight(false),
 	)
 
 	oldDebug := Debug
@@ -3870,7 +3881,7 @@ func TestCoverageAppPrintErrorRenderablesAndPreProcess(t *testing.T) {
 	app.exitRenderables = []any{"a", "b"}
 	app.PrintErrorRenderables()
 	Debug = oldDebug
-	app.errorConsole = rich.NewConsole(rich.WithFile(&bytes.Buffer{}), rich.WithMarkup(false), rich.WithHighlight(false))
+	app.errorConsole = richconsole.NewConsole(richconsole.WithFile(&bytes.Buffer{}), richconsole.WithMarkup(false), richconsole.WithHighlight(false))
 
 	// PreProcess LogFile logging.
 	logPath := filepath.Join(t.TempDir(), "preprocess.log")
@@ -3891,7 +3902,7 @@ func TestCoverageAppPrintErrorRenderablesAndPreProcess(t *testing.T) {
 
 	// PreProcess with a missing prelude CSS path reports the startup exception.
 	badCSSApp := cvaNewLiveApp(WithAppCSSPath(filepath.Join(t.TempDir(), "missing-prelude.tcss")))
-	badCSSApp.errorConsole = rich.NewConsole(rich.WithFile(&bytes.Buffer{}), rich.WithMarkup(false), rich.WithHighlight(false))
+	badCSSApp.errorConsole = richconsole.NewConsole(richconsole.WithFile(&bytes.Buffer{}), richconsole.WithMarkup(false), richconsole.WithHighlight(false))
 	if err := badCSSApp.RunTest(func(pilot *Pilot) error { return nil }, WithRunTestSize(40, 12)); err == nil {
 		t.Error("missing prelude CSS RunTest expected startup error")
 	}
@@ -4286,14 +4297,14 @@ func TestCoverageAppCommandPaletteAndResize(t *testing.T) {
 
 	existing := cvaNewLiveApp(
 		WithAppEnableCommandPalette(true),
-		WithAppBindings(NewBinding("x", "command_palette")),
+		WithAppBindings(txbinding.NewBinding("x", "command_palette")),
 	)
 	existing.addCommandPaletteBinding()
 
 	fresh := cvaNewLiveApp()
 	fresh.CheckResize() // nil pending event
 	fresh.mu.Lock()
-	fresh.resizeEvent = ResizeFromDimensions(Size{Width: 40, Height: 12}, nil)
+	fresh.resizeEvent = ResizeFromDimensions(txgeom.Size{Width: 40, Height: 12}, nil)
 	fresh.mu.Unlock()
 	fresh.CheckResize() // no current screen
 
@@ -4302,7 +4313,7 @@ func TestCoverageAppCommandPaletteAndResize(t *testing.T) {
 	fg := &cvaFakeScreen{}
 	resizeApp.setScreenStack([]any{bg, fg})
 	resizeApp.mu.Lock()
-	resizeApp.resizeEvent = ResizeFromDimensions(Size{Width: 51, Height: 17}, nil)
+	resizeApp.resizeEvent = ResizeFromDimensions(txgeom.Size{Width: 51, Height: 17}, nil)
 	resizeApp.mu.Unlock()
 	resizeApp.CheckResize()
 	if len(fg.posted) != 1 {
@@ -4339,7 +4350,7 @@ func TestCoverageAppKeysFocusAndScreenActions(t *testing.T) {
 
 	keyApp := &cvaKeyApp{}
 	keyApp.Init(keyApp)
-	keyApp.errorConsole = rich.NewConsole(rich.WithFile(&bytes.Buffer{}))
+	keyApp.errorConsole = richconsole.NewConsole(richconsole.WithFile(&bytes.Buffer{}))
 	keyApp.OnKey(NewKey("d", nil))
 	if keyApp.exception == nil {
 		t.Error("OnKey error handler did not record exception")
@@ -4483,14 +4494,14 @@ func TestCoverageAppRefreshNotificationsAndScreenshots(t *testing.T) {
 
 	sentinel := errors.New("screenshot pilot failed")
 	errorApp := cvaNewLiveApp()
-	svg, err := errorApp.RunScreenshot(Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
+	svg, err := errorApp.RunScreenshot(txgeom.Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
 		return sentinel
 	})
 	if !errors.Is(err, sentinel) || svg != "" {
 		t.Errorf("RunScreenshot(error) = %q, %v; want empty, sentinel", svg, err)
 	}
 	nonStringApp := cvaNewLiveApp()
-	svg, err = nonStringApp.RunScreenshot(Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
+	svg, err = nonStringApp.RunScreenshot(txgeom.Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
 		nonStringApp.Exit(123)
 		return nil
 	})
@@ -4539,9 +4550,9 @@ func TestCoverageAppMiscQuickEdges(t *testing.T) {
 		t.Errorf("nil Features = %v, want empty", got)
 	}
 	if app.features == nil {
-		app.features = map[FeatureFlag]struct{}{}
+		app.features = map[txpycompat.FeatureFlag]struct{}{}
 	}
-	app.features[FeatureFlagDebug] = struct{}{}
+	app.features[txpycompat.FeatureFlagDebug] = struct{}{}
 	if got := app.Features(); !got["debug"] {
 		t.Errorf("Features = %v, want debug", got)
 	}
@@ -4682,7 +4693,7 @@ func TestCoverageAppDriverBase(t *testing.T) {
 	driverShiftMouseEvent(nil, 1, 1)
 
 	// Cursor-origin translation and button tracking through ProcessMessage.
-	d.SetCursorOrigin(&Offset{X: 2, Y: 3})
+	d.SetCursorOrigin(&txgeom.Offset{X: 2, Y: 3})
 	shiftDown := NewMouseDown(w, 10, 10, 0, 0, 1, false, false, false, nil, nil, nil)
 	d.ProcessMessage(shiftDown)
 	if shiftDown.X != 8 || shiftDown.Y != 7 || shiftDown.PointerX != 8 || shiftDown.PointerY != 7 {
@@ -4999,29 +5010,29 @@ type cvaIsDisabled struct{ disabled bool }
 func (d cvaIsDisabled) IsDisabled() bool { return d.disabled }
 
 func TestCoverageAppWidgetNavigationEdges(t *testing.T) {
-	if candidateDisabled(nil) {
+	if txnavigation.CandidateDisabled(nil) {
 		t.Error("candidateDisabled(nil) = true")
 	}
-	if candidateDisabled(cvaDisabledMethod{disabled: false}) {
+	if txnavigation.CandidateDisabled(cvaDisabledMethod{disabled: false}) {
 		t.Error("candidateDisabled(Disabled method false) = true")
 	}
-	if !candidateDisabled(cvaDisabledMethod{disabled: true}) {
+	if !txnavigation.CandidateDisabled(cvaDisabledMethod{disabled: true}) {
 		t.Error("candidateDisabled(Disabled method true) = false")
 	}
 	var nilPtr *cvaDisabledStruct
-	if candidateDisabled(nilPtr) {
+	if txnavigation.CandidateDisabled(nilPtr) {
 		t.Error("candidateDisabled(nil pointer) = true")
 	}
-	if !candidateDisabled(cvaDisabledStruct{Disabled: true}) {
+	if !txnavigation.CandidateDisabled(cvaDisabledStruct{Disabled: true}) {
 		t.Error("candidateDisabled(Disabled field true) = false")
 	}
-	if !candidateDisabled(cvaLowerDisabled{disabled: true}) {
+	if !txnavigation.CandidateDisabled(cvaLowerDisabled{disabled: true}) {
 		t.Error("candidateDisabled(lowercase disabled field true) = false")
 	}
-	if candidateDisabled(cvaNoDisabled{}) {
+	if txnavigation.CandidateDisabled(cvaNoDisabled{}) {
 		t.Error("candidateDisabled(no field) = true")
 	}
-	if !candidateDisabled(cvaIsDisabled{disabled: true}) {
+	if !txnavigation.CandidateDisabled(cvaIsDisabled{disabled: true}) {
 		t.Error("candidateDisabled(IsDisabled true) = false")
 	}
 
@@ -5038,34 +5049,34 @@ func TestCoverageAppWidgetNavigationEdges(t *testing.T) {
 		{5, 0, -2, 0, 3},
 	}
 	for _, test := range cases {
-		from, to := pySliceBounds(test.n, test.start, test.stop)
+		from, to := txnavigation.PySliceBounds(test.n, test.start, test.stop)
 		if from != test.from || to != test.to {
 			t.Errorf("pySliceBounds(%d,%d,%d) = %d,%d; want %d,%d", test.n, test.start, test.stop, from, to, test.from, test.to)
 		}
 	}
 }
 
-func cvaScalarForTest(t *testing.T, text string) Scalar {
+func cvaScalarForTest(t *testing.T, text string) txcssscalar.Scalar {
 	t.Helper()
-	scalar, err := ParseScalar(text)
+	scalar, err := txcssscalar.ParseScalar(text)
 	if err != nil {
 		t.Fatalf("ParseScalar(%q): %v", text, err)
 	}
 	return scalar
 }
 
-func cvaScalarPtrForTest(t *testing.T, text string) *Scalar {
+func cvaScalarPtrForTest(t *testing.T, text string) *txcssscalar.Scalar {
 	t.Helper()
 	scalar := cvaScalarForTest(t, text)
 	return &scalar
 }
 
-func cvaRenderStylesForTest(configure func(*Styles)) *RenderStyles {
-	base := NewStyles()
+func cvaRenderStylesForTest(configure func(*txcss.Styles)) *txcss.RenderStyles {
+	base := txcss.NewStyles()
 	if configure != nil {
 		configure(base)
 	}
-	return NewRenderStyles(nil, base, NewStyles())
+	return txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 }
 
 type cvaBoxCall struct {
@@ -5075,140 +5086,140 @@ type cvaBoxCall struct {
 }
 
 type cvaBoxWidget struct {
-	styles *RenderStyles
+	styles *txcss.RenderStyles
 	calls  []cvaBoxCall
-	fn     func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error)
+	fn     func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error)
 }
 
-func (w *cvaBoxWidget) Styles() *RenderStyles { return w.styles }
+func (w *cvaBoxWidget) Styles() *txcss.RenderStyles { return w.styles }
 
-func (w *cvaBoxWidget) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-	w.calls = append(w.calls, cvaBoxCall{width: ratClone(widthFraction), height: ratClone(heightFraction), greedy: greedy})
+func (w *cvaBoxWidget) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+	w.calls = append(w.calls, cvaBoxCall{width: txrender.RatClone(widthFraction), height: txrender.RatClone(heightFraction), greedy: greedy})
 	if w.fn != nil {
 		return w.fn(size, viewport, widthFraction, heightFraction, greedy)
 	}
-	return NewBoxModel(widthFraction, heightFraction, Spacing{}), nil
+	return txrender.NewBoxModel(widthFraction, heightFraction, txgeom.Spacing{}), nil
 }
 
 func TestCoverageAppResolveEdges(t *testing.T) {
-	if got := resolveRatFromFloat(math.NaN()); got.Sign() != 0 {
+	if got := txcss.ResolveRatFromFloat(math.NaN()); got.Sign() != 0 {
 		t.Errorf("resolveRatFromFloat(NaN) = %v", got)
 	}
-	if got := resolveRatFromFloat(math.Inf(1)); got.Sign() != 0 {
+	if got := txcss.ResolveRatFromFloat(math.Inf(1)); got.Sign() != 0 {
 		t.Errorf("resolveRatFromFloat(Inf) = %v", got)
 	}
-	if got := ratFloorBigInt(nil); got.Sign() != 0 {
+	if got := txcss.RatFloorBigInt(nil); got.Sign() != 0 {
 		t.Errorf("ratFloorBigInt(nil) = %v", got)
 	}
-	if got := ratFloorBigInt(big.NewRat(-1, 2)); got.Int64() != -1 {
+	if got := txcss.RatFloorBigInt(big.NewRat(-1, 2)); got.Int64() != -1 {
 		t.Errorf("ratFloorBigInt(-1/2) = %v, want -1", got)
 	}
 
-	viewport := Size{Width: 80, Height: 24}
-	if _, err := Resolve([]Scalar{{Value: 1, Unit: UnitAuto}}, 10, 0, Size{Width: 40, Height: 20}, viewport); err == nil {
+	viewport := txgeom.Size{Width: 80, Height: 24}
+	if _, err := txcss.Resolve([]txcssscalar.Scalar{{Value: 1, Unit: txcssscalar.UnitAuto}}, 10, 0, txgeom.Size{Width: 40, Height: 20}, viewport); err == nil {
 		t.Error("Resolve(auto scalar) expected error")
 	}
-	if got, err := Resolve([]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "1fr")}, 5, 0, Size{Width: 40, Height: 20}, viewport); err != nil {
+	if got, err := txcss.Resolve([]txcssscalar.Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "1fr")}, 5, 0, txgeom.Size{Width: 40, Height: 20}, viewport); err != nil {
 		t.Errorf("Resolve(negative remaining): %v", err)
 	} else if len(got) != 2 || got[0].Length != 10 || got[1].Length != 0 {
 		t.Errorf("Resolve(negative remaining) = %v", got)
 	}
-	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{Width: 40, Height: 20}, viewport); err != nil {
+	if _, err := txcss.Resolve([]txcssscalar.Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, txgeom.Size{Width: 40, Height: 20}, viewport); err != nil {
 		t.Errorf("Resolve(0fr): %v", err)
 	}
-	if _, err := Resolve([]Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, Size{Width: 40, Height: 20}, viewport, WithResolveExpand(true)); err == nil {
+	if _, err := txcss.Resolve([]txcssscalar.Scalar{cvaScalarForTest(t, "0fr")}, 10, 0, txgeom.Size{Width: 40, Height: 20}, viewport, txcss.WithResolveExpand(true)); err == nil {
 		t.Error("Resolve(expand zero used) expected error")
 	}
 
 	// Shrink with minimums: cap removeSpace, clamp to minimum, apportion remainder.
-	if got, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
-		10, 0, Size{Width: 40, Height: 20}, viewport,
-		WithResolveShrink(true), WithResolveMinimums([]int{6, 6, 1}),
+	if got, err := txcss.Resolve(
+		[]txcssscalar.Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
+		10, 0, txgeom.Size{Width: 40, Height: 20}, viewport,
+		txcss.WithResolveShrink(true), txcss.WithResolveMinimums([]int{6, 6, 1}),
 	); err != nil {
 		t.Errorf("Resolve(shrink minimums): %v", err)
 	} else if len(got) != 2 {
 		t.Errorf("Resolve(shrink minimums) = %v", got)
 	}
-	if got, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
-		15, 0, Size{Width: 40, Height: 20}, viewport,
-		WithResolveShrink(true), WithResolveMinimums([]int{10, 5}),
+	if got, err := txcss.Resolve(
+		[]txcssscalar.Scalar{cvaScalarForTest(t, "10"), cvaScalarForTest(t, "10")},
+		15, 0, txgeom.Size{Width: 40, Height: 20}, viewport,
+		txcss.WithResolveShrink(true), txcss.WithResolveMinimums([]int{10, 5}),
 	); err != nil {
 		t.Errorf("Resolve(shrink early stop): %v", err)
 	} else if len(got) != 2 {
 		t.Errorf("Resolve(shrink early stop) = %v", got)
 	}
-	if _, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{Width: 40, Height: 20}, viewport,
-		WithResolveShrink(true), WithResolveMinimums([]int{0}),
+	if _, err := txcss.Resolve(
+		[]txcssscalar.Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, txgeom.Size{Width: 40, Height: 20}, viewport,
+		txcss.WithResolveShrink(true), txcss.WithResolveMinimums([]int{0}),
 	); err == nil {
 		t.Error("Resolve(shrink minimum usedSpace zero) expected error")
 	}
-	if _, err := Resolve(
-		[]Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, Size{Width: 40, Height: 20}, viewport,
-		WithResolveShrink(true),
+	if _, err := txcss.Resolve(
+		[]txcssscalar.Scalar{cvaScalarForTest(t, "0fr")}, -1, 0, txgeom.Size{Width: 40, Height: 20}, viewport,
+		txcss.WithResolveShrink(true),
 	); err == nil {
 		t.Error("Resolve(shrink usedSpace zero) expected error")
 	}
 
 	// ResolveFractionUnit skips nil, overlay and widthless styles.
-	valid := cvaRenderStylesForTest(func(s *Styles) { _ = s.SetWidth("1fr") })
-	overlay := cvaRenderStylesForTest(func(s *Styles) {
+	valid := cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })
+	overlay := cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
 		_ = s.SetOverlay("screen")
 	})
 	widthless := cvaRenderStylesForTest(nil)
-	unit, err := ResolveFractionUnit(
-		[]*RenderStyles{nil, overlay, widthless, valid},
-		Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1),
+	unit, err := txcss.ResolveFractionUnit(
+		[]*txcss.RenderStyles{nil, overlay, widthless, valid},
+		txgeom.Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1),
 	)
 	if err != nil || unit.Cmp(big.NewRat(10, 1)) != 0 {
 		t.Errorf("ResolveFractionUnit(skip styles) = %v, %v", unit, err)
 	}
-	badMin := cvaRenderStylesForTest(func(s *Styles) {
+	badMin := cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
-		s.Rules["min_width"] = Scalar{Value: 1, Unit: UnitAuto}
+		s.Rules["min_width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badMin}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := txcss.ResolveFractionUnit([]*txcss.RenderStyles{badMin}, txgeom.Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid min) expected error")
 	}
-	badMax := cvaRenderStylesForTest(func(s *Styles) {
+	badMax := cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
-		s.Rules["max_width"] = Scalar{Value: 1, Unit: UnitAuto}
+		s.Rules["max_width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badMax}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := txcss.ResolveFractionUnit([]*txcss.RenderStyles{badMax}, txgeom.Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid max) expected error")
 	}
-	badWidth := cvaRenderStylesForTest(func(s *Styles) {
-		s.Rules["width"] = Scalar{Value: 1, Unit: UnitAuto}
+	badWidth := cvaRenderStylesForTest(func(s *txcss.Styles) {
+		s.Rules["width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
 	})
-	if _, err := ResolveFractionUnit([]*RenderStyles{badWidth}, Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
+	if _, err := txcss.ResolveFractionUnit([]*txcss.RenderStyles{badWidth}, txgeom.Size{Width: 80, Height: 24}, viewport, big.NewRat(10, 1)); err == nil {
 		t.Error("ResolveFractionUnit(invalid width) expected error")
 	}
 
 	// ResolveBoxModels nil widgets / nil styles / clamped negative dimensions.
-	if got, err := ResolveBoxModels(
-		[]*Scalar{nil}, []BoxModelProvider{nil}, Size{Width: 10, Height: 10}, viewport, Size{},
+	if got, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{nil}, []txcss.BoxModelProvider{nil}, txgeom.Size{Width: 10, Height: 10}, viewport, txgeom.Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil widget) = %v, %v", got, err)
 	}
-	wNilStyles := &cvaBoxWidget{fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-		return NewBoxModel(widthFraction, heightFraction, Spacing{}), nil
+	wNilStyles := &cvaBoxWidget{fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+		return txrender.NewBoxModel(widthFraction, heightFraction, txgeom.Spacing{}), nil
 	}}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{nil}, []BoxModelProvider{wNilStyles}, Size{Width: 10, Height: 10}, viewport, Size{},
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{nil}, []txcss.BoxModelProvider{wNilStyles}, txgeom.Size{Width: 10, Height: 10}, viewport, txgeom.Size{},
 	); err != nil {
 		t.Errorf("ResolveBoxModels(nil styles): %v", err)
 	}
-	wNegative := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *Styles) {
+	wNegative := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetWidth("10")
-		_ = s.SetMargin(Spacing{Top: 100, Right: 100, Bottom: 100, Left: 100})
+		_ = s.SetMargin(txgeom.Spacing{Top: 100, Right: 100, Bottom: 100, Left: 100})
 	})}
-	if got, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "10")},
-		[]BoxModelProvider{wNegative},
-		Size{Width: 10, Height: 10}, viewport, Size{},
+	if got, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "10")},
+		[]txcss.BoxModelProvider{wNegative},
+		txgeom.Size{Width: 10, Height: 10}, viewport, txgeom.Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(negative margin) = %v, %v", got, err)
 	} else if len(wNegative.calls) != 1 || wNegative.calls[0].width.Sign() != 0 || wNegative.calls[0].height.Sign() != 0 {
@@ -5216,85 +5227,85 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 	}
 
 	// Nil widget with fraction dimension exercises nil widget skip paths.
-	if got, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{Width: 60, Height: 20}, viewport, Size{},
+	if got, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "1fr")}, []txcss.BoxModelProvider{nil}, txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{},
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil fraction widget) = %v, %v", got, err)
 	}
-	if got, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")}, []BoxModelProvider{nil}, Size{Width: 60, Height: 20}, viewport, Size{},
-		WithResolveDimension("height"),
+	if got, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "1fr")}, []txcss.BoxModelProvider{nil}, txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{},
+		txcss.WithResolveDimension("height"),
 	); err != nil || len(got) != 1 {
 		t.Errorf("ResolveBoxModels(nil fraction widget height) = %v, %v", got, err)
 	}
 
 	// Clamping remaining width and height to zero.
 	wFixedWide := &cvaBoxWidget{
-		styles: cvaRenderStylesForTest(func(s *Styles) { _ = s.SetWidth("10") }),
-		fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-			return NewBoxModel(big.NewRat(60, 1), heightFraction, Spacing{}), nil
+		styles: cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetWidth("10") }),
+		fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+			return txrender.NewBoxModel(big.NewRat(60, 1), heightFraction, txgeom.Spacing{}), nil
 		},
 	}
-	wFracWide := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *Styles) { _ = s.SetWidth("1fr") })}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
-		[]BoxModelProvider{wFixedWide, wFracWide},
-		Size{Width: 60, Height: 20}, viewport, Size{Width: 5, Height: 0},
+	wFracWide := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })}
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
+		[]txcss.BoxModelProvider{wFixedWide, wFracWide},
+		txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 5, Height: 0},
 	); err != nil {
 		t.Errorf("ResolveBoxModels(remaining width clamp): %v", err)
 	}
 	wFixedTall := &cvaBoxWidget{
-		styles: cvaRenderStylesForTest(func(s *Styles) { _ = s.SetHeight("10") }),
-		fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-			return NewBoxModel(widthFraction, big.NewRat(20, 1), Spacing{}), nil
+		styles: cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetHeight("10") }),
+		fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+			return txrender.NewBoxModel(widthFraction, big.NewRat(20, 1), txgeom.Spacing{}), nil
 		},
 	}
-	wFracTall := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *Styles) { _ = s.SetHeight("1fr") })}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
-		[]BoxModelProvider{wFixedTall, wFracTall},
-		Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 5},
-		WithResolveDimension("height"),
+	wFracTall := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetHeight("1fr") })}
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "10"), cvaScalarPtrForTest(t, "1fr")},
+		[]txcss.BoxModelProvider{wFixedTall, wFracTall},
+		txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 5},
+		txcss.WithResolveDimension("height"),
 	); err != nil {
 		t.Errorf("ResolveBoxModels(remaining height clamp): %v", err)
 	}
 
 	// ResolveFractionUnit error propagation in width and height branches.
-	wBadWidth := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *Styles) {
+	wBadWidth := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
-		s.Rules["min_width"] = Scalar{Value: 1, Unit: UnitAuto}
+		s.Rules["min_width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
 	})}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
-		[]BoxModelProvider{wBadWidth},
-		Size{Width: 60, Height: 20}, viewport, Size{},
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "1fr")},
+		[]txcss.BoxModelProvider{wBadWidth},
+		txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{},
 	); err == nil {
 		t.Error("ResolveBoxModels(width fraction error) expected error")
 	}
-	wBadHeight := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *Styles) {
+	wBadHeight := &cvaBoxWidget{styles: cvaRenderStylesForTest(func(s *txcss.Styles) {
 		_ = s.SetHeight("1fr")
-		s.Rules["max_height"] = Scalar{Value: 1, Unit: UnitAuto}
+		s.Rules["max_height"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
 	})}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
-		[]BoxModelProvider{wBadHeight},
-		Size{Width: 60, Height: 20}, viewport, Size{},
-		WithResolveDimension("height"),
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "1fr")},
+		[]txcss.BoxModelProvider{wBadHeight},
+		txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{},
+		txcss.WithResolveDimension("height"),
 	); err == nil {
 		t.Error("ResolveBoxModels(height fraction error) expected error")
 	}
 
 	boxBoom := errors.New("box model boom")
 	wBoxError := &cvaBoxWidget{
-		styles: cvaRenderStylesForTest(func(s *Styles) { _ = s.SetWidth("1fr") }),
-		fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-			return BoxModel{}, boxBoom
+		styles: cvaRenderStylesForTest(func(s *txcss.Styles) { _ = s.SetWidth("1fr") }),
+		fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+			return txrender.BoxModel{}, boxBoom
 		},
 	}
-	if _, err := ResolveBoxModels(
-		[]*Scalar{cvaScalarPtrForTest(t, "1fr")},
-		[]BoxModelProvider{wBoxError},
-		Size{Width: 60, Height: 20}, viewport, Size{},
+	if _, err := txcss.ResolveBoxModels(
+		[]*txcssscalar.Scalar{cvaScalarPtrForTest(t, "1fr")},
+		[]txcss.BoxModelProvider{wBoxError},
+		txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{},
 	); !errors.Is(err, boxBoom) {
 		t.Errorf("ResolveBoxModels(final error) = %v, want boom", err)
 	}
@@ -5306,166 +5317,166 @@ func TestCoverageAppResolveEdges(t *testing.T) {
 
 func TestCoverageAppActionParserEdges(t *testing.T) {
 	// evalActionLiteral top-level comma tuples, trailing junk and errors.
-	if value, err := evalActionLiteral("1, 2"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("1, 2"); err != nil {
 		t.Errorf("evalActionLiteral(1, 2): %v", err)
-	} else if tuple, ok := value.(ActionTuple); !ok || len(tuple) != 2 {
+	} else if tuple, ok := value.(txbinding.ActionTuple); !ok || len(tuple) != 2 {
 		t.Errorf("evalActionLiteral(1, 2) = %#v", value)
 	}
-	if value, err := evalActionLiteral("1,"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("1,"); err != nil {
 		t.Errorf("evalActionLiteral(1,): %v", err)
-	} else if tuple, ok := value.(ActionTuple); !ok || len(tuple) != 1 {
+	} else if tuple, ok := value.(txbinding.ActionTuple); !ok || len(tuple) != 1 {
 		t.Errorf("evalActionLiteral(1,) = %#v", value)
 	}
-	if _, err := evalActionLiteral("1, )"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("1, )"); err == nil {
 		t.Error("evalActionLiteral(1, )) expected error")
 	}
-	if _, err := evalActionLiteral("1 2"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("1 2"); err == nil {
 		t.Error("evalActionLiteral(trailing junk) expected error")
 	}
-	if _, err := evalActionLiteral("1 +"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("1 +"); err == nil {
 		t.Error("evalActionLiteral(1 +) expected error")
 	}
-	if _, err := evalActionLiteral(""); err == nil {
+	if _, err := txbinding.EvalActionLiteral(""); err == nil {
 		t.Error("evalActionLiteral(empty) expected error")
 	}
-	if _, err := evalActionLiteral("."); err == nil {
+	if _, err := txbinding.EvalActionLiteral("."); err == nil {
 		t.Error("evalActionLiteral(.) expected error")
 	}
-	if _, err := evalActionLiteral("(1, 2"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("(1, 2"); err == nil {
 		t.Error("evalActionLiteral(unclosed tuple) expected error")
 	}
 
 	// Lists.
-	if value, err := evalActionLiteral("[]"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("[]"); err != nil {
 		t.Errorf("evalActionLiteral([]): %v", err)
 	} else if list, ok := value.([]any); !ok || len(list) != 0 {
 		t.Errorf("evalActionLiteral([]) = %#v", value)
 	}
-	if value, err := evalActionLiteral("[1,]"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("[1,]"); err != nil {
 		t.Errorf("evalActionLiteral([1,]): %v", err)
 	} else if list, ok := value.([]any); !ok || len(list) != 1 {
 		t.Errorf("evalActionLiteral([1,]) = %#v", value)
 	}
-	if _, err := evalActionLiteral("[1"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("[1"); err == nil {
 		t.Error("evalActionLiteral(unclosed list) expected error")
 	}
 
 	// Dict and set parser error / trailing comma paths.
-	if _, err := evalActionLiteral("{"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{"); err == nil {
 		t.Error("evalActionLiteral({) expected error")
 	}
-	if _, err := evalActionLiteral("{1:}"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1:}"); err == nil {
 		t.Error("evalActionLiteral({1:}) expected error")
 	}
-	if value, err := evalActionLiteral("{1: 2,}"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("{1: 2,}"); err != nil {
 		t.Errorf("evalActionLiteral({1: 2,}): %v", err)
-	} else if dict, ok := value.(ActionDict); !ok || len(dict) != 1 {
+	} else if dict, ok := value.(txbinding.ActionDict); !ok || len(dict) != 1 {
 		t.Errorf("evalActionLiteral({1: 2,}) = %#v", value)
 	}
-	if _, err := evalActionLiteral("{1: 2, :}"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1: 2, :}"); err == nil {
 		t.Error("evalActionLiteral(dict missing key) expected error")
 	}
-	if _, err := evalActionLiteral("{1: 2, 3:}"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1: 2, 3:}"); err == nil {
 		t.Error("evalActionLiteral(dict missing value) expected error")
 	}
-	if _, err := evalActionLiteral("{1: 2"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1: 2"); err == nil {
 		t.Error("evalActionLiteral(unclosed dict) expected error")
 	}
-	if value, err := evalActionLiteral("{1,}"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("{1,}"); err != nil {
 		t.Errorf("evalActionLiteral({1,}): %v", err)
-	} else if set, ok := value.(ActionSet); !ok || len(set) != 1 {
+	} else if set, ok := value.(txbinding.ActionSet); !ok || len(set) != 1 {
 		t.Errorf("evalActionLiteral({1,}) = %#v", value)
 	}
-	if _, err := evalActionLiteral("{1, :}"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1, :}"); err == nil {
 		t.Error("evalActionLiteral(set missing element) expected error")
 	}
-	if _, err := evalActionLiteral("{1"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("{1"); err == nil {
 		t.Error("evalActionLiteral(unclosed set) expected error")
 	}
 
 	// Calls.
-	if _, err := evalActionLiteral("f(+)"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("f(+)"); err == nil {
 		t.Error("evalActionLiteral(f(+)) expected error")
 	}
 	// The trailing-comma parser path succeeds, and literal_eval then rejects
 	// the call as a malformed node.
-	if _, err := evalActionLiteral("f(1,)"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("f(1,)"); err == nil {
 		t.Error("evalActionLiteral(f(1,)) expected error")
 	}
-	if _, err := evalActionLiteral("f(1"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("f(1"); err == nil {
 		t.Error("evalActionLiteral(unclosed call) expected error")
 	}
 
 	// Base-prefixed integer with an underscore and invalid base digits.
-	if value, err := evalActionLiteral("0x_ff"); err == nil {
+	if value, err := txbinding.EvalActionLiteral("0x_ff"); err == nil {
 		if number, ok := value.(int); !ok || number != 255 {
 			t.Errorf("0x_ff = %#v, want 255", value)
 		}
 	} else {
 		t.Errorf("evalActionLiteral(0x_ff): %v", err)
 	}
-	if _, err := evalActionLiteral("0x"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("0x"); err == nil {
 		t.Error("evalActionLiteral(0x) expected error")
 	}
-	if value, ok := actionParsePyInt("zz", 10).(int); !ok || value != 0 {
-		t.Errorf("actionParsePyInt(invalid) = %#v, want int(0)", actionParsePyInt("zz", 10))
+	if value, ok := txbinding.ActionParsePyInt("zz", 10).(int); !ok || value != 0 {
+		t.Errorf("actionParsePyInt(invalid) = %#v, want int(0)", txbinding.ActionParsePyInt("zz", 10))
 	}
-	if _, err := actionParsePyFloat("not-a-float"); err == nil {
+	if _, err := txbinding.ActionParsePyFloat("not-a-float"); err == nil {
 		t.Error("actionParsePyFloat(invalid) expected error")
 	}
-	if _, err := (&actionLiteralParser{Src: "x"}).ParseNumber(); err == nil {
+	if _, err := (&txbinding.ActionLiteralParser{Src: "x"}).ParseNumber(); err == nil {
 		t.Error("parseNumber(non-digit) expected error")
 	}
-	if _, err := (&actionLiteralParser{Src: ".e"}).ParseNumber(); err == nil {
+	if _, err := (&txbinding.ActionLiteralParser{Src: ".e"}).ParseNumber(); err == nil {
 		t.Error("parseNumber(.e) expected error")
 	}
 
 	// Numeric exponent and imaginary edge cases.
-	if value, err := evalActionLiteral("1e+2"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("1e+2"); err != nil {
 		t.Errorf("evalActionLiteral(1e+2): %v", err)
 	} else if number, ok := value.(float64); !ok || number != 100 {
 		t.Errorf("evalActionLiteral(1e+2) = %#v", value)
 	}
-	if _, err := evalActionLiteral("1e"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("1e"); err == nil {
 		t.Error("evalActionLiteral(1e) expected error")
 	}
-	if _, err := evalActionLiteral("1jfoo"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("1jfoo"); err == nil {
 		t.Error("evalActionLiteral(1jfoo) expected error")
 	}
-	if value, err := evalActionLiteral(".5j"); err != nil {
+	if value, err := txbinding.EvalActionLiteral(".5j"); err != nil {
 		t.Errorf("evalActionLiteral(.5j): %v", err)
 	} else if number, ok := value.(complex128); !ok || imag(number) != 0.5 {
 		t.Errorf("evalActionLiteral(.5j) = %#v", value)
 	}
 
 	// String prefixes, concatenation errors, bytes and escapes.
-	if _, _, ok := actionStringPrefix("q'x'", 0); ok {
+	if _, _, ok := txbinding.ActionStringPrefix("q'x'", 0); ok {
 		t.Error("actionStringPrefix(q'x') = true")
 	}
-	if _, _, err := (&actionLiteralParser{Src: "x"}).ParseStringToken(); err == nil {
+	if _, _, err := (&txbinding.ActionLiteralParser{Src: "x"}).ParseStringToken(); err == nil {
 		t.Error("parseStringToken(non-string) expected error")
 	}
-	if _, err := evalActionLiteral(`f"hello"`); err == nil {
+	if _, err := txbinding.EvalActionLiteral(`f"hello"`); err == nil {
 		t.Error("evalActionLiteral(f-string) expected error")
 	}
-	if _, err := evalActionLiteral(`"a" "\xZZ"`); err == nil {
+	if _, err := txbinding.EvalActionLiteral(`"a" "\xZZ"`); err == nil {
 		t.Error("evalActionLiteral(concatenated invalid escape) expected error")
 	}
-	if _, err := evalActionLiteral("\"a\nb\""); err == nil {
+	if _, err := txbinding.EvalActionLiteral("\"a\nb\""); err == nil {
 		t.Error("evalActionLiteral(newline in string) expected error")
 	}
-	if _, err := evalActionLiteral(`"abc\`); err == nil {
+	if _, err := txbinding.EvalActionLiteral(`"abc\`); err == nil {
 		t.Error("evalActionLiteral(trailing backslash) expected error")
 	}
-	if _, err := evalActionLiteral("rb'\\é'"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("rb'\\é'"); err == nil {
 		t.Error("evalActionLiteral(raw bytes non-ascii) expected error")
 	}
-	if value, err := evalActionLiteral(`b""`); err != nil {
+	if value, err := txbinding.EvalActionLiteral(`b""`); err != nil {
 		t.Errorf("evalActionLiteral(b\"\"): %v", err)
 	} else if data, ok := value.([]byte); !ok || len(data) != 0 {
 		t.Errorf("evalActionLiteral(b\"\") = %#v", value)
 	}
-	if _, err := evalActionLiteral("b'é'"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("b'é'"); err == nil {
 		t.Error("evalActionLiteral(bytes non-ascii) expected error")
 	}
 
@@ -5484,7 +5495,7 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 		{`\N{LATIN SMALL LETTER A}`, "a"},
 		{`\q`, "\\q"},
 	} {
-		got, _, err := decodeStrEscape(test.src, 0)
+		got, _, err := txbinding.DecodeStrEscape(test.src, 0)
 		if err != nil {
 			t.Errorf("decodeStrEscape(%q): %v", test.src, err)
 			continue
@@ -5493,13 +5504,13 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 			t.Errorf("decodeStrEscape(%q) = %q, want %q", test.src, got, test.want)
 		}
 	}
-	if _, _, err := decodeStrEscape(`\u12`, 0); err == nil {
+	if _, _, err := txbinding.DecodeStrEscape(`\u12`, 0); err == nil {
 		t.Error("decodeStrEscape(short \\u) expected error")
 	}
-	if _, _, err := decodeStrEscape(`\U1234`, 0); err == nil {
+	if _, _, err := txbinding.DecodeStrEscape(`\U1234`, 0); err == nil {
 		t.Error("decodeStrEscape(short \\U) expected error")
 	}
-	if _, _, err := decodeStrEscape(`\U1234567Z`, 0); err == nil {
+	if _, _, err := txbinding.DecodeStrEscape(`\U1234567Z`, 0); err == nil {
 		t.Error("decodeStrEscape(invalid \\U hex) expected error")
 	}
 
@@ -5509,7 +5520,7 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 		`\a`, `\b`, `\f`, `\r`, `\v`, `\n`, `\t`,
 		`\0`, `\x41`, `\u0041`, `\N{X}`, `\q`, "\\é",
 	} {
-		got, _, err := decodeBytesEscape(src, 0)
+		got, _, err := txbinding.DecodeBytesEscape(src, 0)
 		if err != nil {
 			t.Errorf("decodeBytesEscape(%q): %v", src, err)
 		}
@@ -5520,53 +5531,53 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 
 	// Conversion error propagation for containers.
 	for _, source := range []string{"(x,)", "[x]", "{x}", "{x: 1}", "{1: x}"} {
-		if _, err := evalActionLiteral(source); err == nil {
+		if _, err := txbinding.EvalActionLiteral(source); err == nil {
 			t.Errorf("evalActionLiteral(%q) expected error", source)
 		}
 	}
 
 	// Unary conversion branches.
-	if value, err := evalActionLiteral("+1"); err != nil || value != 1 {
+	if value, err := txbinding.EvalActionLiteral("+1"); err != nil || value != 1 {
 		t.Errorf("evalActionLiteral(+1) = %#v, %v", value, err)
 	}
-	if value, err := evalActionLiteral("+1.5"); err != nil || value != 1.5 {
+	if value, err := txbinding.EvalActionLiteral("+1.5"); err != nil || value != 1.5 {
 		t.Errorf("evalActionLiteral(+1.5) = %#v, %v", value, err)
 	}
-	if value, err := evalActionLiteral("+1j"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("+1j"); err != nil {
 		t.Errorf("evalActionLiteral(+1j): %v", err)
 	} else if number, ok := value.(complex128); !ok || imag(number) != 1 {
 		t.Errorf("evalActionLiteral(+1j) = %#v", value)
 	}
-	if value, err := evalActionLiteral("+999999999999999999999999999999999999"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("+999999999999999999999999999999999999"); err != nil {
 		t.Errorf("evalActionLiteral(+big): %v", err)
 	} else if _, ok := value.(*big.Int); !ok {
 		t.Errorf("evalActionLiteral(+big) = %T, want *big.Int", value)
 	}
-	if _, err := evalActionLiteral("+'a'"); err == nil {
+	if _, err := txbinding.EvalActionLiteral("+'a'"); err == nil {
 		t.Error("evalActionLiteral(+'a') expected error")
 	}
 
 	// Binary conversion branches.
-	badBinary := &actionLiteralNode{Kind: actionNodeBinary, Value: "+", Left: nil, Right: &actionLiteralNode{Kind: actionNodeConstant, Value: 1}}
-	if _, err := convertActionLiteral(badBinary); err == nil {
+	badBinary := &txbinding.ActionLiteralNode{Kind: txbinding.ActionNodeBinary, Value: "+", Left: nil, Right: &txbinding.ActionLiteralNode{Kind: txbinding.ActionNodeConstant, Value: 1}}
+	if _, err := txbinding.ConvertActionLiteral(badBinary); err == nil {
 		t.Error("convertActionLiteral(nil left) expected error")
 	}
 	for _, source := range []string{"x+1j", "-x+1j", "1+2", "True+1j", "'a'+1j"} {
-		if _, err := evalActionLiteral(source); err == nil {
+		if _, err := txbinding.EvalActionLiteral(source); err == nil {
 			t.Errorf("evalActionLiteral(%q) expected error", source)
 		}
 	}
-	if value, err := evalActionLiteral("999999999999999999999999999999999999+1j"); err != nil {
+	if value, err := txbinding.EvalActionLiteral("999999999999999999999999999999999999+1j"); err != nil {
 		t.Errorf("evalActionLiteral(big+1j): %v", err)
 	} else if _, ok := value.(complex128); !ok {
 		t.Errorf("evalActionLiteral(big+1j) = %T, want complex128", value)
 	}
 
 	// ParseAction malformed argument strings still produce ActionError.
-	if _, err := ParseAction("f(1 +)"); err == nil {
+	if _, err := txbinding.ParseAction("f(1 +)"); err == nil {
 		t.Error("ParseAction(f(1 +)) expected error")
 	}
-	if _, err := ParseAction("f(1, 2)"); err != nil {
+	if _, err := txbinding.ParseAction("f(1, 2)"); err != nil {
 		t.Errorf("ParseAction(f(1, 2)): %v", err)
 	}
 }
@@ -5575,16 +5586,16 @@ func TestCoverageAppActionParserEdges(t *testing.T) {
 // Batch 9: GridLayout edge cases
 // ---------------------------------------------------------------------------
 
-func cvaGridStyles(setup func(*Styles)) *RenderStyles {
-	inline := NewStyles()
+func cvaGridStyles(setup func(*txcss.Styles)) *txcss.RenderStyles {
+	inline := txcss.NewStyles()
 	if setup != nil {
 		setup(inline)
 	}
-	return NewRenderStyles(nil, NewStyles(), inline)
+	return txcss.NewRenderStyles(nil, txcss.NewStyles(), inline)
 }
 
 type cvaGridWidget struct {
-	styles           *RenderStyles
+	styles           *txcss.RenderStyles
 	contentWidth     int
 	contentWidthErr  error
 	contentHeight    int
@@ -5595,45 +5606,45 @@ type cvaGridWidget struct {
 	preLayouts       int
 }
 
-func (w *cvaGridWidget) Styles() *RenderStyles { return w.styles }
-func (w *cvaGridWidget) Render() any           { return w.render }
-func (w *cvaGridWidget) PreLayout(Layout)      { w.preLayouts++ }
-func (w *cvaGridWidget) GetContentWidth(container, viewport Size) (int, error) {
+func (w *cvaGridWidget) Styles() *txcss.RenderStyles { return w.styles }
+func (w *cvaGridWidget) Render() any                 { return w.render }
+func (w *cvaGridWidget) PreLayout(Layout)            { w.preLayouts++ }
+func (w *cvaGridWidget) GetContentWidth(container, viewport txgeom.Size) (int, error) {
 	return w.contentWidth, w.contentWidthErr
 }
-func (w *cvaGridWidget) GetContentHeight(container, viewport Size, width int) (int, error) {
+func (w *cvaGridWidget) GetContentHeight(container, viewport txgeom.Size, width int) (int, error) {
 	return w.contentHeight, w.contentHeightErr
 }
-func (w *cvaGridWidget) GetBoxModelConstrain(container, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth, greedy bool) (BoxModel, error) {
+func (w *cvaGridWidget) GetBoxModelConstrain(container, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth, greedy bool) (txrender.BoxModel, error) {
 	w.boxCalls++
 	if w.boxErr != nil {
-		return BoxModel{}, w.boxErr
+		return txrender.BoxModel{}, w.boxErr
 	}
-	return NewBoxModel(widthFraction, heightFraction, Spacing{}), nil
+	return txrender.NewBoxModel(widthFraction, heightFraction, txgeom.Spacing{}), nil
 }
 
 func TestCoverageAppGridLayoutEdges(t *testing.T) {
-	viewport := Size{Width: 80, Height: 24}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 
 	// Nil parent styles.
 	g := NewGridLayout()
-	if placements, err := g.Arrange(nil, nil, Size{Width: 10, Height: 10}, true); err != nil || placements != nil {
+	if placements, err := g.Arrange(nil, nil, txgeom.Size{Width: 10, Height: 10}, true); err != nil || placements != nil {
 		t.Errorf("Arrange(nil parent) = %v, %v", placements, err)
 	}
 
 	// Default auto rows when the height is zero.
 	emptyParent := &cvaGridWidget{styles: cvaGridStyles(nil)}
-	if placements, err := g.Arrange(emptyParent, nil, Size{Width: 20, Height: 0}, true); err != nil {
+	if placements, err := g.Arrange(emptyParent, nil, txgeom.Size{Width: 20, Height: 0}, true); err != nil {
 		t.Errorf("Arrange(auto rows) = %v, %v", placements, err)
 	}
 
 	// tableSizeColumns below one (forced via the raw rule).
-	zeroCols := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	zeroCols := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		s.Rules["grid_size_columns"] = 0
 		s.SetGridRows("2")
 	})}
 	child := &cvaGridWidget{styles: cvaGridStyles(nil), render: "a"}
-	if _, err := g.Arrange(zeroCols, []any{child}, Size{Width: 20, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(zeroCols, []any{child}, txgeom.Size{Width: 20, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(zero columns) = %v", err)
 	}
 
@@ -5641,18 +5652,18 @@ func TestCoverageAppGridLayoutEdges(t *testing.T) {
 	maxWidth := 10
 	g = NewGridLayout()
 	g.MaxColumnWidth = &maxWidth
-	parent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) { _ = s.SetGridRows("2") })}
+	parent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) { _ = s.SetGridRows("2") })}
 	children := []any{
 		&cvaGridWidget{styles: cvaGridStyles(nil), render: "a"},
 		&cvaGridWidget{styles: cvaGridStyles(nil), render: "b"},
 	}
-	if _, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(max column width fewer children) = %v", err)
 	}
 	// Max column width yielding zero columns (clamped to one).
 	g = NewGridLayout()
 	g.MaxColumnWidth = &maxWidth
-	if _, err := g.Arrange(parent, children[:1], Size{Width: 0, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(parent, children[:1], txgeom.Size{Width: 0, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(max column width zero) = %v", err)
 	}
 
@@ -5660,125 +5671,125 @@ func TestCoverageAppGridLayoutEdges(t *testing.T) {
 	minWidth := 100
 	g = NewGridLayout()
 	g.MinColumnWidth = &minWidth
-	if _, err := g.Arrange(parent, children[:1], Size{Width: 20, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(parent, children[:1], txgeom.Size{Width: 20, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(min column width below one) = %v", err)
 	}
 	minWidth = 1
 	g = NewGridLayout()
 	g.MinColumnWidth = &minWidth
-	if _, err := g.Arrange(parent, children[:1], Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(parent, children[:1], txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(min column width fewer children) = %v", err)
 	}
 
 	// Duplicate widget pointer overwrites its existing cell-size entry.
 	dup := &cvaGridWidget{styles: cvaGridStyles(nil), render: "dup"}
-	dupParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	dupParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(2)
 		_ = s.SetGridColumns("10 10")
 		_ = s.SetGridRows("2")
 	})}
-	if _, err := g.Arrange(dupParent, []any{dup, dup}, Size{Width: 20, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(dupParent, []any{dup, dup}, txgeom.Size{Width: 20, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(duplicate widget) = %v", err)
 	}
 
 	// Auto columns: missing coordinates, nil widget styles, spans, errors and
 	// width limits.
 	autoColParent := func(rows, cols string, count int) *cvaGridWidget {
-		return &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+		return &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(count)
 			_ = s.SetGridColumns(cols)
 			_ = s.SetGridRows(rows)
 		})}
 	}
-	autoChild := func(setup func(*Styles)) *cvaGridWidget {
+	autoChild := func(setup func(*txcss.Styles)) *cvaGridWidget {
 		return &cvaGridWidget{styles: cvaGridStyles(setup), render: "x", contentWidth: 5}
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto auto", 2), []any{autoChild(nil)}, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(autoColParent("2", "auto auto", 2), []any{autoChild(nil)}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto columns missing coord) = %v", err)
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{nil}, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{nil}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto columns nil widget) = %v", err)
 	}
-	spanChild := autoChild(func(s *Styles) { _ = s.SetColumnSpan(2) })
-	if _, err := g.Arrange(autoColParent("2", "auto auto", 2), []any{spanChild}, Size{Width: 40, Height: 10}, true); err != nil {
+	spanChild := autoChild(func(s *txcss.Styles) { _ = s.SetColumnSpan(2) })
+	if _, err := g.Arrange(autoColParent("2", "auto auto", 2), []any{spanChild}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto columns span skip) = %v", err)
 	}
 	errChild := autoChild(nil)
 	errChild.contentWidthErr = errors.New("content width boom")
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{errChild}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{errChild}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto columns content width error) expected error")
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *Styles) {
-		s.Rules["min_width"] = Scalar{Value: 1, Unit: UnitAuto}
-	})}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *txcss.Styles) {
+		s.Rules["min_width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto columns min width error) expected error")
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *Styles) {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *txcss.Styles) {
 		_ = s.SetMinWidth(20)
-	})}, Size{Width: 40, Height: 10}, true); err != nil {
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto columns min width clamp) = %v", err)
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *Styles) {
-		s.Rules["max_width"] = Scalar{Value: 1, Unit: UnitAuto}
-	})}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *txcss.Styles) {
+		s.Rules["max_width"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto columns max width error) expected error")
 	}
-	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *Styles) {
+	if _, err := g.Arrange(autoColParent("2", "auto", 1), []any{autoChild(func(s *txcss.Styles) {
 		_ = s.SetMaxWidth(10)
-	})}, Size{Width: 40, Height: 10}, true); err != nil {
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto columns max width clamp) = %v", err)
 	}
 
 	// Auto rows: missing coords, nil widget styles, row spans, errors and
 	// height limits.
 	autoRowParent := func(rows, cols string, count int) *cvaGridWidget {
-		return &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+		return &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(count)
 			_ = s.SetGridColumns(cols)
 			_ = s.SetGridRows(rows)
 		})}
 	}
-	autoHeightChild := func(setup func(*Styles)) *cvaGridWidget {
+	autoHeightChild := func(setup func(*txcss.Styles)) *cvaGridWidget {
 		return &cvaGridWidget{styles: cvaGridStyles(setup), render: "x", contentHeight: 5}
 	}
-	if _, err := g.Arrange(autoRowParent("auto auto", "10", 1), []any{autoHeightChild(nil)}, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(autoRowParent("auto auto", "10", 1), []any{autoHeightChild(nil)}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto rows missing coord) = %v", err)
 	}
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{nil}, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{nil}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto rows nil widget) = %v", err)
 	}
-	rowSpanChild := autoHeightChild(func(s *Styles) { _ = s.SetRowSpan(2) })
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{rowSpanChild}, Size{Width: 40, Height: 10}, true); err != nil {
+	rowSpanChild := autoHeightChild(func(s *txcss.Styles) { _ = s.SetRowSpan(2) })
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{rowSpanChild}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto rows span skip) = %v", err)
 	}
 	errHeightChild := autoHeightChild(nil)
 	errHeightChild.contentHeightErr = errors.New("content height boom")
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{errHeightChild}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{errHeightChild}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto rows content height error) expected error")
 	}
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *Styles) {
-		s.Rules["min_height"] = Scalar{Value: 1, Unit: UnitAuto}
-	})}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *txcss.Styles) {
+		s.Rules["min_height"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto rows min height error) expected error")
 	}
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *Styles) {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *txcss.Styles) {
 		_ = s.SetMinHeight(20)
-	})}, Size{Width: 40, Height: 10}, true); err != nil {
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto rows min height clamp) = %v", err)
 	}
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *Styles) {
-		s.Rules["max_height"] = Scalar{Value: 1, Unit: UnitAuto}
-	})}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *txcss.Styles) {
+		s.Rules["max_height"] = txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto rows max height error) expected error")
 	}
-	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *Styles) {
+	if _, err := g.Arrange(autoRowParent("auto", "10", 1), []any{autoHeightChild(func(s *txcss.Styles) {
 		_ = s.SetMaxHeight(10)
-	})}, Size{Width: 40, Height: 10}, true); err != nil {
+	})}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto rows max height clamp) = %v", err)
 	}
 
 	// AutoMinimum + Shrink computes column minimums and skips missing coords.
-	minimumParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	minimumParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(2)
 		_ = s.SetGridColumns("1fr 1fr")
 		_ = s.SetGridRows("2 2")
@@ -5787,12 +5798,12 @@ func TestCoverageAppGridLayoutEdges(t *testing.T) {
 	g = NewGridLayout()
 	g.AutoMinimum = true
 	g.Shrink = true
-	if _, err := g.Arrange(minimumParent, []any{minimumChild}, Size{Width: 40, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(minimumParent, []any{minimumChild}, txgeom.Size{Width: 40, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(auto minimum) = %v", err)
 	}
 
 	// AutoMinimum visual error path.
-	badVisualParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	badVisualParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(1)
 		_ = s.SetGridColumns("1fr")
 		_ = s.SetGridRows("2")
@@ -5801,12 +5812,12 @@ func TestCoverageAppGridLayoutEdges(t *testing.T) {
 	g = NewGridLayout()
 	g.AutoMinimum = true
 	g.Shrink = true
-	if _, err := g.Arrange(badVisualParent, []any{badVisualChild}, Size{Width: 40, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(badVisualParent, []any{badVisualChild}, txgeom.Size{Width: 40, Height: 10}, true); err == nil {
 		t.Error("Arrange(auto minimum visual error) expected error")
 	}
 
 	// Row beyond an explicitly smaller grid_size_rows breaks placement.
-	shortRowsParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	shortRowsParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(2)
 		_ = s.SetGridColumns("10 10")
 		_ = s.SetGridRows("2")
@@ -5817,58 +5828,58 @@ func TestCoverageAppGridLayoutEdges(t *testing.T) {
 		&cvaGridWidget{styles: cvaGridStyles(nil), render: "b"},
 		&cvaGridWidget{styles: cvaGridStyles(nil), render: "c"},
 	}
-	if placements, err := g.Arrange(shortRowsParent, shortChildren, Size{Width: 20, Height: 10}, true); err != nil {
+	if placements, err := g.Arrange(shortRowsParent, shortChildren, txgeom.Size{Width: 20, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(short rows) = %v", err)
 	} else if len(placements) != 2 {
 		t.Errorf("Arrange(short rows) placements = %d, want 2", len(placements))
 	}
 
 	// Oversized column and row spans are clamped to the grid bounds.
-	clampParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	clampParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(2)
 		_ = s.SetGridColumns("10 10")
 		_ = s.SetGridRows("2 2")
 	})}
-	clampChild := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	clampChild := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetColumnSpan(3)
 		_ = s.SetRowSpan(3)
 	}), render: "a"}
-	if _, err := g.Arrange(clampParent, []any{clampChild}, Size{Width: 20, Height: 10}, true); err != nil {
+	if _, err := g.Arrange(clampParent, []any{clampChild}, txgeom.Size{Width: 20, Height: 10}, true); err != nil {
 		t.Errorf("Arrange(span clamp) = %v", err)
 	}
 
 	// Invalid offset resolution during placement.
-	offsetParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	offsetParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(1)
 		_ = s.SetGridColumns("10")
 		_ = s.SetGridRows("2")
 	})}
-	offsetChild := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
-		s.Rules["offset"] = ScalarOffset{X: Scalar{Value: 1, Unit: UnitAuto}, Y: Scalar{Value: 0, Unit: UnitCells}}
+	offsetChild := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
+		s.Rules["offset"] = txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto}, Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells}}
 	}), render: "a"}
-	if _, err := g.Arrange(offsetParent, []any{offsetChild}, Size{Width: 20, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(offsetParent, []any{offsetChild}, txgeom.Size{Width: 20, Height: 10}, true); err == nil {
 		t.Error("Arrange(invalid offset) expected error")
 	}
 
 	// Box model error during placement.
-	boxParent := &cvaGridWidget{styles: cvaGridStyles(func(s *Styles) {
+	boxParent := &cvaGridWidget{styles: cvaGridStyles(func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(1)
 		_ = s.SetGridColumns("10")
 		_ = s.SetGridRows("2")
 	})}
 	boxChild := &cvaGridWidget{styles: cvaGridStyles(nil), render: "a", boxErr: errors.New("box boom")}
-	if _, err := g.Arrange(boxParent, []any{boxChild}, Size{Width: 20, Height: 10}, true); err == nil {
+	if _, err := g.Arrange(boxParent, []any{boxChild}, txgeom.Size{Width: 20, Height: 10}, true); err == nil {
 		t.Error("Arrange(box model error) expected error")
 	}
 
 	// gridRepeatScalars guard branches.
-	if got := gridRepeatScalars([]Scalar{cvaScalarForTest(t, "1fr")}, 0); got != nil {
+	if got := gridRepeatScalars([]txcssscalar.Scalar{cvaScalarForTest(t, "1fr")}, 0); got != nil {
 		t.Errorf("gridRepeatScalars(count=0) = %v, want nil", got)
 	}
 	if got := gridRepeatScalars(nil, 2); len(got) != 0 {
 		t.Errorf("gridRepeatScalars(empty) = %v, want empty", got)
 	}
-	if got := gridRepeatScalars([]Scalar{cvaScalarForTest(t, "1fr")}, 3); len(got) != 3 {
+	if got := gridRepeatScalars([]txcssscalar.Scalar{cvaScalarForTest(t, "1fr")}, 3); len(got) != 3 {
 		t.Errorf("gridRepeatScalars(3) len = %d", len(got))
 	}
 

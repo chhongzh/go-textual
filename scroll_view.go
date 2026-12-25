@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	rich "github.com/chhongzh/go-rich"
+	richpanel "github.com/chhongzh/go-rich/panel"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
@@ -112,7 +112,7 @@ func (s *ScrollView) Render() any {
 		showVertical = scrollViewPyTrue
 	}
 	text := fmt.Sprintf("%v %s", s.ScrollOffset(), showVertical)
-	return rich.NewPanel(text)
+	return richpanel.NewPanel(text)
 }
 
 // ScrollTo scrolls to a given absolute coordinate without deferring until

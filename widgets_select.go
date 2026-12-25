@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txkeys "github.com/chhongzh/go-textualize/keys"
@@ -595,12 +595,12 @@ func (o *SelectOverlay) findSearchMatch(query string) *int {
 		switch prompt := option.Prompt.(type) {
 		case string:
 			lowerPrompt = strings.ToLower(prompt)
-		case *rich.Text:
+		case *richcore.Text:
 			if prompt == nil {
 				continue
 			}
 			lowerPrompt = strings.ToLower(prompt.Plain())
-		case rich.Text:
+		case richcore.Text:
 			lowerPrompt = strings.ToLower(prompt.Plain())
 		default:
 			continue
@@ -1090,7 +1090,7 @@ func (s *Select) setupOptionsRenderables() {
 	options := make([]*Option, 0, len(s.options))
 	for _, entry := range s.options {
 		if isSelectNull(entry.Value) {
-			options = append(options, NewOption(rich.NewText(s.Prompt(), rich.WithTextStyle("dim"))))
+			options = append(options, NewOption(richcore.NewText(s.Prompt(), richcore.WithTextStyle("dim"))))
 		} else {
 			options = append(options, NewOption(entry.Prompt))
 		}
@@ -1248,7 +1248,7 @@ func (s *Select) WatchPrompt(prompt string) {
 		return
 	}
 	if s.overlay != nil {
-		_, _ = s.overlay.ReplaceOptionPromptAtIndex(0, rich.NewText(prompt, rich.WithTextStyle("dim")))
+		_, _ = s.overlay.ReplaceOptionPromptAtIndex(0, richcore.NewText(prompt, richcore.WithTextStyle("dim")))
 	}
 }
 

@@ -9,7 +9,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
@@ -385,7 +386,7 @@ type StylesScrollbarRefreshNode interface {
 
 // StylesRichNode is implemented by nodes exposing their rich style.
 type StylesRichNode interface {
-	RichStyle() rich.Style
+	RichStyle() richstyle.Style
 }
 
 func StyleNodeParent(node any) any {
@@ -2379,24 +2380,24 @@ func NewStyleFlagsProperty(name string) *StyleFlagsProperty {
 // PropertyName returns the property name.
 func (p *StyleFlagsProperty) PropertyName() string { return p.Name }
 
-// Get returns the rich.Style, or the null style when unset.
-func (p *StyleFlagsProperty) Get(base *StylesBase) rich.Style {
+// Get returns the richstyle.Style, or the null style when unset.
+func (p *StyleFlagsProperty) Get(base *StylesBase) richstyle.Style {
 	raw, ok := base.RawRule(p.Name)
 	if !ok || raw == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	switch value := raw.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return value
-	case *rich.Style:
+	case *richstyle.Style:
 		if value != nil {
 			return *value
 		}
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
-// GetProperty returns the rich.Style value.
+// GetProperty returns the richstyle.Style value.
 func (p *StyleFlagsProperty) GetProperty(base *StylesBase) any { return p.Get(base) }
 
 // Set sets the style flags (Python's StyleFlagsProperty.__set__).
@@ -2409,12 +2410,12 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 	}
 
 	switch typed := value.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		if base.SetRule(p.Name, typed) {
 			base.Refresh(WithRefreshChildren(true))
 		}
 		return nil
-	case *rich.Style:
+	case *richstyle.Style:
 		if typed != nil {
 			if base.SetRule(p.Name, *typed) {
 				base.Refresh(WithRefreshChildren(true))
@@ -2435,7 +2436,7 @@ func (p *StyleFlagsProperty) Set(base *StylesBase, value any) error {
 			return txcsserrors.NewStyleValueError("unknown word " + txcssscalar.ScalarPyReprString(words[index]) + " in style flags")
 		}
 	}
-	style, err := rich.ParseStyle(text)
+	style, err := richstyle.ParseStyle(text)
 	if err != nil {
 		hasNone := false
 		for _, word := range words {
@@ -2758,7 +2759,7 @@ func (p *HatchProperty) Set(base *StylesBase, value any) error {
 		}
 		character = mapped
 	}
-	if rich.CellLen(character) != 1 {
+	if richcells.CellLen(character) != 1 {
 		return fmt.Errorf("Hatch character must have a cell length of 1") //nolint:staticcheck,revive // mirrors Python error message
 	}
 

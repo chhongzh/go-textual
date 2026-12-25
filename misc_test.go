@@ -25,7 +25,23 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcells "github.com/chhongzh/go-textualize/cells"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txduration "github.com/chhongzh/go-textualize/duration"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txnavigation "github.com/chhongzh/go-textualize/navigation"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txsleep "github.com/chhongzh/go-textualize/sleep"
 )
 
 // ---------------------------------------------------------------------------
@@ -66,7 +82,7 @@ func miscRequireIntPtr(t *testing.T, got *int, want *int, label string) {
 
 func miscIntPtr(value int) *int { return &value }
 
-func miscSegmentsText(segments []rich.Segment) string {
+func miscSegmentsText(segments []richcore.Segment) string {
 	var builder strings.Builder
 	for _, segment := range segments {
 		builder.WriteString(segment.Text)
@@ -74,8 +90,8 @@ func miscSegmentsText(segments []rich.Segment) string {
 	return builder.String()
 }
 
-func miscRenderStyles(width string, minWidth any, maxWidth any) *RenderStyles {
-	base := NewStyles()
+func miscRenderStyles(width string, minWidth any, maxWidth any) *txcss.RenderStyles {
+	base := txcss.NewStyles()
 	if width != "" {
 		if err := base.SetWidth(width); err != nil {
 			panic(err)
@@ -91,7 +107,7 @@ func miscRenderStyles(width string, minWidth any, maxWidth any) *RenderStyles {
 			panic(err)
 		}
 	}
-	return NewRenderStyles(nil, base, NewStyles())
+	return txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 }
 
 // ---------------------------------------------------------------------------
@@ -103,25 +119,25 @@ func TestMiscResolveTable(t *testing.T) {
 		scalars []string
 		total   int
 		gutter  int
-		want    []ResolvedDimension
+		want    []txcss.ResolvedDimension
 	}{
-		{[]string{"10"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 10}}},
-		{[]string{"10", "20"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 10, Length: 20}}},
-		{[]string{"10", "20"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 20}}},
-		{[]string{"10", "1fr"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 89}}},
-		{[]string{"1fr", "1fr"}, 100, 0, []ResolvedDimension{{Offset: 0, Length: 50}, {Offset: 50, Length: 50}}},
-		{[]string{"3", "1fr", "1fr", "1"}, 100, 1, []ResolvedDimension{{Offset: 0, Length: 3}, {Offset: 4, Length: 46}, {Offset: 51, Length: 47}, {Offset: 99, Length: 1}}},
+		{[]string{"10"}, 100, 0, []txcss.ResolvedDimension{{Offset: 0, Length: 10}}},
+		{[]string{"10", "20"}, 100, 0, []txcss.ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 10, Length: 20}}},
+		{[]string{"10", "20"}, 100, 1, []txcss.ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 20}}},
+		{[]string{"10", "1fr"}, 100, 1, []txcss.ResolvedDimension{{Offset: 0, Length: 10}, {Offset: 11, Length: 89}}},
+		{[]string{"1fr", "1fr"}, 100, 0, []txcss.ResolvedDimension{{Offset: 0, Length: 50}, {Offset: 50, Length: 50}}},
+		{[]string{"3", "1fr", "1fr", "1"}, 100, 1, []txcss.ResolvedDimension{{Offset: 0, Length: 3}, {Offset: 4, Length: 46}, {Offset: 51, Length: 47}, {Offset: 99, Length: 1}}},
 	}
 	for _, test := range tests {
-		dimensions := make([]Scalar, len(test.scalars))
+		dimensions := make([]txcssscalar.Scalar, len(test.scalars))
 		for index, text := range test.scalars {
-			scalar, err := ParseScalar(text)
+			scalar, err := txcssscalar.ParseScalar(text)
 			if err != nil {
 				t.Fatalf("ParseScalar(%q): %v", text, err)
 			}
 			dimensions[index] = scalar
 		}
-		got, err := Resolve(dimensions, test.total, test.gutter, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24})
+		got, err := txcss.Resolve(dimensions, test.total, test.gutter, txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24})
 		if err != nil {
 			t.Fatalf("Resolve(%v): %v", test.scalars, err)
 		}
@@ -129,25 +145,25 @@ func TestMiscResolveTable(t *testing.T) {
 			t.Errorf("Resolve(%v, %d, %d) = %v, want %v", test.scalars, test.total, test.gutter, got, test.want)
 		}
 	}
-	empty, err := Resolve(nil, 10, 1, Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
+	empty, err := txcss.Resolve(nil, 10, 1, txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 80, Height: 24})
 	if err != nil || len(empty) != 0 {
 		t.Errorf("Resolve(nil) = %v, %v; want empty, nil", empty, err)
 	}
 }
 
 func TestMiscResolveOptions(t *testing.T) {
-	parse := func(text string) Scalar {
-		scalar, err := ParseScalar(text)
+	parse := func(text string) txcssscalar.Scalar {
+		scalar, err := txcssscalar.ParseScalar(text)
 		if err != nil {
 			t.Fatalf("ParseScalar(%q): %v", text, err)
 		}
 		return scalar
 	}
 	// Expand: fixed widths grow to fill the total.
-	got, err := Resolve(
-		[]Scalar{parse("10"), parse("20")},
-		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
-		WithResolveExpand(true),
+	got, err := txcss.Resolve(
+		[]txcssscalar.Scalar{parse("10"), parse("20")},
+		100, 0, txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24},
+		txcss.WithResolveExpand(true),
 	)
 	if err != nil {
 		t.Fatalf("Resolve expand: %v", err)
@@ -156,10 +172,10 @@ func TestMiscResolveOptions(t *testing.T) {
 		t.Errorf("Resolve expand = %v", got)
 	}
 	// Shrink: fixed widths shrink when they exceed the total.
-	shrunk, err := Resolve(
-		[]Scalar{parse("80"), parse("80")},
-		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
-		WithResolveShrink(true),
+	shrunk, err := txcss.Resolve(
+		[]txcssscalar.Scalar{parse("80"), parse("80")},
+		100, 0, txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24},
+		txcss.WithResolveShrink(true),
 	)
 	if err != nil {
 		t.Fatalf("Resolve shrink: %v", err)
@@ -168,10 +184,10 @@ func TestMiscResolveOptions(t *testing.T) {
 		t.Errorf("Resolve shrink = %v", shrunk)
 	}
 	// Minimums: each dimension is at least the given minimum.
-	minimums, err := Resolve(
-		[]Scalar{parse("1fr"), parse("1fr")},
-		100, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24},
-		WithResolveMinimums([]int{30, 10}),
+	minimums, err := txcss.Resolve(
+		[]txcssscalar.Scalar{parse("1fr"), parse("1fr")},
+		100, 0, txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24},
+		txcss.WithResolveMinimums([]int{30, 10}),
 	)
 	if err != nil {
 		t.Fatalf("Resolve minimums: %v", err)
@@ -180,13 +196,13 @@ func TestMiscResolveOptions(t *testing.T) {
 		t.Errorf("Resolve minimums = %v", minimums)
 	}
 	// Gutter larger than total is an error (invalid dimensions).
-	if _, err := Resolve([]Scalar{parse("1fr")}, 0, 0, Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}); err != nil {
+	if _, err := txcss.Resolve([]txcssscalar.Scalar{parse("1fr")}, 0, 0, txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24}); err != nil {
 		t.Errorf("Resolve total 0: %v", err)
 	}
 }
 
 func TestMiscResolveFractionUnit(t *testing.T) {
-	styles := []*RenderStyles{
+	styles := []*txcss.RenderStyles{
 		miscRenderStyles("1fr", 20, nil),
 		miscRenderStyles("2fr", 10, nil),
 		miscRenderStyles("1fr", nil, nil),
@@ -201,10 +217,10 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 		{32, 2},
 	}
 	for _, test := range tests {
-		got, err := ResolveFractionUnit(
+		got, err := txcss.ResolveFractionUnit(
 			styles,
-			Size{Width: 80, Height: 24},
-			Size{Width: 80, Height: 24},
+			txgeom.Size{Width: 80, Height: 24},
+			txgeom.Size{Width: 80, Height: 24},
 			miscRat(test.remaining),
 			"width",
 		)
@@ -219,9 +235,9 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 		for maxWidth := 1; maxWidth < remaining; maxWidth++ {
 			style := miscRenderStyles("1fr", nil, maxWidth)
 			for width := 1; width < remaining; width += 2 {
-				size := Size{Width: width, Height: 24}
-				got, err := ResolveFractionUnit(
-					[]*RenderStyles{style, style, style},
+				size := txgeom.Size{Width: width, Height: 24}
+				got, err := txcss.ResolveFractionUnit(
+					[]*txcss.RenderStyles{style, style, style},
 					size, size, miscRat(int64(remaining)), "width",
 				)
 				if err != nil {
@@ -235,9 +251,9 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 	}
 
 	// Issue 2502: min_width greater than remaining space still returns a Rat.
-	issueStyles := []*RenderStyles{miscRenderStyles("1fr", 11, nil)}
-	got, err := ResolveFractionUnit(
-		issueStyles, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(10), "width",
+	issueStyles := []*txcss.RenderStyles{miscRenderStyles("1fr", 11, nil)}
+	got, err := txcss.ResolveFractionUnit(
+		issueStyles, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, miscRat(10), "width",
 	)
 	if err != nil || got == nil {
 		t.Errorf("issue 2502: got %v, %v", got, err)
@@ -249,19 +265,19 @@ func TestMiscResolveFractionUnit(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscBoxModel(t *testing.T) {
-	model := NewBoxModel(big.NewRat(10, 1), big.NewRat(8, 1), Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4})
-	if !model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
+	model := txrender.NewBoxModel(big.NewRat(10, 1), big.NewRat(8, 1), txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4})
+	if !model.Equal(txrender.BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
 		t.Errorf("BoxModel.Equal returned false")
 	}
-	if model.Equal(BoxModel{Width: miscRat(11), Height: miscRat(8), Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
+	if model.Equal(txrender.BoxModel{Width: miscRat(11), Height: miscRat(8), Margin: txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}}) {
 		t.Errorf("BoxModel.Equal returned true for different width")
 	}
-	if model.Equal(BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: Spacing{Top: 0, Right: 0, Bottom: 0, Left: 0}}) {
+	if model.Equal(txrender.BoxModel{Width: miscRat(10), Height: miscRat(8), Margin: txgeom.Spacing{Top: 0, Right: 0, Bottom: 0, Left: 0}}) {
 		t.Errorf("BoxModel.Equal returned true for different margin")
 	}
 	// Constructor clones rationals.
 	width := miscRat(5)
-	cloned := NewBoxModel(width, miscRat(6), Spacing{})
+	cloned := txrender.NewBoxModel(width, miscRat(6), txgeom.Spacing{})
 	width.SetInt64(99)
 	if cloned.Width.Cmp(miscRat(5)) != 0 {
 		t.Errorf("NewBoxModel did not copy width")
@@ -276,7 +292,7 @@ func TestMiscBoxModel(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscExtrema(t *testing.T) {
-	extrema := NewExtrema(miscRat(10), miscRat(30), miscRat(5), miscRat(15))
+	extrema := txrender.NewExtrema(miscRat(10), miscRat(30), miscRat(5), miscRat(15))
 	if got := extrema.ApplyWidth(miscRat(1)); got.Cmp(miscRat(10)) != 0 {
 		t.Errorf("ApplyWidth(1) = %s, want 10", got.String())
 	}
@@ -298,14 +314,14 @@ func TestMiscExtrema(t *testing.T) {
 	if got := extrema.ApplyWidth(fraction); got.Cmp(fraction) != 0 {
 		t.Errorf("ApplyWidth(11.5) = %s", got.String())
 	}
-	if got := extrema.ApplyDimensions(1, 100); got != (Size{Width: 10, Height: 15}) {
+	if got := extrema.ApplyDimensions(1, 100); got != (txgeom.Size{Width: 10, Height: 15}) {
 		t.Errorf("ApplyDimensions(1, 100) = %v, want {10 15}", got)
 	}
-	if got := extrema.ApplyDimensions(23, 11); got != (Size{Width: 23, Height: 11}) {
+	if got := extrema.ApplyDimensions(23, 11); got != (txgeom.Size{Width: 23, Height: 11}) {
 		t.Errorf("ApplyDimensions(23, 11) = %v, want {23 11}", got)
 	}
 	// Nil bounds are ignored.
-	partial := NewExtrema(miscRat(10), nil, nil, miscRat(4))
+	partial := txrender.NewExtrema(miscRat(10), nil, nil, miscRat(4))
 	if got := partial.ApplyWidth(miscRat(100)); got.Cmp(miscRat(100)) != 0 {
 		t.Errorf("partial ApplyWidth(100) = %s, want 100", got.String())
 	}
@@ -344,7 +360,7 @@ func TestMiscPartition(t *testing.T) {
 	for _, test := range tests {
 		// Partition returns (values where the predicate is false, values where
 		// it is true), matching Python.
-		gotFalse, gotTrue := Partition(test.predicate, test.input)
+		gotFalse, gotTrue := txpycompat.Partition(test.predicate, test.input)
 		if !reflect.DeepEqual(gotFalse, test.wantTrue) || !reflect.DeepEqual(gotTrue, test.wantFalse) {
 			t.Errorf("Partition(%v) = (%v, %v), want (%v, %v)", test.input, gotFalse, gotTrue, test.wantTrue, test.wantFalse)
 		}
@@ -358,22 +374,22 @@ func TestMiscPartition(t *testing.T) {
 func TestMiscLineSplit(t *testing.T) {
 	tests := []struct {
 		input string
-		want  []LineEnding
+		want  []txpycompat.LineEnding
 	}{
-		{"Hello\r\nWorld\n", []LineEnding{{Line: "Hello", Ending: "\r\n"}, {Line: "World", Ending: "\n"}}},
-		{"Hello\rWorld\r\n", []LineEnding{{Line: "Hello", Ending: "\r"}, {Line: "World", Ending: "\r\n"}}},
-		{"Hello\nWorld\r", []LineEnding{{Line: "Hello", Ending: "\n"}, {Line: "World", Ending: "\r"}}},
-		{"Hello World", []LineEnding{{Line: "Hello World", Ending: ""}}},
+		{"Hello\r\nWorld\n", []txpycompat.LineEnding{{Line: "Hello", Ending: "\r\n"}, {Line: "World", Ending: "\n"}}},
+		{"Hello\rWorld\r\n", []txpycompat.LineEnding{{Line: "Hello", Ending: "\r"}, {Line: "World", Ending: "\r\n"}}},
+		{"Hello\nWorld\r", []txpycompat.LineEnding{{Line: "Hello", Ending: "\n"}, {Line: "World", Ending: "\r"}}},
+		{"Hello World", []txpycompat.LineEnding{{Line: "Hello World", Ending: ""}}},
 		{"", nil},
-		{"a", []LineEnding{{Line: "a", Ending: ""}}},
-		{"\n", []LineEnding{{Line: "", Ending: "\n"}}},
-		{"Hello\nWorld\nHow\nAre\nYou\n", []LineEnding{
+		{"a", []txpycompat.LineEnding{{Line: "a", Ending: ""}}},
+		{"\n", []txpycompat.LineEnding{{Line: "", Ending: "\n"}}},
+		{"Hello\nWorld\nHow\nAre\nYou\n", []txpycompat.LineEnding{
 			{Line: "Hello", Ending: "\n"}, {Line: "World", Ending: "\n"}, {Line: "How", Ending: "\n"}, {Line: "Are", Ending: "\n"}, {Line: "You", Ending: "\n"},
 		}},
-		{"a\r\nb\rc\n", []LineEnding{{Line: "a", Ending: "\r\n"}, {Line: "b", Ending: "\r"}, {Line: "c", Ending: "\n"}}},
+		{"a\r\nb\rc\n", []txpycompat.LineEnding{{Line: "a", Ending: "\r\n"}, {Line: "b", Ending: "\r"}, {Line: "c", Ending: "\n"}}},
 	}
 	for _, test := range tests {
-		got := LineSplit(test.input)
+		got := txpycompat.LineSplit(test.input)
 		if len(got) == 0 && len(test.want) == 0 {
 			continue
 		}
@@ -402,7 +418,7 @@ func TestMiscDurationAsSeconds(t *testing.T) {
 		{"0", 0},
 	}
 	for _, test := range tests {
-		got, err := DurationAsSeconds(test.input)
+		got, err := txduration.DurationAsSeconds(test.input)
 		if err != nil {
 			t.Errorf("DurationAsSeconds(%q): %v", test.input, err)
 			continue
@@ -410,10 +426,10 @@ func TestMiscDurationAsSeconds(t *testing.T) {
 		miscRequireNear(t, got, test.want, 1e-12, fmt.Sprintf("DurationAsSeconds(%q)", test.input))
 	}
 	for _, invalid := range []string{"300x", "abc", "10m", "s", "", "1s2"} {
-		if _, err := DurationAsSeconds(invalid); err == nil {
+		if _, err := txduration.DurationAsSeconds(invalid); err == nil {
 			t.Errorf("DurationAsSeconds(%q) expected error", invalid)
 		} else {
-			var parseError *DurationParseError
+			var parseError *txduration.DurationParseError
 			if !errors.As(err, &parseError) {
 				t.Errorf("DurationAsSeconds(%q) error type %T, want *DurationParseError", invalid, err)
 			}
@@ -491,7 +507,7 @@ func TestMiscComputeWrapOffsets(t *testing.T) {
 		if effectiveTabSize > test.width {
 			effectiveTabSize = test.width
 		}
-		sections := GetTabWidths(test.text, effectiveTabSize)
+		sections := txcells.GetTabWidths(test.text, effectiveTabSize)
 		got := ComputeWrapOffsets(test.text, test.width, test.tabSize, true, sections)
 		if len(got) == 0 && len(test.want) == 0 {
 			continue
@@ -531,15 +547,15 @@ func TestMiscExpandTabsInline(t *testing.T) {
 		{"F💩O\tbar", "F💩O    bar"},
 	}
 	for _, test := range tests {
-		if got := ExpandTabsInline(test.line); got != test.want {
+		if got := txcells.ExpandTabsInline(test.line); got != test.want {
 			t.Errorf("ExpandTabsInline(%q) = %q, want %q", test.line, got, test.want)
 		}
 		// Default tab size is 4.
-		if got8 := ExpandTabsInline(test.line, 4); got8 != test.want {
+		if got8 := txcells.ExpandTabsInline(test.line, 4); got8 != test.want {
 			t.Errorf("ExpandTabsInline(%q, 4) = %q, want %q", test.line, got8, test.want)
 		}
 	}
-	if got := ExpandTabsInline("\tbar", 8); got != "        bar" {
+	if got := txcells.ExpandTabsInline("\tbar", 8); got != "        bar" {
 		t.Errorf("ExpandTabsInline tab size 8 = %q", got)
 	}
 }
@@ -547,16 +563,16 @@ func TestMiscExpandTabsInline(t *testing.T) {
 func TestMiscGetTabWidths(t *testing.T) {
 	tests := []struct {
 		line string
-		want []TabSection
+		want []txcells.TabSection
 	}{
-		{"\tbar", []TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 0}}},
-		{"\tbar\t", []TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 1}}},
-		{"\tfoo\t\t", []TabSection{{Text: "", Width: 4}, {Text: "foo", Width: 1}, {Text: "", Width: 4}}},
-		{"\t木foo\t木\t\t", []TabSection{{Text: "", Width: 4}, {Text: "木foo", Width: 3}, {Text: "木", Width: 2}, {Text: "", Width: 4}}},
-		{"a\nb\tc", []TabSection{{Text: "b", Width: 3}, {Text: "c", Width: 0}}},
+		{"\tbar", []txcells.TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 0}}},
+		{"\tbar\t", []txcells.TabSection{{Text: "", Width: 4}, {Text: "bar", Width: 1}}},
+		{"\tfoo\t\t", []txcells.TabSection{{Text: "", Width: 4}, {Text: "foo", Width: 1}, {Text: "", Width: 4}}},
+		{"\t木foo\t木\t\t", []txcells.TabSection{{Text: "", Width: 4}, {Text: "木foo", Width: 3}, {Text: "木", Width: 2}, {Text: "", Width: 4}}},
+		{"a\nb\tc", []txcells.TabSection{{Text: "b", Width: 3}, {Text: "c", Width: 0}}},
 	}
 	for _, test := range tests {
-		got := GetTabWidths(test.line)
+		got := txcells.GetTabWidths(test.line)
 		if !reflect.DeepEqual(got, test.want) {
 			t.Errorf("GetTabWidths(%q) = %v, want %v", test.line, got, test.want)
 		}
@@ -564,10 +580,10 @@ func TestMiscGetTabWidths(t *testing.T) {
 }
 
 func TestMiscCells(t *testing.T) {
-	if got := CellLen("hello"); got != 5 {
+	if got := txcells.CellLen("hello"); got != 5 {
 		t.Errorf("CellLen(hello) = %d", got)
 	}
-	if got := CellLen("木"); got != 2 {
+	if got := txcells.CellLen("木"); got != 2 {
 		t.Errorf("CellLen(木) = %d", got)
 	}
 	tests := []struct {
@@ -589,7 +605,7 @@ func TestMiscCells(t *testing.T) {
 		{"a\tb", 4, 4, 2},
 	}
 	for _, test := range tests {
-		got := CellWidthToColumnIndex(test.line, test.cellWidth, test.tabWidth)
+		got := txcells.CellWidthToColumnIndex(test.line, test.cellWidth, test.tabWidth)
 		if got != test.want {
 			t.Errorf("CellWidthToColumnIndex(%q, %d, %d) = %d, want %d", test.line, test.cellWidth, test.tabWidth, got, test.want)
 		}
@@ -600,23 +616,23 @@ func TestMiscCells(t *testing.T) {
 // layout_resolve.go
 // ---------------------------------------------------------------------------
 
-func miscLayoutEdge(size *int, fraction, minSize int) LayoutEdge {
-	return LayoutEdge{Size: size, Fraction: fraction, MinSize: minSize}
+func miscLayoutEdge(size *int, fraction, minSize int) txcss.LayoutEdge {
+	return txcss.LayoutEdge{Size: size, Fraction: fraction, MinSize: minSize}
 }
 
 func TestMiscLayoutResolve(t *testing.T) {
-	fixed := func(size int) LayoutEdge { return miscLayoutEdge(miscIntPtr(size), 1, 1) }
-	fraction := func(value int) LayoutEdge { return miscLayoutEdge(nil, value, 1) }
-	minFraction := func(value, minSize int) LayoutEdge { return miscLayoutEdge(nil, value, minSize) }
+	fixed := func(size int) txcss.LayoutEdge { return miscLayoutEdge(miscIntPtr(size), 1, 1) }
+	fraction := func(value int) txcss.LayoutEdge { return miscLayoutEdge(nil, value, 1) }
+	minFraction := func(value, minSize int) txcss.LayoutEdge { return miscLayoutEdge(nil, value, minSize) }
 
 	tests := []struct {
 		name  string
 		total int
-		edges []LayoutEdge
+		edges []txcss.LayoutEdge
 		want  []int
 	}{}
-	check := func(name string, total int, edges []LayoutEdge, want []int) {
-		got := LayoutResolve(total, edges)
+	check := func(name string, total int, edges []txcss.LayoutEdge, want []int) {
+		got := txcss.LayoutResolve(total, edges)
 		if len(got) == 0 && len(want) == 0 {
 			return
 		}
@@ -625,39 +641,39 @@ func TestMiscLayoutResolve(t *testing.T) {
 		}
 	}
 
-	if got := LayoutResolve(10, nil); len(got) != 0 {
+	if got := txcss.LayoutResolve(10, nil); len(got) != 0 {
 		t.Errorf("LayoutResolve empty = %v", got)
 	}
-	check("total zero", 0, []LayoutEdge{fixed(10)}, []int{10})
-	check("single fixed", 100, []LayoutEdge{fixed(10)}, []int{10})
-	check("single fraction 1", 100, []LayoutEdge{fraction(1)}, []int{100})
-	check("single fraction 2", 100, []LayoutEdge{fraction(2)}, []int{100})
-	check("single min 20", 100, []LayoutEdge{minFraction(1, 20)}, []int{100})
-	check("single min 120", 100, []LayoutEdge{minFraction(1, 120)}, []int{120})
-	check("two fixed", 100, []LayoutEdge{fixed(10), fixed(20)}, []int{10, 20})
-	check("fixed exceeds", 100, []LayoutEdge{fixed(120), fraction(1)}, []int{120, 1})
-	check("two fraction 1", 100, []LayoutEdge{fraction(1), fraction(1)}, []int{50, 50})
-	check("two fraction 2,1", 100, []LayoutEdge{fraction(2), fraction(1)}, []int{66, 34})
-	check("two fraction 2,2", 100, []LayoutEdge{fraction(2), fraction(2)}, []int{50, 50})
-	check("two fraction 3,1", 100, []LayoutEdge{fraction(3), fraction(1)}, []int{75, 25})
-	check("two fraction 3,1 min 30", 100, []LayoutEdge{fraction(3), minFraction(1, 30)}, []int{70, 30})
-	check("two fraction 1 min 30,3", 100, []LayoutEdge{minFraction(1, 30), fraction(3)}, []int{30, 70})
+	check("total zero", 0, []txcss.LayoutEdge{fixed(10)}, []int{10})
+	check("single fixed", 100, []txcss.LayoutEdge{fixed(10)}, []int{10})
+	check("single fraction 1", 100, []txcss.LayoutEdge{fraction(1)}, []int{100})
+	check("single fraction 2", 100, []txcss.LayoutEdge{fraction(2)}, []int{100})
+	check("single min 20", 100, []txcss.LayoutEdge{minFraction(1, 20)}, []int{100})
+	check("single min 120", 100, []txcss.LayoutEdge{minFraction(1, 120)}, []int{120})
+	check("two fixed", 100, []txcss.LayoutEdge{fixed(10), fixed(20)}, []int{10, 20})
+	check("fixed exceeds", 100, []txcss.LayoutEdge{fixed(120), fraction(1)}, []int{120, 1})
+	check("two fraction 1", 100, []txcss.LayoutEdge{fraction(1), fraction(1)}, []int{50, 50})
+	check("two fraction 2,1", 100, []txcss.LayoutEdge{fraction(2), fraction(1)}, []int{66, 34})
+	check("two fraction 2,2", 100, []txcss.LayoutEdge{fraction(2), fraction(2)}, []int{50, 50})
+	check("two fraction 3,1", 100, []txcss.LayoutEdge{fraction(3), fraction(1)}, []int{75, 25})
+	check("two fraction 3,1 min 30", 100, []txcss.LayoutEdge{fraction(3), minFraction(1, 30)}, []int{70, 30})
+	check("two fraction 1 min 30,3", 100, []txcss.LayoutEdge{minFraction(1, 30), fraction(3)}, []int{30, 70})
 
 	table := []struct {
 		size  int
-		edges []LayoutEdge
+		edges []txcss.LayoutEdge
 		want  []int
 	}{
-		{10, []LayoutEdge{fixed(8), minFraction(0, 2), fixed(4)}, []int{8, 2, 4}},
-		{10, []LayoutEdge{fraction(1), fraction(1), fraction(1)}, []int{3, 3, 4}},
-		{10, []LayoutEdge{fixed(5), fraction(1), fraction(1)}, []int{5, 2, 3}},
-		{10, []LayoutEdge{fraction(2), fraction(1), fraction(1)}, []int{5, 2, 3}},
-		{10, []LayoutEdge{fraction(2), fixed(3), fraction(1)}, []int{4, 3, 3}},
-		{10, []LayoutEdge{fraction(2), fraction(1), fraction(1), fraction(1)}, []int{4, 2, 2, 2}},
-		{10, []LayoutEdge{fraction(4), fraction(1), fraction(1), fraction(1)}, []int{5, 2, 1, 2}},
-		{2, []LayoutEdge{fraction(1), fraction(1), fraction(1)}, []int{1, 1, 1}},
-		{2, []LayoutEdge{minFraction(1, 5), minFraction(1, 4), minFraction(1, 3)}, []int{5, 4, 3}},
-		{18, []LayoutEdge{minFraction(1, 1), fixed(3), minFraction(1, 1), fixed(4), minFraction(1, 1), fixed(5), minFraction(1, 1)}, []int{1, 3, 2, 4, 1, 5, 2}},
+		{10, []txcss.LayoutEdge{fixed(8), minFraction(0, 2), fixed(4)}, []int{8, 2, 4}},
+		{10, []txcss.LayoutEdge{fraction(1), fraction(1), fraction(1)}, []int{3, 3, 4}},
+		{10, []txcss.LayoutEdge{fixed(5), fraction(1), fraction(1)}, []int{5, 2, 3}},
+		{10, []txcss.LayoutEdge{fraction(2), fraction(1), fraction(1)}, []int{5, 2, 3}},
+		{10, []txcss.LayoutEdge{fraction(2), fixed(3), fraction(1)}, []int{4, 3, 3}},
+		{10, []txcss.LayoutEdge{fraction(2), fraction(1), fraction(1), fraction(1)}, []int{4, 2, 2, 2}},
+		{10, []txcss.LayoutEdge{fraction(4), fraction(1), fraction(1), fraction(1)}, []int{5, 2, 1, 2}},
+		{2, []txcss.LayoutEdge{fraction(1), fraction(1), fraction(1)}, []int{1, 1, 1}},
+		{2, []txcss.LayoutEdge{minFraction(1, 5), minFraction(1, 4), minFraction(1, 3)}, []int{5, 4, 3}},
+		{18, []txcss.LayoutEdge{minFraction(1, 1), fixed(3), minFraction(1, 1), fixed(4), minFraction(1, 1), fixed(5), minFraction(1, 1)}, []int{1, 3, 2, 4, 1, 5, 2}},
 	}
 	for _, item := range table {
 		check(fmt.Sprintf("size %d", item.size), item.size, item.edges, item.want)
@@ -671,15 +687,15 @@ func TestMiscLayoutResolve(t *testing.T) {
 
 func TestMiscGetAutoScrollRegions(t *testing.T) {
 	tests := []struct {
-		region Region
+		region txgeom.Region
 		lines  int
-		wantUp Region
-		wantDn Region
+		wantUp txgeom.Region
+		wantDn txgeom.Region
 	}{
-		{Region{X: 0, Y: 0, Width: 100, Height: 20}, 1, Region{X: 0, Y: 0, Width: 100, Height: 1}, Region{X: 0, Y: 19, Width: 100, Height: 1}},
-		{Region{X: 0, Y: 0, Width: 100, Height: 20}, 3, Region{X: 0, Y: 0, Width: 100, Height: 3}, Region{X: 0, Y: 17, Width: 100, Height: 3}},
-		{Region{X: 0, Y: 0, Width: 100, Height: 5}, 3, Region{X: 0, Y: 0, Width: 100, Height: 2}, Region{X: 0, Y: 2, Width: 100, Height: 3}},
-		{Region{X: 0, Y: 0, Width: 100, Height: 5}, 5, Region{X: 0, Y: 0, Width: 100, Height: 2}, Region{X: 0, Y: 2, Width: 100, Height: 3}},
+		{txgeom.Region{X: 0, Y: 0, Width: 100, Height: 20}, 1, txgeom.Region{X: 0, Y: 0, Width: 100, Height: 1}, txgeom.Region{X: 0, Y: 19, Width: 100, Height: 1}},
+		{txgeom.Region{X: 0, Y: 0, Width: 100, Height: 20}, 3, txgeom.Region{X: 0, Y: 0, Width: 100, Height: 3}, txgeom.Region{X: 0, Y: 17, Width: 100, Height: 3}},
+		{txgeom.Region{X: 0, Y: 0, Width: 100, Height: 5}, 3, txgeom.Region{X: 0, Y: 0, Width: 100, Height: 2}, txgeom.Region{X: 0, Y: 2, Width: 100, Height: 3}},
+		{txgeom.Region{X: 0, Y: 0, Width: 100, Height: 5}, 5, txgeom.Region{X: 0, Y: 0, Width: 100, Height: 2}, txgeom.Region{X: 0, Y: 2, Width: 100, Height: 3}},
 	}
 	for _, test := range tests {
 		up, down := GetAutoScrollRegions(test.region, test.lines)
@@ -694,42 +710,42 @@ func TestMiscGetAutoScrollRegions(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscMapGeometryVisibleRegion(t *testing.T) {
-	geometry := MapGeometry{
-		Region: Region{X: 10, Y: 10, Width: 20, Height: 20},
-		Order:  []PaintOrder{{1, 2, 3}},
-		Clip:   Region{X: 15, Y: 15, Width: 20, Height: 20},
+	geometry := txgeom.MapGeometry{
+		Region: txgeom.Region{X: 10, Y: 10, Width: 20, Height: 20},
+		Order:  []txgeom.PaintOrder{{1, 2, 3}},
+		Clip:   txgeom.Region{X: 15, Y: 15, Width: 20, Height: 20},
 	}
-	if got := geometry.VisibleRegion(); got != (Region{X: 15, Y: 15, Width: 15, Height: 15}) {
+	if got := geometry.VisibleRegion(); got != (txgeom.Region{X: 15, Y: 15, Width: 15, Height: 15}) {
 		t.Errorf("VisibleRegion = %v, want {15 15 15 15}", got)
 	}
-	noClip := MapGeometry{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}}
+	noClip := txgeom.MapGeometry{Region: txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}}
 	if got := noClip.VisibleRegion(); !got.IsEmpty() {
 		t.Errorf("VisibleRegion without clip = %v, want empty", got)
 	}
-	disjoint := MapGeometry{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Clip: Region{X: 10, Y: 10, Width: 5, Height: 5}}
+	disjoint := txgeom.MapGeometry{Region: txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, Clip: txgeom.Region{X: 10, Y: 10, Width: 5, Height: 5}}
 	if got := disjoint.VisibleRegion(); !got.IsEmpty() {
 		t.Errorf("VisibleRegion disjoint = %v, want empty", got)
 	}
 }
 
 func TestMiscCoordinate(t *testing.T) {
-	origin := NewCoordinate(3, 4)
+	origin := txgeom.NewCoordinate(3, 4)
 	if origin.Row != 3 || origin.Column != 4 {
 		t.Fatalf("NewCoordinate = %+v", origin)
 	}
-	if got := origin.Left(); got != (Coordinate{Row: 3, Column: 3}) {
+	if got := origin.Left(); got != (txgeom.Coordinate{Row: 3, Column: 3}) {
 		t.Errorf("Left = %+v", got)
 	}
-	if got := origin.Right(); got != (Coordinate{Row: 3, Column: 5}) {
+	if got := origin.Right(); got != (txgeom.Coordinate{Row: 3, Column: 5}) {
 		t.Errorf("Right = %+v", got)
 	}
-	if got := origin.Up(); got != (Coordinate{Row: 2, Column: 4}) {
+	if got := origin.Up(); got != (txgeom.Coordinate{Row: 2, Column: 4}) {
 		t.Errorf("Up = %+v", got)
 	}
-	if got := origin.Down(); got != (Coordinate{Row: 4, Column: 4}) {
+	if got := origin.Down(); got != (txgeom.Coordinate{Row: 4, Column: 4}) {
 		t.Errorf("Down = %+v", got)
 	}
-	if !origin.Equal(Coordinate{Row: 3, Column: 4}) || origin.Equal(Coordinate{Row: 4, Column: 3}) {
+	if !origin.Equal(txgeom.Coordinate{Row: 3, Column: 4}) || origin.Equal(txgeom.Coordinate{Row: 4, Column: 3}) {
 		t.Errorf("Equal incorrect")
 	}
 }
@@ -740,17 +756,17 @@ func TestMiscCoordinate(t *testing.T) {
 
 func TestMiscSpatialMapRegionToGrid(t *testing.T) {
 	tests := []struct {
-		region Region
-		want   []GridCoordinate
+		region txgeom.Region
+		want   []txgeom.GridCoordinate
 	}{
-		{Region{X: 0, Y: 0, Width: 10, Height: 10}, []GridCoordinate{{0, 0}}},
-		{Region{X: 10, Y: 10, Width: 10, Height: 10}, []GridCoordinate{{1, 1}}},
-		{Region{X: 0, Y: 0, Width: 11, Height: 11}, []GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}},
-		{Region{X: 5, Y: 5, Width: 15, Height: 3}, []GridCoordinate{{0, 0}, {1, 0}}},
-		{Region{X: 5, Y: 5, Width: 2, Height: 15}, []GridCoordinate{{0, 0}, {0, 1}}},
+		{txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10}, []txgeom.GridCoordinate{{0, 0}}},
+		{txgeom.Region{X: 10, Y: 10, Width: 10, Height: 10}, []txgeom.GridCoordinate{{1, 1}}},
+		{txgeom.Region{X: 0, Y: 0, Width: 11, Height: 11}, []txgeom.GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}},
+		{txgeom.Region{X: 5, Y: 5, Width: 15, Height: 3}, []txgeom.GridCoordinate{{0, 0}, {1, 0}}},
+		{txgeom.Region{X: 5, Y: 5, Width: 2, Height: 15}, []txgeom.GridCoordinate{{0, 0}, {0, 1}}},
 	}
 	for _, test := range tests {
-		spatialMap := NewSpatialMap[int](10, 10)
+		spatialMap := txgeom.NewSpatialMap[int](10, 10)
 		if width, height := spatialMap.GridSize(); width != 10 || height != 10 {
 			t.Errorf("GridSize = (%d, %d)", width, height)
 		}
@@ -759,28 +775,28 @@ func TestMiscSpatialMapRegionToGrid(t *testing.T) {
 			t.Errorf("RegionToGridCoordinates(%v) = %v, want %v", test.region, got, test.want)
 		}
 	}
-	defaults := NewSpatialMap[int]()
+	defaults := txgeom.NewSpatialMap[int]()
 	if width, height := defaults.GridSize(); width != 100 || height != 20 {
 		t.Errorf("default GridSize = (%d, %d), want (100, 20)", width, height)
 	}
 }
 
 func TestMiscSpatialMapGetValuesInRegion(t *testing.T) {
-	spatialMap := NewSpatialMap[string](20, 10)
-	spatialMap.Insert([]SpatialEntry[string]{
-		{Region: Region{X: 10, Y: 5, Width: 5, Height: 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "foo"},
-		{Region: Region{X: 5, Y: 20, Width: 5, Height: 5}, Offset: Offset{}, Fixed: false, Overlay: false, Value: "bar"},
-		{Region: Region{X: 0, Y: 0, Width: 40, Height: 1}, Offset: Offset{}, Fixed: true, Overlay: false, Value: "title"},
+	spatialMap := txgeom.NewSpatialMap[string](20, 10)
+	spatialMap.Insert([]txgeom.SpatialEntry[string]{
+		{Region: txgeom.Region{X: 10, Y: 5, Width: 5, Height: 5}, Offset: txgeom.Offset{}, Fixed: false, Overlay: false, Value: "foo"},
+		{Region: txgeom.Region{X: 5, Y: 20, Width: 5, Height: 5}, Offset: txgeom.Offset{}, Fixed: false, Overlay: false, Value: "bar"},
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 40, Height: 1}, Offset: txgeom.Offset{}, Fixed: true, Overlay: false, Value: "title"},
 	})
 	tests := []struct {
-		region Region
+		region txgeom.Region
 		want   []string
 	}{
-		{Region{X: 0, Y: 0, Width: 10, Height: 5}, []string{"title", "foo"}},
-		{Region{X: 0, Y: 1, Width: 10, Height: 5}, []string{"title", "foo"}},
-		{Region{X: 0, Y: 10, Width: 10, Height: 5}, []string{"title"}},
-		{Region{X: 0, Y: 20, Width: 10, Height: 5}, []string{"title", "bar"}},
-		{Region{X: 5, Y: 5, Width: 50, Height: 50}, []string{"title", "foo", "bar"}},
+		{txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, []string{"title", "foo"}},
+		{txgeom.Region{X: 0, Y: 1, Width: 10, Height: 5}, []string{"title", "foo"}},
+		{txgeom.Region{X: 0, Y: 10, Width: 10, Height: 5}, []string{"title"}},
+		{txgeom.Region{X: 0, Y: 20, Width: 10, Height: 5}, []string{"title", "bar"}},
+		{txgeom.Region{X: 5, Y: 5, Width: 50, Height: 50}, []string{"title", "foo", "bar"}},
 	}
 	for _, test := range tests {
 		got := spatialMap.GetValuesInRegion(test.region)
@@ -831,11 +847,11 @@ func TestMiscEasing(t *testing.T) {
 		"out_sine":       {0.0, 0.3826834323650898, 0.7071067811865476, 0.9238795325112867, 1.0},
 		"round":          {0.0, 0.0, 1.0, 1.0, 1.0},
 	}
-	if len(Easing) != len(expected) {
-		t.Errorf("len(Easing) = %d, want %d", len(Easing), len(expected))
+	if len(txpycompat.Easing) != len(expected) {
+		t.Errorf("len(Easing) = %d, want %d", len(txpycompat.Easing), len(expected))
 	}
 	for name, values := range expected {
-		function, ok := Easing[name]
+		function, ok := txpycompat.Easing[name]
 		if !ok {
 			t.Errorf("Easing missing %q", name)
 			continue
@@ -844,17 +860,17 @@ func TestMiscEasing(t *testing.T) {
 			miscRequireNear(t, function(point), values[index], 1e-9, fmt.Sprintf("%s(%v)", name, point))
 		}
 	}
-	if _, ok := Easing["does_not_exist"]; ok {
+	if _, ok := txpycompat.Easing["does_not_exist"]; ok {
 		t.Error("Easing unexpectedly has does_not_exist")
 	}
-	if got, ok := GetEasing(DefaultEasing); !ok || got == nil {
-		t.Errorf("GetEasing(%q) returned ok=%v", DefaultEasing, ok)
+	if got, ok := txpycompat.GetEasing(txpycompat.DefaultEasing); !ok || got == nil {
+		t.Errorf("GetEasing(%q) returned ok=%v", txpycompat.DefaultEasing, ok)
 	}
-	if _, ok := GetEasing("nope"); ok {
+	if _, ok := txpycompat.GetEasing("nope"); ok {
 		t.Error("GetEasing(nope) returned ok")
 	}
-	if DefaultEasing != "in_out_cubic" || DefaultScrollEasing != "out_cubic" {
-		t.Errorf("default easings changed: %q, %q", DefaultEasing, DefaultScrollEasing)
+	if txpycompat.DefaultEasing != "in_out_cubic" || txpycompat.DefaultScrollEasing != "out_cubic" {
+		t.Errorf("default easings changed: %q, %q", txpycompat.DefaultEasing, txpycompat.DefaultScrollEasing)
 	}
 }
 
@@ -872,21 +888,21 @@ func TestMiscWidgetNavigationDistance(t *testing.T) {
 	tests := []struct {
 		index     int
 		start     int
-		direction Direction
+		direction txnavigation.Direction
 		wrapAt    int
 		want      int
 	}{
-		{2, 8, DirectionForward, 10, 4},
-		{2, 8, DirectionBackward, 10, 6},
-		{8, 2, DirectionBackward, 10, 4},
-		{8, 2, DirectionForward, 10, 6},
-		{8, 2, DirectionForward, 1234123512, 6},
-		{2, 8, DirectionForward, 11, 5},
-		{2, 8, DirectionForward, 12, 6},
-		{5, 5, DirectionForward, 10, 0},
+		{2, 8, txnavigation.DirectionForward, 10, 4},
+		{2, 8, txnavigation.DirectionBackward, 10, 6},
+		{8, 2, txnavigation.DirectionBackward, 10, 4},
+		{8, 2, txnavigation.DirectionForward, 10, 6},
+		{8, 2, txnavigation.DirectionForward, 1234123512, 6},
+		{2, 8, txnavigation.DirectionForward, 11, 5},
+		{2, 8, txnavigation.DirectionForward, 12, 6},
+		{5, 5, txnavigation.DirectionForward, 10, 0},
 	}
 	for _, test := range tests {
-		if got := GetDirectedDistance(test.index, test.start, test.direction, test.wrapAt); got != test.want {
+		if got := txnavigation.GetDirectedDistance(test.index, test.start, test.direction, test.wrapAt); got != test.want {
 			t.Errorf("GetDirectedDistance(%d, %d, %d, %d) = %d, want %d", test.index, test.start, test.direction, test.wrapAt, got, test.want)
 		}
 	}
@@ -895,20 +911,20 @@ func TestMiscWidgetNavigationDistance(t *testing.T) {
 func TestMiscWidgetNavigationFindEnabled(t *testing.T) {
 	enabled := miscNavCandidate{Disabled: false}
 	disabled := miscNavCandidate{Disabled: true}
-	if got := FindFirstEnabled([]miscNavCandidate{}); got != nil {
+	if got := txnavigation.FindFirstEnabled([]miscNavCandidate{}); got != nil {
 		t.Errorf("FindFirstEnabled empty = %v", got)
 	}
-	if got := FindLastEnabled([]miscNavCandidate{}); got != nil {
+	if got := txnavigation.FindLastEnabled([]miscNavCandidate{}); got != nil {
 		t.Errorf("FindLastEnabled empty = %v", got)
 	}
 	candidates := []miscNavCandidate{disabled, disabled, enabled, enabled}
-	miscRequireIntPtr(t, FindFirstEnabled(candidates), miscNavAnchor(2), "FindFirstEnabled")
-	miscRequireIntPtr(t, FindLastEnabled(candidates), miscNavAnchor(3), "FindLastEnabled")
+	miscRequireIntPtr(t, txnavigation.FindFirstEnabled(candidates), miscNavAnchor(2), "FindFirstEnabled")
+	miscRequireIntPtr(t, txnavigation.FindLastEnabled(candidates), miscNavAnchor(3), "FindLastEnabled")
 	noEnabled := []miscNavCandidate{disabled, disabled}
-	if got := FindFirstEnabled(noEnabled); got != nil {
+	if got := txnavigation.FindFirstEnabled(noEnabled); got != nil {
 		t.Errorf("FindFirstEnabled none = %v", got)
 	}
-	if got := FindLastEnabled(noEnabled); got != nil {
+	if got := txnavigation.FindLastEnabled(noEnabled); got != nil {
 		t.Errorf("FindLastEnabled none = %v", got)
 	}
 }
@@ -921,39 +937,39 @@ func TestMiscWidgetNavigationFindNextEnabled(t *testing.T) {
 	tests := []struct {
 		candidates []miscNavCandidate
 		anchor     *int
-		direction  Direction
+		direction  txnavigation.Direction
 		want       *int
 	}{
-		{[]miscNavCandidate{}, nil, DirectionForward, nil},
-		{[]miscNavCandidate{}, nil, DirectionBackward, nil},
-		{[]miscNavCandidate{E}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, D}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, E}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{D, E}, nil, DirectionForward, miscNavAnchor(1)},
-		{[]miscNavCandidate{D, D, E}, nil, DirectionForward, miscNavAnchor(2)},
-		{[]miscNavCandidate{E}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, E}, nil, DirectionBackward, miscNavAnchor(1)},
-		{[]miscNavCandidate{E, D}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, D, D}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(0), DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), DirectionForward, miscNavAnchor(1)},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), DirectionBackward, miscNavAnchor(1)},
-		{[]miscNavCandidate{D, D, D}, nil, DirectionBackward, nil},
-		{candidateList, miscNavAnchor(0), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(0), DirectionBackward, miscNavAnchor(4)},
-		{candidateList, miscNavAnchor(1), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(1), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(2), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(2), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(3), DirectionForward, miscNavAnchor(4)},
-		{candidateList, miscNavAnchor(3), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(4), DirectionForward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(4), DirectionBackward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(5), DirectionForward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(5), DirectionBackward, miscNavAnchor(4)},
+		{[]miscNavCandidate{}, nil, txnavigation.DirectionForward, nil},
+		{[]miscNavCandidate{}, nil, txnavigation.DirectionBackward, nil},
+		{[]miscNavCandidate{E}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, D}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, E}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{D, E}, nil, txnavigation.DirectionForward, miscNavAnchor(1)},
+		{[]miscNavCandidate{D, D, E}, nil, txnavigation.DirectionForward, miscNavAnchor(2)},
+		{[]miscNavCandidate{E}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, E}, nil, txnavigation.DirectionBackward, miscNavAnchor(1)},
+		{[]miscNavCandidate{E, D}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, D, D}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(0), txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), txnavigation.DirectionForward, miscNavAnchor(1)},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), txnavigation.DirectionBackward, miscNavAnchor(1)},
+		{[]miscNavCandidate{D, D, D}, nil, txnavigation.DirectionBackward, nil},
+		{candidateList, miscNavAnchor(0), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(0), txnavigation.DirectionBackward, miscNavAnchor(4)},
+		{candidateList, miscNavAnchor(1), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(1), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(2), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(2), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(3), txnavigation.DirectionForward, miscNavAnchor(4)},
+		{candidateList, miscNavAnchor(3), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(4), txnavigation.DirectionForward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(4), txnavigation.DirectionBackward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(5), txnavigation.DirectionForward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(5), txnavigation.DirectionBackward, miscNavAnchor(4)},
 	}
 	for index, test := range tests {
-		got := FindNextEnabled(test.candidates, test.anchor, test.direction)
+		got := txnavigation.FindNextEnabled(test.candidates, test.anchor, test.direction)
 		miscRequireIntPtr(t, got, test.want, fmt.Sprintf("FindNextEnabled case %d", index))
 	}
 }
@@ -966,46 +982,46 @@ func TestMiscWidgetNavigationFindNextEnabledNoWrap(t *testing.T) {
 	tests := []struct {
 		candidates []miscNavCandidate
 		anchor     *int
-		direction  Direction
+		direction  txnavigation.Direction
 		want       *int
 	}{
-		{[]miscNavCandidate{}, nil, DirectionForward, nil},
-		{[]miscNavCandidate{}, nil, DirectionBackward, nil},
-		{[]miscNavCandidate{E}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, D}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, E}, nil, DirectionForward, miscNavAnchor(0)},
-		{[]miscNavCandidate{D, E}, nil, DirectionForward, miscNavAnchor(1)},
-		{[]miscNavCandidate{D, D, E}, nil, DirectionForward, miscNavAnchor(2)},
-		{[]miscNavCandidate{E}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, E}, nil, DirectionBackward, miscNavAnchor(1)},
-		{[]miscNavCandidate{E, D}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{E, D, D}, nil, DirectionBackward, miscNavAnchor(0)},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(0), DirectionForward, nil},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), DirectionForward, nil},
-		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), DirectionBackward, nil},
-		{[]miscNavCandidate{D, D, D}, nil, DirectionBackward, nil},
-		{candidateList, miscNavAnchor(0), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(0), DirectionBackward, nil},
-		{candidateList, miscNavAnchor(1), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(1), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(2), DirectionForward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(2), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(3), DirectionForward, miscNavAnchor(4)},
-		{candidateList, miscNavAnchor(3), DirectionBackward, miscNavAnchor(0)},
-		{candidateList, miscNavAnchor(4), DirectionForward, nil},
-		{candidateList, miscNavAnchor(4), DirectionBackward, miscNavAnchor(3)},
-		{candidateList, miscNavAnchor(5), DirectionForward, nil},
-		{candidateList, miscNavAnchor(5), DirectionBackward, miscNavAnchor(4)},
+		{[]miscNavCandidate{}, nil, txnavigation.DirectionForward, nil},
+		{[]miscNavCandidate{}, nil, txnavigation.DirectionBackward, nil},
+		{[]miscNavCandidate{E}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, D}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, E}, nil, txnavigation.DirectionForward, miscNavAnchor(0)},
+		{[]miscNavCandidate{D, E}, nil, txnavigation.DirectionForward, miscNavAnchor(1)},
+		{[]miscNavCandidate{D, D, E}, nil, txnavigation.DirectionForward, miscNavAnchor(2)},
+		{[]miscNavCandidate{E}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, E}, nil, txnavigation.DirectionBackward, miscNavAnchor(1)},
+		{[]miscNavCandidate{E, D}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{E, D, D}, nil, txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(0), txnavigation.DirectionForward, nil},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), txnavigation.DirectionForward, nil},
+		{[]miscNavCandidate{D, D, D}, miscNavAnchor(1), txnavigation.DirectionBackward, nil},
+		{[]miscNavCandidate{D, D, D}, nil, txnavigation.DirectionBackward, nil},
+		{candidateList, miscNavAnchor(0), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(0), txnavigation.DirectionBackward, nil},
+		{candidateList, miscNavAnchor(1), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(1), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(2), txnavigation.DirectionForward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(2), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(3), txnavigation.DirectionForward, miscNavAnchor(4)},
+		{candidateList, miscNavAnchor(3), txnavigation.DirectionBackward, miscNavAnchor(0)},
+		{candidateList, miscNavAnchor(4), txnavigation.DirectionForward, nil},
+		{candidateList, miscNavAnchor(4), txnavigation.DirectionBackward, miscNavAnchor(3)},
+		{candidateList, miscNavAnchor(5), txnavigation.DirectionForward, nil},
+		{candidateList, miscNavAnchor(5), txnavigation.DirectionBackward, miscNavAnchor(4)},
 	}
 	for index, test := range tests {
-		got := FindNextEnabledNoWrap(test.candidates, test.anchor, test.direction)
+		got := txnavigation.FindNextEnabledNoWrap(test.candidates, test.anchor, test.direction)
 		miscRequireIntPtr(t, got, test.want, fmt.Sprintf("FindNextEnabledNoWrap case %d", index))
 	}
 	// withAnchor: when no enabled candidates exist, return the anchor.
 	allEnabled := []miscNavCandidate{E, E, E}
 	for _, start := range []int{0, 1, 2} {
-		for _, direction := range []Direction{DirectionForward, DirectionBackward} {
-			got := FindNextEnabledNoWrap(allEnabled, miscNavAnchor(start), direction, true)
+		for _, direction := range []txnavigation.Direction{txnavigation.DirectionForward, txnavigation.DirectionBackward} {
+			got := txnavigation.FindNextEnabledNoWrap(allEnabled, miscNavAnchor(start), direction, true)
 			miscRequireIntPtr(t, got, miscNavAnchor(start), fmt.Sprintf("withAnchor start=%d dir=%d", start, direction))
 		}
 	}
@@ -1109,7 +1125,7 @@ func TestMiscFuzzySearch(t *testing.T) {
 // filter.go
 // ---------------------------------------------------------------------------
 
-func miscTriplet(t *testing.T, color *rich.Color) rich.ColorTriplet {
+func miscTriplet(t *testing.T, color *richcolor.Color) richcolor.ColorTriplet {
 	t.Helper()
 	if color == nil {
 		t.Fatalf("nil color")
@@ -1132,8 +1148,8 @@ func TestMiscFilters(t *testing.T) {
 	}
 
 	// DimColor: blend white towards black at 0.5 -> 127,127,127.
-	background := rich.ColorFromRGB(0, 0, 0)
-	white := rich.ColorFromRGB(255, 255, 255)
+	background := richcolor.ColorFromRGB(0, 0, 0)
+	white := richcolor.ColorFromRGB(255, 255, 255)
 	dimmed := DimColor(&background, &white, 0.5)
 	triplet := miscTriplet(t, dimmed)
 	if triplet.Red != 127 || triplet.Green != 127 || triplet.Blue != 127 {
@@ -1151,15 +1167,15 @@ func TestMiscFilters(t *testing.T) {
 	if dimFilter.DimFactor != 0.5 {
 		t.Errorf("NewDimFilter default factor = %v", dimFilter.DimFactor)
 	}
-	fg := rich.ColorFromRGB(255, 255, 255)
-	bg := rich.ColorFromRGB(0, 0, 255)
-	dimStyle := rich.NewStyle(rich.WithColor(fg), rich.WithBgcolor(bg), rich.WithDim(true))
-	plainStyle := rich.NewStyle(rich.WithColor(fg))
-	segments := []rich.Segment{
+	fg := richcolor.ColorFromRGB(255, 255, 255)
+	bg := richcolor.ColorFromRGB(0, 0, 255)
+	dimStyle := richstyle.NewStyle(richstyle.WithColor(fg), richstyle.WithBgcolor(bg), richstyle.WithDim(true))
+	plainStyle := richstyle.NewStyle(richstyle.WithColor(fg))
+	segments := []richcore.Segment{
 		{Text: "Hello, World!", Style: &dimStyle},
 		{Text: "plain", Style: &plainStyle},
 	}
-	backgroundTextual := Color{R: 0, G: 0, B: 0, A: 1}
+	backgroundTextual := txcolor.Color{R: 0, G: 0, B: 0, A: 1}
 	filtered := dimFilter.Apply(segments, backgroundTextual)
 	if len(filtered) != 2 {
 		t.Fatalf("DimFilter.Apply len = %d", len(filtered))
@@ -1190,10 +1206,10 @@ func TestMiscFilters(t *testing.T) {
 	}
 
 	// NoColor removes colors but keeps control codes and nil styles.
-	red := rich.ColorFromRGB(255, 0, 0)
-	colorStyle := rich.NewStyle(rich.WithColor(red), rich.WithBgcolor(red))
+	red := richcolor.ColorFromRGB(255, 0, 0)
+	colorStyle := richstyle.NewStyle(richstyle.WithColor(red), richstyle.WithBgcolor(red))
 	noColor := NewNoColor()
-	noColorSegments := noColor.Apply([]rich.Segment{
+	noColorSegments := noColor.Apply([]richcore.Segment{
 		{Text: "nil", Style: nil},
 		{Text: "colored", Style: &colorStyle},
 	}, backgroundTextual)
@@ -1206,8 +1222,8 @@ func TestMiscFilters(t *testing.T) {
 
 	// Monochrome converts colors to grayscale.
 	mono := NewMonochrome()
-	monoStyle := rich.NewStyle(rich.WithColor(rich.ColorFromRGB(255, 0, 0)))
-	monoResult := mono.Apply([]rich.Segment{{Text: "red", Style: &monoStyle}}, backgroundTextual)
+	monoStyle := richstyle.NewStyle(richstyle.WithColor(richcolor.ColorFromRGB(255, 0, 0)))
+	monoResult := mono.Apply([]richcore.Segment{{Text: "red", Style: &monoStyle}}, backgroundTextual)
 	if len(monoResult) != 1 || monoResult[0].Style == nil {
 		t.Fatalf("Monochrome.Apply = %v", monoResult)
 	}
@@ -1223,39 +1239,39 @@ func TestMiscFilters(t *testing.T) {
 	}
 
 	// ANSIToTruecolor: 8-bit color with dim must not crash (issue 5946).
-	ansiFilter := NewANSIToTruecolor(rich.Monokai)
-	testColor := rich.ColorFromAnsi(253)
-	testStyle := rich.NewStyle(rich.WithColor(testColor), rich.WithDim(true))
-	ansiSegments := []rich.Segment{{Text: "This should not crash", Style: &testStyle}}
-	newSegments := ansiFilter.Apply(ansiSegments, Color{R: 0, G: 0, B: 0, A: 1})
+	ansiFilter := NewANSIToTruecolor(richcolor.Monokai)
+	testColor := richcolor.ColorFromAnsi(253)
+	testStyle := richstyle.NewStyle(richstyle.WithColor(testColor), richstyle.WithDim(true))
+	ansiSegments := []richcore.Segment{{Text: "This should not crash", Style: &testStyle}}
+	newSegments := ansiFilter.Apply(ansiSegments, txcolor.Color{R: 0, G: 0, B: 0, A: 1})
 	if len(newSegments) != 1 || newSegments[0].Style == nil {
 		t.Fatalf("ANSIToTruecolor.Apply = %v", newSegments)
 	}
 	if newSegments[0].Style.Color == nil || !newSegments[0].Style.Color.HasTriplet {
 		t.Errorf("ANSIToTruecolor did not produce truecolor: %+v", newSegments[0].Style.Color)
 	}
-	if ansiFilter.TerminalTheme() != rich.Monokai {
+	if ansiFilter.TerminalTheme() != richcolor.Monokai {
 		t.Errorf("ANSIToTruecolor.TerminalTheme = %v", ansiFilter.TerminalTheme())
 	}
-	// Nil theme defaults to rich.DefaultTerminalTheme.
-	if defaultFilter := NewANSIToTruecolor(nil); defaultFilter.TerminalTheme() != rich.DefaultTerminalTheme {
+	// Nil theme defaults to richcolor.DefaultTerminalTheme.
+	if defaultFilter := NewANSIToTruecolor(nil); defaultFilter.TerminalTheme() != richcolor.DefaultTerminalTheme {
 		t.Errorf("nil theme default = %v", defaultFilter.TerminalTheme())
 	}
 	// Standard ANSI color becomes truecolor.
-	standardColor := rich.ColorFromAnsi(1)
-	standardStyle := rich.NewStyle(rich.WithColor(standardColor))
+	standardColor := richcolor.ColorFromAnsi(1)
+	standardStyle := richstyle.NewStyle(richstyle.WithColor(standardColor))
 	converted := ansiFilter.TruecolorStyle(standardStyle, &background)
 	if converted.Color == nil || !converted.Color.HasTriplet {
 		t.Errorf("TruecolorStyle standard color = %+v", converted.Color)
 	}
 	// Style with triplet is unchanged.
-	truecolorStyle := rich.NewStyle(rich.WithColor(rich.ColorFromRGB(1, 2, 3)))
+	truecolorStyle := richstyle.NewStyle(richstyle.WithColor(richcolor.ColorFromRGB(1, 2, 3)))
 	unchanged := ansiFilter.TruecolorStyle(truecolorStyle, &background)
 	if unchanged.Color == nil || unchanged.Color.Triplet.Red != 1 {
 		t.Errorf("TruecolorStyle changed a truecolor: %+v", unchanged.Color)
 	}
 	// Nil style segments pass through.
-	nilSegments := ansiFilter.Apply([]rich.Segment{{Text: "x", Style: nil}}, Color{})
+	nilSegments := ansiFilter.Apply([]richcore.Segment{{Text: "x", Style: nil}}, txcolor.Color{})
 	if len(nilSegments) != 1 || nilSegments[0].Style != nil {
 		t.Errorf("ANSIToTruecolor nil style = %v", nilSegments)
 	}
@@ -1478,17 +1494,17 @@ func TestMiscGenerateDatetimeFilename(t *testing.T) {
 		{"a<>?*|", ".x", "%Y", "a______2023.x"},
 	}
 	for _, test := range tests {
-		got := GenerateDatetimeFilenameAt(now, test.prefix, test.suffix, test.format)
+		got := txpycompat.GenerateDatetimeFilenameAt(now, test.prefix, test.suffix, test.format)
 		if got != test.want {
 			t.Errorf("GenerateDatetimeFilenameAt(%q, %q, %q) = %q, want %q", test.prefix, test.suffix, test.format, got, test.want)
 		}
 	}
 	// No microseconds: ISO format omits the fractional part.
 	noMicro := time.Date(2023, 1, 2, 3, 4, 5, 0, time.Local)
-	if got := GenerateDatetimeFilenameAt(noMicro, "foo", ".txt", ""); got != "foo_2023-01-02T03_04_05.txt" {
+	if got := txpycompat.GenerateDatetimeFilenameAt(noMicro, "foo", ".txt", ""); got != "foo_2023-01-02T03_04_05.txt" {
 		t.Errorf("isoformat without microseconds = %q", got)
 	}
-	generated := GenerateDatetimeFilename("prefix", ".suffix", "%Y")
+	generated := txpycompat.GenerateDatetimeFilename("prefix", ".suffix", "%Y")
 	if !strings.HasPrefix(generated, "prefix_") || !strings.HasSuffix(generated, ".suffix") {
 		t.Errorf("GenerateDatetimeFilename = %q", generated)
 	}
@@ -1596,12 +1612,12 @@ func TestMiscMakePathObjectRelative(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscHorizontalPad(t *testing.T) {
-	console := rich.NewConsole(rich.WithWidth(10), rich.WithColorSystem(nil))
+	console := richconsole.NewConsole(richconsole.WithWidth(10), richconsole.WithColorSystem(nil))
 	options := console.Options()
-	padStyle := rich.NewStyle(rich.WithBgcolor(rich.ColorFromRGB(255, 0, 0)))
+	padStyle := richstyle.NewStyle(richstyle.WithBgcolor(richcolor.ColorFromRGB(255, 0, 0)))
 
 	// Measure adds left + right padding.
-	padded := NewHorizontalPad(rich.NewText("hello"), 2, 3, padStyle, rich.JustifyLeft)
+	padded := txrender.NewHorizontalPad(richcore.NewText("hello"), 2, 3, padStyle, richgeometry.JustifyLeft)
 	measurement := padded.Measure(console, options)
 	if measurement.Minimum != 10 || measurement.Maximum != 10 {
 		t.Errorf("HorizontalPad.Measure = %+v, want minimum=10 maximum=10", measurement)
@@ -1609,39 +1625,39 @@ func TestMiscHorizontalPad(t *testing.T) {
 
 	// Render aligns each line independently (oracle from Python textual).
 	tests := []struct {
-		justify rich.JustifyMethod
+		justify richgeometry.JustifyMethod
 		want    string
 	}{
-		{rich.JustifyLeft, "  hi      \n"},
-		{rich.JustifyCenter, "   hi     \n"},
-		{rich.JustifyRight, "     hi   \n"},
+		{richgeometry.JustifyLeft, "  hi      \n"},
+		{richgeometry.JustifyCenter, "   hi     \n"},
+		{richgeometry.JustifyRight, "     hi   \n"},
 	}
 	for _, test := range tests {
-		pad := NewHorizontalPad(rich.NewText("hi"), 2, 3, padStyle, test.justify)
+		pad := txrender.NewHorizontalPad(richcore.NewText("hi"), 2, 3, padStyle, test.justify)
 		segments := pad.Render(console, options)
 		if got := miscSegmentsText(segments); got != test.want {
 			t.Errorf("HorizontalPad(%s).Render = %q, want %q", test.justify, got, test.want)
 		}
 	}
 	// Wrapping renderable.
-	wide := NewHorizontalPad(rich.NewText("hello world"), 1, 1, padStyle, rich.JustifyLeft)
+	wide := txrender.NewHorizontalPad(richcore.NewText("hello world"), 1, 1, padStyle, richgeometry.JustifyLeft)
 	segments := wide.Render(console, options)
 	if got := miscSegmentsText(segments); got != " hello    \n world    \n" {
 		t.Errorf("HorizontalPad wrapping = %q", got)
 	}
 
 	// render.Measure: strings use cell width; nil container uses default.
-	if got := Measure(console, "hello", 10, nil); got != 5 {
+	if got := txrender.Measure(console, "hello", 10, nil); got != 5 {
 		t.Errorf("Measure(string) = %d, want 5", got)
 	}
-	if got := Measure(console, "木", 10, nil); got != 2 {
+	if got := txrender.Measure(console, "木", 10, nil); got != 2 {
 		t.Errorf("Measure(wide string) = %d, want 2", got)
 	}
 	containerWidth := 20
-	if got := Measure(console, rich.NewText("hello"), 10, &containerWidth); got != 5 {
+	if got := txrender.Measure(console, richcore.NewText("hello"), 10, &containerWidth); got != 5 {
 		t.Errorf("Measure(Text) = %d, want 5", got)
 	}
-	if got := Measure(console, struct{}{}, 10, nil); got != 10 {
+	if got := txrender.Measure(console, struct{}{}, 10, nil); got != 10 {
 		t.Errorf("Measure(unmeasurable) = %d, want default 10", got)
 	}
 }
@@ -1689,7 +1705,7 @@ func TestMiscMessages(t *testing.T) {
 	if !updateA.CanReplace(updateA2) || updateA.CanReplace(updateB) {
 		t.Error("Update.CanReplace incorrect")
 	}
-	region := Region{X: 1, Y: 2, Width: 3, Height: 4}
+	region := txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}
 	scrollTo := NewScrollToRegion(region)
 	if scrollTo.Region != region || scrollTo.Bubble() {
 		t.Errorf("ScrollToRegion = %+v", scrollTo)
@@ -2275,17 +2291,17 @@ func TestMiscWalkDepthAndBreadth(t *testing.T) {
 type miscSelectableNode struct {
 	DOMNode
 	Order        [2]int
-	SelectRegion Region
+	SelectRegion txgeom.Region
 	Container    bool
 	Selectable   bool
 }
 
-func (n *miscSelectableNode) IsContainer() bool      { return n.Container }
-func (n *miscSelectableNode) AllowSelect() bool      { return n.Selectable }
-func (n *miscSelectableNode) ContentRegion() Region  { return n.SelectRegion }
-func (n *miscSelectableNode) SelectionOrder() [2]int { return n.Order }
+func (n *miscSelectableNode) IsContainer() bool            { return n.Container }
+func (n *miscSelectableNode) AllowSelect() bool            { return n.Selectable }
+func (n *miscSelectableNode) ContentRegion() txgeom.Region { return n.SelectRegion }
+func (n *miscSelectableNode) SelectionOrder() [2]int       { return n.Order }
 
-func newMiscSelectableNode(id string, order int, region Region, container, selectable bool) *miscSelectableNode {
+func newMiscSelectableNode(id string, order int, region txgeom.Region, container, selectable bool) *miscSelectableNode {
 	node := &miscSelectableNode{
 		Order:        [2]int{order, 0},
 		SelectRegion: region,
@@ -2297,11 +2313,11 @@ func newMiscSelectableNode(id string, order int, region Region, container, selec
 }
 
 func TestMiscWalkSelectableWidgets(t *testing.T) {
-	root := newMiscSelectableNode("root", 0, Region{X: 0, Y: 0, Width: 20, Height: 20}, true, false)
-	c2 := newMiscSelectableNode("c2", 1, Region{X: 10, Y: 0, Width: 5, Height: 5}, false, true)
-	c1 := newMiscSelectableNode("c1", 2, Region{X: 0, Y: 0, Width: 5, Height: 5}, false, true)
-	c3 := newMiscSelectableNode("c3", 3, Region{X: 10, Y: 10, Width: 5, Height: 5}, true, true)
-	c4 := newMiscSelectableNode("c4", 0, Region{X: 10, Y: 10, Width: 5, Height: 5}, false, true)
+	root := newMiscSelectableNode("root", 0, txgeom.Region{X: 0, Y: 0, Width: 20, Height: 20}, true, false)
+	c2 := newMiscSelectableNode("c2", 1, txgeom.Region{X: 10, Y: 0, Width: 5, Height: 5}, false, true)
+	c1 := newMiscSelectableNode("c1", 2, txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, false, true)
+	c3 := newMiscSelectableNode("c3", 3, txgeom.Region{X: 10, Y: 10, Width: 5, Height: 5}, true, true)
+	c4 := newMiscSelectableNode("c4", 0, txgeom.Region{X: 10, Y: 10, Width: 5, Height: 5}, false, true)
 	miscMustAddChild(t, root, c2)
 	miscMustAddChild(t, root, c1)
 	miscMustAddChild(t, root, c3)
@@ -2310,7 +2326,7 @@ func TestMiscWalkSelectableWidgets(t *testing.T) {
 	// Without containers, each selectable widget is yielded in selection
 	// order; containers themselves are not selectable.
 	var order []any
-	for node := range WalkSelectableWidgets(root, NewShape(nil), nil) {
+	for node := range WalkSelectableWidgets(root, txgeom.NewShape(nil), nil) {
 		order = append(order, node)
 	}
 	if got := miscNodeIDs(order); !reflect.DeepEqual(got, []string{"c2", "c1", "c4"}) {
@@ -2319,7 +2335,7 @@ func TestMiscWalkSelectableWidgets(t *testing.T) {
 
 	// With root in containers, children are filtered by selection bounds.
 	containers := map[*DOMNode]struct{}{domNodeOf(root): {}}
-	bounds := NewShape([]Region{{X: 0, Y: 0, Width: 5, Height: 5}})
+	bounds := txgeom.NewShape([]txgeom.Region{{X: 0, Y: 0, Width: 5, Height: 5}})
 	var filtered []any
 	for node := range WalkSelectableWidgets(root, bounds, containers) {
 		filtered = append(filtered, node)
@@ -2329,7 +2345,7 @@ func TestMiscWalkSelectableWidgets(t *testing.T) {
 	}
 
 	// Nil root yields nothing.
-	for range WalkSelectableWidgets(nil, NewShape(nil), nil) {
+	for range WalkSelectableWidgets(nil, txgeom.NewShape(nil), nil) {
 		t.Error("WalkSelectableWidgets(nil) yielded")
 	}
 }
@@ -2444,7 +2460,7 @@ func newMiscWorkerApp() *miscWorkerApp {
 func TestMiscAppGetter(t *testing.T) {
 	app := newMiscWorkerApp()
 	// From the active app context variable.
-	ctx := ActiveApp.Set(context.Background(), app)
+	ctx := txappctx.ActiveApp.Set(context.Background(), app)
 	got, err := NewApp().Get(ctx, nil)
 	if err != nil || got != app {
 		t.Errorf("AppGetter from context = %v, %v", got, err)
@@ -2471,7 +2487,7 @@ func TestMiscAppGetter(t *testing.T) {
 	if _, err := NewApp().Get(context.Background(), nil); err == nil {
 		t.Error("AppGetter expected NoActiveAppError")
 	} else {
-		var noApp *NoActiveAppError
+		var noApp *txappctx.NoActiveAppError
 		if !errors.As(err, &noApp) {
 			t.Errorf("error type %T, want *NoActiveAppError", err)
 		}
@@ -2493,7 +2509,7 @@ func TestMiscAppGetter(t *testing.T) {
 
 func TestMiscAwaitRemove(t *testing.T) {
 	var order []int
-	tasks := []Awaitable{
+	tasks := []txreactive.Awaitable{
 		AwaitableFunc(func() error { order = append(order, 1); return nil }),
 		AwaitableFunc(func() error { order = append(order, 2); return nil }),
 	}
@@ -2515,7 +2531,7 @@ func TestMiscAwaitRemove(t *testing.T) {
 	// Errors propagate but post-remove still runs.
 	boom := errors.New("boom")
 	order = nil
-	failing := NewAwaitRemove([]Awaitable{AwaitableFunc(func() error { return boom })}, func() error { order = append(order, 7); return nil })
+	failing := NewAwaitRemove([]txreactive.Awaitable{AwaitableFunc(func() error { return boom })}, func() error { order = append(order, 7); return nil })
 	if err := failing.Await(); !errors.Is(err, boom) {
 		t.Errorf("AwaitRemove error = %v, want boom", err)
 	}
@@ -2675,7 +2691,7 @@ func TestMiscAwaitComplete(t *testing.T) {
 
 func miscWorkSync(a int) (int, error) { return a * 2, nil }
 
-func miscWorkAsync() Awaitable {
+func miscWorkAsync() txreactive.Awaitable {
 	return AwaitableFunc(func() error { return nil })
 }
 
@@ -3388,7 +3404,7 @@ func TestMiscLazyAndReveal(t *testing.T) {
 
 func TestMiscCachedProperty(t *testing.T) {
 	computes := 0
-	property := NewCachedProperty(func() int {
+	property := txpycompat.NewCachedProperty(func() int {
 		computes++
 		return 42
 	})
@@ -3430,12 +3446,12 @@ func TestMiscCachedProperty(t *testing.T) {
 	if property.IsComputed() || property.Get() != 7 {
 		t.Error("SetCompute did not replace compute")
 	}
-	empty := NewCachedProperty[int](nil)
+	empty := txpycompat.NewCachedProperty[int](nil)
 	if empty.Get() != 0 || !empty.IsComputed() {
 		t.Error("nil compute did not return zero")
 	}
-	if fmt.Sprint(cachedPropertyNOTFOUND) != "{}" {
-		t.Errorf("cachedPropertyNOTFOUND = %v", cachedPropertyNOTFOUND)
+	if fmt.Sprint(txpycompat.CachedPropertyNOTFOUND) != "{}" {
+		t.Errorf("cachedPropertyNOTFOUND = %v", txpycompat.CachedPropertyNOTFOUND)
 	}
 }
 
@@ -3458,7 +3474,7 @@ func TestMiscTextualHandler(t *testing.T) {
 	handler.Level = slog.LevelInfo
 	var buf bytes.Buffer
 	app := NewTextualApp(WithAppLogWriter(&buf), WithAppLogLevel(slog.LevelDebug))
-	ctx := WithActiveApp(context.Background(), app)
+	ctx := txappctx.WithActiveApp(context.Background(), app)
 	handler.Emit(ctx, "hello")
 	if !strings.Contains(buf.String(), "hello") {
 		t.Errorf("Emit output = %q", buf.String())
@@ -3582,7 +3598,7 @@ func TestMiscTreeSitter(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscSleeper(t *testing.T) {
-	sleeper := NewSleeper()
+	sleeper := txsleep.NewSleeper()
 	defer sleeper.Close()
 	start := time.Now()
 	sleeper.Sleep(0.01)
@@ -3604,13 +3620,13 @@ func TestMiscSleeper(t *testing.T) {
 	// Close is idempotent.
 	sleeper.Close()
 	sleeper.Close()
-	var nilSleeper *Sleeper
+	var nilSleeper *txsleep.Sleeper
 	nilSleeper.Close()
 }
 
 func TestMiscCheckSleeps(t *testing.T) {
 	var buffer bytes.Buffer
-	if err := CheckSleeps(&buffer); err != nil {
+	if err := txsleep.CheckSleeps(&buffer); err != nil {
 		t.Fatalf("CheckSleeps: %v", err)
 	}
 	output := buffer.String()
@@ -3736,7 +3752,7 @@ func (p *miscPilot) WaitForScheduledAnimations() error {
 
 type miscScreenshotApp struct {
 	title      string
-	sizes      []Size
+	sizes      []txgeom.Size
 	sizesMu    sync.Mutex
 	pilots     []*miscPilot
 	runCalls   int
@@ -3747,7 +3763,7 @@ type miscScreenshotApp struct {
 
 func (a *miscScreenshotApp) Title() string { return a.title }
 
-func (a *miscScreenshotApp) RunScreenshot(size Size, autoPilot func(pilot ScreenshotPilot) error) (string, error) {
+func (a *miscScreenshotApp) RunScreenshot(size txgeom.Size, autoPilot func(pilot ScreenshotPilot) error) (string, error) {
 	a.runCalls++
 	a.sizesMu.Lock()
 	a.sizes = append(a.sizes, size)
@@ -3782,7 +3798,7 @@ func TestMiscTakeSVGScreenshot(t *testing.T) {
 	if svg != `<svg title="My App">` {
 		t.Errorf("svg = %q", svg)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 80, Height: 24}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (txgeom.Size{Width: 80, Height: 24}) {
 		t.Errorf("default size = %v", app.sizes)
 	}
 	if len(app.exported) != 1 || app.exported[0] != "My App:true" {
@@ -3817,7 +3833,7 @@ func TestMiscTakeSVGScreenshot(t *testing.T) {
 	if svg != `<svg title="Custom">` || !runBeforeCalled {
 		t.Errorf("svg=%q runBeforeCalled=%v", svg, runBeforeCalled)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 100, Height: 30}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("size = %v", app.sizes)
 	}
 	if len(app.exported) != 1 || app.exported[0] != "Custom:false" {
@@ -3885,19 +3901,19 @@ func TestMiscScreenshotCacheAndImport(t *testing.T) {
 	defer UnregisterAppImporter(absolute)
 
 	// Cache key is deterministic and ends in .svg.
-	key1, err := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{Width: 80, Height: 24})
+	key1, err := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatalf("screenshotCacheKey: %v", err)
 	}
-	key2, _ := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", Size{Width: 80, Height: 24})
+	key2, _ := screenshotCacheKey(absolute, nil, []string{"a", "b"}, "hover", "Title", txgeom.Size{Width: 80, Height: 24})
 	if key1 != key2 || !strings.HasSuffix(key1, ".svg") || len(key1) != len("0123456789abcdef0123456789abcdef.svg") {
 		t.Errorf("cache key = %q", key1)
 	}
-	key3, _ := screenshotCacheKey(absolute, nil, []string{"a"}, "hover", "Title", Size{Width: 80, Height: 24})
+	key3, _ := screenshotCacheKey(absolute, nil, []string{"a"}, "hover", "Title", txgeom.Size{Width: 80, Height: 24})
 	if key1 == key3 {
 		t.Error("cache key did not depend on press")
 	}
-	if _, cacheErr := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", Size{Width: 80, Height: 24}); cacheErr == nil {
+	if _, cacheErr := screenshotCacheKey(filepath.Join(dir, "missing.py"), nil, nil, "", "", txgeom.Size{Width: 80, Height: 24}); cacheErr == nil {
 		t.Error("screenshotCacheKey missing file expected error")
 	}
 
@@ -3965,7 +3981,7 @@ func TestMiscFormatSVGAndRich(t *testing.T) {
 	if svg != `<svg title="Doc Title">` {
 		t.Errorf("FormatSVG = %q", svg)
 	}
-	if len(app.sizes) != 1 || app.sizes[0] != (Size{Width: 30, Height: 5}) {
+	if len(app.sizes) != 1 || app.sizes[0] != (txgeom.Size{Width: 30, Height: 5}) {
 		t.Errorf("FormatSVG size = %v", app.sizes)
 	}
 	if len(app.pilots) != 1 || !reflect.DeepEqual(app.pilots[0].presses, []string{"a", "b", "x"}) {
@@ -3979,7 +3995,7 @@ func TestMiscFormatSVGAndRich(t *testing.T) {
 	}
 
 	// Rich renders a renderable and returns an SVG.
-	richSVG := Rich(rich.NewText("hello"), map[string]string{"title": "Rich Title", "lines": "5", "columns": "20"})
+	richSVG := Rich(richcore.NewText("hello"), map[string]string{"title": "Rich Title", "lines": "5", "columns": "20"})
 	if !strings.Contains(richSVG, "<svg") || !strings.Contains(richSVG, "Rich&#160;Title") {
 		t.Errorf("Rich SVG = %q", richSVG)
 	}
@@ -4000,38 +4016,38 @@ func TestMiscLoopHelpers(t *testing.T) {
 		value int
 	}
 	var first []pair
-	for flag, value := range LoopFirst(values) {
+	for flag, value := range txpycompat.LoopFirst(values) {
 		first = append(first, pair{flag, value})
 	}
 	if !reflect.DeepEqual(first, []pair{{true, 10}, {false, 20}, {false, 30}}) {
 		t.Errorf("LoopFirst = %v", first)
 	}
 	var last []pair
-	for flag, value := range LoopLast(values) {
+	for flag, value := range txpycompat.LoopLast(values) {
 		last = append(last, pair{flag, value})
 	}
 	if !reflect.DeepEqual(last, []pair{{false, 10}, {false, 20}, {true, 30}}) {
 		t.Errorf("LoopLast = %v", last)
 	}
 	var single [][2]bool
-	for flag := range LoopFirst([]int{1}) {
+	for flag := range txpycompat.LoopFirst([]int{1}) {
 		single = append(single, [2]bool{flag, true})
 	}
 	if len(single) != 1 || !single[0][0] {
 		t.Errorf("LoopFirst single = %v", single)
 	}
-	for flag := range LoopFirst([]int{}) {
+	for flag := range txpycompat.LoopFirst([]int{}) {
 		t.Errorf("LoopFirst empty yielded %v", flag)
 	}
-	for flag := range LoopLast([]int{}) {
+	for flag := range txpycompat.LoopLast([]int{}) {
 		t.Errorf("LoopLast empty yielded %v", flag)
 	}
 
-	var items []LoopItem[int]
-	for item := range LoopFirstLast(values) {
+	var items []txpycompat.LoopItem[int]
+	for item := range txpycompat.LoopFirstLast(values) {
 		items = append(items, item)
 	}
-	wantItems := []LoopItem[int]{
+	wantItems := []txpycompat.LoopItem[int]{
 		{First: true, Last: false, Value: 10},
 		{First: false, Last: false, Value: 20},
 		{First: false, Last: true, Value: 30},
@@ -4039,14 +4055,14 @@ func TestMiscLoopHelpers(t *testing.T) {
 	if !reflect.DeepEqual(items, wantItems) {
 		t.Errorf("LoopFirstLast = %v", items)
 	}
-	singleItems := []LoopItem[int]{}
-	for item := range LoopFirstLast([]int{7}) {
+	singleItems := []txpycompat.LoopItem[int]{}
+	for item := range txpycompat.LoopFirstLast([]int{7}) {
 		singleItems = append(singleItems, item)
 	}
-	if !reflect.DeepEqual(singleItems, []LoopItem[int]{{First: true, Last: true, Value: 7}}) {
+	if !reflect.DeepEqual(singleItems, []txpycompat.LoopItem[int]{{First: true, Last: true, Value: 7}}) {
 		t.Errorf("LoopFirstLast single = %v", singleItems)
 	}
-	for item := range LoopFirstLast([]int{}) {
+	for item := range txpycompat.LoopFirstLast([]int{}) {
 		t.Errorf("LoopFirstLast empty yielded %v", item)
 	}
 
@@ -4056,7 +4072,7 @@ func TestMiscLoopHelpers(t *testing.T) {
 	}
 	collect := func(index, direction int, wrap bool) []step {
 		var steps []step
-		for i, value := range LoopFromIndex(values, index, direction, wrap) {
+		for i, value := range txpycompat.LoopFromIndex(values, index, direction, wrap) {
 			steps = append(steps, step{i, value})
 		}
 		return steps
@@ -4084,7 +4100,7 @@ func TestMiscLoopHelpers(t *testing.T) {
 		}
 	}
 	emptySteps := 0
-	for range LoopFromIndex([]int{}, 0, 1, true) {
+	for range txpycompat.LoopFromIndex([]int{}, 0, 1, true) {
 		emptySteps++
 	}
 	if emptySteps != 0 {
@@ -4097,11 +4113,11 @@ func TestMiscLoopHelpers(t *testing.T) {
 				t.Error("LoopFromIndex invalid direction did not panic")
 			}
 		}()
-		LoopFromIndex(values, 0, 0, true)
+		txpycompat.LoopFromIndex(values, 0, 0, true)
 	}()
 	// loopPyMod handles negatives.
 	for _, test := range []struct{ a, b, want int }{{-1, 3, 2}, {5, 3, 2}, {0, 4, 0}, {-4, 4, 0}} {
-		if got := loopPyMod(test.a, test.b); got != test.want {
+		if got := txpycompat.LoopPyMod(test.a, test.b); got != test.want {
 			t.Errorf("loopPyMod(%d, %d) = %d, want %d", test.a, test.b, got, test.want)
 		}
 	}
@@ -4112,31 +4128,31 @@ func TestMiscLoopHelpers(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscDurationErrors(t *testing.T) {
-	base := NewDurationError("base")
+	base := txduration.NewDurationError("base")
 	if base.Error() != "base" {
 		t.Errorf("DurationError.Error = %q", base.Error())
 	}
-	var nilDurationError *DurationError
+	var nilDurationError *txduration.DurationError
 	if nilDurationError.Error() != "" {
 		t.Errorf("nil DurationError.Error = %q", nilDurationError.Error())
 	}
-	parse := NewDurationParseError("bad")
+	parse := txduration.NewDurationParseError("bad")
 	if parse.Error() != "bad" {
 		t.Errorf("DurationParseError.Error = %q", parse.Error())
 	}
-	var durationError *DurationError
+	var durationError *txduration.DurationError
 	if !errors.As(parse, &durationError) {
 		t.Error("DurationParseError does not unwrap to DurationError")
 	}
-	var nilParse *DurationParseError
+	var nilParse *txduration.DurationParseError
 	if nilParse.Unwrap() != nil {
 		t.Error("nil DurationParseError.Unwrap != nil")
 	}
-	_, err := DurationAsSeconds("300x")
+	_, err := txduration.DurationAsSeconds("300x")
 	if err == nil || err.Error() != "'300x' is not a valid duration." {
 		t.Errorf("invalid duration error = %v", err)
 	}
-	var parseError *DurationParseError
+	var parseError *txduration.DurationParseError
 	if !errors.As(err, &parseError) {
 		t.Errorf("invalid duration error type %T", err)
 	}
@@ -4148,11 +4164,11 @@ func TestMiscDurationErrors(t *testing.T) {
 
 func TestMiscLayoutEdge(t *testing.T) {
 	size := 12
-	edge := NewLayoutEdge(&size, 2, 3)
+	edge := txcss.NewLayoutEdge(&size, 2, 3)
 	if edge.Size == nil || *edge.Size != 12 || edge.Fraction != 2 || edge.MinSize != 3 {
 		t.Errorf("NewLayoutEdge = %+v", edge)
 	}
-	flexible := NewLayoutEdge(nil, 1, 1)
+	flexible := txcss.NewLayoutEdge(nil, 1, 1)
 	if flexible.Size != nil || flexible.Fraction != 1 || flexible.MinSize != 1 {
 		t.Errorf("NewLayoutEdge(nil) = %+v", flexible)
 	}
@@ -4164,27 +4180,27 @@ func TestMiscLayoutEdge(t *testing.T) {
 
 func TestMiscExpandTextTabsFromWidths(t *testing.T) {
 	// No tabs: the original Text is returned unchanged.
-	plain := rich.NewText("no tabs here")
-	if got := ExpandTextTabsFromWidths(plain, nil); got != plain {
+	plain := richcore.NewText("no tabs here")
+	if got := txcells.ExpandTextTabsFromWidths(plain, nil); got != plain {
 		t.Error("ExpandTextTabsFromWidths without tabs did not return original")
 	}
-	if got := ExpandTextTabsFromWidths(nil, []int{4}); got != nil {
+	if got := txcells.ExpandTextTabsFromWidths(nil, []int{4}); got != nil {
 		t.Errorf("ExpandTextTabsFromWidths(nil) = %v", got)
 	}
 	// Tabs expanded using the widths list.
-	line := rich.NewText("\tfoo\tbar")
-	expanded := ExpandTextTabsFromWidths(line, []int{4, 2})
+	line := richcore.NewText("\tfoo\tbar")
+	expanded := txcells.ExpandTextTabsFromWidths(line, []int{4, 2})
 	if expanded.Plain() != "    foo  bar" {
 		t.Errorf("ExpandTextTabsFromWidths = %q, want %q", expanded.Plain(), "    foo  bar")
 	}
 	// Trailing tab.
-	trailing := rich.NewText("a\t")
-	if got := ExpandTextTabsFromWidths(trailing, []int{4}).Plain(); got != "a    " {
+	trailing := richcore.NewText("a\t")
+	if got := txcells.ExpandTextTabsFromWidths(trailing, []int{4}).Plain(); got != "a    " {
 		t.Errorf("trailing tab expansion = %q", got)
 	}
 	// Short widths list falls back to zero-width expansion.
-	short := rich.NewText("\t\tx")
-	if got := ExpandTextTabsFromWidths(short, []int{3}).Plain(); !strings.HasPrefix(got, "   ") {
+	short := richcore.NewText("\t\tx")
+	if got := txcells.ExpandTextTabsFromWidths(short, []int{3}).Plain(); !strings.HasPrefix(got, "   ") {
 		t.Errorf("short widths expansion = %q", got)
 	}
 }
@@ -4194,33 +4210,33 @@ func TestMiscExpandTextTabsFromWidths(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMiscSpatialMapHelpers(t *testing.T) {
-	spatialMap := NewSpatialMap[int](10, 10)
-	direct := spatialMap.RegionToGridCoordinates(Region{X: 0, Y: 0, Width: 11, Height: 11})
-	want := []GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}
+	spatialMap := txgeom.NewSpatialMap[int](10, 10)
+	direct := spatialMap.RegionToGridCoordinates(txgeom.Region{X: 0, Y: 0, Width: 11, Height: 11})
+	want := []txgeom.GridCoordinate{{0, 0}, {0, 1}, {1, 0}, {1, 1}}
 	if !reflect.DeepEqual(direct, want) {
 		t.Errorf("regionToGridCoordinates = %v, want %v", direct, want)
 	}
-	if got := spatialFloorDiv(-1, 10); got != -1 {
+	if got := txgeom.SpatialFloorDiv(-1, 10); got != -1 {
 		t.Errorf("spatialFloorDiv(-1, 10) = %d, want -1", got)
 	}
-	if got := spatialFloorDiv(-10, 10); got != -1 {
+	if got := txgeom.SpatialFloorDiv(-10, 10); got != -1 {
 		t.Errorf("spatialFloorDiv(-10, 10) = %d, want -1", got)
 	}
-	if got := spatialFloorDiv(19, 10); got != 1 {
+	if got := txgeom.SpatialFloorDiv(19, 10); got != 1 {
 		t.Errorf("spatialFloorDiv(19, 10) = %d, want 1", got)
 	}
 	// Overlay entries don't contribute to TotalRegion; fixed entries are always
 	// returned.
-	other := NewSpatialMap[string](10, 10)
-	other.Insert([]SpatialEntry[string]{
-		{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Value: "a"},
-		{Region: Region{X: 0, Y: 0, Width: 5, Height: 5}, Overlay: true, Value: "overlay"},
-		{Region: Region{X: 100, Y: 100, Width: 5, Height: 5}, Fixed: true, Value: "fixed"},
+	other := txgeom.NewSpatialMap[string](10, 10)
+	other.Insert([]txgeom.SpatialEntry[string]{
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, Value: "a"},
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}, Overlay: true, Value: "overlay"},
+		{Region: txgeom.Region{X: 100, Y: 100, Width: 5, Height: 5}, Fixed: true, Value: "fixed"},
 	})
-	if other.TotalRegion != (Region{X: 0, Y: 0, Width: 5, Height: 5}) {
+	if other.TotalRegion != (txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}) {
 		t.Errorf("TotalRegion = %v, want region of non-overlay entries", other.TotalRegion)
 	}
-	got := other.GetValuesInRegion(Region{X: 0, Y: 0, Width: 5, Height: 5})
+	got := other.GetValuesInRegion(txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5})
 	if !reflect.DeepEqual(got, []string{"fixed", "a", "overlay"}) && !reflect.DeepEqual(got, []string{"fixed", "overlay", "a"}) {
 		t.Errorf("GetValuesInRegion = %v", got)
 	}
@@ -4232,9 +4248,11 @@ func TestMiscSpatialMapHelpers(t *testing.T) {
 
 type miscMethodSelectable struct{}
 
-func (miscMethodSelectable) IsContainer() bool      { return true }
-func (miscMethodSelectable) AllowSelect() bool      { return false }
-func (miscMethodSelectable) ContentRegion() Region  { return Region{X: 1, Y: 2, Width: 3, Height: 4} }
+func (miscMethodSelectable) IsContainer() bool { return true }
+func (miscMethodSelectable) AllowSelect() bool { return false }
+func (miscMethodSelectable) ContentRegion() txgeom.Region {
+	return txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}
+}
 func (miscMethodSelectable) SelectionOrder() [2]int { return [2]int{7, 3} }
 
 func TestMiscWalkTypedHelpers(t *testing.T) {
@@ -4246,7 +4264,7 @@ func TestMiscWalkTypedHelpers(t *testing.T) {
 	if walkAllowSelect(method) {
 		t.Error("walkAllowSelect(method) = true")
 	}
-	if region, ok := walkContentRegion(method); !ok || region != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
+	if region, ok := walkContentRegion(method); !ok || region != (txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("walkContentRegion(method) = %v, %v", region, ok)
 	}
 	if order := walkSelectionOrder(method); order != [2]int{7, 3} {
@@ -4309,72 +4327,72 @@ func TestMiscWalkTypedHelpers(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 type miscBoxCall struct {
-	size       Size
-	viewport   Size
+	size       txgeom.Size
+	viewport   txgeom.Size
 	widthFrac  *big.Rat
 	heightFrac *big.Rat
 	greedy     bool
 }
 
 type miscBoxWidget struct {
-	styles *RenderStyles
+	styles *txcss.RenderStyles
 	calls  []miscBoxCall
-	fn     func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error)
+	fn     func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error)
 }
 
-func (w *miscBoxWidget) Styles() *RenderStyles { return w.styles }
+func (w *miscBoxWidget) Styles() *txcss.RenderStyles { return w.styles }
 
-func (w *miscBoxWidget) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (w *miscBoxWidget) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
 	w.calls = append(w.calls, miscBoxCall{
 		size:       size,
 		viewport:   viewport,
-		widthFrac:  ratClone(widthFraction),
-		heightFrac: ratClone(heightFraction),
+		widthFrac:  txrender.RatClone(widthFraction),
+		heightFrac: txrender.RatClone(heightFraction),
 		greedy:     greedy,
 	})
 	if w.fn != nil {
 		return w.fn(size, viewport, widthFraction, heightFraction, greedy)
 	}
-	return NewBoxModel(widthFraction, heightFraction, Spacing{}), nil
+	return txrender.NewBoxModel(widthFraction, heightFraction, txgeom.Spacing{}), nil
 }
 
-func miscBoxScalar(t *testing.T, value string) *Scalar {
+func miscBoxScalar(t *testing.T, value string) *txcssscalar.Scalar {
 	t.Helper()
-	scalar, err := ParseScalar(value)
+	scalar, err := txcssscalar.ParseScalar(value)
 	if err != nil {
 		t.Fatalf("ParseScalar(%q): %v", value, err)
 	}
 	return &scalar
 }
 
-func miscStylesWith(configure func(*Styles)) *RenderStyles {
-	base := NewStyles()
+func miscStylesWith(configure func(*txcss.Styles)) *txcss.RenderStyles {
+	base := txcss.NewStyles()
 	configure(base)
-	return NewRenderStyles(nil, base, NewStyles())
+	return txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 }
 
 func TestMiscResolveBoxModels(t *testing.T) {
-	if config := DefaultResolveBoxModelsConfig(); config.ResolveDimension != "width" || !config.Greedy {
+	if config := txcss.DefaultResolveBoxModelsConfig(); config.ResolveDimension != "width" || !config.Greedy {
 		t.Errorf("DefaultResolveBoxModelsConfig = %+v", config)
 	}
-	config := DefaultResolveBoxModelsConfig()
-	for _, option := range []ResolveBoxModelsOption{WithResolveDimension("height"), WithResolveGreedy(false)} {
+	config := txcss.DefaultResolveBoxModelsConfig()
+	for _, option := range []txcss.ResolveBoxModelsOption{txcss.WithResolveDimension("height"), txcss.WithResolveGreedy(false)} {
 		option(&config)
 	}
 	if config.ResolveDimension != "height" || config.Greedy {
 		t.Errorf("ResolveBoxModels options = %+v", config)
 	}
 
-	viewport := Size{Width: 80, Height: 24}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 
 	// Fixed dimensions (no fractions).
 	t.Run("fixed", func(t *testing.T) {
-		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("10") })}
-		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("20") })}
-		results, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
-			[]BoxModelProvider{w1, w2},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("10") })}
+		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("20") })}
+		results, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
+			[]txcss.BoxModelProvider{w1, w2},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4382,10 +4400,10 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		if len(results) != 2 {
 			t.Fatalf("results = %v", results)
 		}
-		if !results[0].Equal(BoxModel{Width: miscRat(60), Height: miscRat(20), Margin: Spacing{}}) {
+		if !results[0].Equal(txrender.BoxModel{Width: miscRat(60), Height: miscRat(20), Margin: txgeom.Spacing{}}) {
 			t.Errorf("results[0] = %+v", results[0])
 		}
-		if len(w1.calls) != 1 || w1.calls[0].size != (Size{Width: 60, Height: 20}) || w1.calls[0].viewport != viewport || !w1.calls[0].greedy {
+		if len(w1.calls) != 1 || w1.calls[0].size != (txgeom.Size{Width: 60, Height: 20}) || w1.calls[0].viewport != viewport || !w1.calls[0].greedy {
 			t.Errorf("w1 calls = %+v", w1.calls)
 		}
 		if w1.calls[0].widthFrac.Cmp(miscRat(60)) != 0 || w1.calls[0].heightFrac.Cmp(miscRat(20)) != 0 {
@@ -4396,18 +4414,18 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	// Fixed dimensions with per-widget margins, margin argument and greedy
 	// option.
 	t.Run("fixed margins", func(t *testing.T) {
-		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) {
+		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) {
 			_ = s.SetWidth("10")
 			if err := s.SetMargin(2); err != nil {
 				t.Fatalf("SetMargin: %v", err)
 			}
 		})}
-		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("20") })}
-		_, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
-			[]BoxModelProvider{w1, w2},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 2, Height: 1},
-			WithResolveGreedy(false),
+		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("20") })}
+		_, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "20")},
+			[]txcss.BoxModelProvider{w1, w2},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 2, Height: 1},
+			txcss.WithResolveGreedy(false),
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4425,12 +4443,12 @@ func TestMiscResolveBoxModels(t *testing.T) {
 
 	// Fraction width: two 1fr widgets share the width.
 	t.Run("fraction width", func(t *testing.T) {
-		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("1fr") })}
-		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("1fr") })}
-		results, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
-			[]BoxModelProvider{w1, w2},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })}
+		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })}
+		results, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
+			[]txcss.BoxModelProvider{w1, w2},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4444,7 +4462,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 			}
 		}
 		for index, result := range results {
-			if !result.Equal(BoxModel{Width: miscRat(30), Height: miscRat(20), Margin: Spacing{}}) {
+			if !result.Equal(txrender.BoxModel{Width: miscRat(30), Height: miscRat(20), Margin: txgeom.Spacing{}}) {
 				t.Errorf("result %d = %+v", index, result)
 			}
 		}
@@ -4452,13 +4470,13 @@ func TestMiscResolveBoxModels(t *testing.T) {
 
 	// Fraction height with resolve_dimension="height".
 	t.Run("fraction height", func(t *testing.T) {
-		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetHeight("1fr") })}
-		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetHeight("1fr") })}
-		results, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
-			[]BoxModelProvider{w1, w2},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
-			WithResolveDimension("height"),
+		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetHeight("1fr") })}
+		w2 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetHeight("1fr") })}
+		results, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "1fr"), miscBoxScalar(t, "1fr")},
+			[]txcss.BoxModelProvider{w1, w2},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
+			txcss.WithResolveDimension("height"),
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4468,7 +4486,7 @@ func TestMiscResolveBoxModels(t *testing.T) {
 				t.Errorf("widget %d fractions = %s, %s; want 60, 10", index, widget.calls[0].widthFrac, widget.calls[0].heightFrac)
 			}
 		}
-		if len(results) != 2 || !results[0].Equal(BoxModel{Width: miscRat(60), Height: miscRat(10), Margin: Spacing{}}) {
+		if len(results) != 2 || !results[0].Equal(txrender.BoxModel{Width: miscRat(60), Height: miscRat(10), Margin: txgeom.Spacing{}}) {
 			t.Errorf("results = %+v", results)
 		}
 	})
@@ -4477,16 +4495,16 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	// fixed widget's width.
 	t.Run("mixed fixed and fraction", func(t *testing.T) {
 		wFixed := &miscBoxWidget{
-			styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("10") }),
-			fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-				return NewBoxModel(miscRat(10), heightFraction, Spacing{}), nil
+			styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("10") }),
+			fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+				return txrender.NewBoxModel(miscRat(10), heightFraction, txgeom.Spacing{}), nil
 			},
 		}
-		wFraction := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("1fr") })}
-		results, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
-			[]BoxModelProvider{wFixed, wFraction},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		wFraction := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })}
+		results, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
+			[]txcss.BoxModelProvider{wFixed, wFraction},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4494,13 +4512,13 @@ func TestMiscResolveBoxModels(t *testing.T) {
 		if len(results) != 2 {
 			t.Fatalf("results = %+v", results)
 		}
-		if !results[0].Equal(BoxModel{Width: miscRat(10), Height: miscRat(20), Margin: Spacing{}}) {
+		if !results[0].Equal(txrender.BoxModel{Width: miscRat(10), Height: miscRat(20), Margin: txgeom.Spacing{}}) {
 			t.Errorf("fixed result = %+v", results[0])
 		}
 		if len(wFraction.calls) != 1 || wFraction.calls[0].widthFrac.Cmp(miscRat(50)) != 0 {
 			t.Errorf("fraction calls = %+v", wFraction.calls)
 		}
-		if !results[1].Equal(BoxModel{Width: miscRat(50), Height: miscRat(20), Margin: Spacing{}}) {
+		if !results[1].Equal(txrender.BoxModel{Width: miscRat(50), Height: miscRat(20), Margin: txgeom.Spacing{}}) {
 			t.Errorf("fraction result = %+v", results[1])
 		}
 	})
@@ -4508,21 +4526,21 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	// Overlay screen widgets are excluded from fraction styles.
 	t.Run("overlay screen", func(t *testing.T) {
 		wOverlay := &miscBoxWidget{
-			styles: miscStylesWith(func(s *Styles) {
+			styles: miscStylesWith(func(s *txcss.Styles) {
 				_ = s.SetWidth("10")
 				if err := s.SetOverlay("screen"); err != nil {
 					t.Fatalf("SetOverlay: %v", err)
 				}
 			}),
-			fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-				return NewBoxModel(miscRat(10), heightFraction, Spacing{}), nil
+			fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+				return txrender.NewBoxModel(miscRat(10), heightFraction, txgeom.Spacing{}), nil
 			},
 		}
-		wFraction := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("1fr") })}
-		_, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
-			[]BoxModelProvider{wOverlay, wFraction},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		wFraction := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("1fr") })}
+		_, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10"), miscBoxScalar(t, "1fr")},
+			[]txcss.BoxModelProvider{wOverlay, wFraction},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4536,15 +4554,15 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	t.Run("error", func(t *testing.T) {
 		boom := errors.New("box error")
 		w := &miscBoxWidget{
-			styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("10") }),
-			fn: func(size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
-				return BoxModel{}, boom
+			styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("10") }),
+			fn: func(size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
+				return txrender.BoxModel{}, boom
 			},
 		}
-		if _, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10")},
-			[]BoxModelProvider{w},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		if _, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10")},
+			[]txcss.BoxModelProvider{w},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		); !errors.Is(err, boom) {
 			t.Errorf("ResolveBoxModels error = %v, want boom", err)
 		}
@@ -4552,11 +4570,11 @@ func TestMiscResolveBoxModels(t *testing.T) {
 
 	// Count is the shortest of dimensions and widgets.
 	t.Run("zip truncation", func(t *testing.T) {
-		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *Styles) { _ = s.SetWidth("10") })}
-		results, err := ResolveBoxModels(
-			[]*Scalar{miscBoxScalar(t, "10")},
-			[]BoxModelProvider{w1, w1},
-			Size{Width: 60, Height: 20}, viewport, Size{Width: 0, Height: 0},
+		w1 := &miscBoxWidget{styles: miscStylesWith(func(s *txcss.Styles) { _ = s.SetWidth("10") })}
+		results, err := txcss.ResolveBoxModels(
+			[]*txcssscalar.Scalar{miscBoxScalar(t, "10")},
+			[]txcss.BoxModelProvider{w1, w1},
+			txgeom.Size{Width: 60, Height: 20}, viewport, txgeom.Size{Width: 0, Height: 0},
 		)
 		if err != nil {
 			t.Fatalf("ResolveBoxModels: %v", err)
@@ -4567,10 +4585,10 @@ func TestMiscResolveBoxModels(t *testing.T) {
 	})
 
 	// Zero or missing fraction unit guard.
-	if unit, err := ResolveFractionUnit(nil, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(10)); err != nil || unit.Cmp(miscRat(1)) != 0 {
+	if unit, err := txcss.ResolveFractionUnit(nil, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, miscRat(10)); err != nil || unit.Cmp(miscRat(1)) != 0 {
 		t.Errorf("ResolveFractionUnit(nil) = %v, %v", unit, err)
 	}
-	if unit, err := ResolveFractionUnit([]*RenderStyles{miscRenderStyles("1fr", nil, nil)}, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, miscRat(0)); err != nil || unit.Cmp(miscRat(1)) != 0 {
+	if unit, err := txcss.ResolveFractionUnit([]*txcss.RenderStyles{miscRenderStyles("1fr", nil, nil)}, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, miscRat(0)); err != nil || unit.Cmp(miscRat(1)) != 0 {
 		t.Errorf("ResolveFractionUnit(0) = %v, %v", unit, err)
 	}
 }
@@ -4781,45 +4799,45 @@ func TestMiscFilterOptions(t *testing.T) {
 	if !NewNoColor().IsEnabled() || NewNoColor(false).IsEnabled() {
 		t.Error("NoColor enabled constructor wrong")
 	}
-	ansi := NewANSIToTruecolor(rich.Monokai, false)
+	ansi := NewANSIToTruecolor(richcolor.Monokai, false)
 	if ansi.IsEnabled() {
 		t.Error("ANSIToTruecolor(false) enabled = true")
 	}
 	// Background color fallback when the style has no background.
-	style := rich.NewStyle(rich.WithColor(rich.ColorFromRGB(255, 255, 255)), rich.WithDim(true))
-	dimmed := DimStyle(style, Color{R: 0, G: 0, B: 0, A: 1}, 0.5)
+	style := richstyle.NewStyle(richstyle.WithColor(richcolor.ColorFromRGB(255, 255, 255)), richstyle.WithDim(true))
+	dimmed := DimStyle(style, txcolor.Color{R: 0, G: 0, B: 0, A: 1}, 0.5)
 	triplet := miscTriplet(t, dimmed.Color)
 	if triplet.Red != 127 || triplet.Green != 127 || triplet.Blue != 127 {
 		t.Errorf("DimStyle default background = %+v", triplet)
 	}
 	// DimStyle uses an explicit background color when present.
-	explicitBg := rich.NewStyle(rich.WithBgcolor(rich.ColorFromRGB(0, 0, 255)), rich.WithColor(rich.ColorFromRGB(255, 255, 255)), rich.WithDim(true))
-	dimmedExplicit := DimStyle(explicitBg, Color{R: 0, G: 0, B: 0, A: 1}, 0.5)
+	explicitBg := richstyle.NewStyle(richstyle.WithBgcolor(richcolor.ColorFromRGB(0, 0, 255)), richstyle.WithColor(richcolor.ColorFromRGB(255, 255, 255)), richstyle.WithDim(true))
+	dimmedExplicit := DimStyle(explicitBg, txcolor.Color{R: 0, G: 0, B: 0, A: 1}, 0.5)
 	explicitTriplet := miscTriplet(t, dimmedExplicit.Color)
 	if explicitTriplet.Red != 127 || explicitTriplet.Green != 127 || explicitTriplet.Blue != 255 {
 		t.Errorf("DimStyle explicit bg = %+v", explicitTriplet)
 	}
 	// DimStyle with no color does not crash.
-	noColorStyle := rich.NewStyle(rich.WithDim(true))
-	if result := DimStyle(noColorStyle, Color{}, 0.5); result.Dim != nil && *result.Dim {
+	noColorStyle := richstyle.NewStyle(richstyle.WithDim(true))
+	if result := DimStyle(noColorStyle, txcolor.Color{}, 0.5); result.Dim != nil && *result.Dim {
 		t.Error("DimStyle with no color did not clear dim")
 	}
 	// MonochromeStyle with backgrounds.
-	mono := MonochromeStyle(rich.NewStyle(rich.WithBgcolor(rich.ColorFromRGB(0, 255, 0))))
+	mono := MonochromeStyle(richstyle.NewStyle(richstyle.WithBgcolor(richcolor.ColorFromRGB(0, 255, 0))))
 	if mono.Bgcolor == nil {
 		t.Error("MonochromeStyle dropped bgcolor")
 	}
 	// filterColorFromRich with default color and system colors.
-	defaultColor := rich.DefaultColor()
+	defaultColor := richcolor.DefaultColor()
 	if got := filterColorFromRich(&defaultColor); !got.ANSI.Set || got.ANSI.Index != -1 {
 		t.Errorf("filterColorFromRich(default) = %+v", got)
 	}
-	if got := filterColorFromRich(nil); got != Transparent {
+	if got := filterColorFromRich(nil); got != txcolor.Transparent {
 		t.Errorf("filterColorFromRich(nil) = %+v", got)
 	}
 	// NoColor preserves control codes.
 	noColor := NewNoColor()
-	result := noColor.Apply([]rich.Segment{{Text: "x", Control: []rich.ControlCode{rich.NewControlCode(rich.ControlTypeBell)}}}, Color{})
+	result := noColor.Apply([]richcore.Segment{{Text: "x", Control: []richcore.ControlCode{richcore.NewControlCode(richcore.ControlTypeBell)}}}, txcolor.Color{})
 	if len(result) != 1 || len(result[0].Control) != 1 {
 		t.Errorf("NoColor control codes = %+v", result)
 	}
@@ -4967,24 +4985,24 @@ func TestMiscPyStrftime(t *testing.T) {
 		{"trailing %", "trailing %"},
 	}
 	for _, test := range tests {
-		if got := pyStrftime(now, test.format); got != test.want {
+		if got := txpycompat.PyStrftime(now, test.format); got != test.want {
 			t.Errorf("pyStrftime(%q) = %q, want %q", test.format, got, test.want)
 		}
 	}
 	// %z and %Z use the time's zone.
 	utc := time.Date(2023, 1, 2, 15, 4, 5, 0, time.UTC)
-	if got := pyStrftime(utc, "%z %Z"); got != "+0000 UTC" {
+	if got := txpycompat.PyStrftime(utc, "%z %Z"); got != "+0000 UTC" {
 		t.Errorf("pyStrftime UTC = %q", got)
 	}
 	fixed := time.Date(2023, 1, 2, 15, 4, 5, 0, time.FixedZone("TEST", -5*3600-30*60))
-	if got := pyStrftime(fixed, "%z"); got != "-0530" {
+	if got := txpycompat.PyStrftime(fixed, "%z"); got != "-0530" {
 		t.Errorf("pyStrftime negative offset = %q", got)
 	}
 	// pyPadNumber formatting.
-	if got := pyPadNumber(7, 3, false, '0'); got != "007" {
+	if got := txpycompat.PyPadNumber(7, 3, false, '0'); got != "007" {
 		t.Errorf("pyPadNumber = %q", got)
 	}
-	if got := pyPadNumber(7, 3, true, '0'); got != "7" {
+	if got := txpycompat.PyPadNumber(7, 3, true, '0'); got != "7" {
 		t.Errorf("pyPadNumber noPad = %q", got)
 	}
 }

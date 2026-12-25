@@ -10,7 +10,9 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -202,8 +204,8 @@ func osdOptionPrompt(option *Option) string {
 	return ""
 }
 
-func osdMetaStyle(meta map[string]any) rich.Style {
-	return rich.StyleFromMeta(meta)
+func osdMetaStyle(meta map[string]any) richstyle.Style {
+	return richstyle.StyleFromMeta(meta)
 }
 
 // osdRunApp runs an app composed of widgets and calls fn once mounted.
@@ -411,7 +413,7 @@ func TestOptionListEmptyAndInitialHighlightDisabled(t *testing.T) {
 	if empty.HighlightedOption() != nil {
 		t.Fatal("HighlightedOption() should be nil for empty list")
 	}
-	if empty.GetContentWidth(Size{Width: 10, Height: 5}, Size{Width: 10, Height: 5}) != 0 {
+	if empty.GetContentWidth(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}) != 0 {
 		t.Fatal("empty GetContentWidth should be 0")
 	}
 	// First option disabled: highlight should land on the first enabled one.
@@ -1155,7 +1157,7 @@ func TestSelectMountDisplayAndChangedMessages(t *testing.T) {
 			if selectWidget.Overlay().OptionCount() > 0 {
 				first, _ := selectWidget.Overlay().GetOptionAtIndex(0)
 				if first != nil {
-					text, ok := first.Prompt.(*rich.Text)
+					text, ok := first.Prompt.(*richcore.Text)
 					if !ok || text.Plain() != "Select" {
 						t.Errorf("blank overlay option prompt = %#v, want Text('Select')", first.Prompt)
 					}
@@ -1214,7 +1216,7 @@ func TestSelectMountDisplayAndChangedMessages(t *testing.T) {
 				t.Errorf("overlay option 0: %v", err)
 				return
 			}
-			if text, ok := option.Prompt.(*rich.Text); !ok || text.Plain() != "Pick one" {
+			if text, ok := option.Prompt.(*richcore.Text); !ok || text.Plain() != "Pick one" {
 				t.Errorf("overlay blank prompt = %#v, want Text('Pick one')", option.Prompt)
 			}
 		})
@@ -2171,7 +2173,7 @@ func TestDirectoryTreeLabelsAndRendering(t *testing.T) {
 
 	// Unmounted rendering returns the label without an icon prefix.
 	unmounted := NewDirectoryTree(tmp)
-	unmountedLabel := unmounted.RenderLabel(unmounted.Root, rich.NullStyle(), rich.NullStyle())
+	unmountedLabel := unmounted.RenderLabel(unmounted.Root, richstyle.NullStyle(), richstyle.NullStyle())
 	if unmountedLabel == nil {
 		t.Fatal("unmounted RenderLabel returned nil")
 	}
@@ -2184,20 +2186,20 @@ func TestDirectoryTreeLabelsAndRendering(t *testing.T) {
 		_ = app
 		_ = pilot
 		root := tree.Root
-		rootRendered := tree.RenderLabel(root, rich.NullStyle(), rich.NullStyle())
+		rootRendered := tree.RenderLabel(root, richstyle.NullStyle(), richstyle.NullStyle())
 		if got := rootRendered.Plain(); got != DirectoryTreeIconNodeExpanded+filepath.Base(tmp) {
 			t.Errorf("root render = %q, want expanded icon + name", got)
 		}
 		sub := osdFindChild(t, root, "sub")
-		if got := tree.RenderLabel(sub, rich.NullStyle(), rich.NullStyle()).Plain(); got != DirectoryTreeIconNode+"sub" {
+		if got := tree.RenderLabel(sub, richstyle.NullStyle(), richstyle.NullStyle()).Plain(); got != DirectoryTreeIconNode+"sub" {
 			t.Errorf("sub render = %q, want %q", got, DirectoryTreeIconNode+"sub")
 		}
 		file := osdFindChild(t, root, "file.txt")
-		if got := tree.RenderLabel(file, rich.NullStyle(), rich.NullStyle()).Plain(); got != DirectoryTreeIconFile+"file.txt" {
+		if got := tree.RenderLabel(file, richstyle.NullStyle(), richstyle.NullStyle()).Plain(); got != DirectoryTreeIconFile+"file.txt" {
 			t.Errorf("file render = %q, want %q", got, DirectoryTreeIconFile+"file.txt")
 		}
 		hidden := osdFindChild(t, root, ".hidden")
-		if got := tree.RenderLabel(hidden, rich.NullStyle(), rich.NullStyle()).Plain(); got != DirectoryTreeIconFile+".hidden" {
+		if got := tree.RenderLabel(hidden, richstyle.NullStyle(), richstyle.NullStyle()).Plain(); got != DirectoryTreeIconFile+".hidden" {
 			t.Errorf("hidden render = %q, want %q", got, DirectoryTreeIconFile+".hidden")
 		}
 		// DirectoryTree.ProcessLabel treats strings as plain text, not markup.
@@ -2207,7 +2209,7 @@ func TestDirectoryTreeLabelsAndRendering(t *testing.T) {
 		}
 		// Icons may be customised per instance.
 		tree.IconFile = "* "
-		if got := tree.RenderLabel(file, rich.NullStyle(), rich.NullStyle()).Plain(); got != "* file.txt" {
+		if got := tree.RenderLabel(file, richstyle.NullStyle(), richstyle.NullStyle()).Plain(); got != "* file.txt" {
 			t.Errorf("custom icon render = %q, want %q", got, "* file.txt")
 		}
 	})

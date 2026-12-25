@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txansi "github.com/chhongzh/go-textualize/ansi"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
@@ -96,7 +98,7 @@ type stylesCacheRenderConfig struct {
 	padding     *txgeom.Spacing
 	crop        *txgeom.Region
 	opacity     float64
-	ansiTheme   *rich.TerminalTheme
+	ansiTheme   *richcolor.TerminalTheme
 	nativeANSI  bool
 	ctx         context.Context
 }
@@ -128,7 +130,7 @@ func WithStylesCacheOpacity(opacity float64) StylesCacheRenderOption {
 
 // WithStylesCacheANSITheme sets the theme for ANSI colors (Python's
 // ansi_theme).
-func WithStylesCacheANSITheme(theme *rich.TerminalTheme) StylesCacheRenderOption {
+func WithStylesCacheANSITheme(theme *richcolor.TerminalTheme) StylesCacheRenderOption {
 	return func(config *stylesCacheRenderConfig) {
 		if theme != nil {
 			config.ansiTheme = theme
@@ -358,7 +360,7 @@ func (c *StylesCache) RenderLine(
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
 	opacity float64,
-	ansiTheme *rich.TerminalTheme,
+	ansiTheme *richcolor.TerminalTheme,
 	nativeANSI bool,
 ) *txrender.Strip {
 	return c.renderLineWithContext(
@@ -400,9 +402,9 @@ type stylesCacheRowContext struct {
 	borderTitle       *BorderLabelInfo
 	borderSubtitle    *BorderLabelInfo
 	opacity           float64
-	ansiTheme         *rich.TerminalTheme
+	ansiTheme         *richcolor.TerminalTheme
 	nativeANSI        bool
-	linePost          func([]rich.Segment) []rich.Segment
+	linePost          func([]richcore.Segment) []richcore.Segment
 }
 
 // renderLineWithContext implements StylesCache.render_line. ctx is optional
@@ -421,7 +423,7 @@ func (c *StylesCache) renderLineWithContext(
 	borderTitle *BorderLabelInfo,
 	borderSubtitle *BorderLabelInfo,
 	opacity float64,
-	ansiTheme *rich.TerminalTheme,
+	ansiTheme *richcolor.TerminalTheme,
 	nativeANSI bool,
 ) *txrender.Strip {
 	gutter := styles.Gutter()
@@ -449,16 +451,16 @@ func (c *StylesCache) renderLineWithContext(
 		nativeANSI:        nativeANSI,
 	}
 	// linePost applies hatch effects to segments inside the border.
-	rc.linePost = func(segments []rich.Segment) []rich.Segment {
+	rc.linePost = func(segments []richcore.Segment) []richcore.Segment {
 		return stylesCacheLinePost(styles, background, segments)
 	}
 	// post post-processes segments to apply opacity and tint.
-	post := func(segments []rich.Segment) []rich.Segment {
+	post := func(segments []richcore.Segment) []richcore.Segment {
 		return stylesCachePostProcess(ctx, ansiTheme, styles, background, baseBackground, opacity, segments)
 	}
 
 	cacheSimpleStrip := false
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	switch {
 	case (rc.border.Top.Edge != "" && y == 0) || (rc.border.Bottom.Edge != "" && y == rc.height-1):
 		// Draw top or bottom borders (A).
@@ -507,8 +509,8 @@ func (c *StylesCache) storeSimpleStrip(strip *txrender.Strip) {
 func stylesCacheLinePost(
 	styles *txcss.RenderStyles,
 	background txcolor.Color,
-	segments []rich.Segment,
-) []rich.Segment {
+	segments []richcore.Segment,
+) []richcore.Segment {
 	if !styles.HasRule("hatch") {
 		return segments
 	}
@@ -527,7 +529,7 @@ func stylesCacheLinePost(
 	if hatch.Character == " " || hatch.Color.A <= 0 {
 		return segments
 	}
-	hatchStyle := rich.StyleFromColor(
+	hatchStyle := richstyle.StyleFromColor(
 		txrender.StripRichColor(background.Add(hatch.Color)),
 		txrender.StripRichColor(background),
 	)
@@ -537,13 +539,13 @@ func stylesCacheLinePost(
 // stylesCachePostProcess applies tint and opacity to rendered segments.
 func stylesCachePostProcess(
 	ctx context.Context,
-	ansiTheme *rich.TerminalTheme,
+	ansiTheme *richcolor.TerminalTheme,
 	styles *txcss.RenderStyles,
 	background txcolor.Color,
 	baseBackground txcolor.Color,
 	opacity float64,
-	segments []rich.Segment,
-) []rich.Segment {
+	segments []richcore.Segment,
+) []richcore.Segment {
 	theme := ansiTheme
 	if ctx != nil {
 		if app, ok := txappctx.ActiveAppOf(ctx); ok && app != nil {
@@ -563,7 +565,7 @@ func stylesCachePostProcess(
 }
 
 // renderBorderRow renders a top or bottom border line (case A).
-func (rc *stylesCacheRowContext) renderBorderRow() []rich.Segment {
+func (rc *stylesCacheRowContext) renderBorderRow() []richcore.Segment {
 	isTop := rc.y == 0
 	borderEdge := rc.border.Bottom.Edge
 	borderColor := rc.border.Bottom.Color
@@ -579,7 +581,7 @@ func (rc *stylesCacheRowContext) renderBorderRow() []rich.Segment {
 	if isTop {
 		borderLabel = rc.borderTitle
 	}
-	var labelSegments []rich.Segment
+	var labelSegments []richcore.Segment
 	if borderLabel != nil && borderLabel.Content != nil {
 		labelSegments = rc.borderLabelSegments(borderLabel, isTop, borderEdge, borderColorAsStyle, hasLeft, hasRight)
 	}
@@ -602,7 +604,7 @@ func (rc *stylesCacheRowContext) borderLabelSegments(
 	borderEdge txcsstypes.EdgeType,
 	borderColorAsStyle Style,
 	hasLeft, hasRight bool,
-) []rich.Segment {
+) []richcore.Segment {
 	baseLabelBackground := rc.baseBackground.Add(rc.background)
 	labelBackground := txcolor.Transparent
 	if borderLabel.Background.A != 0 {
@@ -630,7 +632,7 @@ func (rc *stylesCacheRowContext) borderLabelSegments(
 }
 
 // renderPaddingRow renders a padding line (case B).
-func (rc *stylesCacheRowContext) renderPaddingRow() []rich.Segment {
+func (rc *stylesCacheRowContext) renderPaddingRow() []richcore.Segment {
 	backgroundRichStyle := rc.inner.RichStyle()
 	leftStyle := NewStyle(WithStyleForeground(
 		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
@@ -640,31 +642,31 @@ func (rc *stylesCacheRowContext) renderPaddingRow() []rich.Segment {
 		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
 	))
 	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	switch {
 	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
-		segments = []rich.Segment{left, txrender.MakeBlank(rc.width-2, backgroundRichStyle), right}
+		segments = []richcore.Segment{left, txrender.MakeBlank(rc.width-2, backgroundRichStyle), right}
 	case rc.border.Left.Edge != "":
-		segments = []rich.Segment{left, txrender.MakeBlank(rc.width-1, backgroundRichStyle)}
+		segments = []richcore.Segment{left, txrender.MakeBlank(rc.width-1, backgroundRichStyle)}
 	case rc.border.Right.Edge != "":
-		segments = []rich.Segment{txrender.MakeBlank(rc.width-1, backgroundRichStyle), right}
+		segments = []richcore.Segment{txrender.MakeBlank(rc.width-1, backgroundRichStyle), right}
 	default:
-		segments = []rich.Segment{txrender.MakeBlank(rc.width, backgroundRichStyle)}
+		segments = []richcore.Segment{txrender.MakeBlank(rc.width, backgroundRichStyle)}
 	}
 	return rc.linePost(segments)
 }
 
 // renderContentRow renders a content line with borders and padding (case C).
-func (rc *stylesCacheRowContext) renderContentRow() []rich.Segment {
+func (rc *stylesCacheRowContext) renderContentRow() []richcore.Segment {
 	contentY := rc.y - rc.gutter.Top
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	if contentY < rc.contentHeight {
 		line := rc.contentLine()
 		line = line.AdjustCellLength(rc.contentWidth, rc.inner.RichStyle())
-		segments = append([]rich.Segment(nil), line.Segments...)
+		segments = append([]richcore.Segment(nil), line.Segments...)
 	} else {
 		segments = append(
-			[]rich.Segment(nil),
+			[]richcore.Segment(nil),
 			txrender.BlankStrip(rc.contentWidth, rc.inner.RichStyle()).Segments...,
 		)
 	}
@@ -693,7 +695,7 @@ func (rc *stylesCacheRowContext) contentLine() *txrender.Strip {
 }
 
 // addContentSideBorders adds the left and right border segments to a row.
-func (rc *stylesCacheRowContext) addContentSideBorders(segments []rich.Segment) []rich.Segment {
+func (rc *stylesCacheRowContext) addContentSideBorders(segments []richcore.Segment) []richcore.Segment {
 	if rc.border.Left.Edge == "" && rc.border.Right.Edge == "" {
 		return segments
 	}
@@ -707,16 +709,16 @@ func (rc *stylesCacheRowContext) addContentSideBorders(segments []rich.Segment) 
 	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
 	switch {
 	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
-		return append(append([]rich.Segment{left}, segments...), right)
+		return append(append([]richcore.Segment{left}, segments...), right)
 	case rc.border.Left.Edge != "":
-		return append([]rich.Segment{left}, segments...)
+		return append([]richcore.Segment{left}, segments...)
 	default:
 		return append(segments, right)
 	}
 }
 
 // renderOutlineRow renders a top or bottom outline line.
-func (rc *stylesCacheRowContext) renderOutlineRow() []rich.Segment {
+func (rc *stylesCacheRowContext) renderOutlineRow() []richcore.Segment {
 	outlineEdge := rc.outline.Bottom.Edge
 	outlineColor := rc.outline.Bottom.Color
 	if rc.y == 0 {
@@ -737,7 +739,7 @@ func (rc *stylesCacheRowContext) renderOutlineRow() []rich.Segment {
 }
 
 // renderOutlineSides renders a left or right outline line.
-func (rc *stylesCacheRowContext) renderOutlineSides(segments []rich.Segment) []rich.Segment {
+func (rc *stylesCacheRowContext) renderOutlineSides(segments []richcore.Segment) []richcore.Segment {
 	leftStyle := NewStyle(WithStyleForeground(rc.baseBackground.Add(rc.outline.Left.Color)))
 	left := GetBox(rc.outline.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
 	rightStyle := NewStyle(WithStyleForeground(rc.baseBackground.Add(rc.outline.Right.Color)))
@@ -745,9 +747,9 @@ func (rc *stylesCacheRowContext) renderOutlineSides(segments []rich.Segment) []r
 	segments = txrender.LineTrim(segments, rc.outline.Left.Edge != "", rc.outline.Right.Edge != "")
 	switch {
 	case rc.outline.Left.Edge != "" && rc.outline.Right.Edge != "":
-		return append(append([]rich.Segment{left}, segments...), right)
+		return append(append([]richcore.Segment{left}, segments...), right)
 	case rc.outline.Left.Edge != "":
-		return append([]rich.Segment{left}, segments...)
+		return append([]richcore.Segment{left}, segments...)
 	default:
 		return append(segments, right)
 	}

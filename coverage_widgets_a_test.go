@@ -11,7 +11,16 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -36,11 +45,11 @@ func (cwaPaletteMethod) DOMEnableCommandPalette() bool { return true }
 
 type cwaDisplayApp struct{}
 
-func (cwaDisplayApp) GetKeyDisplay(binding Binding) string { return "[" + binding.Key + "]" }
+func (cwaDisplayApp) GetKeyDisplay(binding txbinding.Binding) string { return "[" + binding.Key + "]" }
 
 type cwaBadDisplayApp struct{}
 
-func (cwaBadDisplayApp) GetKeyDisplay(binding Binding) int { return 1 }
+func (cwaBadDisplayApp) GetKeyDisplay(binding txbinding.Binding) int { return 1 }
 
 type cwaFocusAppBool struct{ focus bool }
 
@@ -157,7 +166,7 @@ func TestCoverageWidgetsFooterHelpers(t *testing.T) {
 	}
 
 	// GetKeyDisplay.
-	binding := NewBinding("a", "alpha")
+	binding := txbinding.NewBinding("a", "alpha")
 	if got := widgetAppGetKeyDisplay(nil, binding); got != "a" {
 		t.Errorf("GetKeyDisplay nil app = %q", got)
 	}
@@ -419,19 +428,19 @@ func TestCoverageWidgetsFooterWidgets(t *testing.T) {
 	if footerBindingsSignal(&cwaBindingProvider{}) != nil {
 		t.Errorf("provider without signal should be nil")
 	}
-	signal := &Signal[any]{}
+	signal := &txreactive.Signal[any]{}
 	provider := &cwaBindingProvider{signal: signal}
 	if footerBindingsSignal(provider) != signal {
 		t.Errorf("provider signal not returned")
 	}
 
 	footerKey := NewFooterKey("k", "K", "Desc", "act")
-	activeMap := map[string]ActiveBinding{
-		"a":     {Node: footerKey, Binding: NewBinding("a", "alpha"), Enabled: true},
-		"b":     {Node: footerKey, Binding: NewBinding("b", "beta"), Enabled: false},
-		"extra": {Node: footerKey, Binding: NewBinding("e", "extra"), Enabled: true},
+	activeMap := map[string]txbinding.ActiveBinding{
+		"a":     {Node: footerKey, Binding: txbinding.NewBinding("a", "alpha"), Enabled: true},
+		"b":     {Node: footerKey, Binding: txbinding.NewBinding("b", "beta"), Enabled: false},
+		"extra": {Node: footerKey, Binding: txbinding.NewBinding("e", "extra"), Enabled: true},
 	}
-	chainBindings, err := NewBindingsMap(NewBinding("b", "beta"), NewBinding("a", "alpha"), NewBinding("a", "alpha"), NewBinding("missing", "missing"))
+	chainBindings, err := txbinding.NewBindingsMap(txbinding.NewBinding("b", "beta"), txbinding.NewBinding("a", "alpha"), txbinding.NewBinding("a", "alpha"), txbinding.NewBinding("missing", "missing"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -477,24 +486,24 @@ func TestCoverageWidgetsFooterWidgets(t *testing.T) {
 }
 
 type cwaBindingProvider struct {
-	active map[string]ActiveBinding
+	active map[string]txbinding.ActiveBinding
 	chain  []ScreenBinding
-	signal *Signal[any]
+	signal *txreactive.Signal[any]
 }
 
-func (p *cwaBindingProvider) ActiveBindings() map[string]ActiveBinding { return p.active }
-func (p *cwaBindingProvider) ModalBindingChain() []ScreenBinding       { return p.chain }
+func (p *cwaBindingProvider) ActiveBindings() map[string]txbinding.ActiveBinding { return p.active }
+func (p *cwaBindingProvider) ModalBindingChain() []ScreenBinding                 { return p.chain }
 
 // BindingsUpdatedSignal is looked up reflectively by footerBindingsSignal.
-func (p *cwaBindingProvider) BindingsUpdatedSignal() *Signal[any] { return p.signal }
+func (p *cwaBindingProvider) BindingsUpdatedSignal() *txreactive.Signal[any] { return p.signal }
 
 func TestCoverageWidgetsFooterEdgeBindings(t *testing.T) {
-	group := NewBindingGroup("Grouped", false)
-	bindings := []BindingType{
-		NewBinding("g", "group_a", WithBindingDescription("Group A"), WithBindingGroup(group)),
-		NewBinding("h", "group_b", WithBindingDescription("Group B"), WithBindingGroup(group)),
-		NewBinding("t", "tooltip_action", WithBindingDescription("Tooltip"), WithBindingTooltip("Tip text")),
-		NewBinding("ctrl+p", "command_palette", WithBindingDescription("Palette"), WithBindingShow(false)),
+	group := txbinding.NewBindingGroup("Grouped", false)
+	bindings := []txbinding.BindingType{
+		txbinding.NewBinding("g", "group_a", txbinding.WithBindingDescription("Group A"), txbinding.WithBindingGroup(group)),
+		txbinding.NewBinding("h", "group_b", txbinding.WithBindingDescription("Group B"), txbinding.WithBindingGroup(group)),
+		txbinding.NewBinding("t", "tooltip_action", txbinding.WithBindingDescription("Tooltip"), txbinding.WithBindingTooltip("Tip text")),
+		txbinding.NewBinding("ctrl+p", "command_palette", txbinding.WithBindingDescription("Palette"), txbinding.WithBindingShow(false)),
 	}
 	footer := NewFooter()
 	app := &wllApp{widgets: []any{footer}, bindings: bindings}
@@ -787,12 +796,12 @@ func (cwaBadGroupTitleNode) BindingGroupTitle() int { return 1 }
 
 type cwaKeyScreen struct {
 	Screen
-	active map[string]ActiveBinding
+	active map[string]txbinding.ActiveBinding
 	chain  []ScreenBinding
 }
 
-func (s *cwaKeyScreen) ModalBindingChain() []ScreenBinding       { return s.chain }
-func (s *cwaKeyScreen) ActiveBindings() map[string]ActiveBinding { return s.active }
+func (s *cwaKeyScreen) ModalBindingChain() []ScreenBinding                 { return s.chain }
+func (s *cwaKeyScreen) ActiveBindings() map[string]txbinding.ActiveBinding { return s.active }
 
 type cwaBareScreen struct{ Widget }
 
@@ -880,7 +889,7 @@ func TestCoverageWidgetsKeyPanelHelpers(t *testing.T) {
 	}
 
 	// bindingsTableKeyDisplay.
-	binding := NewBinding("a", "alpha")
+	binding := txbinding.NewBinding("a", "alpha")
 	if got := bindingsTableKeyDisplay(nil, binding); got != "a" {
 		t.Errorf("nil key display = %q", got)
 	}
@@ -896,16 +905,16 @@ func TestCoverageWidgetsKeyPanelHelpers(t *testing.T) {
 
 	// bindingsTableRenderDescription with malformed markup falls back to text.
 	for _, desc := range []string{"[unclosed", "[/bold]", "plain"} {
-		text := bindingsTableRenderDescription(NewBinding("a", "act", WithBindingDescription(desc)), rich.NullStyle())
+		text := bindingsTableRenderDescription(txbinding.NewBinding("a", "act", txbinding.WithBindingDescription(desc)), richstyle.NullStyle())
 		if text == nil {
 			t.Errorf("description %q returned nil", desc)
 		}
 	}
-	emptyDesc := bindingsTableRenderDescription(NewBinding("a", "act", WithBindingDescription(""), WithBindingTooltip("only tip")), rich.NullStyle())
+	emptyDesc := bindingsTableRenderDescription(txbinding.NewBinding("a", "act", txbinding.WithBindingDescription(""), txbinding.WithBindingTooltip("only tip")), richstyle.NullStyle())
 	if emptyDesc == nil || !strings.Contains(emptyDesc.Plain(), "only tip") {
 		t.Errorf("empty description with tooltip = %v", emptyDesc)
 	}
-	tooltipDesc := bindingsTableRenderDescription(NewBinding("a", "act", WithBindingDescription("Desc"), WithBindingTooltip("Tip")), rich.NullStyle())
+	tooltipDesc := bindingsTableRenderDescription(txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("Desc"), txbinding.WithBindingTooltip("Tip")), richstyle.NullStyle())
 	if tooltipDesc == nil || !strings.Contains(tooltipDesc.Plain(), "Desc Tip") {
 		t.Errorf("description with tooltip = %v", tooltipDesc)
 	}
@@ -915,16 +924,16 @@ func TestCoverageWidgetsKeyPanelHelpers(t *testing.T) {
 		t.Errorf("unattached activeBindingsOrdered = %v", got)
 	}
 	keyWidget := NewStatic("key")
-	chainBindings := NewBindingsMapFromBindings(
-		NewBinding("b", "beta"),
-		NewBinding("a", "alpha"),
-		NewBinding("a", "alpha"),
-		NewBinding("missing", "missing"),
+	chainBindings := txbinding.NewBindingsMapFromBindings(
+		txbinding.NewBinding("b", "beta"),
+		txbinding.NewBinding("a", "alpha"),
+		txbinding.NewBinding("a", "alpha"),
+		txbinding.NewBinding("missing", "missing"),
 	)
 	provider := &cwaKeyScreen{
-		active: map[string]ActiveBinding{
-			"a": {Node: keyWidget, Binding: NewBinding("a", "alpha")},
-			"b": {Node: keyWidget, Binding: NewBinding("b", "beta")},
+		active: map[string]txbinding.ActiveBinding{
+			"a": {Node: keyWidget, Binding: txbinding.NewBinding("a", "alpha")},
+			"b": {Node: keyWidget, Binding: txbinding.NewBinding("b", "beta")},
 		},
 		chain: []ScreenBinding{
 			{Bindings: nil},
@@ -1028,9 +1037,9 @@ func TestCoverageWidgetsKeyPanelWidget(t *testing.T) {
 	ansiPanel.OnUnmount(nil)
 
 	// BindingsTable rendering: duplicate key displays for one action collapse.
-	app := &wllApp{widgets: []any{NewBindingsTable(WithID("bt2"))}, bindings: []BindingType{
-		NewBinding("a", "act", WithBindingDescription("Action"), WithBindingKeyDisplay("K")),
-		NewBinding("b", "act", WithBindingDescription("Action"), WithBindingKeyDisplay("K")),
+	app := &wllApp{widgets: []any{NewBindingsTable(WithID("bt2"))}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "act", txbinding.WithBindingDescription("Action"), txbinding.WithBindingKeyDisplay("K")),
+		txbinding.NewBinding("b", "act", txbinding.WithBindingDescription("Action"), txbinding.WithBindingKeyDisplay("K")),
 	}}
 	app.Init(app)
 	var tableWidget *BindingsTable
@@ -1199,7 +1208,7 @@ func TestCoverageWidgetsSmallWidgetHooks(t *testing.T) {
 
 	// Digits.
 	(&DigitsWidget{}).Init(nil)
-	if got := (&DigitsWidget{}).digitAlignMethod(); got != rich.AlignLeft {
+	if got := (&DigitsWidget{}).digitAlignMethod(); got != richgeometry.AlignLeft {
 		t.Errorf("zero Digits digitAlignMethod = %v", got)
 	}
 
@@ -1276,10 +1285,10 @@ func (p *cwaPruner) Prune(nodes []any, parent ...any) *AwaitRemove {
 
 type cwaAnimHost struct {
 	cwaFakeHost
-	level AnimationLevel
+	level txcontracts.AnimationLevel
 }
 
-func (h *cwaAnimHost) AnimationLevel() AnimationLevel { return h.level }
+func (h *cwaAnimHost) AnimationLevel() txcontracts.AnimationLevel { return h.level }
 
 type cwaMouseOverHost struct {
 	cwaFakeHost
@@ -1304,7 +1313,7 @@ func TestCoverageWidgetsTabsHelpers(t *testing.T) {
 		t.Errorf("tabsAwaitRemove(nil) = %v", err)
 	}
 	taskErr := fmt.Errorf("task failed")
-	awaitRemove := NewAwaitRemove([]Awaitable{nil, AwaitableFunc(func() error { return taskErr })}, nil)
+	awaitRemove := NewAwaitRemove([]txreactive.Awaitable{nil, AwaitableFunc(func() error { return taskErr })}, nil)
 	if err := tabsAwaitRemove(NewStatic("app-node"), awaitRemove); !errors.Is(err, taskErr) {
 		t.Errorf("tabsAwaitRemove error = %v, want %v", err, taskErr)
 	}
@@ -1451,18 +1460,18 @@ func TestCoverageWidgetsTabsHelpers(t *testing.T) {
 	}
 
 	// tabsAppAnimationLevel.
-	if got := tabsAppAnimationLevel(nil); got != AnimationLevelFull {
+	if got := tabsAppAnimationLevel(nil); got != txcontracts.AnimationLevelFull {
 		t.Errorf("tabsAppAnimationLevel(nil) = %v", got)
 	}
 	appForLevel := &App{}
 	if got := tabsAppAnimationLevel(appForLevel); got != appForLevel.AnimationLevel() {
 		t.Errorf("tabsAppAnimationLevel(App) = %v, want %v", got, appForLevel.AnimationLevel())
 	}
-	animHost := &cwaAnimHost{level: AnimationLevelBasic}
-	if got := tabsAppAnimationLevel(animHost); got != AnimationLevelBasic {
+	animHost := &cwaAnimHost{level: txcontracts.AnimationLevelBasic}
+	if got := tabsAppAnimationLevel(animHost); got != txcontracts.AnimationLevelBasic {
 		t.Errorf("tabsAppAnimationLevel(provider) = %v", got)
 	}
-	if got := tabsAppAnimationLevel(&cwaFakeHost{}); got != AnimationLevelFull {
+	if got := tabsAppAnimationLevel(&cwaFakeHost{}); got != txcontracts.AnimationLevelFull {
 		t.Errorf("tabsAppAnimationLevel(no provider) = %v", got)
 	}
 }
@@ -1669,15 +1678,15 @@ func TestCoverageWidgetsRichLogExtras(t *testing.T) {
 
 	// OnResize ignores nil events, zero width, and later resizes.
 	log.OnResize(nil)
-	log.OnResize(&Resize{Size: Size{Width: 0}})
+	log.OnResize(&Resize{Size: txgeom.Size{Width: 0}})
 	if log.sizeKnown {
 		t.Errorf("OnResize zero width marked sizeKnown")
 	}
-	log.OnResize(&Resize{Size: Size{Width: 20}})
+	log.OnResize(&Resize{Size: txgeom.Size{Width: 20}})
 	if !log.sizeKnown {
 		t.Errorf("OnResize did not mark sizeKnown")
 	}
-	log.OnResize(&Resize{Size: Size{Width: 30}})
+	log.OnResize(&Resize{Size: txgeom.Size{Width: 30}})
 
 	// MakeRenderable panics on malformed markup when markup is enabled.
 	markupLog := NewRichLog(WithRichLogMarkup(true))
@@ -1875,19 +1884,19 @@ func TestCoverageWidgetsDirectoryTreeHelpers(t *testing.T) {
 	if got := tree.ProcessLabel("plain"); got == nil || got.Plain() != "plain" {
 		t.Errorf("ProcessLabel string = %v", got)
 	}
-	if got := tree.ProcessLabel(rich.NewText("rich")); got == nil || got.Plain() != "rich" {
-		t.Errorf("ProcessLabel *rich.Text = %v", got)
+	if got := tree.ProcessLabel(richcore.NewText("rich")); got == nil || got.Plain() != "rich" {
+		t.Errorf("ProcessLabel *core.Text = %v", got)
 	}
-	var nilRichText *rich.Text
+	var nilRichText *richcore.Text
 	if recovered := wsRecover(func() { tree.ProcessLabel(nilRichText) }); recovered == nil {
-		t.Errorf("ProcessLabel nil *rich.Text did not panic")
+		t.Errorf("ProcessLabel nil *core.Text did not panic")
 	}
 	if recovered := wsRecover(func() { tree.ProcessLabel(42) }); recovered == nil {
 		t.Errorf("ProcessLabel int did not panic")
 	}
 
 	// RenderLabel(nil) and nil-event handlers.
-	if got := tree.RenderLabel(nil, rich.NullStyle(), rich.NullStyle()); got == nil || got.Plain() != "" {
+	if got := tree.RenderLabel(nil, richstyle.NullStyle(), richstyle.NullStyle()); got == nil || got.Plain() != "" {
 		t.Errorf("RenderLabel(nil) = %v", got)
 	}
 	tree.OnTreeNodeExpanded(nil)
@@ -2133,8 +2142,8 @@ func TestCoverageWidgetsSelectExtras(t *testing.T) {
 	overlay := NewSelectOverlay()
 	overlay.options = []*Option{
 		nil,
-		{Prompt: (*rich.Text)(nil)},
-		{Prompt: *rich.NewText("Alpha")},
+		{Prompt: (*richcore.Text)(nil)},
+		{Prompt: *richcore.NewText("Alpha")},
 		{Prompt: "Beta"},
 		{Prompt: 42},
 	}
@@ -2308,13 +2317,13 @@ func TestCoverageWidgetsProgressBarExtras(t *testing.T) {
 	}
 
 	// widgetAnimationLevel.
-	if got := widgetAnimationLevel(nil); got != AnimationLevelFull {
+	if got := widgetAnimationLevel(nil); got != txcontracts.AnimationLevelFull {
 		t.Errorf("widgetAnimationLevel(nil) = %v", got)
 	}
-	if got := widgetAnimationLevel(&cwaAnimStringHost{level: "none"}); got != AnimationLevelNone {
+	if got := widgetAnimationLevel(&cwaAnimStringHost{level: "none"}); got != txcontracts.AnimationLevelNone {
 		t.Errorf("widgetAnimationLevel(string provider) = %v", got)
 	}
-	if got := widgetAnimationLevel(struct{}{}); got != AnimationLevelFull {
+	if got := widgetAnimationLevel(struct{}{}); got != txcontracts.AnimationLevelFull {
 		t.Errorf("widgetAnimationLevel(plain) = %v", got)
 	}
 	if got := widgetAnimationLevel(&App{}); got != (&App{}).AnimationLevel() {
@@ -2414,9 +2423,9 @@ func TestCoverageWidgetsProgressBarExtras(t *testing.T) {
 	}
 	clockPtr := NewClock()
 	totalValue := 10.0
-	grad, err := NewGradient([]GradientStop{
-		{Position: 0, Color: NewColor(255, 0, 0)},
-		{Position: 1, Color: NewColor(0, 0, 255)},
+	grad, err := txcolor.NewGradient([]txcolor.GradientStop{
+		{Position: 0, Color: txcolor.NewColor(255, 0, 0)},
+		{Position: 1, Color: txcolor.NewColor(0, 0, 255)},
 	})
 	if err != nil {
 		t.Fatalf("NewGradient err = %v", err)
@@ -2515,10 +2524,10 @@ func TestCoverageWidgetsSparklineExtras(t *testing.T) {
 	if got := sparklineWidgetMax([]float64{3, 1, 2}); got != 3 {
 		t.Errorf("sparklineWidgetMax = %v", got)
 	}
-	if color, err := sparklineWidgetParseColor((*Color)(nil)); color != nil || err != nil {
+	if color, err := sparklineWidgetParseColor((*txcolor.Color)(nil)); color != nil || err != nil {
 		t.Errorf("parse nil *Color = %v %v", color, err)
 	}
-	baseColor := NewColor(1, 2, 3)
+	baseColor := txcolor.NewColor(1, 2, 3)
 	if color, err := sparklineWidgetParseColor(&baseColor); err != nil || color == nil || *color != baseColor {
 		t.Errorf("parse *Color = %v %v", color, err)
 	}
@@ -2537,7 +2546,7 @@ func TestCoverageWidgetsSparklineExtras(t *testing.T) {
 	}
 	// Data Bind error.
 	dataOwner := NewWidget()
-	dataDummy := NewReactive(0)
+	dataDummy := txreactive.NewReactive(0)
 	if err := dataDummy.Bind(dataOwner, "data"); err != nil {
 		t.Fatalf("dummy data bind: %v", err)
 	}
@@ -2549,7 +2558,7 @@ func TestCoverageWidgetsSparklineExtras(t *testing.T) {
 	}
 	// summary_function Bind error.
 	summaryOwner := NewWidget()
-	summaryDummy := NewReactive(0)
+	summaryDummy := txreactive.NewReactive(0)
 	if err := summaryDummy.Bind(summaryOwner, "summary_function"); err != nil {
 		t.Fatalf("dummy summary bind: %v", err)
 	}
@@ -2724,7 +2733,7 @@ func TestCoverageWidgetsMaskedInputExtras(t *testing.T) {
 
 	// Init panics when the owner already has a template reactive binding.
 	owner := NewWidget()
-	if bindErr := NewVar("").Bind(owner, "template"); bindErr != nil {
+	if bindErr := txreactive.NewVar("").Bind(owner, "template"); bindErr != nil {
 		t.Fatalf("Bind template: %v", bindErr)
 	}
 	clashing := &MaskedInput{}
@@ -3025,9 +3034,9 @@ func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 		t.Errorf("pruner unchanged lines = %v", pruner.lines)
 	}
 	pruner.lines = []string{"a", "b", "c", "d"}
-	pruner.renderLineCache.Set(0, StripBlank(1, rich.NullStyle()))
-	pruner.renderLineCache.Set(2, StripBlank(1, rich.NullStyle()))
-	pruner.renderLineCache.Set(3, StripBlank(1, rich.NullStyle()))
+	pruner.renderLineCache.Set(0, txrender.StripBlank(1, richstyle.NullStyle()))
+	pruner.renderLineCache.Set(2, txrender.StripBlank(1, richstyle.NullStyle()))
+	pruner.renderLineCache.Set(3, txrender.StripBlank(1, richstyle.NullStyle()))
 	pruner.pruneMaxLines()
 	if len(pruner.lines) != 2 || pruner.lines[0] != "c" || pruner.lines[1] != "d" {
 		t.Errorf("pruned lines = %v, want [c d]", pruner.lines)
@@ -3056,12 +3065,12 @@ func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 	// renderLineStrip cache hit, out of range, and no console attachment.
 	cached := NewLog()
 	cached.lines = []string{"hello"}
-	marker := StripBlank(1, rich.NullStyle())
+	marker := txrender.StripBlank(1, richstyle.NullStyle())
 	cached.renderLineCache.Set(0, marker)
-	if got := cached.renderLineStrip(0, rich.NullStyle()); got != marker {
+	if got := cached.renderLineStrip(0, richstyle.NullStyle()); got != marker {
 		t.Errorf("renderLineStrip cache hit returned %p, want %p", got, marker)
 	}
-	blank := cached.renderLineStrip(99, rich.NullStyle())
+	blank := cached.renderLineStrip(99, richstyle.NullStyle())
 	if blank == nil {
 		t.Errorf("renderLineStrip out of range returned nil")
 	}
@@ -3081,7 +3090,7 @@ func TestCoverageWidgetsListLogRadioExtras(t *testing.T) {
 				t.Errorf("selApp.Screen() = %T, want *Screen", selApp.Screen())
 				return
 			}
-			screen.Selections = map[any]Selection{selLog: NewSelection(nil, nil)}
+			screen.Selections = map[any]txselection.Selection{selLog: txselection.NewSelection(nil, nil)}
 			if line := selLog.RenderLine(0); line == nil {
 				t.Errorf("RenderLine with selection returned nil")
 			}

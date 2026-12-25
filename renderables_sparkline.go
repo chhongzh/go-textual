@@ -1,7 +1,10 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -25,17 +28,17 @@ func WithSparklineHeight[T ~int | ~float64](height int) SparklineOption[T] {
 
 // WithSparklineMinColor sets the color of values equal to the min value in
 // data.
-func WithSparklineMinColor[T ~int | ~float64](color rich.Color) SparklineOption[T] {
+func WithSparklineMinColor[T ~int | ~float64](color richcolor.Color) SparklineOption[T] {
 	return func(sparkline *Sparkline[T]) {
-		sparkline.MinColor = rich.StyleFromColor(color)
+		sparkline.MinColor = richstyle.StyleFromColor(color)
 	}
 }
 
 // WithSparklineMaxColor sets the color of values equal to the max value in
 // data.
-func WithSparklineMaxColor[T ~int | ~float64](color rich.Color) SparklineOption[T] {
+func WithSparklineMaxColor[T ~int | ~float64](color richcolor.Color) SparklineOption[T] {
 	return func(sparkline *Sparkline[T]) {
-		sparkline.MaxColor = rich.StyleFromColor(color)
+		sparkline.MaxColor = richstyle.StyleFromColor(color)
 	}
 }
 
@@ -59,9 +62,9 @@ type Sparkline[T ~int | ~float64] struct {
 	// Height is the height of the sparkline in lines, or nil for 1.
 	Height *int
 	// MinColor is the style of values equal to the min value in data.
-	MinColor rich.Style
+	MinColor richstyle.Style
 	// MaxColor is the style of values equal to the max value in data.
-	MaxColor rich.Style
+	MaxColor richstyle.Style
 	// SummaryFunction is applied to each bucket. It defaults to the maximum
 	// of the bucket.
 	SummaryFunction func([]T) float64
@@ -74,8 +77,8 @@ type Sparkline[T ~int | ~float64] struct {
 func NewSparkline[T ~int | ~float64](data []T, width int, opts ...SparklineOption[T]) *Sparkline[T] {
 	sparkline := &Sparkline[T]{
 		Data:            data,
-		MinColor:        rich.StyleFromColor(rich.ColorFromRGB(0, 255, 0)),
-		MaxColor:        rich.StyleFromColor(rich.ColorFromRGB(255, 0, 0)),
+		MinColor:        richstyle.StyleFromColor(richcolor.ColorFromRGB(0, 255, 0)),
+		MaxColor:        richstyle.StyleFromColor(richcolor.ColorFromRGB(255, 0, 0)),
 		SummaryFunction: sparklineMax[T],
 	}
 	if width != 0 {
@@ -123,7 +126,7 @@ func sparklineBuckets[T ~int | ~float64](data []T, numBuckets int) [][]T {
 }
 
 // sparklineWidth returns the configured width or the available width.
-func (s *Sparkline[T]) sparklineWidth(options rich.ConsoleOptions) int {
+func (s *Sparkline[T]) sparklineWidth(options richgeometry.ConsoleOptions) int {
 	if s.Width != nil && *s.Width != 0 {
 		return *s.Width
 	}
@@ -138,34 +141,34 @@ func (s *Sparkline[T]) sparklineHeight() int {
 	return 1
 }
 
-// Render implements [rich.Renderable]. It mirrors Sparkline.__rich_console__.
-func (s *Sparkline[T]) Render(_ *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors Sparkline.__rich_console__.
+func (s *Sparkline[T]) Render(_ richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	width := s.sparklineWidth(options)
 	height := s.sparklineHeight()
 
 	lenData := len(s.Data)
 	if lenData == 0 {
-		segments := make([]rich.Segment, 0, max(height, 0))
+		segments := make([]richcore.Segment, 0, max(height, 0))
 		for i := 0; i < height-1; i++ {
-			segments = append(segments, rich.SegmentLine())
+			segments = append(segments, richcore.SegmentLine())
 		}
 		minColor := s.MinColor
-		segments = append(segments, rich.Segment{
+		segments = append(segments, richcore.Segment{
 			Text:  renderablesRepeat("▁", width),
 			Style: &minColor,
 		})
 		return segments
 	}
 	if lenData == 1 {
-		segments := make([]rich.Segment, 0, max(height*2, 0))
+		segments := make([]richcore.Segment, 0, max(height*2, 0))
 		for i := 0; i < height; i++ {
 			maxColor := s.MaxColor
-			segments = append(segments, rich.Segment{
+			segments = append(segments, richcore.Segment{
 				Text:  renderablesRepeat("█", width),
 				Style: &maxColor,
 			})
 			if i < height-1 {
-				segments = append(segments, rich.SegmentLine())
+				segments = append(segments, richcore.SegmentLine())
 			}
 		}
 		return segments
@@ -198,7 +201,7 @@ func (s *Sparkline[T]) Render(_ *rich.Console, options rich.ConsoleOptions) []ri
 	buckets := sparklineBuckets(s.Data, width)
 	summaryFunction := s.SummaryFunction
 
-	segments := make([]rich.Segment, 0, max(height, 0)*max(width, 0)*2)
+	segments := make([]richcore.Segment, 0, max(height, 0)*max(width, 0)*2)
 	for i := height - 1; i >= 0; i-- {
 		currentBarPartLow := i * barLineSegments
 		currentBarPartHigh := (i + 1) * barLineSegments
@@ -225,28 +228,28 @@ func (s *Sparkline[T]) Render(_ *rich.Console, options rich.ConsoleOptions) []ri
 				withColor = true
 			}
 
-			var style *rich.Style
+			var style *richstyle.Style
 			if withColor {
 				barColor := txcolor.BlendColors(*minColor, *maxColor, heightRatio)
-				colorStyle := rich.StyleFromColor(barColor)
+				colorStyle := richstyle.StyleFromColor(barColor)
 				style = &colorStyle
 			}
 
 			barsRendered++
 			bucketIndex += step
-			segments = append(segments, rich.Segment{Text: bar, Style: style})
+			segments = append(segments, richcore.Segment{Text: bar, Style: style})
 		}
 
 		if i > 0 {
-			segments = append(segments, rich.SegmentLine())
+			segments = append(segments, richcore.SegmentLine())
 		}
 	}
 	return segments
 }
 
-// Measure implements [rich.Measurable]. It mirrors Sparkline.__rich_measure__.
-func (s *Sparkline[T]) Measure(_ *rich.Console, options rich.ConsoleOptions) rich.Measurement {
-	return rich.Measurement{
+// Measure implements [richcore.Measurable]. It mirrors Sparkline.__rich_measure__.
+func (s *Sparkline[T]) Measure(_ richcore.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
+	return richcore.Measurement{
 		Minimum: s.sparklineWidth(options),
 		Maximum: s.sparklineHeight(),
 	}

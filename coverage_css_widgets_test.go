@@ -11,6 +11,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -454,17 +459,17 @@ func TestCoverageTransitionFormatting(t *testing.T) {
 		{math.Copysign(0, -1), "-0.0"},
 	}
 	for _, tc := range cases {
-		if got := styleFormatOneDecimal(tc.value); got != tc.want {
+		if got := txcss.StyleFormatOneDecimal(tc.value); got != tc.want {
 			t.Errorf("styleFormatOneDecimal(%v) = %q, want %q", tc.value, got, tc.want)
 		}
 	}
-	if got := NewTransition(0.5, "ease-in", 0).String(); got != "0.5s ease-in" {
+	if got := txcss.NewTransition(0.5, "ease-in", 0).String(); got != "0.5s ease-in" {
 		t.Errorf("eased transition = %q", got)
 	}
 	// Non-empty container accessors.
-	populated := NewTransitions()
-	populated.Set("width", NewTransition(1, "linear", 0))
-	populated.Set("height", NewTransition(2, "ease", 0.5))
+	populated := txcss.NewTransitions()
+	populated.Set("width", txcss.NewTransition(1, "linear", 0))
+	populated.Set("height", txcss.NewTransition(2, "ease", 0.5))
 	if keys := populated.Keys(); len(keys) != 2 || keys[0] != "width" || keys[1] != "height" {
 		t.Errorf("Keys = %v", keys)
 	}
@@ -472,7 +477,7 @@ func TestCoverageTransitionFormatting(t *testing.T) {
 		t.Errorf("Items = %v", items)
 	}
 	copied := populated.Copy()
-	copied.Set("color", NewTransition(1, "linear", 0))
+	copied.Set("color", txcss.NewTransition(1, "linear", 0))
 	if populated.Len() != 2 || copied.Len() != 3 {
 		t.Errorf("Copy independence failed: orig=%d copy=%d", populated.Len(), copied.Len())
 	}
@@ -480,21 +485,21 @@ func TestCoverageTransitionFormatting(t *testing.T) {
 	if len(mapped) != 2 || mapped["width"].Duration != 1 {
 		t.Errorf("Map = %v", mapped)
 	}
-	fromMap := TransitionsFromMap(map[string]Transition{"b": NewTransition(1, "linear", 0), "a": NewTransition(2, "linear", 0)})
+	fromMap := txcss.TransitionsFromMap(map[string]txcss.Transition{"b": txcss.NewTransition(1, "linear", 0), "a": txcss.NewTransition(2, "linear", 0)})
 	if keys := fromMap.Keys(); len(keys) != 2 || keys[0] != "a" || keys[1] != "b" {
 		t.Errorf("TransitionsFromMap keys = %v", keys)
 	}
 	// NaN/Inf duration string forms.
-	if got := NewTransition(math.NaN(), "linear", 0).String(); got != "nans" {
+	if got := txcss.NewTransition(math.NaN(), "linear", 0).String(); got != "nans" {
 		t.Errorf("NaN transition = %q", got)
 	}
-	if got := NewTransition(math.Inf(1), "ease-in", 0.5).String(); got != "infs ease-in 0.5" {
+	if got := txcss.NewTransition(math.Inf(1), "ease-in", 0.5).String(); got != "infs ease-in 0.5" {
 		t.Errorf("Inf transition = %q", got)
 	}
 }
 
 func TestCoverageTransitionsZeroValue(t *testing.T) {
-	var zero Transitions
+	var zero txcss.Transitions
 	if zero.Len() != 0 {
 		t.Errorf("zero Len = %d", zero.Len())
 	}
@@ -520,13 +525,13 @@ func TestCoverageTransitionsZeroValue(t *testing.T) {
 		t.Errorf("zero Copy Len = %d", copied.Len())
 	}
 	zero.Delete("missing")
-	zero.Set("width", DefaultTransition())
+	zero.Set("width", txcss.DefaultTransition())
 	if zero.Len() != 1 || !zero.Has("width") {
 		t.Errorf("zero Set failed: len=%d has=%v", zero.Len(), zero.Has("width"))
 	}
 
-	other := NewTransitions()
-	other.Set("height", DefaultTransition())
+	other := txcss.NewTransitions()
+	other.Set("height", txcss.DefaultTransition())
 	other.Delete("height")
 	other.Delete("not-there")
 	if other.Len() != 0 {
@@ -539,23 +544,23 @@ func TestCoverageTransitionsZeroValue(t *testing.T) {
 	if zero.Equal(other) {
 		t.Error("different lengths should not be equal")
 	}
-	empty := NewTransitions()
-	if !empty.Equal(Transitions{}) {
+	empty := txcss.NewTransitions()
+	if !empty.Equal(txcss.Transitions{}) {
 		t.Error("empty Transitions should equal zero value")
 	}
-	if !(Transitions{}).Equal(empty) {
+	if !(txcss.Transitions{}).Equal(empty) {
 		t.Error("zero value should equal empty Transitions")
 	}
 
-	a := NewTransitions()
-	a.Set("width", NewTransition(1, "linear", 0))
-	b := NewTransitions()
-	b.Set("width", NewTransition(2, "linear", 0))
+	a := txcss.NewTransitions()
+	a.Set("width", txcss.NewTransition(1, "linear", 0))
+	b := txcss.NewTransitions()
+	b.Set("width", txcss.NewTransition(2, "linear", 0))
 	if a.Equal(b) {
 		t.Error("different transitions should not be equal")
 	}
-	c := NewTransitions()
-	c.Set("color", NewTransition(1, "linear", 0))
+	c := txcss.NewTransitions()
+	c.Set("color", txcss.NewTransition(1, "linear", 0))
 	if a.Equal(c) {
 		t.Error("different keys should not be equal")
 	}
@@ -569,13 +574,13 @@ func TestCoverageTransitionsZeroValue(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 type ccwAnimWidget struct {
-	outer     Size
-	app       Size
+	outer     txgeom.Size
+	app       txgeom.Size
 	callLater []func()
 }
 
-func (w *ccwAnimWidget) OuterSize() Size { return w.outer }
-func (w *ccwAnimWidget) AppSize() Size   { return w.app }
+func (w *ccwAnimWidget) OuterSize() txgeom.Size { return w.outer }
+func (w *ccwAnimWidget) AppSize() txgeom.Size   { return w.app }
 func (w *ccwAnimWidget) CallLater(callback func()) {
 	w.callLater = append(w.callLater, callback)
 }
@@ -583,34 +588,34 @@ func (w *ccwAnimWidget) CallLater(callback func()) {
 func ccwFloatPtr(value float64) *float64 { return &value }
 
 func TestCoverageScalarAnimationHelpers(t *testing.T) {
-	linear := scalarAnimationLinear(nil)
+	linear := txcss.ScalarAnimationLinear(nil)
 	if got := linear(0.25); got != 0.25 {
 		t.Errorf("default easing(0.25) = %v", got)
 	}
 	custom := func(f float64) float64 { return f * f }
-	if got := scalarAnimationLinear(custom)(0.5); got != 0.25 {
+	if got := txcss.ScalarAnimationLinear(custom)(0.5); got != 0.25 {
 		t.Errorf("custom easing(0.5) = %v", got)
 	}
 
-	size := Size{Width: 100, Height: 50}
-	var nilScalar *Scalar
-	var nilOffset *ScalarOffset
+	size := txgeom.Size{Width: 100, Height: 50}
+	var nilScalar *txcssscalar.Scalar
+	var nilOffset *txcssscalar.ScalarOffset
 	resolveCases := []struct {
 		name    string
 		value   any
 		wantErr bool
 	}{
 		{"nil", nil, true},
-		{"scalar", ScalarFromNumber(2), false},
-		{"scalar ptr", &Scalar{Value: 2, Unit: UnitCells}, false},
+		{"scalar", txcssscalar.ScalarFromNumber(2), false},
+		{"scalar ptr", &txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells}, false},
 		{"nil scalar ptr", nilScalar, true},
-		{"offset", ScalarOffsetFromOffset(Offset{X: 1, Y: 2}), false},
-		{"offset ptr", &NullScalar, false},
+		{"offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 1, Y: 2}), false},
+		{"offset ptr", &txcssscalar.NullScalar, false},
 		{"nil offset ptr", nilOffset, true},
 		{"bad type", "x", true},
 	}
 	for _, tc := range resolveCases {
-		_, err := scalarAnimationResolve(tc.value, size, size)
+		_, err := txcss.ScalarAnimationResolve(tc.value, size, size)
 		if (err != nil) != tc.wantErr {
 			t.Errorf("scalarAnimationResolve(%s) err = %v, wantErr %v", tc.name, err, tc.wantErr)
 		}
@@ -620,86 +625,86 @@ func TestCoverageScalarAnimationHelpers(t *testing.T) {
 		value   any
 		wantErr bool
 	}{
-		{ScalarFromNumber(1), false},
-		{&Scalar{Value: 1}, false},
+		{txcssscalar.ScalarFromNumber(1), false},
+		{&txcssscalar.Scalar{Value: 1}, false},
 		{nilScalar, true},
-		{ScalarOffset{}, false},
-		{&ScalarOffset{}, false},
+		{txcssscalar.ScalarOffset{}, false},
+		{&txcssscalar.ScalarOffset{}, false},
 		{nilOffset, true},
 		{"bad", true},
 	}
 	for _, tc := range normalizeCases {
-		if _, err := scalarAnimationNormalizeValue(tc.value); (err != nil) != tc.wantErr {
+		if _, err := txcss.ScalarAnimationNormalizeValue(tc.value); (err != nil) != tc.wantErr {
 			t.Errorf("scalarAnimationNormalizeValue(%#v) err = %v, wantErr %v", tc.value, err, tc.wantErr)
 		}
 	}
 }
 
 func TestCoverageScalarAnimationErrors(t *testing.T) {
-	widget := &ccwAnimWidget{outer: Size{Width: 100, Height: 50}, app: Size{Width: 100, Height: 50}}
-	styles := NewStyles()
+	widget := &ccwAnimWidget{outer: txgeom.Size{Width: 100, Height: 50}, app: txgeom.Size{Width: 100, Height: 50}}
+	styles := txcss.NewStyles()
 	styles.SetWidth(10)
-	styles.SetOffset(Offset{X: 0, Y: 0})
+	styles.SetOffset(txgeom.Offset{X: 0, Y: 0})
 
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", ScalarFromNumber(20), ScalarAnimationOptions{}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "width", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{}); err == nil {
 		t.Error("expected error without speed or duration")
 	}
-	if _, err := NewScalarAnimation(nil, styles, 0, "width", ScalarFromNumber(20), ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(nil, styles, 0, "width", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected widget error")
 	}
-	if _, err := NewScalarAnimation(widget, nil, 0, "width", ScalarFromNumber(20), ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, nil, 0, "width", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected styles error")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", nil, ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "width", nil, txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected normalize error")
 	}
-	if _, err := NewScalarAnimation(widget, styles, 0, "does_not_exist", ScalarFromNumber(20), ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "does_not_exist", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected unknown attribute error")
 	}
 	// Start value cannot be resolved (raw int rule instead of Scalar).
-	badStyles := NewStyles()
+	badStyles := txcss.NewStyles()
 	badStyles.Rules["width"] = 5
-	if _, err := NewScalarAnimation(widget, badStyles, 0, "width", ScalarFromNumber(20), ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, badStyles, 0, "width", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected start resolve error")
 	}
 	// Destination value cannot be resolved (auto unit).
-	badDest := Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitWidth}
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", badDest, ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
+	badDest := txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitWidth}
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "width", badDest, txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected destination resolve error")
 	}
 
 	// Speed derived duration for offsets.
-	offsetStyles := NewStyles()
-	offsetStyles.SetOffset(Offset{X: 0, Y: 0})
-	anim, err := NewScalarAnimation(widget, offsetStyles, 0, "offset", ScalarOffsetFromOffset(Offset{X: 10, Y: 0}), ScalarAnimationOptions{Speed: ccwFloatPtr(10)})
+	offsetStyles := txcss.NewStyles()
+	offsetStyles.SetOffset(txgeom.Offset{X: 0, Y: 0})
+	anim, err := txcss.NewScalarAnimation(widget, offsetStyles, 0, "offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 10, Y: 0}), txcss.ScalarAnimationOptions{Speed: ccwFloatPtr(10)})
 	if err != nil {
 		t.Fatalf("offset speed animation: %v", err)
 	}
 	if anim.Duration != 1 {
 		t.Errorf("offset speed duration = %v, want 1", anim.Duration)
 	}
-	if anim.Level != AnimationLevelFull {
+	if anim.Level != txcontracts.AnimationLevelFull {
 		t.Errorf("default level = %q, want full", anim.Level)
 	}
 	// Zero speed divides by zero.
-	if _, err := NewScalarAnimation(widget, offsetStyles, 0, "offset", ScalarOffsetFromOffset(Offset{X: 10, Y: 0}), ScalarAnimationOptions{Speed: ccwFloatPtr(0)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, offsetStyles, 0, "offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 10, Y: 0}), txcss.ScalarAnimationOptions{Speed: ccwFloatPtr(0)}); err == nil {
 		t.Error("expected division by zero error")
 	}
 	// Speed with scalar start.
-	if _, err := NewScalarAnimation(widget, styles, 0, "width", ScalarFromNumber(20), ScalarAnimationOptions{Speed: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, styles, 0, "width", txcssscalar.ScalarFromNumber(20), txcss.ScalarAnimationOptions{Speed: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected Fraction has no get_distance_to error")
 	}
 	// Speed with offset start but scalar destination (e.g. offset attribute to scalar).
-	if _, err := NewScalarAnimation(widget, offsetStyles, 0, "offset", ScalarFromNumber(2), ScalarAnimationOptions{Speed: ccwFloatPtr(1)}); err == nil {
+	if _, err := txcss.NewScalarAnimation(widget, offsetStyles, 0, "offset", txcssscalar.ScalarFromNumber(2), txcss.ScalarAnimationOptions{Speed: ccwFloatPtr(1)}); err == nil {
 		t.Error("expected Fraction has no x error")
 	}
 }
 
 func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
-	widget := &ccwAnimWidget{outer: Size{Width: 100, Height: 50}, app: Size{Width: 100, Height: 50}}
-	styles := NewStyles()
+	widget := &ccwAnimWidget{outer: txgeom.Size{Width: 100, Height: 50}, app: txgeom.Size{Width: 100, Height: 50}}
+	styles := txcss.NewStyles()
 	styles.SetWidth(0)
-	anim, err := NewScalarAnimation(widget, styles, 0, "width", ScalarFromNumber(10), ScalarAnimationOptions{Duration: ccwFloatPtr(1), Easing: func(f float64) float64 { return f }})
+	anim, err := txcss.NewScalarAnimation(widget, styles, 0, "width", txcssscalar.ScalarFromNumber(10), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1), Easing: func(f float64) float64 { return f }})
 	if err != nil {
 		t.Fatalf("NewScalarAnimation: %v", err)
 	}
@@ -710,11 +715,11 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 		t.Errorf("width at half = %v, want 5", got)
 	}
 	// Same value again does not reset the rule.
-	again, againErr := NewScalarAnimation(widget, styles, 0, "width", ScalarFromNumber(10), ScalarAnimationOptions{Duration: ccwFloatPtr(1), Easing: func(f float64) float64 { return f }})
+	again, againErr := txcss.NewScalarAnimation(widget, styles, 0, "width", txcssscalar.ScalarFromNumber(10), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1), Easing: func(f float64) float64 { return f }})
 	if againErr != nil {
 		t.Fatalf("NewScalarAnimation: %v", againErr)
 	}
-	if setErr := again.Styles.SetWidth(ScalarFromNumber(7.5)); setErr != nil {
+	if setErr := again.Styles.SetWidth(txcssscalar.ScalarFromNumber(7.5)); setErr != nil {
 		t.Fatalf("SetWidth: %v", setErr)
 	}
 	if again.Call(0.75) {
@@ -730,15 +735,15 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	// Animation levels bypass interpolation.
 	for _, tc := range []struct {
 		name  string
-		level AnimationLevel
-		anim  AnimationLevel
+		level txcontracts.AnimationLevel
+		anim  txcontracts.AnimationLevel
 	}{
-		{"none", AnimationLevelNone, AnimationLevelFull},
-		{"basic", AnimationLevelBasic, AnimationLevelFull},
+		{"none", txcontracts.AnimationLevelNone, txcontracts.AnimationLevelFull},
+		{"basic", txcontracts.AnimationLevelBasic, txcontracts.AnimationLevelFull},
 	} {
-		s := NewStyles()
+		s := txcss.NewStyles()
 		s.SetWidth(0)
-		a, animErr := NewScalarAnimation(widget, s, 0, "width", ScalarFromNumber(10), ScalarAnimationOptions{Duration: ccwFloatPtr(1), Level: tc.anim})
+		a, animErr := txcss.NewScalarAnimation(widget, s, 0, "width", txcssscalar.ScalarFromNumber(10), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1), Level: tc.anim})
 		if animErr != nil {
 			t.Fatalf("%s: %v", tc.name, animErr)
 		}
@@ -751,9 +756,9 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	}
 
 	// Offset animation.
-	offsetStyles := NewStyles()
-	offsetStyles.SetOffset(Offset{X: 0, Y: 0})
-	offsetAnim, err := NewScalarAnimation(widget, offsetStyles, 0, "offset", ScalarOffsetFromOffset(Offset{X: 10, Y: 20}), ScalarAnimationOptions{Duration: ccwFloatPtr(1)})
+	offsetStyles := txcss.NewStyles()
+	offsetStyles.SetOffset(txgeom.Offset{X: 0, Y: 0})
+	offsetAnim, err := txcss.NewScalarAnimation(widget, offsetStyles, 0, "offset", txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 10, Y: 20}), txcss.ScalarAnimationOptions{Duration: ccwFloatPtr(1)})
 	if err != nil {
 		t.Fatalf("offset animation: %v", err)
 	}
@@ -768,27 +773,27 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	}
 
 	// Mismatched Start/Destination types return false from Call.
-	badDest := &ScalarAnimation{Styles: styles, Attribute: "width", Start: Offset{}, Destination: ScalarFromNumber(1), Easing: scalarAnimationLinear(nil), Duration: 1}
+	badDest := &txcss.ScalarAnimation{Styles: styles, Attribute: "width", Start: txgeom.Offset{}, Destination: txcssscalar.ScalarFromNumber(1), Easing: txcss.ScalarAnimationLinear(nil), Duration: 1}
 	if badDest.Call(0.5) {
 		t.Error("offset start + scalar destination should return false")
 	}
-	badStart := &ScalarAnimation{Styles: styles, Attribute: "width", Start: ScalarFromNumber(1), Destination: Offset{}, Easing: scalarAnimationLinear(nil), Duration: 1}
+	badStart := &txcss.ScalarAnimation{Styles: styles, Attribute: "width", Start: txcssscalar.ScalarFromNumber(1), Destination: txgeom.Offset{}, Easing: txcss.ScalarAnimationLinear(nil), Duration: 1}
 	if badStart.Call(0.5) {
 		t.Error("scalar start + offset destination should return false")
 	}
 	// Unknown start type returns false.
-	unknown := &ScalarAnimation{Styles: styles, Attribute: "width", Start: "bad", Destination: ScalarFromNumber(1), Easing: scalarAnimationLinear(nil), Duration: 1}
+	unknown := &txcss.ScalarAnimation{Styles: styles, Attribute: "width", Start: "bad", Destination: txcssscalar.ScalarFromNumber(1), Easing: txcss.ScalarAnimationLinear(nil), Duration: 1}
 	if unknown.Call(0.5) {
 		t.Error("unknown start should return false")
 	}
 	// Rational start with a non-rational destination returns false.
-	ratStart := &ScalarAnimation{Styles: styles, Attribute: "width", Start: big.NewRat(1, 1), Destination: "bad", Easing: scalarAnimationLinear(nil), Duration: 1}
+	ratStart := &txcss.ScalarAnimation{Styles: styles, Attribute: "width", Start: big.NewRat(1, 1), Destination: "bad", Easing: txcss.ScalarAnimationLinear(nil), Duration: 1}
 	if ratStart.Call(0.5) {
 		t.Error("rational start with bad destination should return false")
 	}
 
 	// setAttribute panics on validation errors.
-	panicky := &ScalarAnimation{Styles: styles, Attribute: "width", FinalValue: "not-a-scalar"}
+	panicky := &txcss.ScalarAnimation{Styles: styles, Attribute: "width", FinalValue: "not-a-scalar"}
 	func() {
 		defer func() {
 			if recover() == nil {
@@ -799,9 +804,9 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 	}()
 
 	// Default Stop completes the animation.
-	completeStyles := NewStyles()
+	completeStyles := txcss.NewStyles()
 	completeStyles.SetWidth(1)
-	completing := &ScalarAnimation{Styles: completeStyles, Attribute: "width", FinalValue: ScalarFromNumber(5)}
+	completing := &txcss.ScalarAnimation{Styles: completeStyles, Attribute: "width", FinalValue: txcssscalar.ScalarFromNumber(5)}
 	completing.Stop()
 	if got := completeStyles.Width(); got == nil || got.Value != 5 {
 		t.Errorf("width after Stop() = %v, want 5", got)
@@ -809,9 +814,9 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 
 	// Stop(complete=False) leaves the value alone but invokes callback.
 	callbackCount := 0
-	stopStyles := NewStyles()
+	stopStyles := txcss.NewStyles()
 	stopStyles.SetWidth(3)
-	stopped := &ScalarAnimation{Styles: stopStyles, Attribute: "width", FinalValue: ScalarFromNumber(99), OnComplete: func() { callbackCount++ }}
+	stopped := &txcss.ScalarAnimation{Styles: stopStyles, Attribute: "width", FinalValue: txcssscalar.ScalarFromNumber(99), OnComplete: func() { callbackCount++ }}
 	stopped.Stop(false)
 	if callbackCount != 1 {
 		t.Errorf("callback count = %d, want 1", callbackCount)
@@ -820,7 +825,7 @@ func TestCoverageScalarAnimationCallAndStop(t *testing.T) {
 		t.Errorf("width after Stop(false) = %v, want 3", got)
 	}
 	// Equal handles non-animation and compares final value and duration.
-	other := &ScalarAnimation{FinalValue: ScalarFromNumber(99), Duration: 0}
+	other := &txcss.ScalarAnimation{FinalValue: txcssscalar.ScalarFromNumber(99), Duration: 0}
 	if !stopped.Equal(other) {
 		t.Error("Equal should compare final value and duration")
 	}
@@ -851,14 +856,14 @@ type ccwWalkSelectable struct {
 	order     int
 	container bool
 	allow     bool
-	region    Region
+	region    txgeom.Region
 }
 
-func (n *ccwWalkSelectable) SelectionOrder() int   { return n.order }
-func (n *ccwWalkSelectable) IsContainer() bool     { return n.container }
-func (n *ccwWalkSelectable) AllowSelect() bool     { return n.allow }
-func (n *ccwWalkSelectable) ContentRegion() Region { return n.region }
-func (n *ccwWalkSelectable) Children() []any       { return n.children }
+func (n *ccwWalkSelectable) SelectionOrder() int          { return n.order }
+func (n *ccwWalkSelectable) IsContainer() bool            { return n.container }
+func (n *ccwWalkSelectable) AllowSelect() bool            { return n.allow }
+func (n *ccwWalkSelectable) ContentRegion() txgeom.Region { return n.region }
+func (n *ccwWalkSelectable) Children() []any              { return n.children }
 
 type ccwWalkMethodOnly struct{}
 
@@ -894,137 +899,137 @@ func TestCoverageWalkFiltersAndHelpers(t *testing.T) {
 	type namedUint uint
 	type ccwStringer struct{ s string }
 
-	if got := stylePyRepr(nil); got != "None" {
+	if got := txcss.StylePyRepr(nil); got != "None" {
 		t.Errorf("stylePyRepr(nil) = %q", got)
 	}
-	if got := stylePyRepr("a'b"); got != `"a'b"` {
+	if got := txcss.StylePyRepr("a'b"); got != `"a'b"` {
 		t.Errorf("stylePyRepr(string) = %q", got)
 	}
-	if got := stylePyRepr(true); got != "True" {
+	if got := txcss.StylePyRepr(true); got != "True" {
 		t.Errorf("stylePyRepr(true) = %q", got)
 	}
-	if got := stylePyRepr(false); got != "False" {
+	if got := txcss.StylePyRepr(false); got != "False" {
 		t.Errorf("stylePyRepr(false) = %q", got)
 	}
-	if got := stylePyRepr(1.5); got != "1.5" {
+	if got := txcss.StylePyRepr(1.5); got != "1.5" {
 		t.Errorf("stylePyRepr(1.5) = %q", got)
 	}
-	if got := stylePyRepr(float32(1.5)); got != "1.5" {
+	if got := txcss.StylePyRepr(float32(1.5)); got != "1.5" {
 		t.Errorf("stylePyRepr(float32) = %q", got)
 	}
-	if got := stylePyRepr(namedString("x")); got != "'x'" {
+	if got := txcss.StylePyRepr(namedString("x")); got != "'x'" {
 		t.Errorf("stylePyRepr(namedString) = %q", got)
 	}
-	if got := stylePyRepr(namedBool(true)); got != "True" {
+	if got := txcss.StylePyRepr(namedBool(true)); got != "True" {
 		t.Errorf("stylePyRepr(namedBool) = %q", got)
 	}
-	if got := stylePyRepr(namedFloat(2.0)); got != "2.0" {
+	if got := txcss.StylePyRepr(namedFloat(2.0)); got != "2.0" {
 		t.Errorf("stylePyRepr(namedFloat) = %q", got)
 	}
-	if got := stylePyRepr(namedInt(-3)); got != "-3" {
+	if got := txcss.StylePyRepr(namedInt(-3)); got != "-3" {
 		t.Errorf("stylePyRepr(namedInt) = %q", got)
 	}
-	if got := stylePyRepr(namedUint(4)); got != "4" {
+	if got := txcss.StylePyRepr(namedUint(4)); got != "4" {
 		t.Errorf("stylePyRepr(namedUint) = %q", got)
 	}
-	if got := stylePyRepr(int8(8)); got != "8" {
+	if got := txcss.StylePyRepr(int8(8)); got != "8" {
 		t.Errorf("stylePyRepr(int8) = %q", got)
 	}
-	if got := stylePyRepr(uint16(8)); got != "8" {
+	if got := txcss.StylePyRepr(uint16(8)); got != "8" {
 		t.Errorf("stylePyRepr(uint16) = %q", got)
 	}
-	if got := stylePyRepr(ccwStringer{s: "s"}); got != "{s}" {
+	if got := txcss.StylePyRepr(ccwStringer{s: "s"}); got != "{s}" {
 		t.Errorf("stylePyRepr(struct) = %q", got)
 	}
 
-	if got := stylePyStr(nil); got != "None" {
+	if got := txcss.StylePyStr(nil); got != "None" {
 		t.Errorf("stylePyStr(nil) = %q", got)
 	}
-	if got := stylePyStr("x"); got != "x" {
+	if got := txcss.StylePyStr("x"); got != "x" {
 		t.Errorf("stylePyStr(string) = %q", got)
 	}
-	if got := stylePyStr(true); got != "True" || stylePyStr(false) != "False" {
-		t.Errorf("stylePyStr(bool) = %q", stylePyStr(false))
+	if got := txcss.StylePyStr(true); got != "True" || txcss.StylePyStr(false) != "False" {
+		t.Errorf("stylePyStr(bool) = %q", txcss.StylePyStr(false))
 	}
-	if got := stylePyStr(1.5); got != "1.5" || stylePyStr(float32(1.5)) != "1.5" {
+	if got := txcss.StylePyStr(1.5); got != "1.5" || txcss.StylePyStr(float32(1.5)) != "1.5" {
 		t.Errorf("stylePyStr(float) = %q", got)
 	}
-	if got := stylePyStr(namedString("x")); got != "x" {
+	if got := txcss.StylePyStr(namedString("x")); got != "x" {
 		t.Errorf("stylePyStr(namedString) = %q", got)
 	}
-	if got := stylePyStr(namedBool(true)); got != "True" {
+	if got := txcss.StylePyStr(namedBool(true)); got != "True" {
 		t.Errorf("stylePyStr(namedBool) = %q", got)
 	}
-	if got := stylePyStr(namedFloat(2.0)); got != "2.0" {
+	if got := txcss.StylePyStr(namedFloat(2.0)); got != "2.0" {
 		t.Errorf("stylePyStr(namedFloat) = %q", got)
 	}
-	if got := stylePyStr(namedInt(-3)); got != "-3" {
+	if got := txcss.StylePyStr(namedInt(-3)); got != "-3" {
 		t.Errorf("stylePyStr(namedInt) = %q", got)
 	}
-	if got := stylePyStr(namedUint(4)); got != "4" {
+	if got := txcss.StylePyStr(namedUint(4)); got != "4" {
 		t.Errorf("stylePyStr(namedUint) = %q", got)
 	}
 
 	// styleAsNumber / styleAsIntValue / styleTruthy across types.
 	boolPtr := true
-	if v, ok := styleAsNumber(boolPtr); !ok || v != 1 {
+	if v, ok := txcss.StyleAsNumber(boolPtr); !ok || v != 1 {
 		t.Errorf("styleAsNumber(bool ptr) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsNumber(namedBool(false)); !ok || v != 0 {
+	if v, ok := txcss.StyleAsNumber(namedBool(false)); !ok || v != 0 {
 		t.Errorf("styleAsNumber(named bool) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsNumber(namedInt(5)); !ok || v != 5 {
+	if v, ok := txcss.StyleAsNumber(namedInt(5)); !ok || v != 5 {
 		t.Errorf("styleAsNumber(named int) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsNumber(namedUint(5)); !ok || v != 5 {
+	if v, ok := txcss.StyleAsNumber(namedUint(5)); !ok || v != 5 {
 		t.Errorf("styleAsNumber(named uint) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsNumber(namedFloat(1.5)); !ok || v != 1.5 {
+	if v, ok := txcss.StyleAsNumber(namedFloat(1.5)); !ok || v != 1.5 {
 		t.Errorf("styleAsNumber(named float) = %v, %v", v, ok)
 	}
-	if _, ok := styleAsNumber("x"); ok {
+	if _, ok := txcss.StyleAsNumber("x"); ok {
 		t.Error("styleAsNumber(string) = ok")
 	}
-	if v, ok := styleAsIntValue(boolPtr); !ok || v != 1 {
+	if v, ok := txcss.StyleAsIntValue(boolPtr); !ok || v != 1 {
 		t.Errorf("styleAsIntValue(bool ptr) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsIntValue(namedBool(false)); !ok || v != 0 {
+	if v, ok := txcss.StyleAsIntValue(namedBool(false)); !ok || v != 0 {
 		t.Errorf("styleAsIntValue(named bool) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsIntValue(namedInt(5)); !ok || v != 5 {
+	if v, ok := txcss.StyleAsIntValue(namedInt(5)); !ok || v != 5 {
 		t.Errorf("styleAsIntValue(named int) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsIntValue(namedUint(5)); !ok || v != 5 {
+	if v, ok := txcss.StyleAsIntValue(namedUint(5)); !ok || v != 5 {
 		t.Errorf("styleAsIntValue(named uint) = %v, %v", v, ok)
 	}
-	if v, ok := styleAsIntValue(namedFloat(1.9)); !ok || v != 1 {
+	if v, ok := txcss.StyleAsIntValue(namedFloat(1.9)); !ok || v != 1 {
 		t.Errorf("styleAsIntValue(named float) = %v, %v", v, ok)
 	}
-	if _, ok := styleAsIntValue("x"); ok {
+	if _, ok := txcss.StyleAsIntValue("x"); ok {
 		t.Error("styleAsIntValue(string) = ok")
 	}
-	if v, ok := styleAsIntValue(1.9); !ok || v != 1 {
+	if v, ok := txcss.StyleAsIntValue(1.9); !ok || v != 1 {
 		t.Errorf("styleAsIntValue(1.9) = %v, %v", v, ok)
 	}
-	if styleTruthy(nil) || styleTruthy(false) || styleTruthy("") || styleTruthy(0) {
+	if txcss.StyleTruthy(nil) || txcss.StyleTruthy(false) || txcss.StyleTruthy("") || txcss.StyleTruthy(0) {
 		t.Error("falsy values reported truthy")
 	}
-	if !styleTruthy(true) || !styleTruthy("x") || !styleTruthy(1) {
+	if !txcss.StyleTruthy(true) || !txcss.StyleTruthy("x") || !txcss.StyleTruthy(1) {
 		t.Error("truthy values reported falsy")
 	}
-	if !styleTruthy(namedString("x")) || styleTruthy(namedString("")) {
+	if !txcss.StyleTruthy(namedString("x")) || txcss.StyleTruthy(namedString("")) {
 		t.Error("named string truthiness")
 	}
-	if !styleTruthy([]int{1}) || styleTruthy([]int{}) {
+	if !txcss.StyleTruthy([]int{1}) || txcss.StyleTruthy([]int{}) {
 		t.Error("slice truthiness")
 	}
-	if !styleTruthy(map[string]int{"a": 1}) || styleTruthy(map[string]int{}) {
+	if !txcss.StyleTruthy(map[string]int{"a": 1}) || txcss.StyleTruthy(map[string]int{}) {
 		t.Error("map truthiness")
 	}
-	if !styleTruthy(&boolPtr) || styleTruthy((*int)(nil)) {
+	if !txcss.StyleTruthy(&boolPtr) || txcss.StyleTruthy((*int)(nil)) {
 		t.Error("pointer truthiness")
 	}
-	if !styleTruthy(ccwStringer{}) {
+	if !txcss.StyleTruthy(ccwStringer{}) {
 		t.Error("struct should be truthy")
 	}
 
@@ -1062,7 +1067,7 @@ func TestCoverageWalkTypedHelpers(t *testing.T) {
 		t.Errorf("walkChildrenOf(nil) = %v", got)
 	}
 
-	node := &ccwWalkSelectable{order: 3, container: true, allow: false, region: Region{Width: 2, Height: 2}}
+	node := &ccwWalkSelectable{order: 3, container: true, allow: false, region: txgeom.Region{Width: 2, Height: 2}}
 	if got := walkSelectionOrder(node); got != [2]int{3, 0} {
 		t.Errorf("walkSelectionOrder = %v", got)
 	}
@@ -1136,7 +1141,7 @@ func TestCoverageWalkDepthAndBreadthCallbacks(t *testing.T) {
 	}
 	// walkSelectionOrder / walkIsContainer / walkAllowSelect / walkContentRegion
 	// with interface providers.
-	node := &ccwWalkSelectable{order: 3, container: true, allow: false, region: Region{Width: 2, Height: 2}}
+	node := &ccwWalkSelectable{order: 3, container: true, allow: false, region: txgeom.Region{Width: 2, Height: 2}}
 	if region, ok := walkContentRegion(node); walkSelectionOrder(node) != [2]int{3, 0} || !walkIsContainer(node) || walkAllowSelect(node) || !ok || region != node.region {
 		t.Error("ccwWalkSelectable interface provider mismatch")
 	}
@@ -1149,11 +1154,11 @@ func TestCoverageWalkDepthAndBreadthCallbacks(t *testing.T) {
 
 	// WalkSelectableWidgets over fake selectable nodes to cover the
 	// non-DOM container branch and early returns.
-	leaf := &ccwWalkSelectable{allow: true, region: Region{Width: 1, Height: 1}}
-	hidden := &ccwWalkSelectable{allow: false, region: Region{Width: 1, Height: 1}}
-	parent := &ccwWalkSelectable{container: true, allow: true, children: []any{leaf, hidden}, region: Region{Width: 5, Height: 5}}
+	leaf := &ccwWalkSelectable{allow: true, region: txgeom.Region{Width: 1, Height: 1}}
+	hidden := &ccwWalkSelectable{allow: false, region: txgeom.Region{Width: 1, Height: 1}}
+	parent := &ccwWalkSelectable{container: true, allow: true, children: []any{leaf, hidden}, region: txgeom.Region{Width: 5, Height: 5}}
 	var visited []any
-	for n := range WalkSelectableWidgets(parent, NewShape([]Region{{Width: 5, Height: 5}}), map[*DOMNode]struct{}{}) {
+	for n := range WalkSelectableWidgets(parent, txgeom.NewShape([]txgeom.Region{{Width: 5, Height: 5}}), map[*DOMNode]struct{}{}) {
 		visited = append(visited, n)
 	}
 	if len(visited) != 1 || visited[0] != leaf {
@@ -1161,7 +1166,7 @@ func TestCoverageWalkDepthAndBreadthCallbacks(t *testing.T) {
 	}
 	// Early break from yield.
 	visited = nil
-	for n := range WalkSelectableWidgets(parent, NewShape([]Region{{Width: 5, Height: 5}}), nil) {
+	for n := range WalkSelectableWidgets(parent, txgeom.NewShape([]txgeom.Region{{Width: 5, Height: 5}}), nil) {
 		visited = append(visited, n)
 		break
 	}
@@ -1192,7 +1197,7 @@ func TestCoverageWalkSelectableContainerReflection(t *testing.T) {
 	// A non-DOM root with no children still yields itself because AllowSelect
 	// defaults to true.
 	visited := 0
-	for range WalkSelectableWidgets(123, NewShape(nil), nil) {
+	for range WalkSelectableWidgets(123, txgeom.NewShape(nil), nil) {
 		visited++
 	}
 	if visited != 1 {
@@ -1200,12 +1205,12 @@ func TestCoverageWalkSelectableContainerReflection(t *testing.T) {
 	}
 
 	// Non-DOM containers visit their children in selection order.
-	root := &ccwWalkSelectable{container: true, allow: true, region: Region{Width: 4, Height: 4}}
-	inside := &ccwWalkSelectable{allow: true, region: Region{X: 1, Y: 1, Width: 1, Height: 1}}
-	outside := &ccwWalkSelectable{allow: true, region: Region{X: 10, Y: 10, Width: 1, Height: 1}}
+	root := &ccwWalkSelectable{container: true, allow: true, region: txgeom.Region{Width: 4, Height: 4}}
+	inside := &ccwWalkSelectable{allow: true, region: txgeom.Region{X: 1, Y: 1, Width: 1, Height: 1}}
+	outside := &ccwWalkSelectable{allow: true, region: txgeom.Region{X: 10, Y: 10, Width: 1, Height: 1}}
 	root.children = []any{inside, outside}
 	var got []any
-	for n := range WalkSelectableWidgets(root, NewShape([]Region{{Width: 2, Height: 2}}), nil) {
+	for n := range WalkSelectableWidgets(root, txgeom.NewShape([]txgeom.Region{{Width: 2, Height: 2}}), nil) {
 		got = append(got, n)
 	}
 	if len(got) != 2 || got[0] != inside || got[1] != outside {

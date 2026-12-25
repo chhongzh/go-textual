@@ -6,6 +6,13 @@ import (
 	"math"
 	"math/big"
 	"testing"
+
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // scalarTestRat builds a *big.Rat from a numerator and denominator.
@@ -19,7 +26,7 @@ func scalarTestRatString(r *big.Rat) string {
 	return r.RatString()
 }
 
-func scalarTestEqual(a, b Scalar) bool {
+func scalarTestEqual(a, b txcssscalar.Scalar) bool {
 	if a.Unit != b.Unit || a.PercentUnit != b.PercentUnit {
 		return false
 	}
@@ -33,46 +40,46 @@ func TestParseScalar(t *testing.T) {
 	tests := []struct {
 		name        string
 		token       string
-		percentUnit []Unit
-		want        Scalar
+		percentUnit []txcssscalar.Unit
+		want        txcssscalar.Scalar
 	}{
-		{name: "cells int", token: "10", want: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "cells float", token: "10.5", want: Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "cells negative", token: "-3.25", want: Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "negative zero", token: "-0", want: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "zero", token: "0", want: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "trailing dot", token: "1.", want: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "trailing dot two digits", token: "12.", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "leading zeros", token: "007", want: Scalar{Value: 7, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "fraction", token: "10fr", want: Scalar{Value: 10, Unit: UnitFraction, PercentUnit: UnitWidth}},
-		{name: "fraction float", token: "1.5fr", want: Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}},
-		{name: "percent", token: "50%", want: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}},
-		{name: "percent negative", token: "-5.5%", want: Scalar{Value: -5.5, Unit: UnitPercent, PercentUnit: UnitWidth}},
-		{name: "width", token: "10w", want: Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}},
-		{name: "height", token: "10h", want: Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}},
-		{name: "view width", token: "25vw", want: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}},
-		{name: "view height", token: "25vh", want: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}},
-		{name: "auto lower", token: "auto", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
-		{name: "auto upper", token: "AUTO", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
-		{name: "auto mixed", token: "Auto", want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
-		{name: "trailing newline cells", token: "12\n", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "trailing newline fraction", token: "12fr\n", want: Scalar{Value: 12, Unit: UnitFraction, PercentUnit: UnitWidth}},
-		{name: "dot then unit", token: "5.fr", want: Scalar{Value: 5, Unit: UnitFraction, PercentUnit: UnitWidth}},
-		{name: "dot then vw", token: "5.vw", want: Scalar{Value: 5, Unit: UnitViewWidth, PercentUnit: UnitWidth}},
-		{name: "fullwidth digits", token: "１２", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "arabic indic digits", token: "١٢", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "devanagari digits", token: "१२", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "math bold digits", token: "𝟙𝟚", want: Scalar{Value: 12, Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "math bold digits fraction", token: "𝟙𝟚fr", want: Scalar{Value: 12, Unit: UnitFraction, PercentUnit: UnitWidth}},
-		{name: "percent unit height", token: "50%", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}},
-		{name: "cells percent unit height", token: "10", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitHeight}},
-		{name: "auto ignores percent unit", token: "auto", percentUnit: []Unit{UnitHeight}, want: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}},
-		{name: "overflow to infinity", token: "1" + stringRepeat("0", 400), want: Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}},
-		{name: "negative overflow to infinity", token: "-1" + stringRepeat("0", 400), want: Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}},
+		{name: "cells int", token: "10", want: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "cells float", token: "10.5", want: txcssscalar.Scalar{Value: 10.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "cells negative", token: "-3.25", want: txcssscalar.Scalar{Value: -3.25, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "negative zero", token: "-0", want: txcssscalar.Scalar{Value: math.Copysign(0, -1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "zero", token: "0", want: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "trailing dot", token: "1.", want: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "trailing dot two digits", token: "12.", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "leading zeros", token: "007", want: txcssscalar.Scalar{Value: 7, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "fraction", token: "10fr", want: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "fraction float", token: "1.5fr", want: txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "percent", token: "50%", want: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "percent negative", token: "-5.5%", want: txcssscalar.Scalar{Value: -5.5, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "width", token: "10w", want: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "height", token: "10h", want: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "view width", token: "25vw", want: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "view height", token: "25vh", want: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "auto lower", token: "auto", want: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}},
+		{name: "auto upper", token: "AUTO", want: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}},
+		{name: "auto mixed", token: "Auto", want: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}},
+		{name: "trailing newline cells", token: "12\n", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "trailing newline fraction", token: "12fr\n", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "dot then unit", token: "5.fr", want: txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "dot then vw", token: "5.vw", want: txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "fullwidth digits", token: "１２", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "arabic indic digits", token: "١٢", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "devanagari digits", token: "१२", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "math bold digits", token: "𝟙𝟚", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "math bold digits fraction", token: "𝟙𝟚fr", want: txcssscalar.Scalar{Value: 12, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "percent unit height", token: "50%", percentUnit: []txcssscalar.Unit{txcssscalar.UnitHeight}, want: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}},
+		{name: "cells percent unit height", token: "10", percentUnit: []txcssscalar.Unit{txcssscalar.UnitHeight}, want: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}},
+		{name: "auto ignores percent unit", token: "auto", percentUnit: []txcssscalar.Unit{txcssscalar.UnitHeight}, want: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}},
+		{name: "overflow to infinity", token: "1" + stringRepeat("0", 400), want: txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+		{name: "negative overflow to infinity", token: "-1" + stringRepeat("0", 400), want: txcssscalar.Scalar{Value: math.Inf(-1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got, err := ParseScalar(test.token, test.percentUnit...)
+			got, err := txcssscalar.ParseScalar(test.token, test.percentUnit...)
 			if err != nil {
 				t.Fatalf("ParseScalar(%q) returned error: %v", test.token, err)
 			}
@@ -136,14 +143,14 @@ func TestParseScalarErrors(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("%q", test.token), func(t *testing.T) {
-			_, err := ParseScalar(test.token)
+			_, err := txcssscalar.ParseScalar(test.token)
 			if err == nil {
 				t.Fatalf("ParseScalar(%q) expected an error", test.token)
 			}
 			if err.Error() != test.wantMsg {
 				t.Errorf("ParseScalar(%q) error = %q, want %q", test.token, err.Error(), test.wantMsg)
 			}
-			var parseErr *ScalarParseError
+			var parseErr *txcssscalar.ScalarParseError
 			if !errors.As(err, &parseErr) {
 				t.Errorf("error %T is not a *ScalarParseError", err)
 			}
@@ -151,7 +158,7 @@ func TestParseScalarErrors(t *testing.T) {
 				t.Errorf("parseErr.Message = %q, want %q", parseErr.Message, test.wantMsg)
 			}
 			// The Python hierarchy: ScalarParseError is a ScalarError.
-			var baseErr *ScalarError
+			var baseErr *txcssscalar.ScalarError
 			if !errors.As(err, &baseErr) {
 				t.Errorf("error %T does not unwrap to *ScalarError", err)
 			}
@@ -161,43 +168,43 @@ func TestParseScalarErrors(t *testing.T) {
 
 func TestScalarString(t *testing.T) {
 	tests := []struct {
-		scalar Scalar
+		scalar txcssscalar.Scalar
 		want   string
 	}{
-		{Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, "10"},
-		{Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}, "10.5"},
-		{Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}, "-3.25"},
-		{Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, "0"},
-		{Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, "0"},
-		{Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, "1fr"},
-		{Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}, "1.5fr"},
-		{Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, "50%"},
-		{Scalar{Value: -5.5, Unit: UnitPercent, PercentUnit: UnitWidth}, "-5.5%"},
-		{Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}, "10w"},
-		{Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}, "10h"},
-		{Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, "25vw"},
-		{Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}, "25vh"},
-		{Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, "auto"},
-		{Scalar{Value: 1000000.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1000000.5"},
-		{Scalar{Value: 0.0001, Unit: UnitCells, PercentUnit: UnitWidth}, "0.0001"},
-		{Scalar{Value: 1e-5, Unit: UnitCells, PercentUnit: UnitWidth}, "1e-05"},
-		{Scalar{Value: 1.5e-5, Unit: UnitCells, PercentUnit: UnitWidth}, "1.5e-05"},
-		{Scalar{Value: 1e-7, Unit: UnitCells, PercentUnit: UnitWidth}, "1e-07"},
-		{Scalar{Value: 0.30000000000000004, Unit: UnitCells, PercentUnit: UnitWidth}, "0.30000000000000004"},
-		{Scalar{Value: 1234567890123456.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1234567890123456.5"},
-		{Scalar{Value: 1000000000000000.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1000000000000000.5"},
-		{Scalar{Value: 999999999999999.9, Unit: UnitCells, PercentUnit: UnitWidth}, "999999999999999.9"},
-		{Scalar{Value: 0.00012345678901234567, Unit: UnitCells, PercentUnit: UnitWidth}, "0.00012345678901234567"},
-		{Scalar{Value: -0.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-0.5"},
-		{Scalar{Value: 5e-324, Unit: UnitCells, PercentUnit: UnitWidth}, "5e-324"},
-		{Scalar{Value: 1e16, Unit: UnitCells, PercentUnit: UnitWidth}, "10000000000000000"},
-		{Scalar{Value: 1e16 + 2, Unit: UnitCells, PercentUnit: UnitWidth}, "10000000000000002"},
-		{Scalar{Value: 1e20, Unit: UnitCells, PercentUnit: UnitWidth}, "100000000000000000000"},
-		{Scalar{Value: 9999999999999998.0, Unit: UnitCells, PercentUnit: UnitWidth}, "9999999999999998"},
-		{Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}, "inf"},
-		{Scalar{Value: math.Inf(-1), Unit: UnitFraction, PercentUnit: UnitWidth}, "-inffr"},
-		{Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, "nan"},
-		{Scalar{Value: math.NaN(), Unit: UnitPercent, PercentUnit: UnitWidth}, "nan%"},
+		{txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "10"},
+		{txcssscalar.Scalar{Value: 10.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "10.5"},
+		{txcssscalar.Scalar{Value: -3.25, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "-3.25"},
+		{txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "0"},
+		{txcssscalar.Scalar{Value: math.Copysign(0, -1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "0"},
+		{txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, "1fr"},
+		{txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, "1.5fr"},
+		{txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, "50%"},
+		{txcssscalar.Scalar{Value: -5.5, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, "-5.5%"},
+		{txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, "10w"},
+		{txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}, "10h"},
+		{txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}, "25vw"},
+		{txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitWidth}, "25vh"},
+		{txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}, "auto"},
+		{txcssscalar.Scalar{Value: 1000000.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1000000.5"},
+		{txcssscalar.Scalar{Value: 0.0001, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "0.0001"},
+		{txcssscalar.Scalar{Value: 1e-5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1e-05"},
+		{txcssscalar.Scalar{Value: 1.5e-5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1.5e-05"},
+		{txcssscalar.Scalar{Value: 1e-7, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1e-07"},
+		{txcssscalar.Scalar{Value: 0.30000000000000004, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "0.30000000000000004"},
+		{txcssscalar.Scalar{Value: 1234567890123456.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1234567890123456.5"},
+		{txcssscalar.Scalar{Value: 1000000000000000.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1000000000000000.5"},
+		{txcssscalar.Scalar{Value: 999999999999999.9, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "999999999999999.9"},
+		{txcssscalar.Scalar{Value: 0.00012345678901234567, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "0.00012345678901234567"},
+		{txcssscalar.Scalar{Value: -0.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "-0.5"},
+		{txcssscalar.Scalar{Value: 5e-324, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "5e-324"},
+		{txcssscalar.Scalar{Value: 1e16, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "10000000000000000"},
+		{txcssscalar.Scalar{Value: 1e16 + 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "10000000000000002"},
+		{txcssscalar.Scalar{Value: 1e20, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "100000000000000000000"},
+		{txcssscalar.Scalar{Value: 9999999999999998.0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "9999999999999998"},
+		{txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "inf"},
+		{txcssscalar.Scalar{Value: math.Inf(-1), Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, "-inffr"},
+		{txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "nan"},
+		{txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, "nan%"},
 	}
 	for _, test := range tests {
 		if got := test.scalar.String(); got != test.want {
@@ -207,7 +214,7 @@ func TestScalarString(t *testing.T) {
 }
 
 func TestScalarProperties(t *testing.T) {
-	cells := Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}
+	cells := txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 	if !cells.IsCells() || cells.IsPercent() || cells.IsFraction() || cells.IsAuto() {
 		t.Errorf("cell scalar predicate flags are wrong: %+v", cells)
 	}
@@ -221,7 +228,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("cells.Symbol() = %q, want empty", cells.Symbol())
 	}
 
-	fraction := Scalar{Value: 1.5, Unit: UnitFraction, PercentUnit: UnitWidth}
+	fraction := txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}
 	if !fraction.IsFraction() || fraction.IsCells() || fraction.IsPercent() || fraction.IsAuto() {
 		t.Errorf("fraction scalar predicate flags are wrong: %+v", fraction)
 	}
@@ -235,7 +242,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("fraction.Symbol() = %q, want %q", fraction.Symbol(), "fr")
 	}
 
-	percent := Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}
+	percent := txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}
 	if !percent.IsPercent() || percent.IsCells() || percent.IsFraction() || percent.IsAuto() {
 		t.Errorf("percent scalar predicate flags are wrong: %+v", percent)
 	}
@@ -243,7 +250,7 @@ func TestScalarProperties(t *testing.T) {
 		t.Errorf("percent.Symbol() = %q, want %q", percent.Symbol(), "%")
 	}
 
-	auto := Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}
+	auto := txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}
 	if !auto.IsAuto() || auto.IsCells() || auto.IsPercent() || auto.IsFraction() {
 		t.Errorf("auto scalar predicate flags are wrong: %+v", auto)
 	}
@@ -255,100 +262,100 @@ func TestScalarProperties(t *testing.T) {
 	}
 
 	// int(value) truncates toward zero, like Python.
-	negative := Scalar{Value: -10.7, Unit: UnitCells, PercentUnit: UnitWidth}
+	negative := txcssscalar.Scalar{Value: -10.7, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 	if value, ok := negative.Cells(); !ok || value != -10 {
 		t.Errorf("negative.Cells() = %d, %v; want -10, true", value, ok)
 	}
-	negativeFraction := Scalar{Value: -2.9, Unit: UnitFraction, PercentUnit: UnitWidth}
+	negativeFraction := txcssscalar.Scalar{Value: -2.9, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}
 	if value, ok := negativeFraction.Fraction(); !ok || value != -2 {
 		t.Errorf("negativeFraction.Fraction() = %d, %v; want -2, true", value, ok)
 	}
 	// NaN/infinity are safe to convert.
-	if value, ok := (Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != 0 {
+	if value, ok := (txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}).Cells(); !ok || value != 0 {
 		t.Errorf("NaN.Cells() = %d, %v; want 0, true", value, ok)
 	}
-	if value, ok := (Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != math.MaxInt {
+	if value, ok := (txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}).Cells(); !ok || value != math.MaxInt {
 		t.Errorf("Inf.Cells() = %d, %v; want MaxInt, true", value, ok)
 	}
-	if value, ok := (Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}).Cells(); !ok || value != math.MinInt {
+	if value, ok := (txcssscalar.Scalar{Value: math.Inf(-1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}).Cells(); !ok || value != math.MinInt {
 		t.Errorf("-Inf.Cells() = %d, %v; want MinInt, true", value, ok)
 	}
 }
 
 func TestNewScalar(t *testing.T) {
-	scalar := NewScalar(2.5, UnitFraction, UnitHeight)
-	want := Scalar{Value: 2.5, Unit: UnitFraction, PercentUnit: UnitHeight}
+	scalar := txcssscalar.NewScalar(2.5, txcssscalar.UnitFraction, txcssscalar.UnitHeight)
+	want := txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitHeight}
 	if scalar != want {
 		t.Errorf("NewScalar = %+v, want %+v", scalar, want)
 	}
 }
 
 func TestScalarFromNumber(t *testing.T) {
-	got := ScalarFromNumber(3)
-	want := Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth}
+	got := txcssscalar.ScalarFromNumber(3)
+	want := txcssscalar.Scalar{Value: 3, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 	if got != want {
 		t.Errorf("ScalarFromNumber(3) = %+v, want %+v", got, want)
 	}
-	if got := ScalarFromNumber(2.5); got != (Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}) {
+	if got := txcssscalar.ScalarFromNumber(2.5); got != (txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}) {
 		t.Errorf("ScalarFromNumber(2.5) = %+v", got)
 	}
 }
 
 func TestScalarCopyWith(t *testing.T) {
-	original := Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitCells}
+	original := txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitCells}
 
-	if got := original.CopyWith(WithScalarValue(2)); got != (Scalar{Value: 2, Unit: UnitHeight, PercentUnit: UnitCells}) {
+	if got := original.CopyWith(txcssscalar.WithScalarValue(2)); got != (txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitCells}) {
 		t.Errorf("CopyWith(value) = %+v", got)
 	}
-	if got := original.CopyWith(WithScalarUnit(UnitWidth)); got != (Scalar{Value: 1, Unit: UnitWidth, PercentUnit: UnitCells}) {
+	if got := original.CopyWith(txcssscalar.WithScalarUnit(txcssscalar.UnitWidth)); got != (txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitCells}) {
 		t.Errorf("CopyWith(unit) = %+v", got)
 	}
-	if got := original.CopyWith(WithScalarPercentUnit(UnitFraction)); got != (Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitFraction}) {
+	if got := original.CopyWith(txcssscalar.WithScalarPercentUnit(txcssscalar.UnitFraction)); got != (txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitFraction}) {
 		t.Errorf("CopyWith(percent_unit) = %+v", got)
 	}
 	if got := original.CopyWith(); got != original {
 		t.Errorf("CopyWith() = %+v, want %+v", got, original)
 	}
-	if got := original.CopyWith(WithScalarValue(5), WithScalarUnit(UnitWidth), WithScalarPercentUnit(UnitHeight)); got != (Scalar{Value: 5, Unit: UnitWidth, PercentUnit: UnitHeight}) {
+	if got := original.CopyWith(txcssscalar.WithScalarValue(5), txcssscalar.WithScalarUnit(txcssscalar.UnitWidth), txcssscalar.WithScalarPercentUnit(txcssscalar.UnitHeight)); got != (txcssscalar.Scalar{Value: 5, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitHeight}) {
 		t.Errorf("CopyWith(all) = %+v", got)
 	}
-	if got := original.CopyWith(nil, WithScalarValue(2)); got != (Scalar{Value: 2, Unit: UnitHeight, PercentUnit: UnitCells}) {
+	if got := original.CopyWith(nil, txcssscalar.WithScalarValue(2)); got != (txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitCells}) {
 		t.Errorf("CopyWith(nil, value) = %+v", got)
 	}
-	if original != (Scalar{Value: 1, Unit: UnitHeight, PercentUnit: UnitCells}) {
+	if original != (txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitCells}) {
 		t.Errorf("CopyWith mutated the original: %+v", original)
 	}
 }
 
 func TestScalarResolve(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 	tests := []struct {
 		name         string
-		scalar       Scalar
+		scalar       txcssscalar.Scalar
 		fractionUnit *big.Rat
 		want         string
 	}{
-		{name: "cells", scalar: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, want: "10"},
-		{name: "cells float", scalar: Scalar{Value: 10.5, Unit: UnitCells, PercentUnit: UnitWidth}, want: "21/2"},
-		{name: "cells negative", scalar: Scalar{Value: -3.25, Unit: UnitCells, PercentUnit: UnitWidth}, want: "-13/4"},
-		{name: "fraction default", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, want: "1"},
-		{name: "fraction explicit", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(3, 1), want: "3"},
-		{name: "fraction 2.5 * 3/2", scalar: Scalar{Value: 2.5, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(3, 2), want: "15/4"},
-		{name: "fraction zero", scalar: Scalar{Value: 0, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "0"},
-		{name: "fraction negative value", scalar: Scalar{Value: -1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "-5"},
-		{name: "fraction zero unit behaves as one", scalar: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(0, 1), want: "1"},
-		{name: "fraction negative unit", scalar: Scalar{Value: 2, Unit: UnitFraction, PercentUnit: UnitWidth}, fractionUnit: scalarTestRat(-1, 2), want: "-1"},
-		{name: "percent width", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, want: "10"},
-		{name: "percent height", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}, want: "5"},
-		{name: "percent cells", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitCells}, want: "50"},
-		{name: "percent fraction", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitFraction}, fractionUnit: scalarTestRat(3, 1), want: "150"},
-		{name: "percent view width", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitViewWidth}, want: "40"},
-		{name: "percent view height", scalar: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitViewHeight}, want: "12"},
-		{name: "width", scalar: Scalar{Value: 50, Unit: UnitWidth, PercentUnit: UnitWidth}, want: "10"},
-		{name: "height", scalar: Scalar{Value: 50, Unit: UnitHeight, PercentUnit: UnitWidth}, want: "5"},
-		{name: "view width", scalar: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, want: "20"},
-		{name: "view height", scalar: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}, want: "6"},
+		{name: "cells", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, want: "10"},
+		{name: "cells float", scalar: txcssscalar.Scalar{Value: 10.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, want: "21/2"},
+		{name: "cells negative", scalar: txcssscalar.Scalar{Value: -3.25, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, want: "-13/4"},
+		{name: "fraction default", scalar: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, want: "1"},
+		{name: "fraction explicit", scalar: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(3, 1), want: "3"},
+		{name: "fraction 2.5 * 3/2", scalar: txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(3, 2), want: "15/4"},
+		{name: "fraction zero", scalar: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "0"},
+		{name: "fraction negative value", scalar: txcssscalar.Scalar{Value: -1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(5, 1), want: "-5"},
+		{name: "fraction zero unit behaves as one", scalar: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(0, 1), want: "1"},
+		{name: "fraction negative unit", scalar: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fractionUnit: scalarTestRat(-1, 2), want: "-1"},
+		{name: "percent width", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, want: "10"},
+		{name: "percent height", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}, want: "5"},
+		{name: "percent cells", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitCells}, want: "50"},
+		{name: "percent fraction", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitFraction}, fractionUnit: scalarTestRat(3, 1), want: "150"},
+		{name: "percent view width", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitViewWidth}, want: "40"},
+		{name: "percent view height", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitViewHeight}, want: "12"},
+		{name: "width", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, want: "10"},
+		{name: "height", scalar: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}, want: "5"},
+		{name: "view width", scalar: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}, want: "20"},
+		{name: "view height", scalar: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitWidth}, want: "6"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -371,26 +378,26 @@ func TestScalarResolve(t *testing.T) {
 
 func TestScalarResolveOddSizes(t *testing.T) {
 	// A size that doesn't divide evenly exercises exact rational arithmetic.
-	size := Size{Width: 21, Height: 11}
-	viewport := Size{Width: 81, Height: 25}
+	size := txgeom.Size{Width: 21, Height: 11}
+	viewport := txgeom.Size{Width: 81, Height: 25}
 	tests := []struct {
-		scalar Scalar
+		scalar txcssscalar.Scalar
 		want   string
 		wantIn int
 		wantRd int
 	}{
-		{Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitWidth}, "273/100", 2, 3},
-		{Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitHeight}, "143/100", 1, 1},
-		{Scalar{Value: 33, Unit: UnitWidth, PercentUnit: UnitWidth}, "693/100", 6, 7},
-		{Scalar{Value: 33, Unit: UnitHeight, PercentUnit: UnitWidth}, "363/100", 3, 4},
-		{Scalar{Value: 33, Unit: UnitViewWidth, PercentUnit: UnitWidth}, "2673/100", 26, 27},
-		{Scalar{Value: 33, Unit: UnitViewHeight, PercentUnit: UnitWidth}, "33/4", 8, 8},
-		{Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-5/2", -2, -2},
-		{Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}, "-7/2", -3, -4},
-		{Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, "1/2", 0, 0},
-		{Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}, "3/2", 1, 2},
-		{Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, "5/2", 2, 2},
-		{Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}, "7/2", 3, 4},
+		{txcssscalar.Scalar{Value: 13, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, "273/100", 2, 3},
+		{txcssscalar.Scalar{Value: 13, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}, "143/100", 1, 1},
+		{txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, "693/100", 6, 7},
+		{txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}, "363/100", 3, 4},
+		{txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}, "2673/100", 26, 27},
+		{txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitWidth}, "33/4", 8, 8},
+		{txcssscalar.Scalar{Value: -2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "-5/2", -2, -2},
+		{txcssscalar.Scalar{Value: -3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "-7/2", -3, -4},
+		{txcssscalar.Scalar{Value: 0.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "1/2", 0, 0},
+		{txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "3/2", 1, 2},
+		{txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "5/2", 2, 2},
+		{txcssscalar.Scalar{Value: 3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, "7/2", 3, 4},
 	}
 	for _, test := range tests {
 		got, err := test.scalar.Resolve(size, viewport)
@@ -404,7 +411,7 @@ func TestScalarResolveOddSizes(t *testing.T) {
 
 	// Exact float conversion: Python Fraction(float) keeps the exact binary
 	// value, so 0.1w of a 20-cell width is the exact rational below.
-	got, err := (Scalar{Value: 0.1, Unit: UnitWidth, PercentUnit: UnitWidth}).Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
+	got, err := (txcssscalar.Scalar{Value: 0.1, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}).Resolve(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 80, Height: 24})
 	if err != nil {
 		t.Fatalf("Resolve(0.1w) error: %v", err)
 	}
@@ -415,24 +422,24 @@ func TestScalarResolveOddSizes(t *testing.T) {
 }
 
 func TestScalarResolveIntFloatRound(t *testing.T) {
-	size := Size{Width: 21, Height: 11}
-	viewport := Size{Width: 81, Height: 25}
+	size := txgeom.Size{Width: 21, Height: 11}
+	viewport := txgeom.Size{Width: 81, Height: 25}
 	tests := []struct {
-		scalar    Scalar
+		scalar    txcssscalar.Scalar
 		fraction  *big.Rat
 		wantInt   int
 		wantRound int
 		wantFloat float64
 	}{
-		{scalar: Scalar{Value: 13, Unit: UnitPercent, PercentUnit: UnitWidth}, wantInt: 2, wantRound: 3, wantFloat: 2.73},
-		{scalar: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitHeight}, wantInt: 3, wantRound: 4, wantFloat: 3.63},
-		{scalar: Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: -2, wantRound: -2, wantFloat: -2.5},
-		{scalar: Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: -3, wantRound: -4, wantFloat: -3.5},
-		{scalar: Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 0, wantRound: 0, wantFloat: 0.5},
-		{scalar: Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 1, wantRound: 2, wantFloat: 1.5},
-		{scalar: Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 2, wantRound: 2, wantFloat: 2.5},
-		{scalar: Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}, wantInt: 3, wantRound: 4, wantFloat: 3.5},
-		{scalar: Scalar{Value: 2.5, Unit: UnitFraction, PercentUnit: UnitWidth}, fraction: scalarTestRat(3, 2), wantInt: 3, wantRound: 4, wantFloat: 3.75},
+		{scalar: txcssscalar.Scalar{Value: 13, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, wantInt: 2, wantRound: 3, wantFloat: 2.73},
+		{scalar: txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}, wantInt: 3, wantRound: 4, wantFloat: 3.63},
+		{scalar: txcssscalar.Scalar{Value: -2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: -2, wantRound: -2, wantFloat: -2.5},
+		{scalar: txcssscalar.Scalar{Value: -3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: -3, wantRound: -4, wantFloat: -3.5},
+		{scalar: txcssscalar.Scalar{Value: 0.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: 0, wantRound: 0, wantFloat: 0.5},
+		{scalar: txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: 1, wantRound: 2, wantFloat: 1.5},
+		{scalar: txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: 2, wantRound: 2, wantFloat: 2.5},
+		{scalar: txcssscalar.Scalar{Value: 3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantInt: 3, wantRound: 4, wantFloat: 3.5},
+		{scalar: txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, fraction: scalarTestRat(3, 2), wantInt: 3, wantRound: 4, wantFloat: 3.75},
 	}
 	for _, test := range tests {
 		var intGot, roundGot int
@@ -478,19 +485,19 @@ func TestScalarResolveIntFloatRound(t *testing.T) {
 }
 
 func TestScalarResolveErrors(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 	tests := []struct {
 		name    string
-		scalar  Scalar
+		scalar  txcssscalar.Scalar
 		wantMsg string
 	}{
-		{name: "auto", scalar: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, wantMsg: "expected dimensions; found 'auto'"},
-		{name: "percent of percent", scalar: Scalar{Value: 10, Unit: UnitPercent, PercentUnit: UnitPercent}, wantMsg: "expected dimensions; found '10%'"},
-		{name: "percent of auto", scalar: Scalar{Value: 10, Unit: UnitPercent, PercentUnit: UnitAuto}, wantMsg: "expected dimensions; found '10%'"},
-		{name: "auto with value", scalar: Scalar{Value: 10, Unit: UnitAuto, PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found 'auto'"},
-		{name: "unknown unit", scalar: Scalar{Value: 10, Unit: Unit(99), PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found '10'"},
-		{name: "zero unit", scalar: Scalar{Value: 10, Unit: Unit(0), PercentUnit: UnitWidth}, wantMsg: "expected dimensions; found '10'"},
+		{name: "auto", scalar: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}, wantMsg: "expected dimensions; found 'auto'"},
+		{name: "percent of percent", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitPercent}, wantMsg: "expected dimensions; found '10%'"},
+		{name: "percent of auto", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitAuto}, wantMsg: "expected dimensions; found '10%'"},
+		{name: "auto with value", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "expected dimensions; found 'auto'"},
+		{name: "unknown unit", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.Unit(99), PercentUnit: txcssscalar.UnitWidth}, wantMsg: "expected dimensions; found '10'"},
+		{name: "zero unit", scalar: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.Unit(0), PercentUnit: txcssscalar.UnitWidth}, wantMsg: "expected dimensions; found '10'"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -501,11 +508,11 @@ func TestScalarResolveErrors(t *testing.T) {
 			if err.Error() != test.wantMsg {
 				t.Errorf("error = %q, want %q", err.Error(), test.wantMsg)
 			}
-			var resolveErr *ScalarResolveError
+			var resolveErr *txcssscalar.ScalarResolveError
 			if !errors.As(err, &resolveErr) {
 				t.Errorf("error %T is not a *ScalarResolveError", err)
 			}
-			var baseErr *ScalarError
+			var baseErr *txcssscalar.ScalarError
 			if !errors.As(err, &baseErr) {
 				t.Errorf("error %T does not unwrap to *ScalarError", err)
 			}
@@ -524,19 +531,19 @@ func TestScalarResolveErrors(t *testing.T) {
 }
 
 func TestScalarResolveNonFinite(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 	tests := []struct {
 		name    string
-		scalar  Scalar
+		scalar  txcssscalar.Scalar
 		wantMsg string
 	}{
-		{name: "cells infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "cells negative infinity", scalar: Scalar{Value: math.Inf(-1), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "width infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitWidth, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "fraction infinity", scalar: Scalar{Value: math.Inf(1), Unit: UnitFraction, PercentUnit: UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
-		{name: "cells nan", scalar: Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
-		{name: "width nan", scalar: Scalar{Value: math.NaN(), Unit: UnitWidth, PercentUnit: UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
+		{name: "cells infinity", scalar: txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "cells negative infinity", scalar: txcssscalar.Scalar{Value: math.Inf(-1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "width infinity", scalar: txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "fraction infinity", scalar: txcssscalar.Scalar{Value: math.Inf(1), Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert Infinity to integer ratio"},
+		{name: "cells nan", scalar: txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
+		{name: "width nan", scalar: txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, wantMsg: "cannot convert NaN to integer ratio"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -549,7 +556,7 @@ func TestScalarResolveNonFinite(t *testing.T) {
 			}
 			// These are not ScalarResolveError; Python raises OverflowError or
 			// ValueError here.
-			var resolveErr *ScalarResolveError
+			var resolveErr *txcssscalar.ScalarResolveError
 			if errors.As(err, &resolveErr) {
 				t.Errorf("non-finite error should not be a *ScalarResolveError")
 			}
@@ -558,28 +565,28 @@ func TestScalarResolveNonFinite(t *testing.T) {
 }
 
 func TestResolveHelpers(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
 	fractionUnit := scalarTestRat(3, 2)
 
 	tests := []struct {
 		name  string
-		fn    ScalarResolver
+		fn    txcssscalar.ScalarResolver
 		value float64
 		fu    *big.Rat
 		want  string
 	}{
-		{name: "cells", fn: ResolveCells, value: 10, want: "10"},
-		{name: "cells fraction value", fn: ResolveCells, value: 10.5, want: "21/2"},
-		{name: "fraction", fn: ResolveFraction, value: 2, fu: fractionUnit, want: "3"},
-		{name: "fraction nil unit", fn: ResolveFraction, value: 2, want: "2"},
-		{name: "fraction zero unit stays zero", fn: ResolveFraction, value: 2, fu: scalarTestRat(0, 1), want: "0"},
-		{name: "width", fn: ResolveWidth, value: 50, want: "10"},
-		{name: "width odd", fn: ResolveWidth, value: 33, want: "33/5"},
-		{name: "height", fn: ResolveHeight, value: 50, want: "5"},
-		{name: "height 12", fn: ResolveHeight, value: 12, want: "6/5"},
-		{name: "view width", fn: ResolveViewWidth, value: 25, want: "20"},
-		{name: "view height", fn: ResolveViewHeight, value: 25, want: "6"},
+		{name: "cells", fn: txcssscalar.ResolveCells, value: 10, want: "10"},
+		{name: "cells fraction value", fn: txcssscalar.ResolveCells, value: 10.5, want: "21/2"},
+		{name: "fraction", fn: txcssscalar.ResolveFraction, value: 2, fu: fractionUnit, want: "3"},
+		{name: "fraction nil unit", fn: txcssscalar.ResolveFraction, value: 2, want: "2"},
+		{name: "fraction zero unit stays zero", fn: txcssscalar.ResolveFraction, value: 2, fu: scalarTestRat(0, 1), want: "0"},
+		{name: "width", fn: txcssscalar.ResolveWidth, value: 50, want: "10"},
+		{name: "width odd", fn: txcssscalar.ResolveWidth, value: 33, want: "33/5"},
+		{name: "height", fn: txcssscalar.ResolveHeight, value: 50, want: "5"},
+		{name: "height 12", fn: txcssscalar.ResolveHeight, value: 12, want: "6/5"},
+		{name: "view width", fn: txcssscalar.ResolveViewWidth, value: 25, want: "20"},
+		{name: "view height", fn: txcssscalar.ResolveViewHeight, value: 25, want: "6"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -594,25 +601,25 @@ func TestResolveHelpers(t *testing.T) {
 	}
 
 	// The resolve map has the six resolvable units and nothing else.
-	if len(ResolveMap) != 6 {
-		t.Errorf("len(ResolveMap) = %d, want 6", len(ResolveMap))
+	if len(txcssscalar.ResolveMap) != 6 {
+		t.Errorf("len(ResolveMap) = %d, want 6", len(txcssscalar.ResolveMap))
 	}
-	for _, unit := range []Unit{UnitCells, UnitFraction, UnitWidth, UnitHeight, UnitViewWidth, UnitViewHeight} {
-		if _, ok := ResolveMap[unit]; !ok {
+	for _, unit := range []txcssscalar.Unit{txcssscalar.UnitCells, txcssscalar.UnitFraction, txcssscalar.UnitWidth, txcssscalar.UnitHeight, txcssscalar.UnitViewWidth, txcssscalar.UnitViewHeight} {
+		if _, ok := txcssscalar.ResolveMap[unit]; !ok {
 			t.Errorf("ResolveMap is missing %v", unit)
 		}
 	}
-	for _, unit := range []Unit{UnitPercent, UnitAuto, Unit(0), Unit(99)} {
-		if _, ok := ResolveMap[unit]; ok {
+	for _, unit := range []txcssscalar.Unit{txcssscalar.UnitPercent, txcssscalar.UnitAuto, txcssscalar.Unit(0), txcssscalar.Unit(99)} {
+		if _, ok := txcssscalar.ResolveMap[unit]; ok {
 			t.Errorf("ResolveMap should not contain %v", unit)
 		}
 	}
 }
 
 func TestResolveHelpersNonFinite(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
-	for _, fn := range []ScalarResolver{ResolveCells, ResolveFraction, ResolveWidth, ResolveHeight, ResolveViewWidth, ResolveViewHeight} {
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
+	for _, fn := range []txcssscalar.ScalarResolver{txcssscalar.ResolveCells, txcssscalar.ResolveFraction, txcssscalar.ResolveWidth, txcssscalar.ResolveHeight, txcssscalar.ResolveViewWidth, txcssscalar.ResolveViewHeight} {
 		if _, err := fn(math.Inf(1), size, viewport, nil); err == nil {
 			t.Errorf("resolver should reject infinity")
 		}
@@ -622,7 +629,7 @@ func TestResolveHelpersNonFinite(t *testing.T) {
 	}
 	// fractionUnit is not mutated.
 	unit := scalarTestRat(3, 2)
-	if _, err := ResolveFraction(2, size, viewport, unit); err != nil {
+	if _, err := txcssscalar.ResolveFraction(2, size, viewport, unit); err != nil {
 		t.Fatalf("ResolveFraction error: %v", err)
 	}
 	if unit.RatString() != "3/2" {
@@ -631,16 +638,16 @@ func TestResolveHelpersNonFinite(t *testing.T) {
 }
 
 func TestScalarResolveSaturation(t *testing.T) {
-	size := Size{Width: 20, Height: 10}
-	viewport := Size{Width: 80, Height: 24}
-	huge := Scalar{Value: 1e300, Unit: UnitCells, PercentUnit: UnitWidth}
+	size := txgeom.Size{Width: 20, Height: 10}
+	viewport := txgeom.Size{Width: 80, Height: 24}
+	huge := txcssscalar.Scalar{Value: 1e300, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 	if got, err := huge.ResolveInt(size, viewport); err != nil || got != math.MaxInt {
 		t.Errorf("ResolveInt(1e300) = %d, %v; want MaxInt", got, err)
 	}
 	if got, err := huge.ResolveRound(size, viewport); err != nil || got != math.MaxInt {
 		t.Errorf("ResolveRound(1e300) = %d, %v; want MaxInt", got, err)
 	}
-	negative := Scalar{Value: -1e300, Unit: UnitCells, PercentUnit: UnitWidth}
+	negative := txcssscalar.Scalar{Value: -1e300, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}
 	if got, err := negative.ResolveInt(size, viewport); err != nil || got != math.MinInt {
 		t.Errorf("ResolveInt(-1e300) = %d, %v; want MinInt", got, err)
 	}
@@ -652,16 +659,16 @@ func TestScalarResolveSaturation(t *testing.T) {
 	}
 	// A fraction unit larger than the float64 range converts to infinity.
 	hugeUnit := new(big.Rat).SetInt(new(big.Int).Exp(big.NewInt(10), big.NewInt(400), nil))
-	if got, err := (Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}).ResolveFloat(size, viewport, hugeUnit); err != nil || !math.IsInf(got, 1) {
+	if got, err := (txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}).ResolveFloat(size, viewport, hugeUnit); err != nil || !math.IsInf(got, 1) {
 		t.Errorf("ResolveFloat(huge fraction unit) = %v, %v; want +Inf", got, err)
 	}
 }
 
 func TestScalarOffsetFromOffset(t *testing.T) {
-	got := ScalarOffsetFromOffset(Offset{X: 3, Y: -4})
-	want := ScalarOffset{
-		X: Scalar{Value: 3, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: -4, Unit: UnitCells, PercentUnit: UnitHeight},
+	got := txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{X: 3, Y: -4})
+	want := txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 3, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: -4, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight},
 	}
 	if got != want {
 		t.Errorf("ScalarOffsetFromOffset = %+v, want %+v", got, want)
@@ -669,7 +676,7 @@ func TestScalarOffsetFromOffset(t *testing.T) {
 	if got.String() != "<ScalarOffset '3' '-4'>" {
 		t.Errorf("String() = %q", got.String())
 	}
-	origin := ScalarOffsetFromOffset(Offset{})
+	origin := txcssscalar.ScalarOffsetFromOffset(txgeom.Offset{})
 	if !origin.IsZero() {
 		t.Errorf("origin offset should be zero")
 	}
@@ -679,26 +686,26 @@ func TestScalarOffsetFromOffset(t *testing.T) {
 }
 
 func TestScalarOffsetNull(t *testing.T) {
-	want := ScalarOffset{
-		X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth},
-		Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth},
+	want := txcssscalar.ScalarOffset{
+		X: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
+		Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth},
 	}
-	if NullScalar != want {
-		t.Errorf("NullScalar = %+v, want %+v", NullScalar, want)
+	if txcssscalar.NullScalar != want {
+		t.Errorf("NullScalar = %+v, want %+v", txcssscalar.NullScalar, want)
 	}
-	if NullScalarOffset() != want {
-		t.Errorf("NullScalarOffset() = %+v", NullScalarOffset())
+	if txcssscalar.NullScalarOffset() != want {
+		t.Errorf("NullScalarOffset() = %+v", txcssscalar.NullScalarOffset())
 	}
-	if (ScalarOffset{}).Null() != want {
-		t.Errorf("ScalarOffset.Null() = %+v", (ScalarOffset{}).Null())
+	if (txcssscalar.ScalarOffset{}).Null() != want {
+		t.Errorf("ScalarOffset.Null() = %+v", (txcssscalar.ScalarOffset{}).Null())
 	}
-	if NullScalar.String() != "<ScalarOffset '0' '0'>" {
-		t.Errorf("NullScalar.String() = %q", NullScalar.String())
+	if txcssscalar.NullScalar.String() != "<ScalarOffset '0' '0'>" {
+		t.Errorf("NullScalar.String() = %q", txcssscalar.NullScalar.String())
 	}
-	if !NullScalar.IsZero() || NullScalar.Bool() {
+	if !txcssscalar.NullScalar.IsZero() || txcssscalar.NullScalar.Bool() {
 		t.Errorf("NullScalar should be zero/falsey")
 	}
-	if got := NewScalarOffset(Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitHeight}); got.X.Value != 1 || got.Y.Value != 2 {
+	if got := txcssscalar.NewScalarOffset(txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitHeight}); got.X.Value != 1 || got.Y.Value != 2 {
 		t.Errorf("NewScalarOffset = %+v", got)
 	}
 }
@@ -706,15 +713,15 @@ func TestScalarOffsetNull(t *testing.T) {
 func TestScalarOffsetBool(t *testing.T) {
 	tests := []struct {
 		name   string
-		offset ScalarOffset
+		offset txcssscalar.ScalarOffset
 		want   bool
 	}{
-		{name: "zero", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
-		{name: "negative zero", offset: ScalarOffset{X: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: math.Copysign(0, -1), Unit: UnitCells, PercentUnit: UnitWidth}}, want: false},
-		{name: "x only", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
-		{name: "y only", offset: ScalarOffset{X: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -1, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
-		{name: "both", offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
-		{name: "nan is truthy", offset: ScalarOffset{X: Scalar{Value: math.NaN(), Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 0, Unit: UnitCells, PercentUnit: UnitWidth}}, want: true},
+		{name: "zero", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: false},
+		{name: "negative zero", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: math.Copysign(0, -1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: math.Copysign(0, -1), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: false},
+		{name: "x only", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: true},
+		{name: "y only", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: -1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: true},
+		{name: "both", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: true},
+		{name: "nan is truthy", offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: math.NaN(), Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 0, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}, want: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -729,57 +736,57 @@ func TestScalarOffsetBool(t *testing.T) {
 }
 
 func TestScalarOffsetResolve(t *testing.T) {
-	size := Size{Width: 21, Height: 11}
-	viewport := Size{Width: 81, Height: 25}
+	size := txgeom.Size{Width: 21, Height: 11}
+	viewport := txgeom.Size{Width: 81, Height: 25}
 	tests := []struct {
 		name   string
-		offset ScalarOffset
-		want   Offset
+		offset txcssscalar.ScalarOffset
+		want   txgeom.Offset
 	}{
 		{
 			name:   "cells",
-			offset: ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2, Unit: UnitCells, PercentUnit: UnitWidth}},
-			want:   Offset{X: 1, Y: 2},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 2, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 1, Y: 2},
 		},
 		{
 			name:   "percent width and height",
-			offset: ScalarOffset{X: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitWidth}, Y: Scalar{Value: 50, Unit: UnitPercent, PercentUnit: UnitHeight}},
-			want:   Offset{X: 10, Y: 6},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 50, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}},
+			want:   txgeom.Offset{X: 10, Y: 6},
 		},
 		{
 			name:   "fraction uses one",
-			offset: ScalarOffset{X: Scalar{Value: 10, Unit: UnitFraction, PercentUnit: UnitWidth}, Y: Scalar{Value: 1, Unit: UnitFraction, PercentUnit: UnitWidth}},
-			want:   Offset{X: 10, Y: 1},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitFraction, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 10, Y: 1},
 		},
 		{
 			name:   "width height units",
-			offset: ScalarOffset{X: Scalar{Value: 10, Unit: UnitWidth, PercentUnit: UnitWidth}, Y: Scalar{Value: 10, Unit: UnitHeight, PercentUnit: UnitWidth}},
-			want:   Offset{X: 2, Y: 1},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitWidth, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitHeight, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 2, Y: 1},
 		},
 		{
 			name:   "view units",
-			offset: ScalarOffset{X: Scalar{Value: 25, Unit: UnitViewWidth, PercentUnit: UnitWidth}, Y: Scalar{Value: 25, Unit: UnitViewHeight, PercentUnit: UnitWidth}},
-			want:   Offset{X: 20, Y: 6},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewWidth, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 25, Unit: txcssscalar.UnitViewHeight, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 20, Y: 6},
 		},
 		{
 			name:   "bankers rounding negative",
-			offset: ScalarOffset{X: Scalar{Value: -2.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: -3.5, Unit: UnitCells, PercentUnit: UnitWidth}},
-			want:   Offset{X: -2, Y: -4},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: -2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: -3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: -2, Y: -4},
 		},
 		{
 			name:   "bankers rounding positive",
-			offset: ScalarOffset{X: Scalar{Value: 0.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 1.5, Unit: UnitCells, PercentUnit: UnitWidth}},
-			want:   Offset{X: 0, Y: 2},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 0.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 1.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 0, Y: 2},
 		},
 		{
 			name:   "bankers rounding positive even",
-			offset: ScalarOffset{X: Scalar{Value: 2.5, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 3.5, Unit: UnitCells, PercentUnit: UnitWidth}},
-			want:   Offset{X: 2, Y: 4},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 3.5, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}},
+			want:   txgeom.Offset{X: 2, Y: 4},
 		},
 		{
 			name:   "percent of odd size",
-			offset: ScalarOffset{X: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitWidth}, Y: Scalar{Value: 33, Unit: UnitPercent, PercentUnit: UnitHeight}},
-			want:   Offset{X: 7, Y: 4},
+			offset: txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 33, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}},
+			want:   txgeom.Offset{X: 7, Y: 4},
 		},
 	}
 	for _, test := range tests {
@@ -796,82 +803,82 @@ func TestScalarOffsetResolve(t *testing.T) {
 }
 
 func TestScalarOffsetResolveError(t *testing.T) {
-	offset := ScalarOffset{X: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, Y: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}}
-	_, err := offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
+	offset := txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}, Y: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}
+	_, err := offset.Resolve(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 80, Height: 24})
 	if err == nil {
 		t.Fatalf("expected error resolving auto offset")
 	}
 	if err.Error() != "expected dimensions; found 'auto'" {
 		t.Errorf("error = %q", err.Error())
 	}
-	var resolveErr *ScalarResolveError
+	var resolveErr *txcssscalar.ScalarResolveError
 	if !errors.As(err, &resolveErr) {
 		t.Errorf("error %T is not *ScalarResolveError", err)
 	}
 
-	offset = ScalarOffset{X: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 1, Unit: UnitPercent, PercentUnit: UnitPercent}}
-	_, err = offset.Resolve(Size{Width: 20, Height: 10}, Size{Width: 80, Height: 24})
+	offset = txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitPercent}}
+	_, err = offset.Resolve(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 80, Height: 24})
 	if err == nil || err.Error() != "expected dimensions; found '1%'" {
 		t.Errorf("error = %v, want expected dimensions; found '1%%'", err)
 	}
 }
 
 func TestScalarOffsetString(t *testing.T) {
-	offset := ScalarOffset{X: Scalar{Value: 1, Unit: UnitCells, PercentUnit: UnitWidth}, Y: Scalar{Value: 2.5, Unit: UnitPercent, PercentUnit: UnitHeight}}
+	offset := txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}, Y: txcssscalar.Scalar{Value: 2.5, Unit: txcssscalar.UnitPercent, PercentUnit: txcssscalar.UnitHeight}}
 	if got := offset.String(); got != "<ScalarOffset '1' '2.5%'>" {
 		t.Errorf("String() = %q", got)
 	}
-	auto := ScalarOffset{X: Scalar{Value: 1, Unit: UnitAuto, PercentUnit: UnitAuto}, Y: Scalar{Value: 10, Unit: UnitCells, PercentUnit: UnitWidth}}
+	auto := txcssscalar.ScalarOffset{X: txcssscalar.Scalar{Value: 1, Unit: txcssscalar.UnitAuto, PercentUnit: txcssscalar.UnitAuto}, Y: txcssscalar.Scalar{Value: 10, Unit: txcssscalar.UnitCells, PercentUnit: txcssscalar.UnitWidth}}
 	if got := auto.String(); got != "<ScalarOffset 'auto' '10'>" {
 		t.Errorf("String() = %q", got)
 	}
 }
 
 func TestUnitSymbolsAndNames(t *testing.T) {
-	if UnitCells != 1 || UnitFraction != 2 || UnitPercent != 3 || UnitWidth != 4 ||
-		UnitHeight != 5 || UnitViewWidth != 6 || UnitViewHeight != 7 || UnitAuto != 8 {
+	if txcssscalar.UnitCells != 1 || txcssscalar.UnitFraction != 2 || txcssscalar.UnitPercent != 3 || txcssscalar.UnitWidth != 4 ||
+		txcssscalar.UnitHeight != 5 || txcssscalar.UnitViewWidth != 6 || txcssscalar.UnitViewHeight != 7 || txcssscalar.UnitAuto != 8 {
 		t.Errorf("unit numeric values don't match Python's enum")
 	}
 
-	wantSymbols := map[Unit]string{
-		UnitCells:      "",
-		UnitFraction:   "fr",
-		UnitPercent:    "%",
-		UnitWidth:      "w",
-		UnitHeight:     "h",
-		UnitViewWidth:  "vw",
-		UnitViewHeight: "vh",
+	wantSymbols := map[txcssscalar.Unit]string{
+		txcssscalar.UnitCells:      "",
+		txcssscalar.UnitFraction:   "fr",
+		txcssscalar.UnitPercent:    "%",
+		txcssscalar.UnitWidth:      "w",
+		txcssscalar.UnitHeight:     "h",
+		txcssscalar.UnitViewWidth:  "vw",
+		txcssscalar.UnitViewHeight: "vh",
 	}
-	if len(UnitSymbol) != len(wantSymbols) {
-		t.Errorf("len(UnitSymbol) = %d, want %d", len(UnitSymbol), len(wantSymbols))
+	if len(txcssscalar.UnitSymbol) != len(wantSymbols) {
+		t.Errorf("len(UnitSymbol) = %d, want %d", len(txcssscalar.UnitSymbol), len(wantSymbols))
 	}
 	for unit, want := range wantSymbols {
-		if got := UnitSymbol[unit]; got != want {
+		if got := txcssscalar.UnitSymbol[unit]; got != want {
 			t.Errorf("UnitSymbol[%v] = %q, want %q", unit, got, want)
 		}
 		if got := unit.Symbol(); got != want {
 			t.Errorf("%v.Symbol() = %q, want %q", unit, got, want)
 		}
-		if got := SymbolUnit[want]; got != unit {
+		if got := txcssscalar.SymbolUnit[want]; got != unit {
 			t.Errorf("SymbolUnit[%q] = %v, want %v", want, got, unit)
 		}
 	}
-	if _, ok := UnitSymbol[UnitAuto]; ok {
+	if _, ok := txcssscalar.UnitSymbol[txcssscalar.UnitAuto]; ok {
 		t.Errorf("UnitSymbol should not contain UnitAuto")
 	}
-	if len(SymbolUnit) != len(wantSymbols) {
-		t.Errorf("len(SymbolUnit) = %d, want %d", len(SymbolUnit), len(wantSymbols))
+	if len(txcssscalar.SymbolUnit) != len(wantSymbols) {
+		t.Errorf("len(SymbolUnit) = %d, want %d", len(txcssscalar.SymbolUnit), len(wantSymbols))
 	}
 
-	wantNames := map[Unit]string{
-		UnitCells:      "CELLS",
-		UnitFraction:   "FRACTION",
-		UnitPercent:    "PERCENT",
-		UnitWidth:      "WIDTH",
-		UnitHeight:     "HEIGHT",
-		UnitViewWidth:  "VIEW_WIDTH",
-		UnitViewHeight: "VIEW_HEIGHT",
-		UnitAuto:       "AUTO",
+	wantNames := map[txcssscalar.Unit]string{
+		txcssscalar.UnitCells:      "CELLS",
+		txcssscalar.UnitFraction:   "FRACTION",
+		txcssscalar.UnitPercent:    "PERCENT",
+		txcssscalar.UnitWidth:      "WIDTH",
+		txcssscalar.UnitHeight:     "HEIGHT",
+		txcssscalar.UnitViewWidth:  "VIEW_WIDTH",
+		txcssscalar.UnitViewHeight: "VIEW_HEIGHT",
+		txcssscalar.UnitAuto:       "AUTO",
 	}
 	for unit, want := range wantNames {
 		if got := unit.Name(); got != want {
@@ -884,19 +891,19 @@ func TestUnitSymbolsAndNames(t *testing.T) {
 			t.Errorf("%v.Value() = %d, want %d", unit, got, int(unit))
 		}
 	}
-	if got := Unit(99).Name(); got != "" {
+	if got := txcssscalar.Unit(99).Name(); got != "" {
 		t.Errorf("Unit(99).Name() = %q, want empty", got)
 	}
-	if got := Unit(99).String(); got != "Unit(99)" {
+	if got := txcssscalar.Unit(99).String(); got != "Unit(99)" {
 		t.Errorf("Unit(99).String() = %q", got)
 	}
-	if got := Unit(0).String(); got != "Unit(0)" {
+	if got := txcssscalar.Unit(0).String(); got != "Unit(0)" {
 		t.Errorf("Unit(0).String() = %q", got)
 	}
 }
 
 func TestGetSymbols(t *testing.T) {
-	got := GetSymbols(UnitCells, UnitFraction, UnitPercent)
+	got := txcssscalar.GetSymbols(txcssscalar.UnitCells, txcssscalar.UnitFraction, txcssscalar.UnitPercent)
 	want := []string{"", "fr", "%"}
 	if len(got) != len(want) {
 		t.Fatalf("GetSymbols = %v, want %v", got, want)
@@ -906,14 +913,14 @@ func TestGetSymbols(t *testing.T) {
 			t.Errorf("GetSymbols[%d] = %q, want %q", i, got[i], want[i])
 		}
 	}
-	if got := GetSymbols(); len(got) != 0 {
+	if got := txcssscalar.GetSymbols(); len(got) != 0 {
 		t.Errorf("GetSymbols() = %v, want empty", got)
 	}
-	if got := GetSymbols(UnitWidth, UnitHeight, UnitViewWidth, UnitViewHeight); len(got) != 4 || got[0] != "w" || got[1] != "h" || got[2] != "vw" || got[3] != "vh" {
+	if got := txcssscalar.GetSymbols(txcssscalar.UnitWidth, txcssscalar.UnitHeight, txcssscalar.UnitViewWidth, txcssscalar.UnitViewHeight); len(got) != 4 || got[0] != "w" || got[1] != "h" || got[2] != "vw" || got[3] != "vh" {
 		t.Errorf("GetSymbols = %v", got)
 	}
 	// UnitAuto has no symbol (Python raises KeyError).
-	if got := GetSymbols(UnitAuto); len(got) != 1 || got[0] != "" {
+	if got := txcssscalar.GetSymbols(txcssscalar.UnitAuto); len(got) != 1 || got[0] != "" {
 		t.Errorf("GetSymbols(UnitAuto) = %v, want [\"\"]", got)
 	}
 }
@@ -976,7 +983,7 @@ func TestPercentageStringToFloat(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(fmt.Sprintf("%q", test.input), func(t *testing.T) {
-			got, err := PercentageStringToFloat(test.input)
+			got, err := txcssscalar.PercentageStringToFloat(test.input)
 			if test.wantErr != "" {
 				if err == nil {
 					t.Fatalf("PercentageStringToFloat(%q) = %v, expected error", test.input, got)
@@ -1012,18 +1019,18 @@ func TestPercentageStringToFloat(t *testing.T) {
 }
 
 func TestScalarErrorTypes(t *testing.T) {
-	base := NewScalarError("base message")
+	base := txcssscalar.NewScalarError("base message")
 	if base.Error() != "base message" {
 		t.Errorf("ScalarError.Error() = %q", base.Error())
 	}
-	resolve := NewScalarResolveError("resolve message")
+	resolve := txcssscalar.NewScalarResolveError("resolve message")
 	if resolve.Error() != "resolve message" {
 		t.Errorf("ScalarResolveError.Error() = %q", resolve.Error())
 	}
 	if resolve.Message != "resolve message" {
 		t.Errorf("promoted Message = %q", resolve.Message)
 	}
-	parse := NewScalarParseError("parse message")
+	parse := txcssscalar.NewScalarParseError("parse message")
 	if parse.Error() != "parse message" {
 		t.Errorf("ScalarParseError.Error() = %q", parse.Error())
 	}
@@ -1032,15 +1039,15 @@ func TestScalarErrorTypes(t *testing.T) {
 	}
 
 	var err error = parse
-	var gotParse *ScalarParseError
+	var gotParse *txcssscalar.ScalarParseError
 	if !errors.As(err, &gotParse) || gotParse != parse {
 		t.Errorf("errors.As failed for ScalarParseError")
 	}
-	var gotBase *ScalarError
+	var gotBase *txcssscalar.ScalarError
 	if !errors.As(err, &gotBase) || gotBase.Message != "parse message" {
 		t.Errorf("errors.As failed for embedded ScalarError")
 	}
-	var gotResolve *ScalarResolveError
+	var gotResolve *txcssscalar.ScalarResolveError
 	if errors.As(err, &gotResolve) {
 		t.Errorf("ScalarParseError should not match ScalarResolveError")
 	}
@@ -1078,7 +1085,7 @@ func TestScalarPyReprString(t *testing.T) {
 		{"\xff", `'\xff'`},
 	}
 	for _, test := range tests {
-		if got := scalarPyReprString(test.input); got != test.want {
+		if got := txcssscalar.ScalarPyReprString(test.input); got != test.want {
 			t.Errorf("scalarPyReprString(%q) = %q, want %q", test.input, got, test.want)
 		}
 	}
@@ -1105,7 +1112,7 @@ func TestScalarFormatFloat(t *testing.T) {
 		{math.Inf(-1), "-inf"},
 	}
 	for _, test := range tests {
-		if got := scalarFormatFloat(test.value); got != test.want {
+		if got := txcssscalar.ScalarFormatFloat(test.value); got != test.want {
 			t.Errorf("scalarFormatFloat(%v) = %q, want %q", test.value, got, test.want)
 		}
 	}
@@ -1125,7 +1132,7 @@ func TestScalarFormatInt(t *testing.T) {
 		{-42, "-42"},
 	}
 	for _, test := range tests {
-		if got := scalarFormatInt(test.value); got != test.want {
+		if got := txcssscalar.ScalarFormatInt(test.value); got != test.want {
 			t.Errorf("scalarFormatInt(%v) = %q, want %q", test.value, got, test.want)
 		}
 	}
@@ -1147,7 +1154,7 @@ func TestScalarIsInteger(t *testing.T) {
 		{math.Inf(-1), false},
 	}
 	for _, test := range tests {
-		if got := scalarIsInteger(test.value); got != test.want {
+		if got := txcssscalar.ScalarIsInteger(test.value); got != test.want {
 			t.Errorf("scalarIsInteger(%v) = %v, want %v", test.value, got, test.want)
 		}
 	}
@@ -1175,7 +1182,7 @@ func TestScalarDigitValue(t *testing.T) {
 		{'😀', -1},
 	}
 	for _, test := range tests {
-		if got := scalarDigitValue(test.r); got != test.want {
+		if got := txcssscalar.ScalarDigitValue(test.r); got != test.want {
 			t.Errorf("scalarDigitValue(%q) = %d, want %d", test.r, got, test.want)
 		}
 	}
@@ -1203,7 +1210,7 @@ func TestScalarRoundHalfEven(t *testing.T) {
 		{scalarTestRat(-4003, 2), "-2002"},
 	}
 	for _, test := range tests {
-		if got := scalarRoundHalfEven(test.rat).String(); got != test.want {
+		if got := txcssscalar.ScalarRoundHalfEven(test.rat).String(); got != test.want {
 			t.Errorf("scalarRoundHalfEven(%s) = %s, want %s", test.rat.RatString(), got, test.want)
 		}
 	}
@@ -1221,7 +1228,7 @@ func TestScalarBigIntToInt(t *testing.T) {
 		{new(big.Int).Neg(new(big.Int).Lsh(big.NewInt(1), 200)), math.MinInt},
 	}
 	for _, test := range tests {
-		if got := scalarBigIntToInt(test.value); got != test.want {
+		if got := txcssscalar.ScalarBigIntToInt(test.value); got != test.want {
 			t.Errorf("scalarBigIntToInt(%s) = %d, want %d", test.value, got, test.want)
 		}
 	}
@@ -1229,12 +1236,12 @@ func TestScalarBigIntToInt(t *testing.T) {
 
 func TestCSSLocationString(t *testing.T) {
 	tests := []struct {
-		location CSSLocation
+		location txcsstypes.CSSLocation
 		want     string
 	}{
-		{CSSLocation{Path: "foo.tcss", Variable: ""}, "('foo.tcss', '')"},
-		{CSSLocation{Path: "", Variable: ""}, "('', '')"},
-		{CSSLocation{Path: "/tmp/a.tcss", Variable: "Widget.DEFAULT_CSS"}, "('/tmp/a.tcss', 'Widget.DEFAULT_CSS')"},
+		{txcsstypes.CSSLocation{Path: "foo.tcss", Variable: ""}, "('foo.tcss', '')"},
+		{txcsstypes.CSSLocation{Path: "", Variable: ""}, "('', '')"},
+		{txcsstypes.CSSLocation{Path: "/tmp/a.tcss", Variable: "Widget.DEFAULT_CSS"}, "('/tmp/a.tcss', 'Widget.DEFAULT_CSS')"},
 	}
 	for _, test := range tests {
 		if got := test.location.String(); got != test.want {
@@ -1248,7 +1255,7 @@ func TestCSSLocationString(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestCSSTypesLiterals(t *testing.T) {
-	dockEdges := []DockEdge{DockEdgeNone, DockEdgeTop, DockEdgeRight, DockEdgeBottom, DockEdgeLeft}
+	dockEdges := []txcsstypes.DockEdge{txcsstypes.DockEdgeNone, txcsstypes.DockEdgeTop, txcsstypes.DockEdgeRight, txcsstypes.DockEdgeBottom, txcsstypes.DockEdgeLeft}
 	wantDock := []string{"none", "top", "right", "bottom", "left"}
 	if len(dockEdges) != len(wantDock) {
 		t.Fatalf("dock edge count = %d, want %d", len(dockEdges), len(wantDock))
@@ -1259,12 +1266,12 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	edgeTypes := map[EdgeType]string{
-		EdgeTypeEmpty: "", EdgeTypeAscii: "ascii", EdgeTypeNone: "none", EdgeTypeHidden: "hidden",
-		EdgeTypeBlank: "blank", EdgeTypeRound: "round", EdgeTypeSolid: "solid", EdgeTypeThick: "thick",
-		EdgeTypeBlock: "block", EdgeTypeDouble: "double", EdgeTypeDashed: "dashed", EdgeTypeHeavy: "heavy",
-		EdgeTypeInner: "inner", EdgeTypeOuter: "outer", EdgeTypeHkey: "hkey", EdgeTypeVkey: "vkey",
-		EdgeTypeTall: "tall", EdgeTypeTab: "tab", EdgeTypePanel: "panel", EdgeTypeWide: "wide",
+	edgeTypes := map[txcsstypes.EdgeType]string{
+		txcsstypes.EdgeTypeEmpty: "", txcsstypes.EdgeTypeAscii: "ascii", txcsstypes.EdgeTypeNone: "none", txcsstypes.EdgeTypeHidden: "hidden",
+		txcsstypes.EdgeTypeBlank: "blank", txcsstypes.EdgeTypeRound: "round", txcsstypes.EdgeTypeSolid: "solid", txcsstypes.EdgeTypeThick: "thick",
+		txcsstypes.EdgeTypeBlock: "block", txcsstypes.EdgeTypeDouble: "double", txcsstypes.EdgeTypeDashed: "dashed", txcsstypes.EdgeTypeHeavy: "heavy",
+		txcsstypes.EdgeTypeInner: "inner", txcsstypes.EdgeTypeOuter: "outer", txcsstypes.EdgeTypeHkey: "hkey", txcsstypes.EdgeTypeVkey: "vkey",
+		txcsstypes.EdgeTypeTall: "tall", txcsstypes.EdgeTypeTab: "tab", txcsstypes.EdgeTypePanel: "panel", txcsstypes.EdgeTypeWide: "wide",
 	}
 	if len(edgeTypes) != 20 {
 		t.Errorf("edge type count = %d, want 20", len(edgeTypes))
@@ -1276,15 +1283,15 @@ func TestCSSTypesLiterals(t *testing.T) {
 	}
 	// Every non-empty edge type except hidden is a valid border type.
 	for edge := range edgeTypes {
-		if edge == "" || edge == EdgeTypeHidden {
+		if edge == "" || edge == txcsstypes.EdgeTypeHidden {
 			continue
 		}
-		if _, ok := ValidBorder[string(edge)]; !ok {
+		if _, ok := txcssconstants.ValidBorder[string(edge)]; !ok {
 			t.Errorf("border type %q missing from ValidBorder", edge)
 		}
 	}
 	// Every border type except the empty string has a constant.
-	for border := range ValidBorder {
+	for border := range txcssconstants.ValidBorder {
 		found := false
 		for edge := range edgeTypes {
 			if string(edge) == border {
@@ -1297,9 +1304,9 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	visibilities := map[Visibility]string{
-		VisibilityVisible: "visible", VisibilityHidden: "hidden",
-		VisibilityInitial: "initial", VisibilityInherit: "inherit",
+	visibilities := map[txcsstypes.Visibility]string{
+		txcsstypes.VisibilityVisible: "visible", txcsstypes.VisibilityHidden: "hidden",
+		txcsstypes.VisibilityInitial: "initial", txcsstypes.VisibilityInherit: "inherit",
 	}
 	for visibility, want := range visibilities {
 		if string(visibility) != want {
@@ -1307,15 +1314,15 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	displays := map[Display]string{DisplayBlock: "block", DisplayNone: "none"}
+	displays := map[txcsstypes.Display]string{txcsstypes.DisplayBlock: "block", txcsstypes.DisplayNone: "none"}
 	for display, want := range displays {
 		if string(display) != want {
 			t.Errorf("display %q != %q", display, want)
 		}
 	}
 
-	horizontal := map[AlignHorizontal]string{
-		AlignHorizontalLeft: "left", AlignHorizontalCenter: "center", AlignHorizontalRight: "right",
+	horizontal := map[txcsstypes.AlignHorizontal]string{
+		txcsstypes.AlignHorizontalLeft: "left", txcsstypes.AlignHorizontalCenter: "center", txcsstypes.AlignHorizontalRight: "right",
 	}
 	for value, want := range horizontal {
 		if string(value) != want {
@@ -1323,8 +1330,8 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	vertical := map[AlignVertical]string{
-		AlignVerticalTop: "top", AlignVerticalMiddle: "middle", AlignVerticalBottom: "bottom",
+	vertical := map[txcsstypes.AlignVertical]string{
+		txcsstypes.AlignVerticalTop: "top", txcsstypes.AlignVerticalMiddle: "middle", txcsstypes.AlignVerticalBottom: "bottom",
 	}
 	for value, want := range vertical {
 		if string(value) != want {
@@ -1332,30 +1339,30 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	gutters := map[ScrollbarGutter]string{ScrollbarGutterAuto: "auto", ScrollbarGutterStable: "stable"}
+	gutters := map[txcsstypes.ScrollbarGutter]string{txcsstypes.ScrollbarGutterAuto: "auto", txcsstypes.ScrollbarGutterStable: "stable"}
 	for value, want := range gutters {
 		if string(value) != want {
 			t.Errorf("scrollbar gutter %q != %q", value, want)
 		}
 	}
 
-	boxSizings := map[BoxSizing]string{BoxSizingBorderBox: "border-box", BoxSizingContentBox: "content-box"}
+	boxSizings := map[txcsstypes.BoxSizing]string{txcsstypes.BoxSizingBorderBox: "border-box", txcsstypes.BoxSizingContentBox: "content-box"}
 	for value, want := range boxSizings {
 		if string(value) != want {
 			t.Errorf("box sizing %q != %q", value, want)
 		}
 	}
 
-	overflows := map[Overflow]string{OverflowScroll: "scroll", OverflowHidden: "hidden", OverflowAuto: "auto"}
+	overflows := map[txcsstypes.Overflow]string{txcsstypes.OverflowScroll: "scroll", txcsstypes.OverflowHidden: "hidden", txcsstypes.OverflowAuto: "auto"}
 	for value, want := range overflows {
 		if string(value) != want {
 			t.Errorf("overflow %q != %q", value, want)
 		}
 	}
 
-	textAligns := map[TextAlign]string{
-		TextAlignLeft: "left", TextAlignStart: "start", TextAlignCenter: "center",
-		TextAlignRight: "right", TextAlignEnd: "end", TextAlignJustify: "justify",
+	textAligns := map[txcsstypes.TextAlign]string{
+		txcsstypes.TextAlignLeft: "left", txcsstypes.TextAlignStart: "start", txcsstypes.TextAlignCenter: "center",
+		txcsstypes.TextAlignRight: "right", txcsstypes.TextAlignEnd: "end", txcsstypes.TextAlignJustify: "justify",
 	}
 	if len(textAligns) != 6 {
 		t.Errorf("text align count = %d, want 6", len(textAligns))
@@ -1366,29 +1373,29 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	overlays := map[Overlay]string{OverlayNone: "none", OverlayScreen: "screen"}
+	overlays := map[txcsstypes.Overlay]string{txcsstypes.OverlayNone: "none", txcsstypes.OverlayScreen: "screen"}
 	for value, want := range overlays {
 		if string(value) != want {
 			t.Errorf("overlay %q != %q", value, want)
 		}
 	}
 
-	positions := map[Position]string{PositionRelative: "relative", PositionAbsolute: "absolute"}
+	positions := map[txcsstypes.Position]string{txcsstypes.PositionRelative: "relative", txcsstypes.PositionAbsolute: "absolute"}
 	for value, want := range positions {
 		if string(value) != want {
 			t.Errorf("position %q != %q", value, want)
 		}
 	}
 
-	textWraps := map[TextWrap]string{TextWrapWrap: "wrap", TextWrapNoWrap: "nowrap"}
+	textWraps := map[txcsstypes.TextWrap]string{txcsstypes.TextWrapWrap: "wrap", txcsstypes.TextWrapNoWrap: "nowrap"}
 	for value, want := range textWraps {
 		if string(value) != want {
 			t.Errorf("text wrap %q != %q", value, want)
 		}
 	}
 
-	textOverflows := map[TextOverflow]string{
-		TextOverflowClip: "clip", TextOverflowFold: "fold", TextOverflowEllipsis: "ellipsis",
+	textOverflows := map[txcsstypes.TextOverflow]string{
+		txcsstypes.TextOverflowClip: "clip", txcsstypes.TextOverflowFold: "fold", txcsstypes.TextOverflowEllipsis: "ellipsis",
 	}
 	for value, want := range textOverflows {
 		if string(value) != want {
@@ -1396,7 +1403,7 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	expands := map[Expand]string{ExpandGreedy: "greedy", ExpandExpand: "expand"}
+	expands := map[txcsstypes.Expand]string{txcsstypes.ExpandGreedy: "greedy", txcsstypes.ExpandExpand: "expand"}
 	for value, want := range expands {
 		if string(value) != want {
 			t.Errorf("expand %q != %q", value, want)
@@ -1404,15 +1411,15 @@ func TestCSSTypesLiterals(t *testing.T) {
 	}
 	// Documented upstream inconsistency: types.py says "expand", constants.py
 	// validates "optimal".
-	if _, ok := ValidExpand["optimal"]; !ok {
+	if _, ok := txcssconstants.ValidExpand["optimal"]; !ok {
 		t.Errorf("ValidExpand should contain optimal")
 	}
-	if _, ok := ValidExpand["expand"]; ok {
+	if _, ok := txcssconstants.ValidExpand["expand"]; ok {
 		t.Errorf("ValidExpand should not contain expand")
 	}
 
-	scrollbarVisibilities := map[ScrollbarVisibility]string{
-		ScrollbarVisibilityVisible: "visible", ScrollbarVisibilityHidden: "hidden",
+	scrollbarVisibilities := map[txcsstypes.ScrollbarVisibility]string{
+		txcsstypes.ScrollbarVisibilityVisible: "visible", txcsstypes.ScrollbarVisibilityHidden: "hidden",
 	}
 	for value, want := range scrollbarVisibilities {
 		if string(value) != want {
@@ -1420,36 +1427,36 @@ func TestCSSTypesLiterals(t *testing.T) {
 		}
 	}
 
-	pointers := map[PointerShape]string{
-		PointerShapeAlias: "alias", PointerShapeCell: "cell", PointerShapeCopy: "copy",
-		PointerShapeCrosshair: "crosshair", PointerShapeDefault: "default",
-		PointerShapeEResize: "e-resize", PointerShapeEWResize: "ew-resize",
-		PointerShapeGrab: "grab", PointerShapeGrabbing: "grabbing", PointerShapeHelp: "help",
-		PointerShapeMove: "move", PointerShapeNResize: "n-resize", PointerShapeNEResize: "ne-resize",
-		PointerShapeNESWResize: "nesw-resize", PointerShapeNoDrop: "no-drop",
-		PointerShapeNotAllowed: "not-allowed", PointerShapeNSResize: "ns-resize",
-		PointerShapeNWResize: "nw-resize", PointerShapeNWSEResize: "nwse-resize",
-		PointerShapePointer: "pointer", PointerShapeProgress: "progress",
-		PointerShapeSResize: "s-resize", PointerShapeSEResize: "se-resize",
-		PointerShapeSWResize: "sw-resize", PointerShapeText: "text",
-		PointerShapeVerticalText: "vertical-text", PointerShapeWResize: "w-resize",
-		PointerShapeWait: "wait", PointerShapeZoomIn: "zoom-in", PointerShapeZoomOut: "zoom-out",
+	pointers := map[txcsstypes.PointerShape]string{
+		txcsstypes.PointerShapeAlias: "alias", txcsstypes.PointerShapeCell: "cell", txcsstypes.PointerShapeCopy: "copy",
+		txcsstypes.PointerShapeCrosshair: "crosshair", txcsstypes.PointerShapeDefault: "default",
+		txcsstypes.PointerShapeEResize: "e-resize", txcsstypes.PointerShapeEWResize: "ew-resize",
+		txcsstypes.PointerShapeGrab: "grab", txcsstypes.PointerShapeGrabbing: "grabbing", txcsstypes.PointerShapeHelp: "help",
+		txcsstypes.PointerShapeMove: "move", txcsstypes.PointerShapeNResize: "n-resize", txcsstypes.PointerShapeNEResize: "ne-resize",
+		txcsstypes.PointerShapeNESWResize: "nesw-resize", txcsstypes.PointerShapeNoDrop: "no-drop",
+		txcsstypes.PointerShapeNotAllowed: "not-allowed", txcsstypes.PointerShapeNSResize: "ns-resize",
+		txcsstypes.PointerShapeNWResize: "nw-resize", txcsstypes.PointerShapeNWSEResize: "nwse-resize",
+		txcsstypes.PointerShapePointer: "pointer", txcsstypes.PointerShapeProgress: "progress",
+		txcsstypes.PointerShapeSResize: "s-resize", txcsstypes.PointerShapeSEResize: "se-resize",
+		txcsstypes.PointerShapeSWResize: "sw-resize", txcsstypes.PointerShapeText: "text",
+		txcsstypes.PointerShapeVerticalText: "vertical-text", txcsstypes.PointerShapeWResize: "w-resize",
+		txcsstypes.PointerShapeWait: "wait", txcsstypes.PointerShapeZoomIn: "zoom-in", txcsstypes.PointerShapeZoomOut: "zoom-out",
 	}
 	if len(pointers) != 30 {
 		t.Errorf("pointer shape count = %d, want 30", len(pointers))
 	}
-	if len(ValidPointer) != len(pointers) {
-		t.Errorf("len(ValidPointer) = %d, want %d", len(ValidPointer), len(pointers))
+	if len(txcssconstants.ValidPointer) != len(pointers) {
+		t.Errorf("len(ValidPointer) = %d, want %d", len(txcssconstants.ValidPointer), len(pointers))
 	}
 	for pointer, want := range pointers {
 		if string(pointer) != want {
 			t.Errorf("pointer shape %q != %q", pointer, want)
 		}
-		if _, ok := ValidPointer[want]; !ok {
+		if _, ok := txcssconstants.ValidPointer[want]; !ok {
 			t.Errorf("ValidPointer missing %q", want)
 		}
 	}
-	for name := range ValidPointer {
+	for name := range txcssconstants.ValidPointer {
 		found := false
 		for _, want := range pointers {
 			if want == name {
@@ -1465,44 +1472,44 @@ func TestCSSTypesLiterals(t *testing.T) {
 
 func TestCSSConstrainedTypes(t *testing.T) {
 	// Constrain is an alias of ConstrainAxis and reuses its constants.
-	var constrain = ConstrainNone
+	var constrain = txgeom.ConstrainNone
 	if constrain != "none" {
 		t.Errorf("ConstrainNone = %q, want none", constrain)
 	}
-	if ConstrainInflect != "inflect" || ConstrainInside != "inside" {
-		t.Errorf("unexpected constrain constants: %q, %q", ConstrainInflect, ConstrainInside)
+	if txgeom.ConstrainInflect != "inflect" || txgeom.ConstrainInside != "inside" {
+		t.Errorf("unexpected constrain constants: %q, %q", txgeom.ConstrainInflect, txgeom.ConstrainInside)
 	}
-	for value := range map[ConstrainAxis]struct{}{ConstrainNone: {}, ConstrainInflect: {}, ConstrainInside: {}} {
-		if _, ok := ValidConstrain[string(value)]; !ok {
+	for value := range map[txgeom.ConstrainAxis]struct{}{txgeom.ConstrainNone: {}, txgeom.ConstrainInflect: {}, txgeom.ConstrainInside: {}} {
+		if _, ok := txcssconstants.ValidConstrain[string(value)]; !ok {
 			t.Errorf("ValidConstrain missing %q", value)
 		}
 	}
 }
 
 func TestCSSTypesEdgeStyle(t *testing.T) {
-	style := EdgeStyle{Edge: EdgeTypeSolid, Color: Color{R: 255, A: 1}}
+	style := txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeSolid, Color: txcolor.Color{R: 255, A: 1}}
 	if style.Edge != "solid" {
 		t.Errorf("EdgeStyle.Edge = %q", style.Edge)
 	}
-	if style.Color != (Color{R: 255, A: 1}) {
+	if style.Color != (txcolor.Color{R: 255, A: 1}) {
 		t.Errorf("EdgeStyle.Color = %+v", style.Color)
 	}
-	defaultStyle := EdgeStyle{}
-	if defaultStyle.Edge != EdgeTypeEmpty {
+	defaultStyle := txcsstypes.EdgeStyle{}
+	if defaultStyle.Edge != txcsstypes.EdgeTypeEmpty {
 		t.Errorf("zero EdgeStyle.Edge = %q, want empty", defaultStyle.Edge)
 	}
 }
 
 func TestCSSLocationAsMapKey(t *testing.T) {
-	locations := map[CSSLocation]int{
+	locations := map[txcsstypes.CSSLocation]int{
 		{Path: "a.tcss", Variable: ""}:           1,
 		{Path: "a.tcss", Variable: "Widget.CSS"}: 2,
 		{Path: "", Variable: ""}:                 3,
 	}
-	if locations[CSSLocation{Path: "a.tcss"}] != 1 {
+	if locations[txcsstypes.CSSLocation{Path: "a.tcss"}] != 1 {
 		t.Errorf("CSSLocation equality as map key failed")
 	}
-	if locations[CSSLocation{Variable: "Widget.CSS", Path: "a.tcss"}] != 2 {
+	if locations[txcsstypes.CSSLocation{Variable: "Widget.CSS", Path: "a.tcss"}] != 2 {
 		t.Errorf("CSSLocation field order should not matter")
 	}
 	if len(locations) != 3 {
@@ -1512,38 +1519,38 @@ func TestCSSLocationAsMapKey(t *testing.T) {
 
 func TestSpecificityOrdering(t *testing.T) {
 	// Compare/Less order specificities lexicographically, as Python tuples do.
-	rule := Specificity3{0, 1, 0}
-	selector := Specificity3{0, 0, 1}
-	id := Specificity3{1, 0, 0}
+	rule := txcsstypes.Specificity3{0, 1, 0}
+	selector := txcsstypes.Specificity3{0, 0, 1}
+	id := txcsstypes.Specificity3{1, 0, 0}
 	if !selector.Less(rule) || !rule.Less(id) || !selector.Less(id) {
 		t.Errorf("specificity ordering is not lexicographic")
 	}
 	if id.Less(selector) || rule.Less(rule) {
 		t.Errorf("specificity ordering is not antisymmetric")
 	}
-	if selector.Compare(rule) != -1 || rule.Compare(id) != -1 || id.Compare(selector) != 1 || rule.Compare(Specificity3{0, 1, 0}) != 0 {
+	if selector.Compare(rule) != -1 || rule.Compare(id) != -1 || id.Compare(selector) != 1 || rule.Compare(txcsstypes.Specificity3{0, 1, 0}) != 0 {
 		t.Errorf("specificity Compare results are wrong")
 	}
-	if rule != (Specificity3{0, 1, 0}) {
+	if rule != (txcsstypes.Specificity3{0, 1, 0}) {
 		t.Errorf("specificity equality failed")
 	}
-	if got := (Specificity3{0, 1, 0}).Add(Specificity3{1, 0, 2}); got != (Specificity3{1, 1, 2}) {
+	if got := (txcsstypes.Specificity3{0, 1, 0}).Add(txcsstypes.Specificity3{1, 0, 2}); got != (txcsstypes.Specificity3{1, 1, 2}) {
 		t.Errorf("Specificity3.Add = %v, want [1 1 2]", got)
 	}
-	six := Specificity6{0, 0, 1, 0, 0, 7}
+	six := txcsstypes.Specificity6{0, 0, 1, 0, 0, 7}
 	if six[2] != 1 || six[5] != 7 {
 		t.Errorf("Specificity6 indexing failed: %v", six)
 	}
-	if !(Specificity6{0, 0, 1, 0, 0, 1}).Less(Specificity6{0, 0, 1, 0, 0, 2}) {
+	if !(txcsstypes.Specificity6{0, 0, 1, 0, 0, 1}).Less(txcsstypes.Specificity6{0, 0, 1, 0, 0, 2}) {
 		t.Errorf("Specificity6 ordering failed")
 	}
-	if got := (Specificity6{0, 0, 1, 0, 0, 1}).Compare(Specificity6{0, 0, 1, 0, 1, 0}); got != -1 {
+	if got := (txcsstypes.Specificity6{0, 0, 1, 0, 0, 1}).Compare(txcsstypes.Specificity6{0, 0, 1, 0, 1, 0}); got != -1 {
 		t.Errorf("Specificity6.Compare = %d, want -1", got)
 	}
-	if got := (Specificity6{1, 0, 0, 0, 0, 0}).Compare(Specificity6{0, 9, 9, 9, 9, 9}); got != 1 {
+	if got := (txcsstypes.Specificity6{1, 0, 0, 0, 0, 0}).Compare(txcsstypes.Specificity6{0, 9, 9, 9, 9, 9}); got != 1 {
 		t.Errorf("Specificity6.Compare = %d, want 1", got)
 	}
-	if (Specificity6{1, 2, 3, 4, 5, 6}).Compare(Specificity6{1, 2, 3, 4, 5, 6}) != 0 {
+	if (txcsstypes.Specificity6{1, 2, 3, 4, 5, 6}).Compare(txcsstypes.Specificity6{1, 2, 3, 4, 5, 6}) != 0 {
 		t.Errorf("Specificity6.Compare equal should be 0")
 	}
 }
@@ -1565,39 +1572,39 @@ func scalarTestAssertSet(t *testing.T, name string, got map[string]struct{}, wan
 }
 
 func TestValidConstants(t *testing.T) {
-	scalarTestAssertSet(t, "ValidVisibility", ValidVisibility, []string{"visible", "hidden"})
-	scalarTestAssertSet(t, "ValidDisplay", ValidDisplay, []string{"block", "none"})
-	scalarTestAssertSet(t, "ValidBorder", ValidBorder, []string{
+	scalarTestAssertSet(t, "ValidVisibility", txcssconstants.ValidVisibility, []string{"visible", "hidden"})
+	scalarTestAssertSet(t, "ValidDisplay", txcssconstants.ValidDisplay, []string{"block", "none"})
+	scalarTestAssertSet(t, "ValidBorder", txcssconstants.ValidBorder, []string{
 		"ascii", "blank", "dashed", "double", "heavy", "hidden", "hkey", "inner", "none", "outer",
 		"panel", "round", "solid", "tall", "tab", "thick", "block", "vkey", "wide",
 	})
-	scalarTestAssertSet(t, "ValidEdge", ValidEdge, []string{"top", "right", "bottom", "left", "none"})
-	scalarTestAssertSet(t, "ValidLayout", ValidLayout, []string{"vertical", "horizontal", "grid", "stream"})
-	scalarTestAssertSet(t, "ValidBoxSizing", ValidBoxSizing, []string{"border-box", "content-box"})
-	scalarTestAssertSet(t, "ValidOverflow", ValidOverflow, []string{"scroll", "hidden", "auto"})
-	scalarTestAssertSet(t, "ValidAlignHorizontal", ValidAlignHorizontal, []string{"left", "center", "right"})
-	scalarTestAssertSet(t, "ValidAlignVertical", ValidAlignVertical, []string{"top", "middle", "bottom"})
-	scalarTestAssertSet(t, "ValidPosition", ValidPosition, []string{"relative", "absolute"})
-	scalarTestAssertSet(t, "ValidTextAlign", ValidTextAlign, []string{"start", "end", "left", "right", "center", "justify"})
-	scalarTestAssertSet(t, "ValidScrollbarGutter", ValidScrollbarGutter, []string{"auto", "stable"})
-	scalarTestAssertSet(t, "ValidStyleFlags", ValidStyleFlags, []string{
+	scalarTestAssertSet(t, "ValidEdge", txcssconstants.ValidEdge, []string{"top", "right", "bottom", "left", "none"})
+	scalarTestAssertSet(t, "ValidLayout", txcssconstants.ValidLayout, []string{"vertical", "horizontal", "grid", "stream"})
+	scalarTestAssertSet(t, "ValidBoxSizing", txcssconstants.ValidBoxSizing, []string{"border-box", "content-box"})
+	scalarTestAssertSet(t, "ValidOverflow", txcssconstants.ValidOverflow, []string{"scroll", "hidden", "auto"})
+	scalarTestAssertSet(t, "ValidAlignHorizontal", txcssconstants.ValidAlignHorizontal, []string{"left", "center", "right"})
+	scalarTestAssertSet(t, "ValidAlignVertical", txcssconstants.ValidAlignVertical, []string{"top", "middle", "bottom"})
+	scalarTestAssertSet(t, "ValidPosition", txcssconstants.ValidPosition, []string{"relative", "absolute"})
+	scalarTestAssertSet(t, "ValidTextAlign", txcssconstants.ValidTextAlign, []string{"start", "end", "left", "right", "center", "justify"})
+	scalarTestAssertSet(t, "ValidScrollbarGutter", txcssconstants.ValidScrollbarGutter, []string{"auto", "stable"})
+	scalarTestAssertSet(t, "ValidStyleFlags", txcssconstants.ValidStyleFlags, []string{
 		"b", "blink", "bold", "dim", "i", "italic", "none", "not", "o", "overline", "reverse",
 		"strike", "u", "underline", "uu",
 	})
-	scalarTestAssertSet(t, "ValidPseudoClasses", ValidPseudoClasses, []string{
+	scalarTestAssertSet(t, "ValidPseudoClasses", txcssconstants.ValidPseudoClasses, []string{
 		"ansi", "blur", "can-focus", "dark", "disabled", "enabled", "focus-within", "focus",
 		"hover", "inline", "light", "nocolor", "first-of-type", "last-of-type", "first-child",
 		"last-child", "odd", "even", "empty",
 	})
-	scalarTestAssertSet(t, "ValidOverlay", ValidOverlay, []string{"none", "screen"})
-	scalarTestAssertSet(t, "ValidConstrain", ValidConstrain, []string{"inflect", "inside", "none"})
-	scalarTestAssertSet(t, "ValidKeyline", ValidKeyline, []string{"none", "thin", "heavy", "double"})
-	scalarTestAssertSet(t, "ValidHatch", ValidHatch, []string{"left", "right", "cross", "vertical", "horizontal"})
-	scalarTestAssertSet(t, "ValidTextWrap", ValidTextWrap, []string{"wrap", "nowrap"})
-	scalarTestAssertSet(t, "ValidTextOverflow", ValidTextOverflow, []string{"clip", "fold", "ellipsis"})
-	scalarTestAssertSet(t, "ValidExpand", ValidExpand, []string{"greedy", "optimal"})
-	scalarTestAssertSet(t, "ValidScrollbarVisibility", ValidScrollbarVisibility, []string{"visible", "hidden"})
-	scalarTestAssertSet(t, "ValidPointer", ValidPointer, []string{
+	scalarTestAssertSet(t, "ValidOverlay", txcssconstants.ValidOverlay, []string{"none", "screen"})
+	scalarTestAssertSet(t, "ValidConstrain", txcssconstants.ValidConstrain, []string{"inflect", "inside", "none"})
+	scalarTestAssertSet(t, "ValidKeyline", txcssconstants.ValidKeyline, []string{"none", "thin", "heavy", "double"})
+	scalarTestAssertSet(t, "ValidHatch", txcssconstants.ValidHatch, []string{"left", "right", "cross", "vertical", "horizontal"})
+	scalarTestAssertSet(t, "ValidTextWrap", txcssconstants.ValidTextWrap, []string{"wrap", "nowrap"})
+	scalarTestAssertSet(t, "ValidTextOverflow", txcssconstants.ValidTextOverflow, []string{"clip", "fold", "ellipsis"})
+	scalarTestAssertSet(t, "ValidExpand", txcssconstants.ValidExpand, []string{"greedy", "optimal"})
+	scalarTestAssertSet(t, "ValidScrollbarVisibility", txcssconstants.ValidScrollbarVisibility, []string{"visible", "hidden"})
+	scalarTestAssertSet(t, "ValidPointer", txcssconstants.ValidPointer, []string{
 		"alias", "cell", "copy", "crosshair", "default", "e-resize", "ew-resize", "grab", "grabbing",
 		"help", "move", "n-resize", "ne-resize", "nesw-resize", "no-drop", "not-allowed",
 		"ns-resize", "nw-resize", "nwse-resize", "pointer", "progress", "s-resize", "se-resize",
@@ -1613,16 +1620,16 @@ func TestHatches(t *testing.T) {
 		"horizontal": "─",
 		"vertical":   "│",
 	}
-	if len(Hatches) != len(want) {
-		t.Errorf("len(Hatches) = %d, want %d", len(Hatches), len(want))
+	if len(txcssconstants.Hatches) != len(want) {
+		t.Errorf("len(Hatches) = %d, want %d", len(txcssconstants.Hatches), len(want))
 	}
 	for name, character := range want {
-		if Hatches[name] != character {
-			t.Errorf("Hatches[%q] = %q, want %q", name, Hatches[name], character)
+		if txcssconstants.Hatches[name] != character {
+			t.Errorf("Hatches[%q] = %q, want %q", name, txcssconstants.Hatches[name], character)
 		}
 	}
-	for name := range Hatches {
-		if _, ok := ValidHatch[name]; !ok {
+	for name := range txcssconstants.Hatches {
+		if _, ok := txcssconstants.ValidHatch[name]; !ok {
 			t.Errorf("Hatches key %q missing from ValidHatch", name)
 		}
 	}
@@ -1643,7 +1650,7 @@ type scalarTestToken struct {
 
 func TestDeclarationError(t *testing.T) {
 	token := scalarTestToken{Name: "scalar", Value: "abc"}
-	err := NewDeclarationError("width", token, "bad value")
+	err := txcsserrors.NewDeclarationError("width", token, "bad value")
 	if err.Name != "width" {
 		t.Errorf("Name = %q", err.Name)
 	}
@@ -1659,46 +1666,46 @@ func TestDeclarationError(t *testing.T) {
 
 	// Help text messages stringify to their summary, like Python's str(HelpText).
 	help := &scalarTestHelpText{summary: "expected a number"}
-	helpErr := &DeclarationError{Name: "opacity", Token: token, Message: help}
+	helpErr := &txcsserrors.DeclarationError{Name: "opacity", Token: token, Message: help}
 	if helpErr.Error() != "expected a number" {
 		t.Errorf("Error() with Stringer message = %q", helpErr.Error())
 	}
 
 	// Errors as messages use their Error() text.
 	causeErr := errors.New("boom")
-	if got := (&DeclarationError{Message: causeErr}).Error(); got != "boom" {
+	if got := (&txcsserrors.DeclarationError{Message: causeErr}).Error(); got != "boom" {
 		t.Errorf("Error() with error message = %q", got)
 	}
 	// A nil message behaves like Python's str(None).
-	if got := (&DeclarationError{}).Error(); got != "None" {
+	if got := (&txcsserrors.DeclarationError{}).Error(); got != "None" {
 		t.Errorf("Error() with nil message = %q, want None", got)
 	}
 	// Other values are formatted with fmt.Sprint.
-	if got := (&DeclarationError{Message: 12}).Error(); got != "12" {
+	if got := (&txcsserrors.DeclarationError{Message: 12}).Error(); got != "12" {
 		t.Errorf("Error() with int message = %q", got)
 	}
 	var asError error = err
-	var target *DeclarationError
+	var target *txcsserrors.DeclarationError
 	if !errors.As(asError, &target) || target != err {
 		t.Errorf("errors.As failed for DeclarationError")
 	}
 }
 
 func TestStyleTypeError(t *testing.T) {
-	err := NewStyleTypeError("color must be a str")
+	err := txcsserrors.NewStyleTypeError("color must be a str")
 	if err.Error() != "color must be a str" {
 		t.Errorf("Error() = %q", err.Error())
 	}
 	var asError error = err
-	var target *StyleTypeError
+	var target *txcsserrors.StyleTypeError
 	if !errors.As(asError, &target) || target != err {
 		t.Errorf("errors.As failed for StyleTypeError")
 	}
 }
 
 func TestUnresolvedVariableError(t *testing.T) {
-	location := CSSLocation{Path: "app.tcss", Variable: "Widget.DEFAULT_CSS"}
-	err := NewUnresolvedVariableError(location, "$foo", [2]int{3, 5}, "reference to undefined variable '$foo'")
+	location := txcsstypes.CSSLocation{Path: "app.tcss", Variable: "Widget.DEFAULT_CSS"}
+	err := txcsserrors.NewUnresolvedVariableError(location, "$foo", [2]int{3, 5}, "reference to undefined variable '$foo'")
 	if err.Error() != "reference to undefined variable '$foo'" {
 		t.Errorf("Error() = %q", err.Error())
 	}
@@ -1713,7 +1720,7 @@ func TestUnresolvedVariableError(t *testing.T) {
 		t.Errorf("End = %v, want start (3, 5)", err.End)
 	}
 
-	withEnd := NewUnresolvedVariableError(location, "$foo", [2]int{3, 5}, "msg", [2]int{3, 8})
+	withEnd := txcsserrors.NewUnresolvedVariableError(location, "$foo", [2]int{3, 5}, "msg", [2]int{3, 8})
 	if withEnd.End != [2]int{3, 8} {
 		t.Errorf("End = %v, want (3, 8)", withEnd.End)
 	}
@@ -1722,14 +1729,14 @@ func TestUnresolvedVariableError(t *testing.T) {
 	}
 
 	var asError error = err
-	var target *UnresolvedVariableError
+	var target *txcsserrors.UnresolvedVariableError
 	if !errors.As(asError, &target) || target != err {
 		t.Errorf("errors.As failed for UnresolvedVariableError")
 	}
 }
 
 func TestStyleValueError(t *testing.T) {
-	err := NewStyleValueError("invalid value")
+	err := txcsserrors.NewStyleValueError("invalid value")
 	if err.Error() != "invalid value" {
 		t.Errorf("Error() = %q", err.Error())
 	}
@@ -1738,7 +1745,7 @@ func TestStyleValueError(t *testing.T) {
 	}
 
 	help := &scalarTestHelpText{summary: "help summary"}
-	withHelp := NewStyleValueError("invalid value", help)
+	withHelp := txcsserrors.NewStyleValueError("invalid value", help)
 	if withHelp.Error() != "invalid value" {
 		t.Errorf("Error() = %q", withHelp.Error())
 	}
@@ -1746,25 +1753,25 @@ func TestStyleValueError(t *testing.T) {
 		t.Errorf("HelpText = %#v", withHelp.HelpText)
 	}
 
-	direct := &StyleValueError{Message: "direct"}
+	direct := &txcsserrors.StyleValueError{Message: "direct"}
 	if direct.Error() != "direct" || direct.HasHelpText() {
 		t.Errorf("direct StyleValueError = %q, %v", direct.Error(), direct.HasHelpText())
 	}
 
 	var asError error = withHelp
-	var target *StyleValueError
+	var target *txcsserrors.StyleValueError
 	if !errors.As(asError, &target) || target != withHelp {
 		t.Errorf("errors.As failed for StyleValueError")
 	}
 }
 
 func TestStylesheetError(t *testing.T) {
-	err := NewStylesheetError("unable to read CSS file 'missing.tcss'")
+	err := txcsserrors.NewStylesheetError("unable to read CSS file 'missing.tcss'")
 	if err.Error() != "unable to read CSS file 'missing.tcss'" {
 		t.Errorf("Error() = %q", err.Error())
 	}
 	var asError error = err
-	var target *StylesheetError
+	var target *txcsserrors.StylesheetError
 	if !errors.As(asError, &target) || target != err {
 		t.Errorf("errors.As failed for StylesheetError")
 	}

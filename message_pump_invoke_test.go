@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // Tests for the callback / handler invocation helpers in message_pump.go.
@@ -377,12 +379,12 @@ func TestTimerInvalidIntervalAndDoubleStart(t *testing.T) {
 
 func TestReactiveFuncDefault(t *testing.T) {
 	host := newReactiveTestHost("Func")
-	reactive := NewReactiveFunc(func() int { return 7 })
+	reactive := txreactive.NewReactiveFunc(func() int { return 7 })
 	bindReactive(t, host, reactive, "seven")
 	if got := reactive.Get(); got != 7 {
 		t.Errorf("func default = %d, want 7", got)
 	}
-	unbound := NewReactiveFunc(func() int { return 1 })
+	unbound := txreactive.NewReactiveFunc(func() int { return 1 })
 	if err := unbound.Initialize(); err == nil {
 		t.Errorf("Initialize on unbound reactive should fail")
 	}
@@ -390,7 +392,7 @@ func TestReactiveFuncDefault(t *testing.T) {
 
 func TestReactiveComputeBeforeInitialization(t *testing.T) {
 	host := newReactiveTestHost("Compute")
-	reactive := NewReactive(5, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(5, txreactive.WithReactiveInit(false))
 	if err := reactive.Compute(func() int { return 10 }); err != nil {
 		t.Fatal(err)
 	}
@@ -399,7 +401,7 @@ func TestReactiveComputeBeforeInitialization(t *testing.T) {
 	if err := reactive.Watch(func(value int) { watched = append(watched, value) }); err != nil {
 		t.Fatal(err)
 	}
-	ComputeReactives(host)
+	txreactive.ComputeReactives(host)
 	if got := reactive.Get(); got != 10 {
 		t.Errorf("computed value = %d, want 10", got)
 	}

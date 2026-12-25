@@ -4,7 +4,7 @@ import (
 	"iter"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
 	txcells "github.com/chhongzh/go-textualize/cells"
 )
 
@@ -170,7 +170,7 @@ func wrapFoldChunk(
 			}
 			tabSectionIndex++
 		} else {
-			cellWidth = rich.GetCharacterCellSize(character)
+			cellWidth = richcells.GetCharacterCellSize(character)
 		}
 		if totalWidth+cellWidth > width {
 			lines = append(lines, []rune{character})

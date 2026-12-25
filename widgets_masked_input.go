@@ -6,7 +6,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 	txrender "github.com/chhongzh/go-textualize/render"
 	txvalidation "github.com/chhongzh/go-textualize/validation"
@@ -866,15 +868,15 @@ func (m *MaskedInput) Validate(value string) *txvalidation.ValidationResult {
 
 // ValueText returns the value ready for display, with placeholder characters
 // substituted for spaces (Python's MaskedInput._value property).
-func (m *MaskedInput) ValueText() *rich.Text {
+func (m *MaskedInput) ValueText() *richcore.Text {
 	value := m.Value()
 	if m.templateParser != nil {
 		value = m.templateParser.Display(value)
 	}
-	return rich.NewText(value,
-		rich.WithTextNoWrap(true),
-		rich.WithTextOverflow(rich.OverflowIgnore),
-		rich.WithTextEnd(""),
+	return richcore.NewText(value,
+		richcore.WithTextNoWrap(true),
+		richcore.WithTextOverflow(richgeometry.OverflowIgnore),
+		richcore.WithTextEnd(""),
 	)
 }
 
@@ -889,14 +891,14 @@ func (m *MaskedInput) RenderLine(y int) *txrender.Strip {
 
 	value := m.Value()
 	valueLength := utf8.RuneCountInString(value)
-	style := m.GetComponentRichStyle(InputPlaceholderComponent, rich.NullStyle())
+	style := m.GetComponentRichStyle(InputPlaceholderComponent, richstyle.NullStyle())
 	mask := ""
 	if m.templateParser != nil {
 		mask = m.templateParser.Mask()
 	}
 	maskRunes := []rune(mask)
 	if valueLength < len(maskRunes) {
-		result.Append(rich.NewText(string(maskRunes[valueLength:]), rich.WithTextStyle(style), rich.WithTextEnd("")))
+		result.Append(richcore.NewText(string(maskRunes[valueLength:]), richcore.WithTextStyle(style), richcore.WithTextEnd("")))
 	}
 	if m.templateParser != nil {
 		valueRunes := []rune(value)
@@ -915,16 +917,16 @@ func (m *MaskedInput) RenderLine(y int) *txrender.Strip {
 		if m.CursorAtEnd() {
 			result.PadRight(1)
 		}
-		cursorStyle := m.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
+		cursorStyle := m.GetComponentRichStyle(InputCursorComponent, richstyle.NullStyle())
 		cursor := m.CursorPosition()
 		result.Stylize(cursorStyle, cursor, cursor+1)
 	}
 
 	console, consoleOptions := inputConsoleAndOptions(m.WidgetBase())
 	segments := console.Render(result, &consoleOptions)
-	lineLength := rich.GetLineLength(segments)
+	lineLength := richcore.GetLineLength(segments)
 	if lineLength < width {
-		segments = rich.AdjustLineLength(segments, width)
+		segments = richcore.AdjustLineLength(segments, width)
 	}
 
 	scrollX := m.ScrollOffset().X

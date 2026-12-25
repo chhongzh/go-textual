@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 	"unicode"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 func TestMessageCamelToSnake(t *testing.T) {
@@ -109,15 +111,15 @@ func TestMessageMetadataFromConstructors(t *testing.T) {
 		{"Load", NewLoad(), "on_load", false, false, false, true, false, false},
 		{"Idle", NewIdle(), "on_idle", false, false, false, true, false, false},
 		{"Action", NewAction("foo"), "on_action", true, false, false, true, false, false},
-		{"Resize", ResizeFromDimensions(Size{Width: 80, Height: 24}, nil), "on_resize", false, false, false, true, false, false},
+		{"Resize", ResizeFromDimensions(txgeom.Size{Width: 80, Height: 24}, nil), "on_resize", false, false, false, true, false, false},
 		{"Compose", NewCompose(), "on_compose", false, true, false, true, false, false},
 		{"Mount", NewMount(), "on_mount", false, false, false, true, false, false},
 		{"Unmount", NewUnmount(), "on_unmount", false, false, false, true, false, false},
 		{"Show", NewShow(), "on_show", false, false, false, true, false, false},
 		{"Hide", NewHide(), "on_hide", false, false, false, true, false, false},
 		{"Ready", NewReady(), "on_ready", false, false, false, true, false, false},
-		{"MouseCapture", NewMouseCapture(Offset{}), "on_mouse_capture", false, false, false, true, false, false},
-		{"MouseRelease", NewMouseRelease(Offset{}), "on_mouse_release", false, false, false, true, false, false},
+		{"MouseCapture", NewMouseCapture(txgeom.Offset{}), "on_mouse_capture", false, false, false, true, false, false},
+		{"MouseRelease", NewMouseRelease(txgeom.Offset{}), "on_mouse_release", false, false, false, true, false, false},
 		{"InputEvent", NewInputEvent(), "on_input_event", true, false, false, true, true, false},
 		{"Key", NewKey("a", nil), "on_key", true, false, false, true, true, false},
 		{"MouseEvent", NewMouseEvent(nil, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil), "on_mouse_event", true, false, false, true, true, true},

@@ -11,8 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
 // foodJSON is the content of food.json from ref/textual/examples.
@@ -178,38 +179,38 @@ func pyRepr(value any) string {
 
 // addJSON adds JSON data to a node (Python: TreeApp.add_json).
 func addJSON(node *textual.TreeNode, jsonData any) {
-	highlighter := rich.NewReprHighlighter()
+	highlighter := richcore.NewReprHighlighter()
 
 	var addNode func(name string, node *textual.TreeNode, data any)
 	addNode = func(name string, node *textual.TreeNode, data any) {
 		switch typed := data.(type) {
 		case jsonObject:
-			node.SetLabel(rich.NewText("{} " + name))
+			node.SetLabel(richcore.NewText("{} " + name))
 			for _, member := range typed {
 				newNode := node.Add("", nil)
 				addNode(member.Key, newNode, member.Value)
 			}
 		case []any:
-			node.SetLabel(rich.NewText("[] " + name))
+			node.SetLabel(richcore.NewText("[] " + name))
 			for index, value := range typed {
 				newNode := node.Add("", nil)
 				addNode(strconv.Itoa(index), newNode, value)
 			}
 		default:
 			node.SetAllowExpand(false)
-			var label *rich.Text
+			var label *richcore.Text
 			if name != "" {
-				markup, err := rich.TextFromMarkup("[b]" + name + "[/b]=")
+				markup, err := richcore.TextFromMarkup("[b]" + name + "[/b]=")
 				if err != nil {
 					panic(err)
 				}
-				highlighted, err := rich.ApplyHighlighter(highlighter, pyRepr(data))
+				highlighted, err := richcore.ApplyHighlighter(highlighter, pyRepr(data))
 				if err != nil {
 					panic(err)
 				}
-				label = rich.TextAssemble([]any{markup, highlighted})
+				label = richcore.TextAssemble([]any{markup, highlighted})
 			} else {
-				label = rich.NewText(pyRepr(data))
+				label = richcore.NewText(pyRepr(data))
 			}
 			node.SetLabel(label)
 		}
@@ -233,11 +234,11 @@ func NewTreeApp() *TreeApp {
 }
 
 // DOMBindings returns the app's key bindings (Python: BINDINGS).
-func (a *TreeApp) DOMBindings() []textual.BindingType {
-	return []textual.BindingType{
-		textual.BindingTuple3{"a", "add", "Add node"},
-		textual.BindingTuple3{"c", "clear", "Clear"},
-		textual.BindingTuple3{"t", "toggle_root", "Toggle root"},
+func (a *TreeApp) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.BindingTuple3{"a", "add", "Add node"},
+		txbinding.BindingTuple3{"c", "clear", "Clear"},
+		txbinding.BindingTuple3{"t", "toggle_root", "Toggle root"},
 	}
 }
 

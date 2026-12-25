@@ -6,7 +6,15 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------
@@ -15,8 +23,8 @@ import (
 
 // ltApp is a minimal app stand-in (Python's App used by layouts).
 type ltApp struct {
-	Size         Size
-	ViewportSize Size
+	Size         txgeom.Size
+	ViewportSize txgeom.Size
 	Filters      []Filter
 }
 
@@ -45,7 +53,7 @@ func (s *ltScreen) LayoutWidgetsFor(parent any) map[any]struct{} {
 type ltWidget struct {
 	Name string
 
-	StylesField *RenderStyles
+	StylesField *txcss.RenderStyles
 	AppField    *ltApp
 	ScreenField *ltScreen
 	ParentField any
@@ -63,30 +71,30 @@ type ltWidget struct {
 	LayerValue   string
 	LayersValue  []string
 
-	AbsoluteOffsetValue *Offset
+	AbsoluteOffsetValue *txgeom.Offset
 
 	ContentWidth       int
 	ContentHeight      int
-	GetContentWidthFn  func(container, viewport Size) int
-	GetContentHeightFn func(container, viewport Size, width int) int
+	GetContentWidthFn  func(container, viewport txgeom.Size) int
+	GetContentHeightFn func(container, viewport txgeom.Size, width int) int
 
-	Lines          []*Strip
-	RenderLinesFn  func(crop Region) []*Strip
-	RenderLineFn   func(y int) *Strip
-	RepaintRegions []Region
-	ExchangeFn     func() []Region
+	Lines          []*txrender.Strip
+	RenderLinesFn  func(crop txgeom.Region) []*txrender.Strip
+	RenderLineFn   func(y int) *txrender.Strip
+	RepaintRegions []txgeom.Region
+	ExchangeFn     func() []txgeom.Region
 
 	LayoutValue Layout
 
 	ShowV bool
 	ShowH bool
 
-	VirtualSizeValue   Size
-	ContainerSizeValue Size
-	OuterSizeValue     Size
-	RegionValue        Region
-	ContentRegionValue *Region
-	ScrollOffsetValue  Offset
+	VirtualSizeValue   txgeom.Size
+	ContainerSizeValue txgeom.Size
+	OuterSizeValue     txgeom.Size
+	RegionValue        txgeom.Region
+	ContentRegionValue *txgeom.Region
+	ScrollOffsetValue  txgeom.Offset
 
 	AnchoredValue       bool
 	AnchorReleasedValue bool
@@ -96,9 +104,9 @@ type ltWidget struct {
 	Corner              any
 
 	HoverStyleValue     Style
-	LinkStyleHoverValue *rich.Style
-	RichStyleValue      rich.Style
-	BackgroundValue     [2]Color
+	LinkStyleHoverValue *richstyle.Style
+	RichStyleValue      richstyle.Style
+	BackgroundValue     [2]txcolor.Color
 	AutoLinksValue      *bool
 	Filters             []Filter
 
@@ -107,75 +115,75 @@ type ltWidget struct {
 
 	PreLayoutFn     func(Layout)
 	ProcessLayoutFn func([]WidgetPlacement) ([]WidgetPlacement, error)
-	ArrangeFn       func(size Size, optimal bool) (DockArrangeResult, error)
+	ArrangeFn       func(size txgeom.Size, optimal bool) (DockArrangeResult, error)
 	ArrangeResult   DockArrangeResult
 
 	// Recording.
 	PreLayoutCalls int
 }
 
-func ltNewWidget(name string, base, inline *Styles) *ltWidget {
+func ltNewWidget(name string, base, inline *txcss.Styles) *ltWidget {
 	if base == nil {
-		base = NewStyles()
+		base = txcss.NewStyles()
 	}
 	if inline == nil {
-		inline = NewStyles()
+		inline = txcss.NewStyles()
 	}
 	return &ltWidget{
 		Name:            name,
-		StylesField:     NewRenderStyles(nil, base, inline),
+		StylesField:     txcss.NewRenderStyles(nil, base, inline),
 		Mounted:         true,
 		DisplayValue:    true,
 		VisibleValue:    true,
 		ShrinkValue:     true,
 		LayerValue:      "default",
 		LayersValue:     []string{"default"},
-		BackgroundValue: [2]Color{Transparent, Transparent},
+		BackgroundValue: [2]txcolor.Color{txcolor.Transparent, txcolor.Transparent},
 	}
 }
 
 // ltStyled creates a widget with inline styles set by the given callbacks.
-func ltStyled(name string, setup func(s *Styles)) *ltWidget {
-	inline := NewStyles()
+func ltStyled(name string, setup func(s *txcss.Styles)) *ltWidget {
+	inline := txcss.NewStyles()
 	if setup != nil {
 		setup(inline)
 	}
-	return ltNewWidget(name, NewStyles(), inline)
+	return ltNewWidget(name, txcss.NewStyles(), inline)
 }
 
-func (w *ltWidget) Styles() *RenderStyles         { return w.StylesField }
-func (w *ltWidget) App() any                      { return w.AppField }
-func (w *ltWidget) Screen() any                   { return w.ScreenField }
-func (w *ltWidget) Parent() any                   { return w.ParentField }
-func (w *ltWidget) Children() []any               { return w.ChildrenField }
-func (w *ltWidget) IsMounted() bool               { return w.Mounted }
-func (w *ltWidget) Display() bool                 { return w.DisplayValue }
-func (w *ltWidget) Visible() bool                 { return w.VisibleValue }
-func (w *ltWidget) IsContainer() bool             { return w.Container }
-func (w *ltWidget) IsScrollable() bool            { return w.Scrollable }
-func (w *ltWidget) Shrink() bool                  { return w.ShrinkValue }
-func (w *ltWidget) Loading() bool                 { return w.LoadingValue }
-func (w *ltWidget) AbsoluteOffset() *Offset       { return w.AbsoluteOffsetValue }
-func (w *ltWidget) Layout() Layout                { return w.LayoutValue }
-func (w *ltWidget) VirtualSize() Size             { return w.VirtualSizeValue }
-func (w *ltWidget) ContainerSize() Size           { return w.ContainerSizeValue }
-func (w *ltWidget) OuterSize() Size               { return w.OuterSizeValue }
-func (w *ltWidget) Region() Region                { return w.RegionValue }
-func (w *ltWidget) ScrollOffset() Offset          { return w.ScrollOffsetValue }
-func (w *ltWidget) ShowVerticalScrollbar() bool   { return w.ShowV }
-func (w *ltWidget) ShowHorizontalScrollbar() bool { return w.ShowH }
-func (w *ltWidget) Anchored() bool                { return w.AnchoredValue }
-func (w *ltWidget) AnchorReleased() bool          { return w.AnchorReleasedValue }
-func (w *ltWidget) CoverWidget() any              { return w.CoverWidgetValue }
-func (w *ltWidget) VerticalScrollbar() any        { return w.VScrollbar }
-func (w *ltWidget) HorizontalScrollbar() any      { return w.HScrollbar }
-func (w *ltWidget) ScrollbarCorner() any          { return w.Corner }
-func (w *ltWidget) RichStyle() rich.Style         { return w.RichStyleValue }
-func (w *ltWidget) HoverStyle() Style             { return w.HoverStyleValue }
-func (w *ltWidget) LinkStyleHover() *rich.Style   { return w.LinkStyleHoverValue }
-func (w *ltWidget) BorderTitle() *Content         { return w.TitleValue }
-func (w *ltWidget) BorderSubtitle() *Content      { return w.SubtitleValue }
-func (w *ltWidget) GetLineFilters() []Filter      { return w.Filters }
+func (w *ltWidget) Styles() *txcss.RenderStyles      { return w.StylesField }
+func (w *ltWidget) App() any                         { return w.AppField }
+func (w *ltWidget) Screen() any                      { return w.ScreenField }
+func (w *ltWidget) Parent() any                      { return w.ParentField }
+func (w *ltWidget) Children() []any                  { return w.ChildrenField }
+func (w *ltWidget) IsMounted() bool                  { return w.Mounted }
+func (w *ltWidget) Display() bool                    { return w.DisplayValue }
+func (w *ltWidget) Visible() bool                    { return w.VisibleValue }
+func (w *ltWidget) IsContainer() bool                { return w.Container }
+func (w *ltWidget) IsScrollable() bool               { return w.Scrollable }
+func (w *ltWidget) Shrink() bool                     { return w.ShrinkValue }
+func (w *ltWidget) Loading() bool                    { return w.LoadingValue }
+func (w *ltWidget) AbsoluteOffset() *txgeom.Offset   { return w.AbsoluteOffsetValue }
+func (w *ltWidget) Layout() Layout                   { return w.LayoutValue }
+func (w *ltWidget) VirtualSize() txgeom.Size         { return w.VirtualSizeValue }
+func (w *ltWidget) ContainerSize() txgeom.Size       { return w.ContainerSizeValue }
+func (w *ltWidget) OuterSize() txgeom.Size           { return w.OuterSizeValue }
+func (w *ltWidget) Region() txgeom.Region            { return w.RegionValue }
+func (w *ltWidget) ScrollOffset() txgeom.Offset      { return w.ScrollOffsetValue }
+func (w *ltWidget) ShowVerticalScrollbar() bool      { return w.ShowV }
+func (w *ltWidget) ShowHorizontalScrollbar() bool    { return w.ShowH }
+func (w *ltWidget) Anchored() bool                   { return w.AnchoredValue }
+func (w *ltWidget) AnchorReleased() bool             { return w.AnchorReleasedValue }
+func (w *ltWidget) CoverWidget() any                 { return w.CoverWidgetValue }
+func (w *ltWidget) VerticalScrollbar() any           { return w.VScrollbar }
+func (w *ltWidget) HorizontalScrollbar() any         { return w.HScrollbar }
+func (w *ltWidget) ScrollbarCorner() any             { return w.Corner }
+func (w *ltWidget) RichStyle() richstyle.Style       { return w.RichStyleValue }
+func (w *ltWidget) HoverStyle() Style                { return w.HoverStyleValue }
+func (w *ltWidget) LinkStyleHover() *richstyle.Style { return w.LinkStyleHoverValue }
+func (w *ltWidget) BorderTitle() *Content            { return w.TitleValue }
+func (w *ltWidget) BorderSubtitle() *Content         { return w.SubtitleValue }
+func (w *ltWidget) GetLineFilters() []Filter         { return w.Filters }
 
 func (w *ltWidget) DisplayedChildren() []any {
 	if w.DisplayedField != nil {
@@ -205,11 +213,11 @@ func (w *ltWidget) AutoLinks() bool {
 	return true
 }
 
-func (w *ltWidget) BackgroundColors() (Color, Color) {
+func (w *ltWidget) BackgroundColors() (txcolor.Color, txcolor.Color) {
 	return w.BackgroundValue[0], w.BackgroundValue[1]
 }
 
-func (w *ltWidget) ContentRegion() Region {
+func (w *ltWidget) ContentRegion() txgeom.Region {
 	if w.ContentRegionValue != nil {
 		return *w.ContentRegionValue
 	}
@@ -219,57 +227,57 @@ func (w *ltWidget) ContentRegion() Region {
 	return w.RegionValue
 }
 
-func (w *ltWidget) ScrollableContentRegion() Region {
+func (w *ltWidget) ScrollableContentRegion() txgeom.Region {
 	if w.StylesField != nil {
 		return w.RegionValue.Shrink(w.StylesField.Gutter()).Shrink(layoutWidgetScrollbarGutter(w))
 	}
 	return w.RegionValue
 }
 
-func (w *ltWidget) GetContentWidth(container, viewport Size) int {
+func (w *ltWidget) GetContentWidth(container, viewport txgeom.Size) int {
 	if w.GetContentWidthFn != nil {
 		return w.GetContentWidthFn(container, viewport)
 	}
 	return w.ContentWidth
 }
 
-func (w *ltWidget) GetContentHeight(container, viewport Size, width int) int {
+func (w *ltWidget) GetContentHeight(container, viewport txgeom.Size, width int) int {
 	if w.GetContentHeightFn != nil {
 		return w.GetContentHeightFn(container, viewport, width)
 	}
 	return w.ContentHeight
 }
 
-func (w *ltWidget) RenderLines(crop Region) []*Strip {
+func (w *ltWidget) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	if w.RenderLinesFn != nil {
 		return w.RenderLinesFn(crop)
 	}
-	strips := make([]*Strip, 0, max(0, crop.Height))
+	strips := make([]*txrender.Strip, 0, max(0, crop.Height))
 	for index := 0; index < crop.Height; index++ {
 		y := crop.Y + index
-		var strip *Strip
+		var strip *txrender.Strip
 		if y >= 0 && y < len(w.Lines) {
 			strip = w.Lines[y]
 		}
 		if strip == nil {
-			strip = NewStrip(nil)
+			strip = txrender.NewStrip(nil)
 		}
 		strips = append(strips, strip)
 	}
 	return strips
 }
 
-func (w *ltWidget) RenderLine(y int) *Strip {
+func (w *ltWidget) RenderLine(y int) *txrender.Strip {
 	if w.RenderLineFn != nil {
 		return w.RenderLineFn(y)
 	}
 	if y >= 0 && y < len(w.Lines) && w.Lines[y] != nil {
 		return w.Lines[y]
 	}
-	return NewStrip(nil)
+	return txrender.NewStrip(nil)
 }
 
-func (w *ltWidget) ExchangeRepaintRegions() []Region {
+func (w *ltWidget) ExchangeRepaintRegions() []txgeom.Region {
 	if w.ExchangeFn != nil {
 		return w.ExchangeFn()
 	}
@@ -292,7 +300,7 @@ func (w *ltWidget) ProcessLayout(placements []WidgetPlacement) ([]WidgetPlacemen
 	return placements, nil
 }
 
-func (w *ltWidget) Arrange(size Size, optimal bool) (DockArrangeResult, error) {
+func (w *ltWidget) Arrange(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 	if w.ArrangeFn != nil {
 		return w.ArrangeFn(size, optimal)
 	}
@@ -301,9 +309,9 @@ func (w *ltWidget) Arrange(size Size, optimal bool) (DockArrangeResult, error) {
 
 // ltWantPlacement is a comparable expectation for a WidgetPlacement.
 type ltWantPlacement struct {
-	Region   Region
-	Offset   Offset
-	Margin   Spacing
+	Region   txgeom.Region
+	Offset   txgeom.Offset
+	Margin   txgeom.Spacing
 	Order    int
 	Fixed    bool
 	Overlay  bool
@@ -341,13 +349,13 @@ func ltAssertPlacements(t *testing.T, got []WidgetPlacement, want []ltWantPlacem
 func TestLtWidgetPlacementResetOriginAndTranslate(t *testing.T) {
 	plain := ltNewWidget("plain", nil, nil)
 	absWidget := ltNewWidget("abs", nil, nil)
-	absOffset := Offset{X: 3, Y: 4}
+	absOffset := txgeom.Offset{X: 3, Y: 4}
 	absWidget.AbsoluteOffsetValue = &absOffset
 
 	placement := WidgetPlacement{
-		Region:   Region{X: 10, Y: 20, Width: 30, Height: 40},
-		Offset:   Offset{X: 1, Y: 2},
-		Margin:   Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
+		Region:   txgeom.Region{X: 10, Y: 20, Width: 30, Height: 40},
+		Offset:   txgeom.Offset{X: 1, Y: 2},
+		Margin:   txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
 		Widget:   plain,
 		Order:    5,
 		Fixed:    true,
@@ -355,7 +363,7 @@ func TestLtWidgetPlacementResetOriginAndTranslate(t *testing.T) {
 		Absolute: true,
 	}
 	reset := placement.ResetOrigin()
-	if reset.Region != (Region{X: 0, Y: 0, Width: 30, Height: 40}) {
+	if reset.Region != (txgeom.Region{X: 0, Y: 0, Width: 30, Height: 40}) {
 		t.Errorf("ResetOrigin region = %s", reset.Region)
 	}
 	if reset.Offset != placement.Offset || reset.Margin != placement.Margin || reset.Widget != plain ||
@@ -364,23 +372,23 @@ func TestLtWidgetPlacementResetOriginAndTranslate(t *testing.T) {
 	}
 
 	placements := []WidgetPlacement{
-		{Region: Region{X: 1, Y: 2, Width: 3, Height: 4}, Widget: plain},
-		{Region: Region{X: 5, Y: 6, Width: 7, Height: 8}, Widget: absWidget},
+		{Region: txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}, Widget: plain},
+		{Region: txgeom.Region{X: 5, Y: 6, Width: 7, Height: 8}, Widget: absWidget},
 	}
 
 	// A zero offset returns the same slice unchanged.
-	same := WidgetPlacement{}.Translate(placements, Offset{})
+	same := WidgetPlacement{}.Translate(placements, txgeom.Offset{})
 	if len(same) != 2 || same[0] != placements[0] || same[1] != placements[1] {
 		t.Errorf("Translate with zero offset should return the same placements")
 	}
 
-	translated := WidgetPlacement{}.Translate(placements, Offset{X: 10, Y: -5})
+	translated := WidgetPlacement{}.Translate(placements, txgeom.Offset{X: 10, Y: -5})
 	ltAssertPlacements(t, translated, []ltWantPlacement{
-		{Region: Region{X: 11, Y: -3, Width: 3, Height: 4}},
-		{Region: Region{X: 5, Y: 6, Width: 7, Height: 8}}, // absolute widget is not translated
+		{Region: txgeom.Region{X: 11, Y: -3, Width: 3, Height: 4}},
+		{Region: txgeom.Region{X: 5, Y: 6, Width: 7, Height: 8}}, // absolute widget is not translated
 	})
 	// The input slice is not modified.
-	if placements[0].Region != (Region{X: 1, Y: 2, Width: 3, Height: 4}) {
+	if placements[0].Region != (txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}) {
 		t.Errorf("Translate mutated input")
 	}
 }
@@ -388,28 +396,28 @@ func TestLtWidgetPlacementResetOriginAndTranslate(t *testing.T) {
 func TestLtWidgetPlacementApplyAbsoluteAndBounds(t *testing.T) {
 	w := ltNewWidget("w", nil, nil)
 	placements := []WidgetPlacement{
-		{Region: Region{X: 10, Y: 20, Width: 3, Height: 4}, Widget: w, Absolute: false},
-		{Region: Region{X: 1, Y: 2, Width: 5, Height: 6}, Widget: w, Absolute: true},
+		{Region: txgeom.Region{X: 10, Y: 20, Width: 3, Height: 4}, Widget: w, Absolute: false},
+		{Region: txgeom.Region{X: 1, Y: 2, Width: 5, Height: 6}, Widget: w, Absolute: true},
 	}
 	WidgetPlacement{}.ApplyAbsolute(placements)
-	if placements[0].Region != (Region{X: 10, Y: 20, Width: 3, Height: 4}) {
+	if placements[0].Region != (txgeom.Region{X: 10, Y: 20, Width: 3, Height: 4}) {
 		t.Errorf("non-absolute placement was reset: %s", placements[0].Region)
 	}
-	if placements[1].Region != (Region{X: 0, Y: 0, Width: 5, Height: 6}) {
+	if placements[1].Region != (txgeom.Region{X: 0, Y: 0, Width: 5, Height: 6}) {
 		t.Errorf("absolute placement = %s, want origin reset", placements[1].Region)
 	}
 
 	// GetBounds grows regions by their margins and unions them.
 	boundsPlacements := []WidgetPlacement{
-		{Region: Region{X: 2, Y: 3, Width: 4, Height: 5}, Margin: Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}},
-		{Region: Region{X: 10, Y: 1, Width: 2, Height: 2}},
+		{Region: txgeom.Region{X: 2, Y: 3, Width: 4, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}},
+		{Region: txgeom.Region{X: 10, Y: 1, Width: 2, Height: 2}},
 	}
 	bounds, err := WidgetPlacement{}.GetBounds(boundsPlacements)
 	if err != nil {
 		t.Fatalf("GetBounds: %v", err)
 	}
 	// First grows to (0, 2, 8, 7); second is (10, 1, 2, 2); union is (0, 1, 12, 8).
-	want := Region{X: 0, Y: 1, Width: 12, Height: 8}
+	want := txgeom.Region{X: 0, Y: 1, Width: 12, Height: 8}
 	if bounds != want {
 		t.Errorf("GetBounds = %s, want %s", bounds, want)
 	}
@@ -423,32 +431,32 @@ func TestLtWidgetPlacementProcessOffset(t *testing.T) {
 	// Bail early: no absolute offset, no constrain rules.
 	plain := ltNewWidget("plain", nil, nil)
 	placement := WidgetPlacement{
-		Region: Region{X: 10, Y: 10, Width: 4, Height: 4},
-		Offset: Offset{X: 1, Y: 2},
+		Region: txgeom.Region{X: 10, Y: 10, Width: 4, Height: 4},
+		Offset: txgeom.Offset{X: 1, Y: 2},
 		Widget: plain,
 	}
-	got := placement.ProcessOffset(Region{X: 0, Y: 0, Width: 80, Height: 24}, Offset{X: 2, Y: 3})
+	got := placement.ProcessOffset(txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}, txgeom.Offset{X: 2, Y: 3})
 	if got != placement {
 		t.Errorf("ProcessOffset should return the placement unchanged when nothing to do")
 	}
 
 	// Absolute offset moves the region.
 	absWidget := ltNewWidget("abs", nil, nil)
-	absOffset := Offset{X: 5, Y: 7}
+	absOffset := txgeom.Offset{X: 5, Y: 7}
 	absWidget.AbsoluteOffsetValue = &absOffset
 	absPlacement := WidgetPlacement{
-		Region: Region{X: 10, Y: 10, Width: 4, Height: 4},
-		Offset: Offset{},
-		Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
+		Region: txgeom.Region{X: 10, Y: 10, Width: 4, Height: 4},
+		Offset: txgeom.Offset{},
+		Margin: txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
 		Widget: absWidget,
 	}
-	got = absPlacement.ProcessOffset(Region{X: 0, Y: 0, Width: 80, Height: 24}, Offset{X: 2, Y: 3})
+	got = absPlacement.ProcessOffset(txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}, txgeom.Offset{X: 2, Y: 3})
 	// region.at_offset(abs + margin.top_left - absolute_offset) = (5+4-2, 7+1-3) = (7, 5)
-	wantRegion := Region{X: 7, Y: 5, Width: 4, Height: 4}
+	wantRegion := txgeom.Region{X: 7, Y: 5, Width: 4, Height: 4}
 	if got.Region != wantRegion {
 		t.Errorf("absolute ProcessOffset region = %s, want %s", got.Region, wantRegion)
 	}
-	wantOffset := Offset{X: 7 - 10, Y: 5 - 10}
+	wantOffset := txgeom.Offset{X: 7 - 10, Y: 5 - 10}
 	if got.Offset != wantOffset {
 		t.Errorf("absolute ProcessOffset offset = %s, want %s", got.Offset, wantOffset)
 	}
@@ -457,37 +465,37 @@ func TestLtWidgetPlacementProcessOffset(t *testing.T) {
 	}
 
 	// Constrain inside: region outside the constrain region is translated inside.
-	constrained := ltStyled("constrained", func(s *Styles) {
-		if err := s.SetConstrainX(ConstrainInside); err != nil {
+	constrained := ltStyled("constrained", func(s *txcss.Styles) {
+		if err := s.SetConstrainX(txgeom.ConstrainInside); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.SetConstrainY(ConstrainInside); err != nil {
+		if err := s.SetConstrainY(txgeom.ConstrainInside); err != nil {
 			t.Fatal(err)
 		}
 	})
 	constrainedPlacement := WidgetPlacement{
-		Region: Region{X: -5, Y: 30, Width: 10, Height: 10},
-		Offset: Offset{},
+		Region: txgeom.Region{X: -5, Y: 30, Width: 10, Height: 10},
+		Offset: txgeom.Offset{},
 		Widget: constrained,
 	}
-	got = constrainedPlacement.ProcessOffset(Region{X: 0, Y: 0, Width: 80, Height: 24}, Offset{})
+	got = constrainedPlacement.ProcessOffset(txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}, txgeom.Offset{})
 	// Margin 0: translate_inside container (0,0,80,24): x -5 -> 0; y 30 -> 24-10=14.
-	wantRegion = Region{X: 0, Y: 14, Width: 10, Height: 10}
+	wantRegion = txgeom.Region{X: 0, Y: 14, Width: 10, Height: 10}
 	if got.Region != wantRegion {
 		t.Errorf("constrained ProcessOffset region = %s, want %s", got.Region, wantRegion)
 	}
-	wantOffset = Offset{X: 0 - (-5), Y: 14 - 30}
+	wantOffset = txgeom.Offset{X: 0 - (-5), Y: 14 - 30}
 	if got.Offset != wantOffset {
 		t.Errorf("constrained ProcessOffset offset = %s, want %s", got.Offset, wantOffset)
 	}
 
 	// Placement offset is added before constraining and included in offset delta.
-	constrainedPlacement.Offset = Offset{X: 100, Y: 0}
-	got = constrainedPlacement.ProcessOffset(Region{X: 0, Y: 0, Width: 80, Height: 24}, Offset{})
+	constrainedPlacement.Offset = txgeom.Offset{X: 100, Y: 0}
+	got = constrainedPlacement.ProcessOffset(txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24}, txgeom.Offset{})
 	// region.translate(offset) = (95, 30, 10, 10) -> constrained to (70, 14, 10, 10)
 	// offset = (70, 14) - (-5, 30) = (75, -16)
-	wantRegion = Region{X: 70, Y: 14, Width: 10, Height: 10}
-	wantOffset = Offset{X: 75, Y: -16}
+	wantRegion = txgeom.Region{X: 70, Y: 14, Width: 10, Height: 10}
+	wantOffset = txgeom.Offset{X: 75, Y: -16}
 	if got.Region != wantRegion || got.Offset != wantOffset {
 		t.Errorf("constrained+offset ProcessOffset = %s offset %s, want %s offset %s", got.Region, got.Offset, wantRegion, wantOffset)
 	}
@@ -495,9 +503,9 @@ func TestLtWidgetPlacementProcessOffset(t *testing.T) {
 
 func TestLtWidgetPlacementString(t *testing.T) {
 	placement := WidgetPlacement{
-		Region:   Region{X: 1, Y: 2, Width: 3, Height: 4},
-		Offset:   Offset{X: 5, Y: 6},
-		Margin:   Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
+		Region:   txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4},
+		Offset:   txgeom.Offset{X: 5, Y: 6},
+		Margin:   txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4},
 		Widget:   "W",
 		Order:    7,
 		Fixed:    true,
@@ -531,10 +539,10 @@ func TestLtDockArrangeResultSpatialMapAndTotalRegion(t *testing.T) {
 	w2 := ltNewWidget("w2", nil, nil)
 	result := DockArrangeResult{
 		Placements: []WidgetPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 4}, Widget: w1},
-			{Region: Region{X: 0, Y: 4, Width: 20, Height: 6}, Widget: w2, Margin: Spacing{Top: 1, Bottom: 2, Left: 3, Right: 4}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 4}, Widget: w1},
+			{Region: txgeom.Region{X: 0, Y: 4, Width: 20, Height: 6}, Widget: w2, Margin: txgeom.Spacing{Top: 1, Bottom: 2, Left: 3, Right: 4}},
 		},
-		ScrollSpacing: Spacing{Right: 2, Bottom: 3},
+		ScrollSpacing: txgeom.Spacing{Right: 2, Bottom: 3},
 	}
 	spatial := result.SpatialMap()
 	if spatial == nil {
@@ -548,23 +556,23 @@ func TestLtDockArrangeResultSpatialMapAndTotalRegion(t *testing.T) {
 	// w1 (0,0,10,4); w2 (0,4,20,6) grown by (top=1,right=4,bottom=2,left=3) = (-3,3,27,9).
 	// Union = (-3,0,30,12); then TotalRegion grows by scroll spacing (right=2, bottom=3) = (-3,0,32,15).
 	// Union = (-3, 0, 27, 12); then TotalRegion grows by scroll spacing (right=2, bottom=3) = (-3, 0, 29, 15).
-	wantTotal := Region{X: -3, Y: 0, Width: 29, Height: 15}
+	wantTotal := txgeom.Region{X: -3, Y: 0, Width: 29, Height: 15}
 	if got := result.TotalRegion(); got != wantTotal {
 		t.Errorf("TotalRegion() = %s, want %s", got, wantTotal)
 	}
 
 	// A region containing the total region short-circuits and returns all placements.
-	all := result.GetVisiblePlacements(Region{X: -10, Y: -10, Width: 100, Height: 100})
+	all := result.GetVisiblePlacements(txgeom.Region{X: -10, Y: -10, Width: 100, Height: 100})
 	if len(all) != 2 {
 		t.Errorf("GetVisiblePlacements(all) = %d placements, want 2", len(all))
 	}
 	// A region overlapping only w2 returns w2 (grown region overlaps).
-	visible := result.GetVisiblePlacements(Region{X: 15, Y: 8, Width: 5, Height: 2})
+	visible := result.GetVisiblePlacements(txgeom.Region{X: 15, Y: 8, Width: 5, Height: 2})
 	if len(visible) != 1 || visible[0].Widget != w2 {
 		t.Errorf("GetVisiblePlacements(overlap w2) = %v", visible)
 	}
 	// A region overlapping neither returns nothing.
-	empty := result.GetVisiblePlacements(Region{X: 50, Y: 50, Width: 5, Height: 5})
+	empty := result.GetVisiblePlacements(txgeom.Region{X: 50, Y: 50, Width: 5, Height: 5})
 	if len(empty) != 0 {
 		t.Errorf("GetVisiblePlacements(empty) = %v, want none", empty)
 	}
@@ -572,7 +580,7 @@ func TestLtDockArrangeResultSpatialMapAndTotalRegion(t *testing.T) {
 	w2Fixed := result.Placements[1]
 	w2Fixed.Fixed = true
 	result2 := DockArrangeResult{Placements: []WidgetPlacement{result.Placements[0], w2Fixed}}
-	fixedVisible := result2.GetVisiblePlacements(Region{X: 50, Y: 50, Width: 5, Height: 5})
+	fixedVisible := result2.GetVisiblePlacements(txgeom.Region{X: 50, Y: 50, Width: 5, Height: 5})
 	if len(fixedVisible) != 1 || fixedVisible[0].Widget != w2 {
 		t.Errorf("GetVisiblePlacements should include fixed placements, got %v", fixedVisible)
 	}
@@ -583,50 +591,50 @@ func TestLtDockArrangeResultSpatialMapAndTotalRegion(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestLtVerticalLayoutBasic(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
-	parent := ltStyled("parent", func(s *Styles) {
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
+	parent := ltStyled("parent", func(s *txcss.Styles) {
 		_ = s.SetLayout("vertical")
 		_ = s.SetHeight(24)
 	})
 	parent.AppField = app
 
-	c1 := ltStyled("c1", func(s *Styles) {
+	c1 := ltStyled("c1", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(5)
 		_ = s.SetMargin(1)
 		_ = s.SetPadding(1)
-		_ = s.SetBorder(EdgeStyle{Edge: EdgeTypeSolid, Color: NewColor(255, 0, 0)})
+		_ = s.SetBorder(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeTypeSolid, Color: txcolor.NewColor(255, 0, 0)})
 	})
-	c2 := ltStyled("c2", func(s *Styles) {
+	c2 := ltStyled("c2", func(s *txcss.Styles) {
 		_ = s.SetHeight("2fr")
-		_ = s.SetMargin(Spacing{Top: 2, Right: 0, Bottom: 1, Left: 0})
+		_ = s.SetMargin(txgeom.Spacing{Top: 2, Right: 0, Bottom: 1, Left: 0})
 	})
-	c3 := ltStyled("c3", func(s *Styles) {
+	c3 := ltStyled("c3", func(s *txcss.Styles) {
 		_ = s.SetHeight("auto")
-		_ = s.SetMargin(Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1})
+		_ = s.SetMargin(txgeom.Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1})
 	})
-	c3.GetContentHeightFn = func(container, viewport Size, width int) int { return 3 }
-	c4 := ltStyled("c4", func(s *Styles) {
+	c3.GetContentHeightFn = func(container, viewport txgeom.Size, width int) int { return 3 }
+	c4 := ltStyled("c4", func(s *txcss.Styles) {
 		_ = s.SetHeight(4)
-		_ = s.SetOverlay(OverlayScreen)
+		_ = s.SetOverlay(txcsstypes.OverlayScreen)
 	})
-	c5 := ltStyled("c5", func(s *Styles) {
+	c5 := ltStyled("c5", func(s *txcss.Styles) {
 		_ = s.SetHeight(3)
-		_ = s.SetPosition(PositionAbsolute)
-		_ = s.SetOffset(Offset{X: 2, Y: 3})
+		_ = s.SetPosition(txcsstypes.PositionAbsolute)
+		_ = s.SetOffset(txgeom.Offset{X: 2, Y: 3})
 	})
 
 	layout := NewVerticalLayout()
-	placements, err := layout.Arrange(parent, []any{c1, c2, c3, c4, c5}, Size{Width: 80, Height: 24}, true)
+	placements, err := layout.Arrange(parent, []any{c1, c2, c3, c4, c5}, txgeom.Size{Width: 80, Height: 24}, true)
 	if err != nil {
 		t.Fatalf("Arrange: %v", err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-		{Region: Region{X: 0, Y: 8, Width: 80, Height: 9}, Margin: Spacing{Top: 2, Right: 0, Bottom: 1, Left: 0}},
-		{Region: Region{X: 1, Y: 18, Width: 78, Height: 3}, Margin: Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
-		{Region: Region{X: 0, Y: 21, Width: 80, Height: 4}, Overlay: true},
-		{Region: Region{X: 0, Y: 21, Width: 80, Height: 3}, Offset: Offset{X: 2, Y: 3}, Absolute: true},
+		{Region: txgeom.Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 8, Width: 80, Height: 9}, Margin: txgeom.Spacing{Top: 2, Right: 0, Bottom: 1, Left: 0}},
+		{Region: txgeom.Region{X: 1, Y: 18, Width: 78, Height: 3}, Margin: txgeom.Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 21, Width: 80, Height: 4}, Overlay: true},
+		{Region: txgeom.Region{X: 0, Y: 21, Width: 80, Height: 3}, Offset: txgeom.Offset{X: 2, Y: 3}, Absolute: true},
 	})
 	if parent.PreLayoutCalls != 1 {
 		t.Errorf("pre_layout called %d times, want 1", parent.PreLayoutCalls)
@@ -637,48 +645,48 @@ func TestLtVerticalLayoutBasic(t *testing.T) {
 }
 
 func TestLtVerticalLayoutMarginsAndGreedy(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
 	parent := ltNewWidget("parent", nil, nil)
 	parent.AppField = app
 
-	a := ltStyled("a", func(s *Styles) {
+	a := ltStyled("a", func(s *txcss.Styles) {
 		_ = s.SetHeight(2)
-		_ = s.SetMargin(Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4})
+		_ = s.SetMargin(txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4})
 	})
-	b := ltStyled("b", func(s *Styles) {
+	b := ltStyled("b", func(s *txcss.Styles) {
 		_ = s.SetHeight("1fr")
-		_ = s.SetMargin(Spacing{Top: 2, Right: 1, Bottom: 1, Left: 3})
+		_ = s.SetMargin(txgeom.Spacing{Top: 2, Right: 1, Bottom: 1, Left: 3})
 	})
-	c := ltStyled("c", func(s *Styles) {
+	c := ltStyled("c", func(s *txcss.Styles) {
 		_ = s.SetHeight(2)
-		_ = s.SetMargin(Spacing{Top: 5, Right: 0, Bottom: 0, Left: 0})
+		_ = s.SetMargin(txgeom.Spacing{Top: 5, Right: 0, Bottom: 0, Left: 0})
 	})
 
 	layout := NewVerticalLayout()
-	placements, err := layout.Arrange(parent, []any{a, b, c}, Size{Width: 80, Height: 24}, true)
+	placements, err := layout.Arrange(parent, []any{a, b, c}, txgeom.Size{Width: 80, Height: 24}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 4, Y: 1, Width: 74, Height: 2}, Margin: Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
-		{Region: Region{X: 3, Y: 6, Width: 76, Height: 11}, Margin: Spacing{Top: 2, Right: 1, Bottom: 1, Left: 3}},
-		{Region: Region{X: 0, Y: 22, Width: 80, Height: 2}, Margin: Spacing{Top: 5, Right: 0, Bottom: 0, Left: 0}},
+		{Region: txgeom.Region{X: 4, Y: 1, Width: 74, Height: 2}, Margin: txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}},
+		{Region: txgeom.Region{X: 3, Y: 6, Width: 76, Height: 11}, Margin: txgeom.Spacing{Top: 2, Right: 1, Bottom: 1, Left: 3}},
+		{Region: txgeom.Region{X: 0, Y: 22, Width: 80, Height: 2}, Margin: txgeom.Spacing{Top: 5, Right: 0, Bottom: 0, Left: 0}},
 	})
 
 	// Greedy false/true with fractional heights.
-	fa := ltStyled("fa", func(s *Styles) {
+	fa := ltStyled("fa", func(s *txcss.Styles) {
 		_ = s.SetHeight("1fr")
 		_ = s.SetMargin(1)
 	})
-	fb := ltStyled("fb", func(s *Styles) { _ = s.SetHeight("1fr") })
+	fb := ltStyled("fb", func(s *txcss.Styles) { _ = s.SetHeight("1fr") })
 	for _, greedy := range []bool{false, true} {
-		placements, err = layout.Arrange(parent, []any{fa, fb}, Size{Width: 80, Height: 24}, greedy)
+		placements, err = layout.Arrange(parent, []any{fa, fb}, txgeom.Size{Width: 80, Height: 24}, greedy)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-			{Region: Region{X: 0, Y: 13, Width: 80, Height: 11}},
+			{Region: txgeom.Region{X: 1, Y: 1, Width: 78, Height: 11}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+			{Region: txgeom.Region{X: 0, Y: 13, Width: 80, Height: 11}},
 		})
 	}
 }
@@ -688,62 +696,62 @@ func TestLtVerticalLayoutMarginsAndGreedy(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestLtHorizontalLayoutBasic(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
 	parent := ltNewWidget("parent", nil, nil)
 	parent.AppField = app
 
-	c1 := ltStyled("c1", func(s *Styles) {
+	c1 := ltStyled("c1", func(s *txcss.Styles) {
 		_ = s.SetWidth(10)
 		_ = s.SetHeight(5)
 		_ = s.SetMargin(1)
 	})
-	c2 := ltStyled("c2", func(s *Styles) {
+	c2 := ltStyled("c2", func(s *txcss.Styles) {
 		_ = s.SetWidth("2fr")
-		_ = s.SetMargin(Spacing{Top: 2, Right: 0, Bottom: 1, Left: 3})
+		_ = s.SetMargin(txgeom.Spacing{Top: 2, Right: 0, Bottom: 1, Left: 3})
 	})
-	c3 := ltStyled("c3", func(s *Styles) {
+	c3 := ltStyled("c3", func(s *txcss.Styles) {
 		_ = s.SetWidth("auto")
-		_ = s.SetMargin(Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1})
+		_ = s.SetMargin(txgeom.Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1})
 	})
-	c3.GetContentWidthFn = func(container, viewport Size) int { return 6 }
-	c4 := ltStyled("c4", func(s *Styles) {
+	c3.GetContentWidthFn = func(container, viewport txgeom.Size) int { return 6 }
+	c4 := ltStyled("c4", func(s *txcss.Styles) {
 		_ = s.SetWidth(4)
-		_ = s.SetOverlay(OverlayScreen)
+		_ = s.SetOverlay(txcsstypes.OverlayScreen)
 	})
-	c5 := ltStyled("c5", func(s *Styles) {
+	c5 := ltStyled("c5", func(s *txcss.Styles) {
 		_ = s.SetWidth(3)
-		_ = s.SetPosition(PositionAbsolute)
-		_ = s.SetOffset(Offset{X: 2, Y: 3})
+		_ = s.SetPosition(txcsstypes.PositionAbsolute)
+		_ = s.SetOffset(txgeom.Offset{X: 2, Y: 3})
 	})
 
 	layout := NewHorizontalLayout()
-	placements, err := layout.Arrange(parent, []any{c1, c2, c3, c4, c5}, Size{Width: 80, Height: 24}, true)
+	placements, err := layout.Arrange(parent, []any{c1, c2, c3, c4, c5}, txgeom.Size{Width: 80, Height: 24}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-		{Region: Region{X: 14, Y: 2, Width: 55, Height: 21}, Margin: Spacing{Top: 2, Right: 0, Bottom: 1, Left: 3}},
-		{Region: Region{X: 70, Y: 0, Width: 6, Height: 24}, Margin: Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
-		{Region: Region{X: 77, Y: 0, Width: 4, Height: 24}, Overlay: true},
-		{Region: Region{X: 77, Y: 0, Width: 3, Height: 24}, Offset: Offset{X: 2, Y: 3}, Absolute: true},
+		{Region: txgeom.Region{X: 1, Y: 1, Width: 10, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: txgeom.Region{X: 14, Y: 2, Width: 55, Height: 21}, Margin: txgeom.Spacing{Top: 2, Right: 0, Bottom: 1, Left: 3}},
+		{Region: txgeom.Region{X: 70, Y: 0, Width: 6, Height: 24}, Margin: txgeom.Spacing{Top: 0, Right: 1, Bottom: 0, Left: 1}},
+		{Region: txgeom.Region{X: 77, Y: 0, Width: 4, Height: 24}, Overlay: true},
+		{Region: txgeom.Region{X: 77, Y: 0, Width: 3, Height: 24}, Offset: txgeom.Offset{X: 2, Y: 3}, Absolute: true},
 	})
 	if layout.LayoutName() != "horizontal" || layout.String() != "<horizontal>" {
 		t.Errorf("layout name/repr = %q/%q", layout.LayoutName(), layout.String())
 	}
 
 	// Simple widths.
-	w1 := ltStyled("w1", func(s *Styles) { _ = s.SetWidth(4) })
-	w2 := ltStyled("w2", func(s *Styles) { _ = s.SetWidth(6) })
-	w3 := ltStyled("w3", func(s *Styles) { _ = s.SetWidth(5) })
-	placements, err = layout.Arrange(parent, []any{w1, w2, w3}, Size{Width: 80, Height: 24}, true)
+	w1 := ltStyled("w1", func(s *txcss.Styles) { _ = s.SetWidth(4) })
+	w2 := ltStyled("w2", func(s *txcss.Styles) { _ = s.SetWidth(6) })
+	w3 := ltStyled("w3", func(s *txcss.Styles) { _ = s.SetWidth(5) })
+	placements, err = layout.Arrange(parent, []any{w1, w2, w3}, txgeom.Size{Width: 80, Height: 24}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 0, Width: 4, Height: 24}},
-		{Region: Region{X: 4, Y: 0, Width: 6, Height: 24}},
-		{Region: Region{X: 10, Y: 0, Width: 5, Height: 24}},
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 4, Height: 24}},
+		{Region: txgeom.Region{X: 4, Y: 0, Width: 6, Height: 24}},
+		{Region: txgeom.Region{X: 10, Y: 0, Width: 5, Height: 24}},
 	})
 }
 
@@ -752,27 +760,27 @@ func TestLtHorizontalLayoutBasic(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestLtGridLayoutBasic(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
 
 	t.Run("default", func(t *testing.T) {
 		parent := ltNewWidget("parent", nil, nil)
 		parent.AppField = app
 		children := make([]any, 3)
 		for i := range children {
-			children[i] = ltStyled("c", func(s *Styles) { _ = s.SetHeight(2) })
+			children[i] = ltStyled("c", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		}
 		g := NewGridLayout()
 		if _, _, ok := g.GridSize(); ok {
 			t.Errorf("GridSize() before arrange should not be ok")
 		}
-		placements, err := g.Arrange(parent, children, Size{Width: 80, Height: 24}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 80, Height: 24}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 80, Height: 2}},
-			{Region: Region{X: 0, Y: 8, Width: 80, Height: 2}},
-			{Region: Region{X: 0, Y: 16, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 8, Width: 80, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 16, Width: 80, Height: 2}},
 		})
 		w, h, ok := g.GridSize()
 		if !ok || w != 1 || h != 3 {
@@ -781,7 +789,7 @@ func TestLtGridLayoutBasic(t *testing.T) {
 	})
 
 	t.Run("3x3 rows", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(3)
 			_ = s.SetGridRows("1 2 3")
 		})
@@ -791,18 +799,18 @@ func TestLtGridLayoutBasic(t *testing.T) {
 			children[i] = ltNewWidget("c", nil, nil)
 		}
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, children, Size{Width: 30, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 30, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 1}},
-			{Region: Region{X: 10, Y: 0, Width: 10, Height: 1}},
-			{Region: Region{X: 20, Y: 0, Width: 10, Height: 1}},
-			{Region: Region{X: 0, Y: 1, Width: 10, Height: 2}},
-			{Region: Region{X: 10, Y: 1, Width: 10, Height: 2}},
-			{Region: Region{X: 20, Y: 1, Width: 10, Height: 2}},
-			{Region: Region{X: 0, Y: 3, Width: 10, Height: 3}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 1}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 10, Height: 1}},
+			{Region: txgeom.Region{X: 20, Y: 0, Width: 10, Height: 1}},
+			{Region: txgeom.Region{X: 0, Y: 1, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 10, Y: 1, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 20, Y: 1, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 3, Width: 10, Height: 3}},
 		})
 		w, h, ok := g.GridSize()
 		if !ok || w != 3 || h != 3 {
@@ -811,13 +819,13 @@ func TestLtGridLayoutBasic(t *testing.T) {
 	})
 
 	t.Run("spans", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(3)
 			_ = s.SetGridRows("1 2")
 			_ = s.SetGridColumns("5 10 15")
 		})
 		parent.AppField = app
-		c0 := ltStyled("c0", func(s *Styles) {
+		c0 := ltStyled("c0", func(s *txcss.Styles) {
 			_ = s.SetColumnSpan(2)
 			_ = s.SetRowSpan(2)
 		})
@@ -825,15 +833,15 @@ func TestLtGridLayoutBasic(t *testing.T) {
 		c2 := ltNewWidget("c2", nil, nil)
 		c3 := ltNewWidget("c3", nil, nil)
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, []any{c0, c1, c2, c3}, Size{Width: 30, Height: 10}, true)
+		placements, err := g.Arrange(parent, []any{c0, c1, c2, c3}, txgeom.Size{Width: 30, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 15, Height: 3}},
-			{Region: Region{X: 15, Y: 0, Width: 15, Height: 1}},
-			{Region: Region{X: 15, Y: 1, Width: 15, Height: 2}},
-			{Region: Region{X: 0, Y: 3, Width: 5, Height: 1}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 15, Height: 3}},
+			{Region: txgeom.Region{X: 15, Y: 0, Width: 15, Height: 1}},
+			{Region: txgeom.Region{X: 15, Y: 1, Width: 15, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 3, Width: 5, Height: 1}},
 		})
 		w, h, ok := g.GridSize()
 		if !ok || w != 3 || h != 3 {
@@ -842,13 +850,13 @@ func TestLtGridLayoutBasic(t *testing.T) {
 	})
 
 	t.Run("gutters and keyline", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridRows("2 2")
 			_ = s.SetGridColumns("10 20")
 			_ = s.SetGridGutterHorizontal(1)
 			_ = s.SetGridGutterVertical(2)
-			_ = s.SetKeyline(EdgeStyle{Edge: EdgeType("thin"), Color: NewColor(255, 0, 0)})
+			_ = s.SetKeyline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("thin"), Color: txcolor.NewColor(255, 0, 0)})
 		})
 		parent.AppField = app
 		children := make([]any, 4)
@@ -856,21 +864,21 @@ func TestLtGridLayoutBasic(t *testing.T) {
 			children[i] = ltNewWidget("c", nil, nil)
 		}
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
-		margin := Spacing{Top: 2, Right: 1, Bottom: 2, Left: 1}
+		margin := txgeom.Spacing{Top: 2, Right: 1, Bottom: 2, Left: 1}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 1, Y: 1, Width: 10, Height: 2}, Margin: margin},
-			{Region: Region{X: 13, Y: 1, Width: 20, Height: 2}, Margin: margin},
-			{Region: Region{X: 1, Y: 4, Width: 10, Height: 2}, Margin: margin},
-			{Region: Region{X: 13, Y: 4, Width: 20, Height: 2}, Margin: margin},
+			{Region: txgeom.Region{X: 1, Y: 1, Width: 10, Height: 2}, Margin: margin},
+			{Region: txgeom.Region{X: 13, Y: 1, Width: 20, Height: 2}, Margin: margin},
+			{Region: txgeom.Region{X: 1, Y: 4, Width: 10, Height: 2}, Margin: margin},
+			{Region: txgeom.Region{X: 13, Y: 4, Width: 20, Height: 2}, Margin: margin},
 		})
 	})
 
 	t.Run("auto columns", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridColumns("auto auto")
 			_ = s.SetGridRows("2 2")
@@ -881,24 +889,24 @@ func TestLtGridLayoutBasic(t *testing.T) {
 		for i, width := range widths {
 			child := ltNewWidget("c", nil, nil)
 			w := width
-			child.GetContentWidthFn = func(container, viewport Size) int { return w }
+			child.GetContentWidthFn = func(container, viewport txgeom.Size) int { return w }
 			children[i] = child
 		}
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 5, Height: 2}},
-			{Region: Region{X: 5, Y: 0, Width: 8, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 5, Height: 2}},
-			{Region: Region{X: 5, Y: 2, Width: 8, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 5, Height: 2}},
+			{Region: txgeom.Region{X: 5, Y: 0, Width: 8, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 5, Height: 2}},
+			{Region: txgeom.Region{X: 5, Y: 2, Width: 8, Height: 2}},
 		})
 	})
 
 	t.Run("auto rows", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridColumns("10 20")
 			_ = s.SetGridRows("auto auto")
@@ -909,24 +917,24 @@ func TestLtGridLayoutBasic(t *testing.T) {
 		for i, height := range heights {
 			child := ltNewWidget("c", nil, nil)
 			h := height
-			child.GetContentHeightFn = func(container, viewport Size, width int) int { return h }
+			child.GetContentHeightFn = func(container, viewport txgeom.Size, width int) int { return h }
 			children[i] = child
 		}
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 5}},
-			{Region: Region{X: 10, Y: 0, Width: 20, Height: 5}},
-			{Region: Region{X: 0, Y: 5, Width: 10, Height: 7}},
-			{Region: Region{X: 10, Y: 5, Width: 20, Height: 7}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 20, Height: 5}},
+			{Region: txgeom.Region{X: 0, Y: 5, Width: 10, Height: 7}},
+			{Region: txgeom.Region{X: 10, Y: 5, Width: 20, Height: 7}},
 		})
 	})
 
 	t.Run("min_column_width regular", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) { _ = s.SetGridRows("2") })
+		parent := ltStyled("parent", func(s *txcss.Styles) { _ = s.SetGridRows("2") })
 		parent.AppField = app
 		children := make([]any, 7)
 		for i := range children {
@@ -936,13 +944,13 @@ func TestLtGridLayoutBasic(t *testing.T) {
 		minWidth := 10
 		g.MinColumnWidth = &minWidth
 		g.Regular = true
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		want := make([]ltWantPlacement, 7)
 		for i := range want {
-			want[i] = ltWantPlacement{Region: Region{X: 0, Y: i * 2, Width: 40, Height: 2}}
+			want[i] = ltWantPlacement{Region: txgeom.Region{X: 0, Y: i * 2, Width: 40, Height: 2}}
 		}
 		ltAssertPlacements(t, placements, want)
 		w, h, ok := g.GridSize()
@@ -952,7 +960,7 @@ func TestLtGridLayoutBasic(t *testing.T) {
 	})
 
 	t.Run("max_column_width", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) { _ = s.SetGridRows("2") })
+		parent := ltStyled("parent", func(s *txcss.Styles) { _ = s.SetGridRows("2") })
 		parent.AppField = app
 		children := make([]any, 7)
 		for i := range children {
@@ -961,13 +969,13 @@ func TestLtGridLayoutBasic(t *testing.T) {
 		g := NewGridLayout()
 		maxWidth := 10
 		g.MaxColumnWidth = &maxWidth
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		want := make([]ltWantPlacement, 7)
 		for i := range want {
-			want[i] = ltWantPlacement{Region: Region{X: 0, Y: i * 2, Width: 40, Height: 2}}
+			want[i] = ltWantPlacement{Region: txgeom.Region{X: 0, Y: i * 2, Width: 40, Height: 2}}
 		}
 		ltAssertPlacements(t, placements, want)
 		w, h, ok := g.GridSize()
@@ -978,7 +986,7 @@ func TestLtGridLayoutBasic(t *testing.T) {
 
 	t.Run("expand shrink stretch", func(t *testing.T) {
 		makeParent := func() *ltWidget {
-			parent := ltStyled("parent", func(s *Styles) {
+			parent := ltStyled("parent", func(s *txcss.Styles) {
 				_ = s.SetGridSizeColumns(2)
 				_ = s.SetGridColumns("10 10")
 				_ = s.SetGridRows("2 2")
@@ -996,103 +1004,103 @@ func TestLtGridLayoutBasic(t *testing.T) {
 
 		g := NewGridLayout()
 		g.Expand = true
-		placements, err := g.Arrange(makeParent(), makeChildren(), Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(makeParent(), makeChildren(), txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 20, Height: 2}},
-			{Region: Region{X: 20, Y: 0, Width: 20, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 20, Height: 2}},
-			{Region: Region{X: 20, Y: 2, Width: 20, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 2}},
+			{Region: txgeom.Region{X: 20, Y: 0, Width: 20, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 20, Height: 2}},
+			{Region: txgeom.Region{X: 20, Y: 2, Width: 20, Height: 2}},
 		})
 
 		g = NewGridLayout()
 		g.Shrink = true
-		placements, err = g.Arrange(makeParent(), makeChildren(), Size{Width: 15, Height: 10}, true)
+		placements, err = g.Arrange(makeParent(), makeChildren(), txgeom.Size{Width: 15, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 7, Height: 2}},
-			{Region: Region{X: 7, Y: 0, Width: 8, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 7, Height: 2}},
-			{Region: Region{X: 7, Y: 2, Width: 8, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 7, Height: 2}},
+			{Region: txgeom.Region{X: 7, Y: 0, Width: 8, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 7, Height: 2}},
+			{Region: txgeom.Region{X: 7, Y: 2, Width: 8, Height: 2}},
 		})
 
 		g = NewGridLayout()
 		g.StretchHeight = true
-		placements, err = g.Arrange(makeParent(), makeChildren(), Size{Width: 40, Height: 10}, true)
+		placements, err = g.Arrange(makeParent(), makeChildren(), txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 2}},
-			{Region: Region{X: 10, Y: 0, Width: 10, Height: 2}},
-			{Region: Region{X: 0, Y: 2, Width: 10, Height: 2}},
-			{Region: Region{X: 10, Y: 2, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 2, Width: 10, Height: 2}},
+			{Region: txgeom.Region{X: 10, Y: 2, Width: 10, Height: 2}},
 		})
 	})
 
 	t.Run("child limits and offset", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridColumns("10 20")
 			_ = s.SetGridRows("5 5")
 		})
 		parent.AppField = app
-		c0 := ltStyled("c0", func(s *Styles) {
+		c0 := ltStyled("c0", func(s *txcss.Styles) {
 			_ = s.SetMinWidth(8)
 			_ = s.SetMaxWidth(8)
-			_ = s.SetOffset(Offset{X: 1, Y: 1})
+			_ = s.SetOffset(txgeom.Offset{X: 1, Y: 1})
 		})
-		c1 := ltStyled("c1", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) {
 			_ = s.SetHeight(2)
-			_ = s.SetPosition(PositionAbsolute)
+			_ = s.SetPosition(txcsstypes.PositionAbsolute)
 		})
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 8, Height: 5}, Offset: Offset{X: 1, Y: 1}},
-			{Region: Region{X: 10, Y: 0, Width: 20, Height: 2}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 8, Height: 5}, Offset: txgeom.Offset{X: 1, Y: 1}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 20, Height: 2}},
 		})
 	})
 
 	t.Run("parent position absolute sets order", func(t *testing.T) {
 		// Mirrors the upstream behaviour where the `absolute` flag is passed
 		// positionally as WidgetPlacement.order (and absolute stays False).
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridColumns("10 20")
 			_ = s.SetGridRows("5 5")
-			_ = s.SetPosition(PositionAbsolute)
+			_ = s.SetPosition(txcsstypes.PositionAbsolute)
 		})
 		parent.AppField = app
-		c0 := ltStyled("c0", func(s *Styles) {
+		c0 := ltStyled("c0", func(s *txcss.Styles) {
 			_ = s.SetMinWidth(8)
 			_ = s.SetMaxWidth(8)
-			_ = s.SetOffset(Offset{X: 1, Y: 1})
+			_ = s.SetOffset(txgeom.Offset{X: 1, Y: 1})
 		})
-		c1 := ltStyled("c1", func(s *Styles) {
+		c1 := ltStyled("c1", func(s *txcss.Styles) {
 			_ = s.SetHeight(2)
-			_ = s.SetPosition(PositionAbsolute)
+			_ = s.SetPosition(txcsstypes.PositionAbsolute)
 		})
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 10}, true)
+		placements, err := g.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 40, Height: 10}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 8, Height: 5}, Offset: Offset{X: 1, Y: 1}},
-			{Region: Region{X: 10, Y: 0, Width: 20, Height: 2}, Order: 1},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 8, Height: 5}, Offset: txgeom.Offset{X: 1, Y: 1}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 20, Height: 2}, Order: 1},
 		})
 	})
 
 	t.Run("fractional rows", func(t *testing.T) {
-		parent := ltStyled("parent", func(s *Styles) {
+		parent := ltStyled("parent", func(s *txcss.Styles) {
 			_ = s.SetGridSizeColumns(2)
 			_ = s.SetGridColumns("10 10")
 			_ = s.SetGridRows("1fr 2fr")
@@ -1103,15 +1111,15 @@ func TestLtGridLayoutBasic(t *testing.T) {
 			children[i] = ltNewWidget("c", nil, nil)
 		}
 		g := NewGridLayout()
-		placements, err := g.Arrange(parent, children, Size{Width: 40, Height: 9}, true)
+		placements, err := g.Arrange(parent, children, txgeom.Size{Width: 40, Height: 9}, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		ltAssertPlacements(t, placements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 0, Width: 10, Height: 3}},
-			{Region: Region{X: 10, Y: 0, Width: 10, Height: 3}},
-			{Region: Region{X: 0, Y: 3, Width: 10, Height: 6}},
-			{Region: Region{X: 10, Y: 3, Width: 10, Height: 6}},
+			{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}},
+			{Region: txgeom.Region{X: 10, Y: 0, Width: 10, Height: 3}},
+			{Region: txgeom.Region{X: 0, Y: 3, Width: 10, Height: 6}},
+			{Region: txgeom.Region{X: 10, Y: 3, Width: 10, Height: 6}},
 		})
 	})
 }
@@ -1121,14 +1129,14 @@ func TestLtGridLayoutBasic(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestLtStreamLayout(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
 	screen := &ltScreen{layoutWidgets: make(map[any]map[any]struct{})}
 	parent := ltNewWidget("parent", nil, nil)
 	parent.AppField = app
 	parent.ScreenField = screen
 
-	makeBase := func(margin Spacing, padding int, maxHeight, minHeight any, contentHeight int) *ltWidget {
-		base := NewStyles()
+	makeBase := func(margin txgeom.Spacing, padding int, maxHeight, minHeight any, contentHeight int) *ltWidget {
+		base := txcss.NewStyles()
 		if err := base.SetMargin(margin); err != nil {
 			t.Fatal(err)
 		}
@@ -1147,113 +1155,113 @@ func TestLtStreamLayout(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		w := ltNewWidget("child", base, NewStyles())
+		w := ltNewWidget("child", base, txcss.NewStyles())
 		h := contentHeight
-		w.GetContentHeightFn = func(container, viewport Size, width int) int { return h }
+		w.GetContentHeightFn = func(container, viewport txgeom.Size, width int) int { return h }
 		return w
 	}
 
-	c0 := makeBase(Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}, 1, nil, nil, 3)
-	c1 := makeBase(Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}, 0, nil, nil, 2)
-	c2 := makeBase(Spacing{}, 0, 4, nil, 10)
-	c3 := makeBase(Spacing{}, 0, nil, 5, 2)
+	c0 := makeBase(txgeom.Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}, 1, nil, nil, 3)
+	c1 := makeBase(txgeom.Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}, 0, nil, nil, 2)
+	c2 := makeBase(txgeom.Spacing{}, 0, 4, nil, 10)
+	c3 := makeBase(txgeom.Spacing{}, 0, nil, 5, 2)
 
 	layout := NewStreamLayout()
 	if layout.LayoutName() != "stream" || layout.String() != "<stream>" {
 		t.Errorf("layout name/repr = %q/%q", layout.LayoutName(), layout.String())
 	}
-	placements, err := layout.Arrange(parent, []any{c0, c1, c2, c3}, Size{Width: 40, Height: 20}, true)
+	placements, err := layout.Arrange(parent, []any{c0, c1, c2, c3}, txgeom.Size{Width: 40, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
-		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
-		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
+		{Region: txgeom.Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: txgeom.Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: txgeom.Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 10, Width: 40, Height: 4}},
+		{Region: txgeom.Region{X: 0, Y: 14, Width: 40, Height: 5}},
 	})
 
 	// Inline styles are ignored by the stream layout (only base styles are
 	// read in the loop), while the initial previous margin uses merged styles.
 	t.Run("inline styles ignored", func(t *testing.T) {
-		base := NewStyles()
-		inline := NewStyles()
-		if setErr := inline.SetMargin(Spacing{Top: 5, Right: 5, Bottom: 5, Left: 5}); setErr != nil {
+		base := txcss.NewStyles()
+		inline := txcss.NewStyles()
+		if setErr := inline.SetMargin(txgeom.Spacing{Top: 5, Right: 5, Bottom: 5, Left: 5}); setErr != nil {
 			t.Fatal(setErr)
 		}
 		if setErr := inline.SetMaxHeight(1); setErr != nil {
 			t.Fatal(setErr)
 		}
 		w := ltNewWidget("inline", base, inline)
-		w.GetContentHeightFn = func(container, viewport Size, width int) int { return 3 }
-		inlinePlacements, inlineErr := layout.Arrange(parent, []any{w}, Size{Width: 40, Height: 20}, true)
+		w.GetContentHeightFn = func(container, viewport txgeom.Size, width int) int { return 3 }
+		inlinePlacements, inlineErr := layout.Arrange(parent, []any{w}, txgeom.Size{Width: 40, Height: 20}, true)
 		if inlineErr != nil {
 			t.Fatal(inlineErr)
 		}
 		ltAssertPlacements(t, inlinePlacements, []ltWantPlacement{
-			{Region: Region{X: 0, Y: 5, Width: 40, Height: 3}},
+			{Region: txgeom.Region{X: 0, Y: 5, Width: 40, Height: 3}},
 		})
 	})
 
 	// Prepopulate from cached placements.
-	c4 := makeBase(Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}, 0, nil, nil, 1)
-	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4}, Size{Width: 40, Height: 20}, true)
+	c4 := makeBase(txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}, 0, nil, nil, 1)
+	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4}, txgeom.Size{Width: 40, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
-		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
-		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
-		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: txgeom.Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: txgeom.Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 10, Width: 40, Height: 4}},
+		{Region: txgeom.Region{X: 0, Y: 14, Width: 40, Height: 5}},
+		{Region: txgeom.Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
 	})
 
 	// Widgets registered in screen._layout_widgets stop prepopulation.
 	screen.layoutWidgets[parent] = map[any]struct{}{c2: {}}
-	c5 := makeBase(Spacing{}, 0, nil, nil, 2)
-	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4, c5}, Size{Width: 40, Height: 20}, true)
+	c5 := makeBase(txgeom.Spacing{}, 0, nil, nil, 2)
+	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4, c5}, txgeom.Size{Width: 40, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
-		{Region: Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
-		{Region: Region{X: 0, Y: 10, Width: 40, Height: 4}},
-		{Region: Region{X: 0, Y: 14, Width: 40, Height: 5}},
-		{Region: Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
-		{Region: Region{X: 0, Y: 22, Width: 40, Height: 2}},
+		{Region: txgeom.Region{X: 0, Y: 1, Width: 40, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: txgeom.Region{X: 1, Y: 8, Width: 38, Height: 2}, Margin: txgeom.Spacing{Top: 2, Right: 1, Bottom: 0, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 10, Width: 40, Height: 4}},
+		{Region: txgeom.Region{X: 0, Y: 14, Width: 40, Height: 5}},
+		{Region: txgeom.Region{X: 1, Y: 20, Width: 38, Height: 1}, Margin: txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}},
+		{Region: txgeom.Region{X: 0, Y: 22, Width: 40, Height: 2}},
 	})
 
 	// A changed margin after caching uses the cached placement for
 	// prepopulated widgets.
-	if setErr := c1.StylesField.Base().SetMargin(Spacing{}); setErr != nil {
+	if setErr := c1.StylesField.Base().SetMargin(txgeom.Spacing{}); setErr != nil {
 		t.Fatal(setErr)
 	}
-	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4, c5}, Size{Width: 40, Height: 20}, true)
+	placements, err = layout.Arrange(parent, []any{c0, c1, c2, c3, c4, c5}, txgeom.Size{Width: 40, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if placements[1].Region != (Region{X: 1, Y: 8, Width: 38, Height: 2}) {
+	if placements[1].Region != (txgeom.Region{X: 1, Y: 8, Width: 38, Height: 2}) {
 		t.Errorf("cached margin placement = %s, want unchanged (1,8,38,2)", placements[1].Region)
 	}
 
 	// Width change invalidates the cache.
 	layout2 := NewStreamLayout()
-	if _, arrangeErr := layout2.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 20}, true); arrangeErr != nil {
+	if _, arrangeErr := layout2.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 40, Height: 20}, true); arrangeErr != nil {
 		t.Fatal(arrangeErr)
 	}
-	placements, err = layout2.Arrange(parent, []any{c0, c1}, Size{Width: 30, Height: 20}, true)
+	placements, err = layout2.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 30, Height: 20}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 1, Width: 30, Height: 5}, Margin: Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
-		{Region: Region{X: 0, Y: 7, Width: 30, Height: 2}},
+		{Region: txgeom.Region{X: 0, Y: 1, Width: 30, Height: 5}, Margin: txgeom.Spacing{Top: 1, Right: 0, Bottom: 1, Left: 0}},
+		{Region: txgeom.Region{X: 0, Y: 7, Width: 30, Height: 2}},
 	})
 
 	// Empty children returns an empty slice.
-	empty, err := layout2.Arrange(parent, nil, Size{Width: 40, Height: 20}, true)
+	empty, err := layout2.Arrange(parent, nil, txgeom.Size{Width: 40, Height: 20}, true)
 	if err != nil || len(empty) != 0 {
 		t.Errorf("Arrange(empty) = %v, %v", empty, err)
 	}
@@ -1261,8 +1269,8 @@ func TestLtStreamLayout(t *testing.T) {
 	// get_content_width uses the scrollable content region width.
 	t.Run("content width", func(t *testing.T) {
 		w := ltNewWidget("w", nil, nil)
-		w.RegionValue = Region{X: 0, Y: 0, Width: 33, Height: 7}
-		width, err := layout2.GetContentWidth(w, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24})
+		w.RegionValue = txgeom.Region{X: 0, Y: 0, Width: 33, Height: 7}
+		width, err := layout2.GetContentWidth(w, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1274,22 +1282,22 @@ func TestLtStreamLayout(t *testing.T) {
 	// get_content_height arranges the widget's children.
 	t.Run("content height", func(t *testing.T) {
 		emptyHolder := ltNewWidget("empty", nil, nil)
-		height, err := layout2.GetContentHeight(emptyHolder, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, 10)
+		height, err := layout2.GetContentHeight(emptyHolder, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, 10)
 		if err != nil || height != 0 {
 			t.Errorf("GetContentHeight(empty) = %d, %v; want 0", height, err)
 		}
-		child := ltStyled("child", func(s *Styles) { _ = s.SetHeight(2) })
+		child := ltStyled("child", func(s *txcss.Styles) { _ = s.SetHeight(2) })
 		holder := ltNewWidget("holder", nil, nil)
 		holder.ChildrenField = []any{child}
 		holder.LayoutValue = NewVerticalLayout()
-		holder.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+		holder.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 			arranged, arrangeErr := holder.LayoutValue.Arrange(holder, holder.ChildrenField, size, !optimal)
 			if arrangeErr != nil {
 				return DockArrangeResult{}, arrangeErr
 			}
 			return DockArrangeResult{Placements: arranged}, nil
 		}
-		height, err = layout2.GetContentHeight(holder, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, 10)
+		height, err = layout2.GetContentHeight(holder, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, 10)
 		if err != nil || height != 2 {
 			t.Errorf("GetContentHeight(holder) = %d, %v; want 2", height, err)
 		}
@@ -1300,7 +1308,7 @@ func TestLtStreamLayout(t *testing.T) {
 type ltCustomLayout struct{ BaseLayout }
 
 // Arrange implements Layout.
-func (l *ltCustomLayout) Arrange(parent any, children []any, size Size, greedy bool) (ArrangeResult, error) {
+func (l *ltCustomLayout) Arrange(parent any, children []any, size txgeom.Size, greedy bool) (ArrangeResult, error) {
 	return nil, nil
 }
 
@@ -1385,23 +1393,23 @@ func TestLtBaseLayoutContentSize(t *testing.T) {
 	layout := &VerticalLayout{BaseLayout: BaseLayout{Name: "vertical"}}
 
 	empty := ltNewWidget("empty", nil, nil)
-	width, err := layout.GetContentWidth(empty, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24})
+	width, err := layout.GetContentWidth(empty, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24})
 	if err != nil || width != 0 {
 		t.Errorf("GetContentWidth(empty) = %d, %v; want 0", width, err)
 	}
-	height, err := layout.GetContentHeight(empty, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, 10)
+	height, err := layout.GetContentHeight(empty, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, 10)
 	if err != nil || height != 0 {
 		t.Errorf("GetContentHeight(empty) = %d, %v; want 0", height, err)
 	}
 
 	parent := ltNewWidget("parent", nil, nil)
 	children := []any{
-		ltStyled("c1", func(s *Styles) { _ = s.SetHeight(2) }),
-		ltStyled("c2", func(s *Styles) { _ = s.SetHeight(3) }),
+		ltStyled("c1", func(s *txcss.Styles) { _ = s.SetHeight(2) }),
+		ltStyled("c2", func(s *txcss.Styles) { _ = s.SetHeight(3) }),
 	}
 	parent.ChildrenField = children
 	parent.LayoutValue = layout
-	parent.ArrangeFn = func(size Size, optimal bool) (DockArrangeResult, error) {
+	parent.ArrangeFn = func(size txgeom.Size, optimal bool) (DockArrangeResult, error) {
 		arranged, arrangeErr := layout.Arrange(parent, children, size, !optimal)
 		if arrangeErr != nil {
 			return DockArrangeResult{}, arrangeErr
@@ -1409,16 +1417,16 @@ func TestLtBaseLayoutContentSize(t *testing.T) {
 		return DockArrangeResult{Placements: arranged}, nil
 	}
 
-	width, err = layout.GetContentWidth(parent, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24})
+	width, err = layout.GetContentWidth(parent, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24})
 	if err != nil || width != 0 {
 		t.Errorf("GetContentWidth(shrink) = %d, %v; want 0", width, err)
 	}
 	parent.ShrinkValue = false
-	width, err = layout.GetContentWidth(parent, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24})
+	width, err = layout.GetContentWidth(parent, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24})
 	if err != nil || width != 80 {
 		t.Errorf("GetContentWidth(no shrink) = %d, %v; want 80", width, err)
 	}
-	height, err = layout.GetContentHeight(parent, Size{Width: 80, Height: 24}, Size{Width: 80, Height: 24}, 10)
+	height, err = layout.GetContentHeight(parent, txgeom.Size{Width: 80, Height: 24}, txgeom.Size{Width: 80, Height: 24}, 10)
 	if err != nil || height != 5 {
 		t.Errorf("GetContentHeight = %d, %v; want 5", height, err)
 	}
@@ -1427,21 +1435,21 @@ func TestLtBaseLayoutContentSize(t *testing.T) {
 func TestLtBaseLayoutRenderKeyline(t *testing.T) {
 	layout := &VerticalLayout{BaseLayout: BaseLayout{Name: "vertical"}}
 
-	parent := ltStyled("parent", func(s *Styles) {
-		_ = s.SetKeyline(EdgeStyle{Edge: EdgeType("thin"), Color: NewColor(255, 0, 0)})
-		_ = s.SetBackground(NewColor(0, 0, 0))
+	parent := ltStyled("parent", func(s *txcss.Styles) {
+		_ = s.SetKeyline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("thin"), Color: txcolor.NewColor(255, 0, 0)})
+		_ = s.SetBackground(txcolor.NewColor(0, 0, 0))
 	})
-	parent.RegionValue = Region{X: 0, Y: 0, Width: 20, Height: 10}
-	parent.ContainerSizeValue = Size{Width: 20, Height: 10}
-	parent.OuterSizeValue = Size{Width: 20, Height: 10}
-	parent.RichStyleValue = rich.NewStyle(rich.WithBgcolor("#000000"))
+	parent.RegionValue = txgeom.Region{X: 0, Y: 0, Width: 20, Height: 10}
+	parent.ContainerSizeValue = txgeom.Size{Width: 20, Height: 10}
+	parent.OuterSizeValue = txgeom.Size{Width: 20, Height: 10}
+	parent.RichStyleValue = richstyle.NewStyle(richstyle.WithBgcolor("#000000"))
 
 	c1 := ltNewWidget("c1", nil, nil)
-	c1.RegionValue = Region{X: 2, Y: 1, Width: 10, Height: 3}
+	c1.RegionValue = txgeom.Region{X: 2, Y: 1, Width: 10, Height: 3}
 	c2 := ltNewWidget("c2", nil, nil)
-	c2.RegionValue = Region{X: 4, Y: 5, Width: 12, Height: 2}
+	c2.RegionValue = txgeom.Region{X: 4, Y: 5, Width: 12, Height: 2}
 	hidden := ltNewWidget("hidden", nil, nil)
-	hidden.RegionValue = Region{X: 0, Y: 0, Width: 1, Height: 1}
+	hidden.RegionValue = txgeom.Region{X: 0, Y: 0, Width: 1, Height: 1}
 	hidden.VisibleValue = false
 	parent.ChildrenField = []any{c1, c2, hidden}
 
@@ -1452,7 +1460,7 @@ func TestLtBaseLayoutRenderKeyline(t *testing.T) {
 	if keyline == nil {
 		t.Fatal("RenderKeyline returned nil")
 	}
-	segments := keyline.Render(nil, rich.ConsoleOptions{})
+	segments := keyline.Render(nil, richgeometry.ConsoleOptions{})
 	var lines []string
 	var builder strings.Builder
 	for _, segment := range segments {
@@ -1488,10 +1496,10 @@ func TestLtBaseLayoutRenderKeyline(t *testing.T) {
 	}
 
 	// An invalid keyline edge type returns an error (Python raises KeyError).
-	bad := ltStyled("bad", func(s *Styles) {
-		_ = s.SetKeyline(EdgeStyle{Edge: EdgeType("ascii"), Color: NewColor(255, 0, 0)})
+	bad := ltStyled("bad", func(s *txcss.Styles) {
+		_ = s.SetKeyline(txcsstypes.EdgeStyle{Edge: txcsstypes.EdgeType("ascii"), Color: txcolor.NewColor(255, 0, 0)})
 	})
-	bad.RegionValue = Region{X: 0, Y: 0, Width: 5, Height: 5}
+	bad.RegionValue = txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}
 	if _, err := layout.RenderKeyline(bad); err == nil {
 		t.Errorf("RenderKeyline with invalid edge type should error")
 	}
@@ -1504,20 +1512,20 @@ func TestLtBaseLayoutRenderKeyline(t *testing.T) {
 func TestLtPaintOrderHelpers(t *testing.T) {
 	compareCases := []struct {
 		name string
-		a, b []PaintOrder
+		a, b []txgeom.PaintOrder
 		want int
 	}{
-		{"equal", []PaintOrder{{0, 0, 0}}, []PaintOrder{{0, 0, 0}}, 0},
+		{"equal", []txgeom.PaintOrder{{0, 0, 0}}, []txgeom.PaintOrder{{0, 0, 0}}, 0},
 		{"empty", nil, nil, 0},
-		{"first less", []PaintOrder{{0, 0, 0}}, []PaintOrder{{1, 0, 0}}, -1},
-		{"first greater", []PaintOrder{{2, 0, 0}}, []PaintOrder{{1, 0, 0}}, 1},
-		{"second less", []PaintOrder{{0, 1, 0}}, []PaintOrder{{0, 2, 0}}, -1},
-		{"second greater", []PaintOrder{{0, 3, 0}}, []PaintOrder{{0, 2, 0}}, 1},
-		{"third less", []PaintOrder{{0, 0, -1}}, []PaintOrder{{0, 0, 0}}, -1},
-		{"third greater", []PaintOrder{{0, 0, 2}}, []PaintOrder{{0, 0, 0}}, 1},
-		{"shorter prefix", []PaintOrder{{0, 0, 0}}, []PaintOrder{{0, 0, 0}, {0, 0, -1}}, -1},
-		{"longer prefix", []PaintOrder{{0, 0, 0}, {0, 0, -1}}, []PaintOrder{{0, 0, 0}}, 1},
-		{"second tuple differs", []PaintOrder{{0, 0, 0}, {1, 0, 0}}, []PaintOrder{{0, 0, 0}, {0, 1, 0}}, 1},
+		{"first less", []txgeom.PaintOrder{{0, 0, 0}}, []txgeom.PaintOrder{{1, 0, 0}}, -1},
+		{"first greater", []txgeom.PaintOrder{{2, 0, 0}}, []txgeom.PaintOrder{{1, 0, 0}}, 1},
+		{"second less", []txgeom.PaintOrder{{0, 1, 0}}, []txgeom.PaintOrder{{0, 2, 0}}, -1},
+		{"second greater", []txgeom.PaintOrder{{0, 3, 0}}, []txgeom.PaintOrder{{0, 2, 0}}, 1},
+		{"third less", []txgeom.PaintOrder{{0, 0, -1}}, []txgeom.PaintOrder{{0, 0, 0}}, -1},
+		{"third greater", []txgeom.PaintOrder{{0, 0, 2}}, []txgeom.PaintOrder{{0, 0, 0}}, 1},
+		{"shorter prefix", []txgeom.PaintOrder{{0, 0, 0}}, []txgeom.PaintOrder{{0, 0, 0}, {0, 0, -1}}, -1},
+		{"longer prefix", []txgeom.PaintOrder{{0, 0, 0}, {0, 0, -1}}, []txgeom.PaintOrder{{0, 0, 0}}, 1},
+		{"second tuple differs", []txgeom.PaintOrder{{0, 0, 0}, {1, 0, 0}}, []txgeom.PaintOrder{{0, 0, 0}, {0, 1, 0}}, 1},
 	}
 	for _, testCase := range compareCases {
 		if got := layoutComparePaintOrder(testCase.a, testCase.b); got != testCase.want {
@@ -1525,7 +1533,7 @@ func TestLtPaintOrderHelpers(t *testing.T) {
 		}
 	}
 
-	orders := [][]PaintOrder{
+	orders := [][]txgeom.PaintOrder{
 		{{0, 0, 0}},
 		{{1, 0, 0}},
 		{{0, 0, 0}},
@@ -1579,52 +1587,52 @@ type ltLabelStyleWidget struct {
 	subtitleCalls int
 }
 
-func (w *ltLabelStyleWidget) GetTitleStyleInformation(background Color) (Color, Color, Style) {
+func (w *ltLabelStyleWidget) GetTitleStyleInformation(background txcolor.Color) (txcolor.Color, txcolor.Color, Style) {
 	w.titleCalls++
-	return NewColor(1, 1, 1), background, NewStyle(WithStyleItalic(true))
+	return txcolor.NewColor(1, 1, 1), background, NewStyle(WithStyleItalic(true))
 }
 
-func (w *ltLabelStyleWidget) GetSubtitleStyleInformation(background Color) (Color, Color, Style) {
+func (w *ltLabelStyleWidget) GetSubtitleStyleInformation(background txcolor.Color) (txcolor.Color, txcolor.Color, Style) {
 	w.subtitleCalls++
-	return NewColor(2, 2, 2), background, NewStyle(WithStyleUnderline(true))
+	return txcolor.NewColor(2, 2, 2), background, NewStyle(WithStyleUnderline(true))
 }
 
 func TestLtLabelStyleInformation(t *testing.T) {
-	background := NewColor(0, 0, 0)
+	background := txcolor.NewColor(0, 0, 0)
 
 	// Method-based lookup.
 	widget := &ltLabelStyleWidget{ltWidget: ltNewWidget("label", nil, nil)}
 	color, bg, style := layoutWidgetTitleStyleInformation(widget, background)
-	if widget.titleCalls != 1 || color != NewColor(1, 1, 1) || bg != background || !style.Equal(NewStyle(WithStyleItalic(true))) {
+	if widget.titleCalls != 1 || color != txcolor.NewColor(1, 1, 1) || bg != background || !style.Equal(NewStyle(WithStyleItalic(true))) {
 		t.Errorf("title style information = %v, %v, %v (calls=%d)", color, bg, style, widget.titleCalls)
 	}
 	color, bg, style = layoutWidgetSubtitleStyleInformation(widget, background)
-	if widget.subtitleCalls != 1 || color != NewColor(2, 2, 2) || bg != background || !style.Equal(NewStyle(WithStyleUnderline(true))) {
+	if widget.subtitleCalls != 1 || color != txcolor.NewColor(2, 2, 2) || bg != background || !style.Equal(NewStyle(WithStyleUnderline(true))) {
 		t.Errorf("subtitle style information = %v, %v, %v (calls=%d)", color, bg, style, widget.subtitleCalls)
 	}
 
 	// Styles fallback.
-	plain := ltStyled("plain", func(s *Styles) {
-		_ = s.SetBorderTitleColor(NewColor(9, 9, 9))
-		_ = s.SetBorderTitleBackground(NewColor(8, 8, 8))
-		_ = s.SetBorderSubtitleColor(NewColor(7, 7, 7))
-		_ = s.SetBorderSubtitleBackground(NewColor(6, 6, 6))
+	plain := ltStyled("plain", func(s *txcss.Styles) {
+		_ = s.SetBorderTitleColor(txcolor.NewColor(9, 9, 9))
+		_ = s.SetBorderTitleBackground(txcolor.NewColor(8, 8, 8))
+		_ = s.SetBorderSubtitleColor(txcolor.NewColor(7, 7, 7))
+		_ = s.SetBorderSubtitleBackground(txcolor.NewColor(6, 6, 6))
 	})
 	color, bg, _ = layoutWidgetTitleStyleInformation(plain, background)
-	if color != NewColor(9, 9, 9) || bg != NewColor(8, 8, 8) {
+	if color != txcolor.NewColor(9, 9, 9) || bg != txcolor.NewColor(8, 8, 8) {
 		t.Errorf("title style fallback = %v, %v", color, bg)
 	}
 	color, bg, _ = layoutWidgetSubtitleStyleInformation(plain, background)
-	if color != NewColor(7, 7, 7) || bg != NewColor(6, 6, 6) {
+	if color != txcolor.NewColor(7, 7, 7) || bg != txcolor.NewColor(6, 6, 6) {
 		t.Errorf("subtitle style fallback = %v, %v", color, bg)
 	}
 
 	// Automatic contrast colors.
-	autoTitle := ltStyled("auto", func(s *Styles) {
+	autoTitle := ltStyled("auto", func(s *txcss.Styles) {
 		_ = s.SetAutoBorderTitleColor(true)
-		_ = s.SetBorderTitleColor(NewColorAlpha(200, 100, 50, 0.7))
+		_ = s.SetBorderTitleColor(txcolor.NewColorAlpha(200, 100, 50, 0.7))
 		_ = s.SetAutoBorderSubtitleColor(true)
-		_ = s.SetBorderSubtitleColor(NewColorAlpha(50, 100, 200, 0.7))
+		_ = s.SetBorderSubtitleColor(txcolor.NewColorAlpha(50, 100, 200, 0.7))
 	})
 	wantTitleColor := background.GetContrastText(autoTitle.StylesField.BorderTitleColor().A)
 	color, _, _ = layoutWidgetTitleStyleInformation(autoTitle, background)
@@ -1639,7 +1647,7 @@ func TestLtLabelStyleInformation(t *testing.T) {
 
 	// No styles at all.
 	color, bg, style = layoutWidgetTitleStyleInformation(struct{}{}, background)
-	if color != Transparent || bg != Transparent || !style.Equal(NullStyle) {
+	if color != txcolor.Transparent || bg != txcolor.Transparent || !style.Equal(NullStyle) {
 		t.Errorf("title style no styles = %v, %v, %v", color, bg, style)
 	}
 }
@@ -1650,7 +1658,7 @@ func TestLtLabelStyleInformation(t *testing.T) {
 
 type ltFilterStub struct{ enabled bool }
 
-func (f *ltFilterStub) Apply(segments []rich.Segment, background Color) []rich.Segment {
+func (f *ltFilterStub) Apply(segments []richcore.Segment, background txcolor.Color) []richcore.Segment {
 	return segments
 }
 func (f *ltFilterStub) IsEnabled() bool { return f.enabled }
@@ -1661,61 +1669,61 @@ func (f *ltFilterStub) IsEnabled() bool { return f.enabled }
 
 type ltConstrainProvider struct {
 	ltWidget
-	model BoxModel
+	model txrender.BoxModel
 	err   error
 	calls int
 }
 
-func (w *ltConstrainProvider) GetBoxModelConstrain(container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func (w *ltConstrainProvider) GetBoxModelConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
 	w.calls++
 	return w.model, w.err
 }
 
 type ltConstrainedMethodWidget struct {
 	ltWidget
-	model BoxModel
+	model txrender.BoxModel
 	err   error
 	calls int
 }
 
-func (w *ltConstrainedMethodWidget) GetBoxModelWithConstrain(container Size, viewport Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (BoxModel, error) {
+func (w *ltConstrainedMethodWidget) GetBoxModelWithConstrain(container txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, constrainWidth bool, greedy bool) (txrender.BoxModel, error) {
 	w.calls++
 	return w.model, w.err
 }
 
 type ltBoxProvider struct {
-	styles *RenderStyles
-	model  BoxModel
+	styles *txcss.RenderStyles
+	model  txrender.BoxModel
 	err    error
 	calls  int
 }
 
-func (p *ltBoxProvider) Styles() *RenderStyles { return p.styles }
-func (p *ltBoxProvider) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (BoxModel, error) {
+func (p *ltBoxProvider) Styles() *txcss.RenderStyles { return p.styles }
+func (p *ltBoxProvider) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (txrender.BoxModel, error) {
 	p.calls++
 	return p.model, p.err
 }
 
 type ltBoxReflected struct {
-	model *BoxModel
+	model *txrender.BoxModel
 	err   error
 	calls int
 }
 
-func (p *ltBoxReflected) GetBoxModel(size Size, viewport Size, widthFraction, heightFraction *big.Rat, greedy bool) (*BoxModel, error) {
+func (p *ltBoxReflected) GetBoxModel(size txgeom.Size, viewport txgeom.Size, widthFraction, heightFraction *big.Rat, greedy bool) (*txrender.BoxModel, error) {
 	p.calls++
 	return p.model, p.err
 }
 
 func TestLtBoxModelProviders(t *testing.T) {
-	container := Size{Width: 100, Height: 50}
-	viewport := Size{Width: 80, Height: 24}
-	widthFraction := resolveRatFromInt(12)
-	heightFraction := resolveRatFromInt(34)
-	model := NewBoxModel(resolveRatFromInt(22), resolveRatFromInt(44), Spacing{Top: 1})
+	container := txgeom.Size{Width: 100, Height: 50}
+	viewport := txgeom.Size{Width: 80, Height: 24}
+	widthFraction := txcss.ResolveRatFromInt(12)
+	heightFraction := txcss.ResolveRatFromInt(34)
+	model := txrender.NewBoxModel(txcss.ResolveRatFromInt(22), txcss.ResolveRatFromInt(44), txgeom.Spacing{Top: 1})
 
 	// nil widget returns an empty box model.
-	if got, err := layoutWidgetGetBoxModel(nil, container, viewport, widthFraction, heightFraction, false, false); err != nil || !got.Equal(NewBoxModel(resolveRatFromInt(0), resolveRatFromInt(0), Spacing{})) {
+	if got, err := layoutWidgetGetBoxModel(nil, container, viewport, widthFraction, heightFraction, false, false); err != nil || !got.Equal(txrender.NewBoxModel(txcss.ResolveRatFromInt(0), txcss.ResolveRatFromInt(0), txgeom.Spacing{})) {
 		t.Errorf("layoutWidgetGetBoxModel(nil) = %v, %v", got, err)
 	}
 
@@ -1767,11 +1775,11 @@ func TestLtBoxModelProviders(t *testing.T) {
 
 	// Fallback without styles uses the container size when fractions are nil.
 	got, err = layoutWidgetGetBoxModel(struct{}{}, container, viewport, nil, nil, false, false)
-	if err != nil || !got.Equal(NewBoxModel(resolveRatFromInt(100), resolveRatFromInt(50), Spacing{})) {
+	if err != nil || !got.Equal(txrender.NewBoxModel(txcss.ResolveRatFromInt(100), txcss.ResolveRatFromInt(50), txgeom.Spacing{})) {
 		t.Errorf("fallback box without fractions = %v, %v", got, err)
 	}
 	got, err = layoutWidgetGetBoxModel(struct{}{}, container, viewport, widthFraction, heightFraction, true, false)
-	if err != nil || !got.Equal(NewBoxModel(widthFraction, heightFraction, Spacing{})) {
+	if err != nil || !got.Equal(txrender.NewBoxModel(widthFraction, heightFraction, txgeom.Spacing{})) {
 		t.Errorf("fallback box constrainWidth = %v, %v", got, err)
 	}
 }
@@ -1784,8 +1792,8 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 	if layoutScalarIsCells(nil) {
 		t.Errorf("layoutScalarIsCells(nil) should be false")
 	}
-	cells := NewScalar(5, UnitCells, UnitWidth)
-	auto := NewScalar(1, UnitAuto, UnitWidth)
+	cells := txcssscalar.NewScalar(5, txcssscalar.UnitCells, txcssscalar.UnitWidth)
+	auto := txcssscalar.NewScalar(1, txcssscalar.UnitAuto, txcssscalar.UnitWidth)
 	if !layoutScalarIsCells(&cells) {
 		t.Errorf("layoutScalarIsCells(cells) should be true")
 	}
@@ -1800,13 +1808,13 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 	if layoutWidgetParentAutoWidth(struct{}{}) || layoutWidgetParentAutoHeight(struct{}{}) {
 		t.Errorf("widget without parent should not have auto parent")
 	}
-	autoWidthParent := ltStyled("aw", func(s *Styles) { _ = s.SetWidth("auto") })
+	autoWidthParent := ltStyled("aw", func(s *txcss.Styles) { _ = s.SetWidth("auto") })
 	child := ltNewWidget("child", nil, nil)
 	child.ParentField = autoWidthParent
 	if !layoutWidgetParentAutoWidth(child) || layoutWidgetParentAutoHeight(child) {
 		t.Errorf("auto width parent mismatch: width=%v height=%v", layoutWidgetParentAutoWidth(child), layoutWidgetParentAutoHeight(child))
 	}
-	autoHeightParent := ltStyled("ah", func(s *Styles) { _ = s.SetHeight("auto") })
+	autoHeightParent := ltStyled("ah", func(s *txcss.Styles) { _ = s.SetHeight("auto") })
 	child2 := ltNewWidget("child2", nil, nil)
 	child2.ParentField = autoHeightParent
 	if layoutWidgetParentAutoWidth(child2) || !layoutWidgetParentAutoHeight(child2) {
@@ -1814,8 +1822,8 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 	}
 
 	// Non-container always false.
-	relativeWidth := ltStyled("rw", func(s *Styles) { _ = s.SetWidth("1fr") })
-	relativeHeight := ltStyled("rh", func(s *Styles) { _ = s.SetHeight("1fr") })
+	relativeWidth := ltStyled("rw", func(s *txcss.Styles) { _ = s.SetWidth("1fr") })
+	relativeHeight := ltStyled("rh", func(s *txcss.Styles) { _ = s.SetHeight("1fr") })
 	plainChild := ltNewWidget("plain", nil, nil)
 	nonContainer := ltNewWidget("nc", nil, nil)
 	nonContainer.Container = false
@@ -1843,11 +1851,11 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 		t.Errorf("plain child should not be relative in height")
 	}
 	// Hidden children are skipped (styles display none).
-	hiddenRelativeWidth := ltStyled("hidden", func(s *Styles) {
+	hiddenRelativeWidth := ltStyled("hidden", func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
 		_ = s.SetDisplay("none")
 	})
-	hiddenRelativeHeight := ltStyled("hidden", func(s *Styles) {
+	hiddenRelativeHeight := ltStyled("hidden", func(s *txcss.Styles) {
 		_ = s.SetHeight("1fr")
 		_ = s.SetDisplay("none")
 	})
@@ -1858,7 +1866,7 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 		t.Errorf("display none height child should be skipped")
 	}
 	// expand: optimal skips width children.
-	optimalChild := ltStyled("optimal", func(s *Styles) {
+	optimalChild := ltStyled("optimal", func(s *txcss.Styles) {
 		_ = s.SetWidth("1fr")
 		_ = s.SetExpand("optimal")
 	})
@@ -1870,22 +1878,22 @@ func TestLtRelativeChildrenAndParentAuto(t *testing.T) {
 		t.Errorf("child without styles should be skipped")
 	}
 	// Recursion through auto-sized containers.
-	leafWidth := ltStyled("leaf", func(s *Styles) { _ = s.SetWidth("1fr") })
+	leafWidth := ltStyled("leaf", func(s *txcss.Styles) { _ = s.SetWidth("1fr") })
 	middle := ltNewWidget("middle", nil, nil)
 	middle.Container = true
 	middle.ChildrenField = []any{leafWidth}
-	middle.StylesField = NewRenderStyles(nil, NewStyles(), NewStyles())
+	middle.StylesField = txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	if err := middle.StylesField.Inline().SetWidth("auto"); err != nil {
 		t.Fatal(err)
 	}
 	if !layoutWidgetHasRelativeChildrenWidth(containerWith(middle)) {
 		t.Errorf("nested auto width child should be detected")
 	}
-	leafHeight := ltStyled("leaf", func(s *Styles) { _ = s.SetHeight("1fr") })
+	leafHeight := ltStyled("leaf", func(s *txcss.Styles) { _ = s.SetHeight("1fr") })
 	middleHeight := ltNewWidget("middle-height", nil, nil)
 	middleHeight.Container = true
 	middleHeight.ChildrenField = []any{leafHeight}
-	middleHeight.StylesField = NewRenderStyles(nil, NewStyles(), NewStyles())
+	middleHeight.StylesField = txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	if err := middleHeight.StylesField.Inline().SetHeight("auto"); err != nil {
 		t.Fatal(err)
 	}
@@ -1945,7 +1953,7 @@ func TestLtRenderAndVisualHelpers(t *testing.T) {
 	if layoutWidgetIsSplit(ltNewWidget("plain", nil, nil)) {
 		t.Errorf("plain widget should not be split")
 	}
-	splitWidget := ltStyled("split", func(s *Styles) { _ = s.SetSplit(DockEdgeTop) })
+	splitWidget := ltStyled("split", func(s *txcss.Styles) { _ = s.SetSplit(txcsstypes.DockEdgeTop) })
 	if !layoutWidgetIsSplit(splitWidget) {
 		t.Errorf("split widget should be split")
 	}
@@ -1957,11 +1965,11 @@ func TestLtRenderAndVisualHelpers(t *testing.T) {
 	if got := layoutWidgetLayout(struct{}{}); got == nil || got.LayoutName() != "vertical" {
 		t.Errorf("layoutWidgetLayout(empty) = %v", got)
 	}
-	horizontal := ltStyled("horizontal", func(s *Styles) { _ = s.SetLayout("horizontal") })
+	horizontal := ltStyled("horizontal", func(s *txcss.Styles) { _ = s.SetLayout("horizontal") })
 	if got := layoutWidgetLayout(horizontal); got == nil || got.LayoutName() != "horizontal" {
 		t.Errorf("layoutWidgetLayout(horizontal) = %v", got)
 	}
-	vertical := ltStyled("vertical", func(s *Styles) { _ = s.SetLayout("vertical") })
+	vertical := ltStyled("vertical", func(s *txcss.Styles) { _ = s.SetLayout("vertical") })
 	if got := layoutWidgetLayout(vertical); got == nil || got.LayoutName() != "vertical" {
 		t.Errorf("layoutWidgetLayout(vertical) = %v", got)
 	}
@@ -1975,7 +1983,7 @@ func TestLtRenderAndVisualHelpers(t *testing.T) {
 	if layoutWidgetIsDocked(ltNewWidget("plain", nil, nil)) {
 		t.Errorf("plain widget should not be docked")
 	}
-	docked := ltStyled("docked", func(s *Styles) { _ = s.SetDock(DockEdgeTop) })
+	docked := ltStyled("docked", func(s *txcss.Styles) { _ = s.SetDock(txcsstypes.DockEdgeTop) })
 	if !layoutWidgetIsDocked(docked) {
 		t.Errorf("docked widget should be docked")
 	}
@@ -1997,8 +2005,8 @@ func TestLtRenderAndVisualHelpers(t *testing.T) {
 func shownWidgetForTest() *ltWidget { return ltNewWidget("shown", nil, nil) }
 
 func TestLtGridLayoutAutoMinimum(t *testing.T) {
-	app := &ltApp{Size: Size{Width: 80, Height: 24}, ViewportSize: Size{Width: 80, Height: 24}}
-	parent := ltStyled("parent", func(s *Styles) {
+	app := &ltApp{Size: txgeom.Size{Width: 80, Height: 24}, ViewportSize: txgeom.Size{Width: 80, Height: 24}}
+	parent := ltStyled("parent", func(s *txcss.Styles) {
 		_ = s.SetGridSizeColumns(2)
 		_ = s.SetGridColumns("1fr 1fr")
 		_ = s.SetGridRows("2")
@@ -2010,25 +2018,25 @@ func TestLtGridLayoutAutoMinimum(t *testing.T) {
 	g := NewGridLayout()
 	g.AutoMinimum = true
 	g.Shrink = true
-	placements, err := g.Arrange(parent, []any{c0, c1}, Size{Width: 6, Height: 10}, true)
+	placements, err := g.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 6, Height: 10}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 0, Width: 3, Height: 2}},
-		{Region: Region{X: 3, Y: 0, Width: 3, Height: 2}},
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 3, Height: 2}},
+		{Region: txgeom.Region{X: 3, Y: 0, Width: 3, Height: 2}},
 	})
 
 	g2 := NewGridLayout()
 	g2.AutoMinimum = true
 	g2.Shrink = true
-	placements, err = g2.Arrange(parent, []any{c0, c1}, Size{Width: 40, Height: 10}, true)
+	placements, err = g2.Arrange(parent, []any{c0, c1}, txgeom.Size{Width: 40, Height: 10}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ltAssertPlacements(t, placements, []ltWantPlacement{
-		{Region: Region{X: 0, Y: 0, Width: 20, Height: 2}},
-		{Region: Region{X: 20, Y: 0, Width: 20, Height: 2}},
+		{Region: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 2}},
+		{Region: txgeom.Region{X: 20, Y: 0, Width: 20, Height: 2}},
 	})
 
 	// A widget without a renderable propagates the visual error.
@@ -2036,7 +2044,7 @@ func TestLtGridLayoutAutoMinimum(t *testing.T) {
 	g3 := NewGridLayout()
 	g3.AutoMinimum = true
 	g3.Shrink = true
-	if _, err := g3.Arrange(parent, []any{bad}, Size{Width: 6, Height: 10}, true); err == nil {
+	if _, err := g3.Arrange(parent, []any{bad}, txgeom.Size{Width: 6, Height: 10}, true); err == nil {
 		t.Errorf("expected visual error from auto_minimum")
 	}
 }

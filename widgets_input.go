@@ -6,7 +6,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcells "github.com/chhongzh/go-textualize/cells"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
@@ -340,7 +344,7 @@ var (
 type inputConfig struct {
 	value         *string
 	placeholder   string
-	highlighter   rich.Highlighter
+	highlighter   richcore.Highlighter
 	password      bool
 	restrict      *string
 	inputType     InputType
@@ -380,7 +384,7 @@ func WithInputPlaceholder(placeholder string) InputOption {
 
 // WithInputHighlighter sets the highlighter used to style the value (Python's
 // highlighter).
-func WithInputHighlighter(highlighter rich.Highlighter) InputOption {
+func WithInputHighlighter(highlighter richcore.Highlighter) InputOption {
 	return func(config *inputConfig) { config.highlighter = highlighter }
 }
 
@@ -506,7 +510,7 @@ type Input struct {
 	// Suggester provides completion suggestions as the user types.
 	Suggester *Suggester
 	// Highlighter styles the rendered value (used when not a password).
-	Highlighter rich.Highlighter
+	Highlighter richcore.Highlighter
 	// SelectOnFocus selects all text when focused.
 	SelectOnFocus bool
 	// ValidateOn holds the events ("blur", "changed", "submitted") which
@@ -1098,7 +1102,7 @@ func (i *Input) positionToCell(position int) int {
 	value := i.Value()
 	runes := []rune(value)
 	position = txgeom.Clamp(position, 0, len(runes))
-	return rich.CellLen(txcells.ExpandTabsInline(string(runes[:position]), 4))
+	return richcells.CellLen(txcells.ExpandTabsInline(string(runes[:position]), 4))
 }
 
 // cursorOffset returns the cell offset of the cursor (Python's _cursor_offset).
@@ -1276,22 +1280,22 @@ func (i *Input) WatchValidEmpty() {
 
 // ValueText returns the value rendered as Rich Text (Python's _value property):
 // the highlighter is applied, or bullets are used for passwords.
-func (i *Input) ValueText() *rich.Text {
+func (i *Input) ValueText() *richcore.Text {
 	if i.Password() {
 		count := utf8.RuneCountInString(i.Value())
-		return rich.NewText(strings.Repeat("•", count),
-			rich.WithTextNoWrap(true),
-			rich.WithTextOverflow(rich.OverflowIgnore),
-			rich.WithTextEnd(""),
+		return richcore.NewText(strings.Repeat("•", count),
+			richcore.WithTextNoWrap(true),
+			richcore.WithTextOverflow(richgeometry.OverflowIgnore),
+			richcore.WithTextEnd(""),
 		)
 	}
-	text := rich.NewText(i.Value(),
-		rich.WithTextNoWrap(true),
-		rich.WithTextOverflow(rich.OverflowIgnore),
-		rich.WithTextEnd(""),
+	text := richcore.NewText(i.Value(),
+		richcore.WithTextNoWrap(true),
+		richcore.WithTextOverflow(richgeometry.OverflowIgnore),
+		richcore.WithTextEnd(""),
 	)
 	if i.Highlighter != nil {
-		if highlighted, err := rich.Highlight(i.Highlighter, text); err == nil {
+		if highlighted, err := richcore.Highlight(i.Highlighter, text); err == nil {
 			return highlighted
 		}
 	}
@@ -1299,8 +1303,8 @@ func (i *Input) ValueText() *rich.Text {
 }
 
 // valueText returns ValueText, honouring a subclass (MaskedInput) override.
-func (i *Input) valueText() *rich.Text {
-	if override, ok := domOverride[interface{ ValueText() *rich.Text }](i.outerSelf()); ok {
+func (i *Input) valueText() *richcore.Text {
+	if override, ok := domOverride[interface{ ValueText() *richcore.Text }](i.outerSelf()); ok {
 		if text := override.ValueText(); text != nil {
 			return text
 		}
@@ -1311,7 +1315,7 @@ func (i *Input) valueText() *rich.Text {
 // ContentWidth returns the width of the content (Python's content_width).
 func (i *Input) ContentWidth() int {
 	if i.Placeholder() != "" && i.Value() == "" {
-		return rich.CellLen(i.Placeholder())
+		return richcells.CellLen(i.Placeholder())
 	}
 	// Extra space for the cursor at the end.
 	return i.valueText().CellLen() + 1
@@ -1329,13 +1333,15 @@ func (i *Input) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 
 // inputConsoleAndOptions returns the app console and console options for
 // widget w (falling back to a default console when detached).
-func inputConsoleAndOptions(w *Widget) (*rich.Console, rich.ConsoleOptions) {
+func inputConsoleAndOptions(w *Widget) (richcore.Console, richgeometry.ConsoleOptions) {
 	console := w.Console()
 	if console == nil {
-		console = rich.NewConsole()
+		console = richconsole.NewConsole()
 	}
 	if app := w.App(); app != nil {
-		if provider, ok := app.(interface{ ConsoleOptions() rich.ConsoleOptions }); ok {
+		if provider, ok := app.(interface {
+			ConsoleOptions() richgeometry.ConsoleOptions
+		}); ok {
 			return console, provider.ConsoleOptions()
 		}
 	}
@@ -1361,19 +1367,19 @@ func (i *Input) RenderLine(y int) *txrender.Strip {
 // renderPlaceholderLine renders the placeholder, applying the focused cursor
 // style when the input is empty.
 func (i *Input) renderPlaceholderLine(
-	console *rich.Console,
-	consoleOptions rich.ConsoleOptions,
+	console richcore.Console,
+	consoleOptions richgeometry.ConsoleOptions,
 	maxContentWidth int,
 ) *txrender.Strip {
-	placeholder := rich.NewText(i.Placeholder(),
-		rich.WithTextJustify(rich.JustifyLeft),
-		rich.WithTextEnd(""),
+	placeholder := richcore.NewText(i.Placeholder(),
+		richcore.WithTextJustify(richgeometry.JustifyLeft),
+		richcore.WithTextEnd(""),
 	)
-	placeholder.Stylize(i.GetComponentRichStyle(InputPlaceholderComponent, rich.NullStyle()))
+	placeholder.Stylize(i.GetComponentRichStyle(InputPlaceholderComponent, richstyle.NullStyle()))
 	if i.HasFocus() && i.CursorVisible() {
-		cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
+		cursorStyle := i.GetComponentRichStyle(InputCursorComponent, richstyle.NullStyle())
 		if placeholder.Len() == 0 {
-			placeholder = rich.NewText(" ", rich.WithTextEnd(""))
+			placeholder = richcore.NewText(" ", richcore.WithTextEnd(""))
 		}
 		placeholder.Stylize(cursorStyle, 0, 1)
 	}
@@ -1383,8 +1389,8 @@ func (i *Input) renderPlaceholderLine(
 
 // renderValueLine renders the input value, suggestion and cursor.
 func (i *Input) renderValueLine(
-	console *rich.Console,
-	consoleOptions rich.ConsoleOptions,
+	console richcore.Console,
+	consoleOptions richgeometry.ConsoleOptions,
 	maxContentWidth int,
 ) *txrender.Strip {
 	result := i.valueText()
@@ -1394,10 +1400,10 @@ func (i *Input) renderValueLine(
 	suggestionRunes := []rune(suggestion)
 	showSuggestion := len(suggestionRunes) > valueLength && i.HasFocus()
 	if showSuggestion {
-		result.Append(rich.NewText(
+		result.Append(richcore.NewText(
 			string(suggestionRunes[valueLength:]),
-			rich.WithTextStyle(i.GetComponentRichStyle(InputSuggestionComponent, rich.NullStyle())),
-			rich.WithTextEnd(""),
+			richcore.WithTextStyle(i.GetComponentRichStyle(InputSuggestionComponent, richstyle.NullStyle())),
+			richcore.WithTextEnd(""),
 		))
 	}
 	i.stylizeValueCursor(result, showSuggestion)
@@ -1413,7 +1419,7 @@ func (i *Input) renderValueLine(
 
 // stylizeValueCursor applies selection and cursor styles to the rendered value
 // when the input is focused.
-func (i *Input) stylizeValueCursor(result *rich.Text, showSuggestion bool) {
+func (i *Input) stylizeValueCursor(result *richcore.Text, showSuggestion bool) {
 	if !i.HasFocus() {
 		return
 	}
@@ -1423,12 +1429,12 @@ func (i *Input) stylizeValueCursor(result *rich.Text, showSuggestion bool) {
 		if start > end {
 			start, end = end, start
 		}
-		result.StylizeBefore(i.GetComponentRichStyle(InputSelectionComponent, rich.NullStyle()), start, end)
+		result.StylizeBefore(i.GetComponentRichStyle(InputSelectionComponent, richstyle.NullStyle()), start, end)
 	}
 	if !i.CursorVisible() {
 		return
 	}
-	cursorStyle := i.GetComponentRichStyle(InputCursorComponent, rich.NullStyle())
+	cursorStyle := i.GetComponentRichStyle(InputCursorComponent, richstyle.NullStyle())
 	cursor := i.CursorPosition()
 	if !showSuggestion && i.CursorAtEnd() {
 		result.PadRight(1)
@@ -1581,7 +1587,7 @@ func (i *Input) cellOffsetToIndex(offset int) int {
 	offset += scrollX
 	runes := []rune(i.Value())
 	for index, char := range runes {
-		cellWidth := rich.GetCharacterCellSize(char)
+		cellWidth := richcells.GetCharacterCellSize(char)
 		if cellOffset <= offset && offset < cellOffset+cellWidth {
 			return index
 		}

@@ -14,6 +14,7 @@ import (
 
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txkeys "github.com/chhongzh/go-textualize/keys"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // pilot.go ports textual/pilot.py: the Pilot used by App.RunTest to drive an
@@ -132,7 +133,7 @@ func (p *Pilot) screen() (any, error) {
 	}
 	screen := p.App.Screen()
 	if screen == nil {
-		return nil, NewNoScreen("No screens on stack")
+		return nil, txtexterrors.NewNoScreen("No screens on stack")
 	}
 	return screen, nil
 }

@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 	"unsafe"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 func TestCoverageDriversWindowsDriverLifecycle(t *testing.T) {
@@ -24,7 +26,7 @@ func TestCoverageDriversWindowsDriverLifecycle(t *testing.T) {
 	if driver.App() != app {
 		t.Error("WindowsDriver.App() != app")
 	}
-	if size := driver.Size(); size == nil || *size != (Size{Width: 80, Height: 24}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 80, Height: 24}) {
 		t.Errorf("WindowsDriver.Size() = %v, want 80x24", size)
 	}
 	if driver.file != os.Stdout {
@@ -245,7 +247,7 @@ func TestCoverageDriversWin32EventMonitor(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("OnSizeChange messages = %+v", items)
 	}
-	if resize, ok := items[0].(*Resize); !ok || resize.Size != (Size{Width: 100, Height: 30}) {
+	if resize, ok := items[0].(*Resize); !ok || resize.Size != (txgeom.Size{Width: 100, Height: 30}) {
 		t.Errorf("OnSizeChange message = %T %+v", items[0], items[0])
 	}
 	// A nil app is a no-op.

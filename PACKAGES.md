@@ -1,22 +1,22 @@
 # go-textualize 包结构（Package layout）
 
-本文件记录 `go-textualize` 从单一根包 `textual` 拆分出的 Go 包、兼容 facade、
-以及后续继续拆分的路线图。拆分目标：
+本文件记录 `go-textualize` 从单一根包 `textual` 拆分出的 Go 包以及后续继续拆分的
+路线图。拆分目标：
 
 - **加快编译**：改动落在底层小包时只需要重编该包（及其直接依赖），不再重编
   10 万行级别的整根包，GOCACHE 命中率显著提高。
 - **映射 Python textual 的目录布局**：`geometry.py`、`color.py`、`css/scalar.py`、
   `css/tokenizer.py`、`binding.py` 等 Python 模块对应到语义清晰的 Go 包。
 - **更清晰的语义与依赖方向**：依赖只能自上而下（见下方分层图），没有循环依赖。
-- **公开 API 不破坏**：根包 `github.com/chhongzh/go-textualize`（`package textual`）
-  继续导出原有全部公共标识符（`compat_*.go` facade），示例、外部测试和
-  `go-textualize` 调用方无需修改即可编译。
+- **职责清晰**：根包 `github.com/chhongzh/go-textualize`（`package textual`）只保留
+  运行时核心；已拆出的 API 位于各自子包，根包代码、测试与示例直接导入子包，
+  不设兼容 facade。
 
 ## 1. 分层与依赖方向
 
 ```
                         ┌──────────────────────────────────────────────┐
-                        │ textual (root / 兼容 facade + 运行时核心)     │
+                        │ textual (root / 运行时核心)                   │
                         │ app, screen, dom, widget, layout, compositor, │
                         │ message pump, stylesheet/query, widgets_*,    │
                         │ events, timer, worker, drivers, ...           │
@@ -64,7 +64,7 @@
 3. `render`, `selection`, `reactive`, `binding`, `validation`, `design`,
    `navigation`, `duration` 位于中间层。
 4. 根包 `textual` 位于最上层，可以导入以上任意包；**任何子包都不得导入根包**。
-   根包的 `compat_*.go` 只做转发，不被任何子包依赖。
+   根包不提供兼容 facade，已拆出的 API 只能从对应子包导入。
 
 ## 2. 已拆出的包（26 个）
 
@@ -98,26 +98,26 @@
 | `sleep` | `sleep` | `sleep.go` | 125 |
 
 合计：**约 36.2k 行生产代码（约 23%）** 已从根包拆出，分布在 26 个子包。
-根包仍保留约 122k 行运行时核心（另有 27 个兼容 facade 文件的约 4.9k 行，见第 5 节）。
+根包仍保留约 122k 行运行时核心（见第 5 节）；兼容 facade 与测试 shim 已全部删除。
 
 已随包迁移的测试：`geometry/geometry_test.go`（原 `geometry_test.go`）、
-`color/color_test.go`（原 `color_test.go`）。其余上游 Go 测试仍位于根包
-（`package textual`），通过 facade 透传的公开 API 与测试专用 shim 编译运行，
-不再直接访问子包内部实现。其余 24 个子包目前没有自带测试文件
-（`go test` 显示 `[no test files]`），其行为由根包测试经 facade 间接覆盖。
+`color/color_test.go`（原 `color_test.go`）、`texterrors/panic_test.go`。其余上游
+Go 测试仍位于根包（`package textual`），直接导入子包的公开 API 编译运行。其余
+23 个子包目前没有自带测试文件（`go test` 显示 `[no test files]`），其行为由根包
+测试直接导入子包间接覆盖。
 
-## 3. 根包兼容 facade（`compat_*.go`）
+## 3. 直接导入子包（无兼容 facade）
 
-根包不重新实现任何逻辑，只为每个子包生成一个兼容文件：
+根包不重新导出任何子包 API，仓库中也没有 `compat_*.go` 或测试专用 shim。根包
+代码、测试与示例一律直接导入对应子包，例如：
 
-| 文件模式 | 作用 |
-|---|---|
-| `compat_[path].go` | 公共 API 再导出：`type X = pkg.X`（含泛型别名）、`const X = pkg.X`、`var X = pkg.X`（函数也用 `var`，避免额外栈帧影响 `runtime.Caller`）、泛型函数用薄包装 `func F[T ...](...) ... { return pkg.F[T](...) }`。 |
-| `compat_[path]_shims_test.go` | 仅测试编译：为原根包中**未导出**、被根包测试引用的包级对象提供测试内别名 / 变量 shim，保证旧测试源码无需重写即可继续编译。 |
-| `compat_dom_errors.go` | 手工 facade：DOM 错误层级（`DOMError`、`NoScreen`、`DOMTypeError` 等）已移入 `texterrors`。 |
-
-使用建议：新代码可以直接导入对应子包（例如 `github.com/chhongzh/go-textualize/css/types`），
-既有代码与示例继续使用根包即可。
+```go
+import (
+	"github.com/chhongzh/go-textualize/css/types"
+	"github.com/chhongzh/go-textualize/geometry"
+	"github.com/chhongzh/go-textualize/keys"
+)
+```
 
 ### 3.1 跨包边界带来的导出变更
 
@@ -139,19 +139,28 @@ Go 没有包内 vs 包外的私有共享，原本同包使用的未导出标识�
 - `texterrors.AppFrameSuppressed` 的栈过滤从“仅根包目录”扩展为“模块内所有非
   `examples/`、非 `_test.go` 源文件”，保证拆包后框架栈帧仍被正确隐藏。
 
+### 3.2 Go 原生 panic / error traceback
+
+`texterrors` 只服务于 Go 的 panic 与 error：恢复的 panic 经 `TextualPanicError`
+包装为携带 `runtime/debug.Stack` 栈帧的 `*traceback.PanicError`，普通 error 沿
+`Unwrap` 链展开；渲染由 `go-rich/traceback` 完成（`AppErrorRenderable` 在应用
+退出时把未处理错误显示为 rich 风格 traceback，框架帧由 `AppFrameSuppressed`
+过滤）。这里不模拟 Python 异常类型、异常组、notes 或局部变量捕获等解释型语言
+概念。
+
 ## 4. 拆分工具（一次性 codemod，不随仓库发布）
 
 拆分由临时目录中的 Go 工具完成（未提交到本仓库）：
 
 - `cmd/scc`：基于 `go/types` 的文件级依赖图与 SCC 分析（避免标识符遮蔽误判）。
 - `cmd/extract`：按“封闭文件集合”抽取包；自动完成导出重命名、`alias.` 限定、
-  facade / 测试 shim 生成、清单维护。
+  清单维护。
 - `cmd/keyed`：把跨包结构体的 unkeyed 字面量改写为 keyed 字面量。
 - 每个波次后执行 `gofmt`、`go build .`、`go vet`、针对性 `go test` 并提交。
 
 ## 5. 仍留在根包的部分与后续路线图
 
-剩余未拆分部分约 140 个生产文件 / 122k 行（不含 `compat_*.go` facade），
+剩余未拆分部分约 140 个生产文件 / 122k 行，
 核心强连通分量（SCC）为：
 
 ```
@@ -196,27 +205,22 @@ app.go ── screen.go ── dom.go ── widget.go ── layout*.go ── 
 7. **`timing` / `config` 包**：`time.go`、`clock.go`、`wait.go`、`eta.go`、
    `constants.go`、`debug.go`、`tree_sitter.go`、`profile.go`、`await_remove.go`。
    阻塞点是**可变包级变量**：`GetTime`、`Time`、`Debug`、`LogFile`、`ColorSystem`、
-   `DefaultTheme`、`TreeSitter`、`MaxFPS` 等会被根包测试直接赋值；facade 的
-   `var X = pkg.X` 只是快照，赋值不会反向传播。需要先用函数式 setter/getter
-   或指针化配置对象替换这些变量（会改动少量测试与公共 API 形态），才能安全拆出。
+   `DefaultTheme`、`TreeSitter`、`MaxFPS` 等会被根包测试直接赋值；拆到子包后根包
+   无法再直接读写包级变量。需要先用函数式 setter/getter 或指针化配置对象替换这些
+   变量（会改动少量测试与公共 API 形态），才能安全拆出。
 8. **`internal/rlock`**：`rlock.go` 依赖 `message_pump.go` 内的 `currentGoroutineID`，
    把后者移到 `internal/goroutine` 后即可拆出。
 9. **`doc` / `import_app` / `parser` / `drivers_byte_stream`**：仅被 `time.go`
    （`GetTime`）阻塞，随第 7 项一起拆分。
 
-### 5.2 已知限制 / 保持兼容的权衡
+### 5.2 已知限制
 
-- 根包 facade 的 `var` 再导出是值拷贝：对**导出变量本身**重新赋值
-  （如 `textual.Debug = true`、`textual.GetTime = ...`）只改根包副本；
-  map/slice 元素修改共享底层数据不受影响。当前已拆出的包中没有被外部重新赋值
-  的导出变量；后续拆 `time`/`constants` 时需按 5.1-7 处理。
 - 运行时类型名 `%T` / `reflect.Type.String()` 现在包含子包路径
   （如 `*geometry.Offset` 而非 `*textual.Offset`）；依赖类型名字符串的断言已随测试适配。
 - 未导出方法的接口实现（如 `attrSetAlwaysAny`）必须随接口一起导出；外部自定义实现者
   会看到少量新增导出方法名，但不影响既有调用。
 - 根包测试仍是大包（约 15 万行测试代码），`go test .` 编译时间仍是主要耗时；
-  后续可把 `geometry_test.go`、`color_test.go` 之外与子包一一对应的测试文件
-  继续迁入各子包，进一步降低根测试包体积。
+  后续可把与子包一一对应的测试文件继续迁入各子包，进一步降低根测试包体积。
 
 ## 6. 验证命令
 

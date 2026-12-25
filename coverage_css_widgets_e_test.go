@@ -6,6 +6,10 @@ import (
 	"iter"
 	"reflect"
 	"testing"
+
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 )
 
 // These tests cover the reflection-heavy fallback paths in css_query.go.
@@ -89,21 +93,21 @@ type ccwQSetClassesTwoArgs struct{}
 
 func (n *ccwQSetClassesTwoArgs) SetClasses(a, b string) {}
 
-type ccwQGetInline struct{ styles *Styles }
+type ccwQGetInline struct{ styles *txcss.Styles }
 
-func (n *ccwQGetInline) GetInlineStyles() *Styles { return n.styles }
+func (n *ccwQGetInline) GetInlineStyles() *txcss.Styles { return n.styles }
 
-type ccwQInlineOnly struct{ styles *Styles }
+type ccwQInlineOnly struct{ styles *txcss.Styles }
 
-func (n *ccwQInlineOnly) Inline() *Styles { return n.styles }
+func (n *ccwQInlineOnly) Inline() *txcss.Styles { return n.styles }
 
-type ccwQRenderStylesNode struct{ render *RenderStyles }
+type ccwQRenderStylesNode struct{ render *txcss.RenderStyles }
 
-func (n *ccwQRenderStylesNode) Styles() *RenderStyles { return n.render }
+func (n *ccwQRenderStylesNode) Styles() *txcss.RenderStyles { return n.render }
 
-type ccwQInlinePtrField struct{ InlineStyles *Styles }
+type ccwQInlinePtrField struct{ InlineStyles *txcss.Styles }
 
-type ccwQInlineValField struct{ InlineStyle Styles }
+type ccwQInlineValField struct{ InlineStyle txcss.Styles }
 
 type ccwQInlineBadField struct{ InlineStyles int }
 
@@ -593,14 +597,14 @@ func TestCoverageQueryInlineStyles(t *testing.T) {
 	if queryNodeInlineStyles(nil) != nil {
 		t.Errorf("nil inline styles should be nil")
 	}
-	styles := NewStyles()
+	styles := txcss.NewStyles()
 	if got := queryNodeInlineStyles(&ccwQGetInline{styles: styles}); got != styles {
 		t.Errorf("GetInlineStyles = %v", got)
 	}
 	if got := queryNodeInlineStyles(&ccwQInlineOnly{styles: styles}); got != styles {
 		t.Errorf("Inline = %v", got)
 	}
-	render := NewRenderStyles(nil, NewStyles(), styles)
+	render := txcss.NewRenderStyles(nil, txcss.NewStyles(), styles)
 	if got := queryNodeInlineStyles(&ccwQRenderStylesNode{render: render}); got != styles {
 		t.Errorf("RenderStyles Inline = %v", got)
 	}
@@ -621,12 +625,12 @@ func TestCoverageQueryInlineStyles(t *testing.T) {
 	}
 
 	// querySetStyleProperty falls back to inline styles.
-	inlineOnly := NewStyles()
+	inlineOnly := txcss.NewStyles()
 	getInline := &ccwQGetInline{styles: inlineOnly}
 	if err := querySetStyleProperty(getInline, "color", "red"); err != nil {
 		t.Errorf("inline SetStyleProperty error = %v", err)
 	}
-	if got := inlineOnly.Color(); got != NewColor(255, 0, 0) {
+	if got := inlineOnly.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("inline color = %v", got)
 	}
 
@@ -634,10 +638,10 @@ func TestCoverageQueryInlineStyles(t *testing.T) {
 	if err := queryMergeInlineStyles(&ccwQGetInline{}, nil); err != nil {
 		t.Errorf("nil merge error = %v", err)
 	}
-	if err := queryMergeInlineStyles(&ccwQGetInline{}, NewStyles()); err == nil {
+	if err := queryMergeInlineStyles(&ccwQGetInline{}, txcss.NewStyles()); err == nil {
 		t.Errorf("missing inline merge should error")
 	}
-	provided := NewStyles()
+	provided := txcss.NewStyles()
 	if err := queryMergeInlineStyles(getInline, provided); err != nil {
 		t.Errorf("merge error = %v", err)
 	}
@@ -855,7 +859,7 @@ func TestCoverageQuerySetPruneAndRemoveFallbacks(t *testing.T) {
 
 	// RemoveContext with an active app that lacks a prune method.
 	q = &DOMQuery{node: &ccwQDirectChildrenNode{}, nodesComputed: true}
-	ctx := WithActiveApp(context.Background(), struct{}{})
+	ctx := txappctx.WithActiveApp(context.Background(), struct{}{})
 	if err := q.RemoveContext(ctx); err == nil {
 		t.Errorf("RemoveContext app without prune should error")
 	}

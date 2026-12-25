@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // fiveByFiveTCSS is five_by_five.tcss, embedded verbatim.
@@ -48,9 +50,9 @@ func NewHelp() *Help {
 }
 
 // DOMBindings returns the bindings for the help screen.
-func (h *Help) DOMBindings() []textual.BindingType {
-	return []textual.BindingType{
-		textual.NewBinding("escape,space,q,question_mark", "app.pop_screen", textual.WithBindingDescription("Close")),
+func (h *Help) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("escape,space,q,question_mark", "app.pop_screen", txbinding.WithBindingDescription("Close")),
 	}
 }
 
@@ -131,9 +133,9 @@ type GameHeader struct {
 	textual.Widget
 
 	// moves keeps track of how many moves the player has made.
-	moves *textual.Reactive[int]
+	moves *txreactive.Reactive[int]
 	// filled keeps track of how many cells are filled.
-	filled *textual.Reactive[int]
+	filled *txreactive.Reactive[int]
 }
 
 // NewGameHeader creates the game header.
@@ -142,7 +144,7 @@ func NewGameHeader() *GameHeader {
 	header.Init(header)
 
 	// moves = reactive(0); watch_moves
-	header.moves = textual.NewReactive(0)
+	header.moves = txreactive.NewReactive(0)
 	if err := header.moves.Bind(header, "moves"); err != nil {
 		panic(err)
 	}
@@ -151,7 +153,7 @@ func NewGameHeader() *GameHeader {
 	})
 
 	// filled = reactive(0); watch_filled
-	header.filled = textual.NewReactive(0)
+	header.filled = txreactive.NewReactive(0)
 	if err := header.filled.Bind(header, "filled"); err != nil {
 		panic(err)
 	}
@@ -296,16 +298,16 @@ func NewGame() *Game {
 }
 
 // DOMBindings returns the bindings for the main game grid.
-func (g *Game) DOMBindings() []textual.BindingType {
-	return []textual.BindingType{
-		textual.NewBinding("n", "new_game", textual.WithBindingDescription("New Game")),
-		textual.NewBinding("question_mark", "app.push_screen('help')", textual.WithBindingDescription("Help"), textual.WithBindingKeyDisplay("?")),
-		textual.NewBinding("q", "app.quit", textual.WithBindingDescription("Quit")),
-		textual.NewBinding("up,w,k", "navigate(-1,0)", textual.WithBindingDescription("Move Up"), textual.WithBindingShow(false)),
-		textual.NewBinding("down,s,j", "navigate(1,0)", textual.WithBindingDescription("Move Down"), textual.WithBindingShow(false)),
-		textual.NewBinding("left,a,h", "navigate(0,-1)", textual.WithBindingDescription("Move Left"), textual.WithBindingShow(false)),
-		textual.NewBinding("right,d,l", "navigate(0,1)", textual.WithBindingDescription("Move Right"), textual.WithBindingShow(false)),
-		textual.NewBinding("space", "move", textual.WithBindingDescription("Toggle"), textual.WithBindingShow(false)),
+func (g *Game) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding("n", "new_game", txbinding.WithBindingDescription("New Game")),
+		txbinding.NewBinding("question_mark", "app.push_screen('help')", txbinding.WithBindingDescription("Help"), txbinding.WithBindingKeyDisplay("?")),
+		txbinding.NewBinding("q", "app.quit", txbinding.WithBindingDescription("Quit")),
+		txbinding.NewBinding("up,w,k", "navigate(-1,0)", txbinding.WithBindingDescription("Move Up"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("down,s,j", "navigate(1,0)", txbinding.WithBindingDescription("Move Down"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("left,a,h", "navigate(0,-1)", txbinding.WithBindingDescription("Move Left"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("right,d,l", "navigate(0,1)", txbinding.WithBindingDescription("Move Right"), txbinding.WithBindingShow(false)),
+		txbinding.NewBinding("space", "move", txbinding.WithBindingDescription("Toggle"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -532,7 +534,7 @@ func NewFiveByFive() *FiveByFive {
 			"help": func() any { return NewHelp() },
 		}),
 		textual.WithAppBindings(
-			textual.NewBinding("ctrl+d", "toggle_dark", textual.WithBindingDescription("Toggle Dark Mode")),
+			txbinding.NewBinding("ctrl+d", "toggle_dark", txbinding.WithBindingDescription("Toggle Dark Mode")),
 		),
 	)
 	return app

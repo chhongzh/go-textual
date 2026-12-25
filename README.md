@@ -16,11 +16,11 @@ package main
 import (
 	"fmt"
 
-	textual "github.com/chhongzh/go-textualize"
+	"github.com/chhongzh/go-textualize/keys"
 )
 
 func main() {
-	fmt.Println(textual.FormatKey("ctrl+a"))
+	fmt.Println(keys.FormatKey("ctrl+a"))
 }
 ```
 
@@ -36,14 +36,20 @@ go run ./examples/clock -test   # 无头模式打印首屏
 ## 包结构
 
 本仓库已从单一根包拆出 26 个子包（`geometry`、`keys`、`color`、`css`、
-`css/tokenizer`、`render`、`reactive`、`binding`、`texterrors` 等），
-根包 `textual` 通过 `compat_*.go` 兼容 facade 保持原有公共 API 不变。
-完整分层、依赖方向、已拆包清单与后续拆分路线图见 [PACKAGES.md](PACKAGES.md)。
+`css/tokenizer`、`render`、`reactive`、`binding`、`texterrors` 等）。
+根包 `textual` 只承载运行时核心（`App`、`Screen`、`DOMNode`、`Widget`、
+`MessagePump`、布局、合成器、样式表与内置 widget）；其余 API 一律直接从对应
+子包导入，根包**不再**提供兼容 facade。完整分层、依赖方向、已拆包清单与后续
+拆分路线图见 [PACKAGES.md](PACKAGES.md)。
 
 要点：
 
 - 子包不得导入根包；依赖只能从上往下（见 PACKAGES.md 分层图）。
-- 新代码可直接导入子包；既有代码 / 示例继续使用根包 `textual.*` 即可。
+- 根包与子包之间没有兼容 facade；需要 `keys`、`geometry`、`css` 等能力时直接
+  导入 `github.com/chhongzh/go-textualize/<pkg>`。
+- Panic 与 error 使用 Go 原生 traceback 展示（`texterrors` + `go-rich/traceback`）：
+  渲染 Go 栈帧、源码行与 `Unwrap` 错误链，不模拟 Python 异常、局部变量捕获等
+  解释型语言概念。
 - 每个 Python 模块对应一个 Go 文件（如 `console.py` -> `console.go`，
   `widgets/_button.py` -> `widgets_button.go`）；拆出的包保持同样的文件划分。
 - 仅使用标准库 + 本地 `go-rich`（`replace ../go-rich`）。

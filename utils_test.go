@@ -16,6 +16,10 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -286,14 +290,14 @@ func TestConstantsAnimationLevel(t *testing.T) {
 		name string
 		set  bool
 		val  string
-		want AnimationLevel
+		want txcontracts.AnimationLevel
 	}{
-		{"unset", false, "", AnimationLevelFull},
-		{"upper none", true, "NONE", AnimationLevelNone},
-		{"mixed basic", true, "Basic", AnimationLevelBasic},
-		{"full", true, "full", AnimationLevelFull},
-		{"invalid", true, "sideways", AnimationLevelFull},
-		{"empty", true, "", AnimationLevelFull},
+		{"unset", false, "", txcontracts.AnimationLevelFull},
+		{"upper none", true, "NONE", txcontracts.AnimationLevelNone},
+		{"mixed basic", true, "Basic", txcontracts.AnimationLevelBasic},
+		{"full", true, "full", txcontracts.AnimationLevelFull},
+		{"invalid", true, "sideways", txcontracts.AnimationLevelFull},
+		{"empty", true, "", txcontracts.AnimationLevelFull},
 	}
 	// Save and restore since these subtests run sequentially.
 	original := TextualAnimations
@@ -378,10 +382,10 @@ func TestConstantsValues(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestTextualErrors(t *testing.T) {
-	if got := NewTextualError("boom").Error(); got != "boom" {
+	if got := txtexterrors.NewTextualError("boom").Error(); got != "boom" {
 		t.Errorf("TextualError.Error() = %q", got)
 	}
-	if got := NewTextualError().Error(); got != "" {
+	if got := txtexterrors.NewTextualError().Error(); got != "" {
 		t.Errorf("empty TextualError.Error() = %q", got)
 	}
 
@@ -390,16 +394,16 @@ func TestTextualErrors(t *testing.T) {
 		err  error
 		want string
 	}{
-		{"TextualError", NewTextualError("base"), "base"},
-		{"NoWidget", NewNoWidget("no widget"), "no widget"},
-		{"RenderError", NewRenderError("render"), "render"},
-		{"DuplicateKeyHandlers", NewDuplicateKeyHandlers("dup"), "dup"},
+		{"TextualError", txtexterrors.NewTextualError("base"), "base"},
+		{"NoWidget", txtexterrors.NewNoWidget("no widget"), "no widget"},
+		{"RenderError", txtexterrors.NewRenderError("render"), "render"},
+		{"DuplicateKeyHandlers", txtexterrors.NewDuplicateKeyHandlers("dup"), "dup"},
 	}
 	for _, tc := range constructors {
 		if tc.err.Error() != tc.want {
 			t.Errorf("%s Error() = %q, want %q", tc.name, tc.err.Error(), tc.want)
 		}
-		var base *TextualError
+		var base *txtexterrors.TextualError
 		if !errors.As(tc.err, &base) {
 			t.Errorf("%s should unwrap to *TextualError", tc.name)
 		} else if base.Message != tc.want {
@@ -407,21 +411,21 @@ func TestTextualErrors(t *testing.T) {
 		}
 	}
 
-	var noWidget *NoWidget
-	if !errors.As(NewNoWidget("x"), &noWidget) || noWidget.Message != "x" {
+	var noWidget *txtexterrors.NoWidget
+	if !errors.As(txtexterrors.NewNoWidget("x"), &noWidget) || noWidget.Message != "x" {
 		t.Error("errors.As should match *NoWidget")
 	}
 	// A NoWidget is not a RenderError or DuplicateKeyHandlers.
-	var render *RenderError
-	if errors.As(NewNoWidget("x"), &render) {
+	var render *txtexterrors.RenderError
+	if errors.As(txtexterrors.NewNoWidget("x"), &render) {
 		t.Error("NoWidget should not match RenderError")
 	}
-	var dup *DuplicateKeyHandlers
-	if errors.As(NewRenderError("x"), &dup) {
+	var dup *txtexterrors.DuplicateKeyHandlers
+	if errors.As(txtexterrors.NewRenderError("x"), &dup) {
 		t.Error("RenderError should not match DuplicateKeyHandlers")
 	}
 	// Zero-message constructors.
-	if NewNoWidget().Error() != "" || NewRenderError().Error() != "" || NewDuplicateKeyHandlers().Error() != "" {
+	if txtexterrors.NewNoWidget().Error() != "" || txtexterrors.NewRenderError().Error() != "" || txtexterrors.NewDuplicateKeyHandlers().Error() != "" {
 		t.Error("zero-argument error constructors should have empty messages")
 	}
 }
@@ -433,25 +437,25 @@ func TestTextualErrors(t *testing.T) {
 func TestFeaturesParseFeatures(t *testing.T) {
 	cases := []struct {
 		input string
-		want  []FeatureFlag
+		want  []txpycompat.FeatureFlag
 	}{
 		{"", nil},
 		{"   ", nil},
 		{",,,", nil},
-		{"devtools", []FeatureFlag{FeatureFlagDevtools}},
-		{"devtools,debug", []FeatureFlag{FeatureFlagDevtools, FeatureFlagDebug}},
-		{" devtools , DEBUG ", []FeatureFlag{FeatureFlagDevtools, FeatureFlagDebug}},
-		{"headless", []FeatureFlag{FeatureFlagHeadless}},
-		{"devtools,unknown", []FeatureFlag{FeatureFlagDevtools}},
+		{"devtools", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools}},
+		{"devtools,debug", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools, txpycompat.FeatureFlagDebug}},
+		{" devtools , DEBUG ", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools, txpycompat.FeatureFlagDebug}},
+		{"headless", []txpycompat.FeatureFlag{txpycompat.FeatureFlagHeadless}},
+		{"devtools,unknown", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools}},
 		{"unknown", nil},
-		{"devtools,devtools", []FeatureFlag{FeatureFlagDevtools}},
-		{"devtools, debug, headless", []FeatureFlag{FeatureFlagDevtools, FeatureFlagDebug, FeatureFlagHeadless}},
-		{"DevTools", []FeatureFlag{FeatureFlagDevtools}},
-		{"\tdebug\n", []FeatureFlag{FeatureFlagDebug}},
+		{"devtools,devtools", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools}},
+		{"devtools, debug, headless", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools, txpycompat.FeatureFlagDebug, txpycompat.FeatureFlagHeadless}},
+		{"DevTools", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools}},
+		{"\tdebug\n", []txpycompat.FeatureFlag{txpycompat.FeatureFlagDebug}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.input, func(t *testing.T) {
-			got := ParseFeatures(tc.input)
+			got := txpycompat.ParseFeatures(tc.input)
 			if got == nil {
 				t.Fatal("ParseFeatures returned nil map")
 			}
@@ -465,11 +469,11 @@ func TestFeaturesParseFeatures(t *testing.T) {
 			}
 		})
 	}
-	if len(Features) != 3 {
-		t.Errorf("Features has %d entries, want 3", len(Features))
+	if len(txpycompat.Features) != 3 {
+		t.Errorf("Features has %d entries, want 3", len(txpycompat.Features))
 	}
-	for _, flag := range []FeatureFlag{FeatureFlagDevtools, FeatureFlagDebug, FeatureFlagHeadless} {
-		if _, ok := Features[flag]; !ok {
+	for _, flag := range []txpycompat.FeatureFlag{txpycompat.FeatureFlagDevtools, txpycompat.FeatureFlagDebug, txpycompat.FeatureFlagHeadless} {
+		if _, ok := txpycompat.Features[flag]; !ok {
 			t.Errorf("Features missing %q", flag)
 		}
 	}
@@ -491,11 +495,11 @@ func (t *utilTestMessageTarget) PostMessage(message any) bool {
 // utilTestCallbackAliases asserts at compile time that the callback aliases
 // accept the supported function shapes.
 func utilTestCallbackAliases(
-	callback CallbackType,
-	ignoreReturn IgnoreReturnCallbackType,
-	watchBoth WatchCallbackBothValuesType[int],
-	watchNew WatchCallbackNewValueType[string],
-	watchNoArgs WatchCallbackNoArgsType,
+	callback txcontracts.CallbackType,
+	ignoreReturn txcontracts.IgnoreReturnCallbackType,
+	watchBoth txcontracts.WatchCallbackBothValuesType[int],
+	watchNew txcontracts.WatchCallbackNewValueType[string],
+	watchNoArgs txcontracts.WatchCallbackNoArgsType,
 ) {
 	callback()
 	ignoreReturn()
@@ -505,23 +509,23 @@ func utilTestCallbackAliases(
 }
 
 func TestTypesInternal(t *testing.T) {
-	if string(AnimationLevelNone) != "none" || string(AnimationLevelBasic) != "basic" || string(AnimationLevelFull) != "full" {
+	if string(txcontracts.AnimationLevelNone) != "none" || string(txcontracts.AnimationLevelBasic) != "basic" || string(txcontracts.AnimationLevelFull) != "full" {
 		t.Error("AnimationLevel constants have unexpected values")
 	}
-	for _, level := range []AnimationLevel{AnimationLevelNone, AnimationLevelBasic, AnimationLevelFull} {
+	for _, level := range []txcontracts.AnimationLevel{txcontracts.AnimationLevelNone, txcontracts.AnimationLevelBasic, txcontracts.AnimationLevelFull} {
 		if !isValidAnimationLevel(string(level)) {
 			t.Errorf("AnimationLevel %q should be valid", level)
 		}
 	}
 
-	var unused UnusedParameter
-	if got := any(unused); got != any(UnusedParameter{}) {
+	var unused txcontracts.UnusedParameter
+	if got := any(unused); got != any(txcontracts.UnusedParameter{}) {
 		t.Errorf("UnusedParameter value = %v, want zero value", got)
 	}
 
 	target := &utilTestMessageTarget{}
-	var messageTarget MessageTarget = target
-	var eventTarget EventTarget = target
+	var messageTarget txcontracts.MessageTarget = target
+	var eventTarget txcontracts.EventTarget = target
 	if !messageTarget.PostMessage("a") || !eventTarget.PostMessage("b") {
 		t.Error("PostMessage returned false")
 	}
@@ -544,12 +548,12 @@ func TestTypesInternal(t *testing.T) {
 	utilTestCallbackAliases(func() {}, func() {}, watchBoth, watchNew, func() {})
 	watchBoth(1, 2)
 	watchNew("x")
-	var watchAny WatchCallbackType = watchBoth
-	if _, ok := watchAny.(WatchCallbackBothValuesType[int]); !ok {
+	var watchAny txcontracts.WatchCallbackType = watchBoth
+	if _, ok := watchAny.(txcontracts.WatchCallbackBothValuesType[int]); !ok {
 		t.Errorf("WatchCallbackType should accept callback, got %T", watchAny)
 	}
 
-	var lines SegmentLines
+	var lines txcontracts.SegmentLines
 	if len(lines) != 0 {
 		t.Error("zero SegmentLines should be empty")
 	}
@@ -560,7 +564,7 @@ func TestTypesInternal(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestLRUCacheBasics(t *testing.T) {
-	cache := NewLRUCache[string, int](3)
+	cache := txpycompat.NewLRUCache[string, int](3)
 	if got := cache.String(); got != "<LRUCache size=0 maxsize=3 hits=0 misses=0>" {
 		t.Fatalf("String() = %q", got)
 	}
@@ -606,7 +610,7 @@ func TestLRUCacheBasics(t *testing.T) {
 }
 
 func TestLRUCacheHitsMisses(t *testing.T) {
-	cache := NewLRUCache[string, int](4)
+	cache := txpycompat.NewLRUCache[string, int](4)
 	if cache.Hits != 0 || cache.Misses != 0 {
 		t.Fatalf("initial hits/misses = %d/%d", cache.Hits, cache.Misses)
 	}
@@ -641,7 +645,7 @@ func TestLRUCacheHitsMisses(t *testing.T) {
 }
 
 func TestLRUCacheGetEviction(t *testing.T) {
-	cache := NewLRUCache[string, int](3)
+	cache := txpycompat.NewLRUCache[string, int](3)
 	cache.Set("foo", 1)
 	cache.Set("bar", 2)
 	cache.Set("baz", 3)
@@ -665,7 +669,7 @@ func TestLRUCacheGetEviction(t *testing.T) {
 }
 
 func TestLRUCacheMaxSizeAndGrow(t *testing.T) {
-	cache := NewLRUCache[string, int](3)
+	cache := txpycompat.NewLRUCache[string, int](3)
 	if cache.MaxSize != 3 {
 		t.Fatalf("MaxSize = %d, want 3", cache.MaxSize)
 	}
@@ -680,7 +684,7 @@ func TestLRUCacheMaxSizeAndGrow(t *testing.T) {
 		t.Errorf("Len() = %d, want 30", cache.Len())
 	}
 
-	grow := NewLRUCache[string, int](3)
+	grow := txpycompat.NewLRUCache[string, int](3)
 	grow.Grow(5)
 	if grow.MaxSize != 5 {
 		t.Errorf("Grow(5) -> MaxSize %d", grow.MaxSize)
@@ -692,7 +696,7 @@ func TestLRUCacheMaxSizeAndGrow(t *testing.T) {
 }
 
 func TestLRUCacheMappingAndClear(t *testing.T) {
-	cache := NewLRUCache[string, int](3)
+	cache := txpycompat.NewLRUCache[string, int](3)
 	cache.Set("foo", 1)
 	cache.Set("bar", 2)
 	cache.Set("baz", 3)
@@ -743,7 +747,7 @@ func TestLRUCacheEvictionTables(t *testing.T) {
 		{"baz", "egg", "bob"},
 	}
 	for index, tc := range keySets {
-		cache := NewLRUCache[string, int](3)
+		cache := txpycompat.NewLRUCache[string, int](3)
 		for value, key := range tc.keys {
 			cache.Set(key, value)
 		}
@@ -761,7 +765,7 @@ func TestLRUCacheEvictionTables(t *testing.T) {
 }
 
 func TestLRUCacheKeysInsertionOrder(t *testing.T) {
-	cache := NewLRUCache[string, int](3)
+	cache := txpycompat.NewLRUCache[string, int](3)
 	cache.Set("a", 1)
 	cache.Set("b", 2)
 	cache.Set("c", 3)
@@ -776,7 +780,7 @@ func TestLRUCacheKeysInsertionOrder(t *testing.T) {
 }
 
 func TestLRUCacheSetExistingIgnored(t *testing.T) {
-	cache := NewLRUCache[string, int](2)
+	cache := txpycompat.NewLRUCache[string, int](2)
 	cache.Set("a", 1)
 	cache.Set("b", 2)
 	cache.Set("a", 100) // ignored, and does not refresh recency
@@ -798,7 +802,7 @@ func TestLRUCacheSetExistingIgnored(t *testing.T) {
 }
 
 func TestLRUCacheDiscard(t *testing.T) {
-	cache := NewLRUCache[string, string](3)
+	cache := txpycompat.NewLRUCache[string, string](3)
 	cache.Set("key1", "value1")
 	cache.Set("key2", "value2")
 	cache.Set("key3", "value3")
@@ -818,7 +822,7 @@ func TestLRUCacheDiscard(t *testing.T) {
 	}
 
 	// Regression test from upstream (issue 3537).
-	regression := NewLRUCache[int, string](3)
+	regression := txpycompat.NewLRUCache[int, string](3)
 	regression.Set(1, "foo")
 	regression.Set(2, "bar")
 	regression.Set(3, "baz")
@@ -845,7 +849,7 @@ func TestLRUCacheDiscard(t *testing.T) {
 	}
 
 	// Discarding resets the full flag.
-	resetFull := NewLRUCache[int, int](2)
+	resetFull := txpycompat.NewLRUCache[int, int](2)
 	resetFull.Set(1, 1)
 	resetFull.Set(2, 2)
 	resetFull.Set(3, 3) // evicts 1, full = true
@@ -860,7 +864,7 @@ func TestLRUCacheDiscard(t *testing.T) {
 }
 
 func TestLRUCacheReducedMaxSize(t *testing.T) {
-	cache := NewLRUCache[int, int](5)
+	cache := txpycompat.NewLRUCache[int, int](5)
 	for i := 0; i < 5; i++ {
 		cache.Set(i, i)
 	}
@@ -876,7 +880,7 @@ func TestLRUCacheReducedMaxSize(t *testing.T) {
 }
 
 func TestLRUCacheMaxSizeZero(t *testing.T) {
-	cache := NewLRUCache[string, int](0)
+	cache := txpycompat.NewLRUCache[string, int](0)
 	cache.Set("a", 1)
 	if cache.Len() != 0 {
 		t.Errorf("maxsize 0: Len = %d, want 0", cache.Len())
@@ -896,7 +900,7 @@ func TestLRUCacheMaxSizeZero(t *testing.T) {
 }
 
 func TestFIFOCache(t *testing.T) {
-	cache := NewFIFOCache[string, int](4)
+	cache := txpycompat.NewFIFOCache[string, int](4)
 	if cache.Len() != 0 || !cache.IsEmpty() {
 		t.Fatal("new FIFO cache should be empty")
 	}
@@ -934,7 +938,7 @@ func TestFIFOCache(t *testing.T) {
 }
 
 func TestFIFOCacheHitsMisses(t *testing.T) {
-	cache := NewFIFOCache[string, int](4)
+	cache := txpycompat.NewFIFOCache[string, int](4)
 	if cache.Hits != 0 || cache.Misses != 0 {
 		t.Fatal("initial hits/misses should be zero")
 	}
@@ -977,7 +981,7 @@ func TestFIFOCacheEvictionTables(t *testing.T) {
 		{[]string{"foo", "bar", "baz", "egg", "bob"}, []string{"baz", "egg", "bob"}},
 	}
 	for _, tc := range cases {
-		cache := NewFIFOCache[string, int](3)
+		cache := txpycompat.NewFIFOCache[string, int](3)
 		for _, key := range tc.keys {
 			cache.Set(key, len(key))
 		}
@@ -988,7 +992,7 @@ func TestFIFOCacheEvictionTables(t *testing.T) {
 }
 
 func TestFIFOCacheUpdateAndEdgeCases(t *testing.T) {
-	cache := NewFIFOCache[string, int](2)
+	cache := txpycompat.NewFIFOCache[string, int](2)
 	cache.Set("a", 1)
 	cache.Set("b", 2)
 	cache.Set("a", 10) // update keeps insertion position
@@ -1003,7 +1007,7 @@ func TestFIFOCacheUpdateAndEdgeCases(t *testing.T) {
 		t.Errorf("Keys after eviction = %v", got)
 	}
 
-	zero := NewFIFOCache[string, int](0)
+	zero := txpycompat.NewFIFOCache[string, int](0)
 	zero.Set("a", 1)
 	if zero.Len() != 1 {
 		t.Errorf("maxsize 0: Len = %d, want 1", zero.Len())
@@ -1843,16 +1847,16 @@ func TestSlug(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.text, func(t *testing.T) {
-			if got := Slug(tc.text); got != tc.want {
+			if got := txpycompat.Slug(tc.text); got != tc.want {
 				t.Errorf("Slug(%q) = %q, want %q", tc.text, got, tc.want)
 			}
 		})
 	}
-	if Removable != "!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~" {
-		t.Errorf("Removable = %q", Removable)
+	if txpycompat.Removable != "!\"#$%&'()*+,./:;<=>?@[\\]^`{|}~" {
+		t.Errorf("Removable = %q", txpycompat.Removable)
 	}
-	if WhitespaceReplacement != "-" {
-		t.Errorf("WhitespaceReplacement = %q", WhitespaceReplacement)
+	if txpycompat.WhitespaceReplacement != "-" {
+		t.Errorf("WhitespaceReplacement = %q", txpycompat.WhitespaceReplacement)
 	}
 }
 
@@ -1878,14 +1882,14 @@ func TestTrackedSlugs(t *testing.T) {
 		{"test", "test-4"},
 		{" test ", "test-5"},
 	}
-	tracker := NewTrackedSlugs()
+	tracker := txpycompat.NewTrackedSlugs()
 	for _, tc := range cases {
 		if got := tracker.Slug(tc.text); got != tc.want {
 			t.Errorf("TrackedSlugs.Slug(%q) = %q, want %q", tc.text, got, tc.want)
 		}
 	}
 	// Zero value is usable too.
-	var zero TrackedSlugs
+	var zero txpycompat.TrackedSlugs
 	if got := zero.Slug("a"); got != "a" {
 		t.Errorf("zero TrackedSlugs first = %q", got)
 	}
@@ -1922,18 +1926,18 @@ func TestSlugForTCSSID(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.text, func(t *testing.T) {
-			if got := SlugForTCSSID(tc.text); got != tc.want {
+			if got := txpycompat.SlugForTCSSID(tc.text); got != tc.want {
 				t.Errorf("SlugForTCSSID(%q) = %q, want %q", tc.text, got, tc.want)
 			}
 		})
 	}
 	for _, r := range "abcdefghijklmnopqrstuvwxyz0123456789-" {
-		if _, ok := ValidIDCharacters[r]; !ok {
+		if _, ok := txpycompat.ValidIDCharacters[r]; !ok {
 			t.Errorf("ValidIDCharacters missing %q", r)
 		}
 	}
 	for _, r := range "ABCDEFGHIJKLMNOPQRSTUVWXYZ_." {
-		if _, ok := ValidIDCharacters[r]; ok {
+		if _, ok := txpycompat.ValidIDCharacters[r]; ok {
 			t.Errorf("ValidIDCharacters should not contain %q", r)
 		}
 	}
@@ -1956,11 +1960,11 @@ func TestSlugCaseFoldMatchesPython(t *testing.T) {
 		0x13F8: "Ᏸ",
 	}
 	for r, want := range cases {
-		if got := slugCaseFold(string(r)); got != want {
+		if got := txpycompat.SlugCaseFold(string(r)); got != want {
 			t.Errorf("slugCaseFold(%U) = %q, want %q", r, got, want)
 		}
 	}
-	if got := slugQuote("a b/c~_.-"); got != "a%20b/c~_.-" {
+	if got := txpycompat.SlugQuote("a b/c~_.-"); got != "a%20b/c~_.-" {
 		t.Errorf("slugQuote = %q", got)
 	}
 }
@@ -1970,7 +1974,7 @@ func TestSlugCaseFoldMatchesPython(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestTwoWayDict(t *testing.T) {
-	dict := NewTwoWayDict(map[int]int{1: 10, 2: 20, 3: 30})
+	dict := txpycompat.NewTwoWayDict(map[int]int{1: 10, 2: 20, 3: 30})
 	if value, ok := dict.Get(1); !ok || value != 10 {
 		t.Errorf("Get(1) = %d, %v", value, ok)
 	}
@@ -2020,7 +2024,7 @@ func TestTwoWayDict(t *testing.T) {
 
 func TestTwoWayDictQuirks(t *testing.T) {
 	// Duplicate values: the reverse map keeps the last assigned key.
-	dict := NewTwoWayDict(map[int]string{})
+	dict := txpycompat.NewTwoWayDict(map[int]string{})
 	dict.Set(1, "a")
 	dict.Set(2, "a")
 	if key, ok := dict.GetKey("a"); !ok || key != 2 {
@@ -2036,7 +2040,7 @@ func TestTwoWayDictQuirks(t *testing.T) {
 	}
 
 	// Updating an existing key leaves the old reverse entry in place.
-	update := NewTwoWayDict(map[int]string{1: "old"})
+	update := txpycompat.NewTwoWayDict(map[int]string{1: "old"})
 	update.Set(1, "new")
 	if value, ok := update.Get(1); !ok || value != "new" {
 		t.Errorf("Get(1) = %q, %v", value, ok)
@@ -2049,7 +2053,7 @@ func TestTwoWayDictQuirks(t *testing.T) {
 	}
 
 	// Zero value works.
-	var zero TwoWayDict[int, int]
+	var zero txpycompat.TwoWayDict[int, int]
 	zero.Set(1, 2)
 	if value, ok := zero.Get(1); !ok || value != 2 {
 		t.Errorf("zero value Get = %d, %v", value, ok)
@@ -2067,7 +2071,7 @@ func TestTwoWayDictQuirks(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestImmutableSequenceView(t *testing.T) {
-	empty := NewImmutableSequenceView([]int{})
+	empty := txpycompat.NewImmutableSequenceView([]int{})
 	if empty.Len() != 0 || !empty.IsEmpty() || empty.LenHint() != 0 {
 		t.Errorf("empty: Len=%d IsEmpty=%v LenHint=%d", empty.Len(), empty.IsEmpty(), empty.LenHint())
 	}
@@ -2081,13 +2085,13 @@ func TestImmutableSequenceView(t *testing.T) {
 		t.Errorf("empty Values = %v", values)
 	}
 
-	single := NewImmutableSequenceView([]int{0})
+	single := txpycompat.NewImmutableSequenceView([]int{0})
 	if single.Len() != 1 || single.IsEmpty() || single.At(0) != 0 || single.At(-1) != 0 {
 		t.Errorf("single view: Len=%d At(0)=%d", single.Len(), single.At(0))
 	}
 
 	source := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
-	view := NewImmutableSequenceView(source)
+	view := txpycompat.NewImmutableSequenceView(source)
 	if view.At(0) != 0 || view.At(-1) != 9 {
 		t.Errorf("At: %d, %d", view.At(0), view.At(-1))
 	}
@@ -2137,7 +2141,7 @@ func TestImmutableSequenceView(t *testing.T) {
 }
 
 func TestImmutableSequenceViewSlices(t *testing.T) {
-	view := NewImmutableSequenceView([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9})
+	view := txpycompat.NewImmutableSequenceView([]int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9})
 	cases := []struct {
 		name  string
 		start int
@@ -2193,7 +2197,7 @@ func TestImmutableSequenceViewSlices(t *testing.T) {
 }
 
 func TestImmutableSequenceViewPanics(t *testing.T) {
-	view := NewImmutableSequenceView([]int{1, 2, 3})
+	view := txpycompat.NewImmutableSequenceView([]int{1, 2, 3})
 
 	expectPanic := func(name string, fn func()) {
 		t.Helper()
@@ -2741,11 +2745,11 @@ func TestNodeListReadOnlyError(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestQueueBasic(t *testing.T) {
-	queue := NewQueue[int]()
+	queue := txpycompat.NewQueue[int]()
 	if queue.QSize() != 0 || queue.Len() != 0 || !queue.Empty() {
 		t.Fatal("new queue should be empty")
 	}
-	if _, err := queue.GetNowait(); !errors.Is(err, ErrQueueEmpty) {
+	if _, err := queue.GetNowait(); !errors.Is(err, txpycompat.ErrQueueEmpty) {
 		t.Errorf("GetNowait empty error = %v, want ErrQueueEmpty", err)
 	}
 	queue.PutNowait(1)
@@ -2768,12 +2772,12 @@ func TestQueueBasic(t *testing.T) {
 	if !queue.Empty() {
 		t.Error("queue should be empty")
 	}
-	if _, err := queue.GetNowait(); !errors.Is(err, ErrQueueEmpty) {
+	if _, err := queue.GetNowait(); !errors.Is(err, txpycompat.ErrQueueEmpty) {
 		t.Errorf("GetNowait empty error = %v", err)
 	}
 
 	// Zero value is usable.
-	var zero Queue[string]
+	var zero txpycompat.Queue[string]
 	zero.PutNowait("a")
 	if got, err := zero.GetNowait(); err != nil || got != "a" {
 		t.Errorf("zero queue get = %q, %v", got, err)
@@ -2786,7 +2790,7 @@ func TestQueueBasic(t *testing.T) {
 }
 
 func TestQueueBlockingGet(t *testing.T) {
-	queue := NewQueue[int]()
+	queue := txpycompat.NewQueue[int]()
 	got := make(chan int, 1)
 	go func() {
 		got <- queue.Get()
@@ -2807,7 +2811,7 @@ func TestQueueBlockingGet(t *testing.T) {
 	}
 
 	// FIFO ordering.
-	fifo := NewQueue[int]()
+	fifo := txpycompat.NewQueue[int]()
 	for i := 0; i < 5; i++ {
 		fifo.PutNowait(i)
 	}
@@ -2819,7 +2823,7 @@ func TestQueueBlockingGet(t *testing.T) {
 }
 
 func TestQueueContext(t *testing.T) {
-	queue := NewQueue[int]()
+	queue := txpycompat.NewQueue[int]()
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
 	defer cancel()
 	if value, err := queue.GetContext(ctx); !errors.Is(err, context.DeadlineExceeded) {
@@ -2851,7 +2855,7 @@ func TestQueueContext(t *testing.T) {
 	}
 
 	// Multiple consumers each receive one value.
-	multi := NewQueue[int]()
+	multi := txpycompat.NewQueue[int]()
 	results := make(chan int, 2)
 	for i := 0; i < 2; i++ {
 		go func() {

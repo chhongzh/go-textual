@@ -5,7 +5,11 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txansi "github.com/chhongzh/go-textualize/ansi"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
@@ -36,13 +40,13 @@ func NewTextOpacity(renderable any, opacity ...float64) *TextOpacity {
 // renderablesTextOpacityTheme returns the active app's ANSI theme, or the
 // default terminal theme when there is no active app (Python:
 // TextOpacity.__rich_console__).
-func renderablesTextOpacityTheme() *rich.TerminalTheme {
+func renderablesTextOpacityTheme() *richcolor.TerminalTheme {
 	return renderablesTextOpacityThemeFromContext(context.Background())
 }
 
 // renderablesTextOpacityThemeFromContext returns the ANSI theme of the active
 // app in ctx, or the default terminal theme when there is no active app.
-func renderablesTextOpacityThemeFromContext(ctx context.Context) *rich.TerminalTheme {
+func renderablesTextOpacityThemeFromContext(ctx context.Context) *richcolor.TerminalTheme {
 	app, ok := txappctx.ActiveApp.Get(ctx)
 	if !ok || app == nil {
 		return txansi.DefaultTerminalTheme
@@ -57,14 +61,20 @@ func renderablesTextOpacityThemeFromContext(ctx context.Context) *rich.TerminalT
 }
 
 // renderablesThemeFromApp resolves the ANSI theme from the app's methods.
-func renderablesThemeFromApp(app any) *rich.TerminalTheme {
+func renderablesThemeFromApp(app any) *richcolor.TerminalTheme {
 	switch value := app.(type) {
-	case interface{ ANSITheme() *rich.TerminalTheme }:
+	case interface {
+		ANSITheme() *richcolor.TerminalTheme
+	}:
 		return value.ANSITheme()
-	case interface{ ANSITheme() rich.TerminalTheme }:
+	case interface {
+		ANSITheme() richcolor.TerminalTheme
+	}:
 		theme := value.ANSITheme()
 		return &theme
-	case interface{ GetANSITheme() *rich.TerminalTheme }:
+	case interface {
+		GetANSITheme() *richcolor.TerminalTheme
+	}:
 		return value.GetANSITheme()
 	}
 	return nil
@@ -72,7 +82,7 @@ func renderablesThemeFromApp(app any) *rich.TerminalTheme {
 
 // renderablesThemeFromField falls back to an exported ANSITheme field, if the
 // app exposes one.
-func renderablesThemeFromField(app any) *rich.TerminalTheme {
+func renderablesThemeFromField(app any) *richcolor.TerminalTheme {
 	v := reflect.ValueOf(app)
 	if v.Kind() == reflect.Pointer && !v.IsNil() {
 		v = v.Elem()
@@ -85,9 +95,9 @@ func renderablesThemeFromField(app any) *rich.TerminalTheme {
 		return nil
 	}
 	switch theme := field.Interface().(type) {
-	case *rich.TerminalTheme:
+	case *richcolor.TerminalTheme:
 		return theme
-	case rich.TerminalTheme:
+	case richcolor.TerminalTheme:
 		return &theme
 	}
 	return nil
@@ -99,26 +109,26 @@ func renderablesThemeFromField(app any) *rich.TerminalTheme {
 // nativeANSI enables the native ANSI special case. It mirrors
 // TextOpacity.process_segments.
 func TextOpacityProcessSegments(
-	segments []rich.Segment,
+	segments []richcore.Segment,
 	opacity float64,
-	ansiTheme *rich.TerminalTheme,
+	ansiTheme *richcolor.TerminalTheme,
 	nativeANSI ...bool,
-) []rich.Segment {
+) []richcore.Segment {
 	native := false
 	if len(nativeANSI) > 0 {
 		native = nativeANSI[0]
 	}
 
 	if opacity == 0 {
-		result := make([]rich.Segment, 0, len(segments))
+		result := make([]richcore.Segment, 0, len(segments))
 		for _, segment := range segments {
 			var bgcolor any
 			if segment.Style != nil && segment.Style.Bgcolor != nil {
 				bgcolor = *segment.Style.Bgcolor
 			}
-			invisibleStyle := rich.StyleFromColor(nil, bgcolor)
-			result = append(result, rich.Segment{
-				Text:  strings.Repeat(" ", rich.CellLen(segment.Text)),
+			invisibleStyle := richstyle.StyleFromColor(nil, bgcolor)
+			result = append(result, richcore.Segment{
+				Text:  strings.Repeat(" ", richcells.CellLen(segment.Text)),
 				Style: &invisibleStyle,
 			})
 		}
@@ -137,9 +147,9 @@ func TextOpacityProcessSegments(
 }
 
 // renderablesPlainOpacitySegments blends the truecolor-converted segments.
-func renderablesPlainOpacitySegments(segments []rich.Segment, opacity float64, filter renderablesANSIToTruecolor) []rich.Segment {
+func renderablesPlainOpacitySegments(segments []richcore.Segment, opacity float64, filter renderablesANSIToTruecolor) []richcore.Segment {
 	converted := filter.apply(segments, txcolor.Transparent)
-	result := make([]rich.Segment, 0, len(converted))
+	result := make([]richcore.Segment, 0, len(converted))
 	for _, segment := range converted {
 		result = append(result, renderablesBlendSegment(segment, opacity))
 	}
@@ -148,11 +158,11 @@ func renderablesPlainOpacitySegments(segments []rich.Segment, opacity float64, f
 
 // renderablesNativeOpacitySegments is the special case for native ANSI.
 // Without RGB we can't accurately calculate the foreground color.
-func renderablesNativeOpacitySegments(segments []rich.Segment, opacity float64, filter renderablesANSIToTruecolor) []rich.Segment {
+func renderablesNativeOpacitySegments(segments []richcore.Segment, opacity float64, filter renderablesANSIToTruecolor) []richcore.Segment {
 	dim := true
-	dimStyle := rich.Style{Dim: &dim}
+	dimStyle := richstyle.Style{Dim: &dim}
 	converted := filter.apply(segments, txcolor.Transparent)
-	result := make([]rich.Segment, 0, len(segments))
+	result := make([]richcore.Segment, 0, len(segments))
 	for index, originalSegment := range segments {
 		result = append(result, renderablesNativeOpacitySegment(originalSegment, converted[index], opacity, &dimStyle))
 	}
@@ -162,11 +172,11 @@ func renderablesNativeOpacitySegments(segments []rich.Segment, opacity float64, 
 // renderablesNativeOpacitySegment applies the native ANSI opacity rule to one
 // segment: default-background text is dimmed at 50% opacity or left alone, and
 // other segments are blended from their converted truecolor style.
-func renderablesNativeOpacitySegment(originalSegment, segment rich.Segment, opacity float64, dimStyle *rich.Style) rich.Segment {
+func renderablesNativeOpacitySegment(originalSegment, segment richcore.Segment, opacity float64, dimStyle *richstyle.Style) richcore.Segment {
 	if style := originalSegment.Style; style != nil && style.Bgcolor != nil && style.Bgcolor.IsDefault() {
 		if style.Color != nil && opacity <= 0.5 {
 			newStyle := style.Add(dimStyle)
-			return rich.Segment{
+			return richcore.Segment{
 				Text:    originalSegment.Text,
 				Style:   &newStyle,
 				Control: originalSegment.Control,
@@ -178,7 +188,7 @@ func renderablesNativeOpacitySegment(originalSegment, segment rich.Segment, opac
 }
 
 // renderablesBlendSegment blends one segment's foreground into its background.
-func renderablesBlendSegment(segment rich.Segment, opacity float64) rich.Segment {
+func renderablesBlendSegment(segment richcore.Segment, opacity float64) richcore.Segment {
 	style := segment.Style
 	if style == nil || style.IsNull() {
 		return segment
@@ -190,7 +200,7 @@ func renderablesBlendSegment(segment rich.Segment, opacity float64) rich.Segment
 	}
 	colorStyle := renderablesBlendedStyle(*bgcolor, *color, opacity)
 	newStyle := style.Add(&colorStyle)
-	return rich.Segment{
+	return richcore.Segment{
 		Text:    segment.Text,
 		Style:   &newStyle,
 		Control: segment.Control,
@@ -199,12 +209,12 @@ func renderablesBlendSegment(segment rich.Segment, opacity float64) rich.Segment
 
 // ProcessSegments applies opacity to segments using the default ANSI theme.
 // It is a convenience wrapper around [TextOpacityProcessSegments].
-func (t *TextOpacity) ProcessSegments(segments []rich.Segment, opacity float64, ansiTheme *rich.TerminalTheme, nativeANSI ...bool) []rich.Segment {
+func (t *TextOpacity) ProcessSegments(segments []richcore.Segment, opacity float64, ansiTheme *richcolor.TerminalTheme, nativeANSI ...bool) []richcore.Segment {
 	return TextOpacityProcessSegments(segments, opacity, ansiTheme, nativeANSI...)
 }
 
-// Render implements [rich.Renderable]. It mirrors TextOpacity.__rich_console__.
-func (t *TextOpacity) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors TextOpacity.__rich_console__.
+func (t *TextOpacity) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	console = renderablesConsole(console)
 	ansiTheme := renderablesTextOpacityTheme()
 	segments := console.Render(t.Renderable, &options)

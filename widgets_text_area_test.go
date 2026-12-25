@@ -8,7 +8,13 @@ import (
 	"sync/atomic"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // ---------------------------------------------------------------------------
@@ -74,35 +80,35 @@ func (s *taTestScreen) Refresh(options ...DOMRefreshOption) *Widget {
 }
 
 // RefreshRegions serializes screen refreshes with screen rendering.
-func (s *taTestScreen) RefreshRegions(regions []Region, options ...DOMRefreshOption) *Widget {
+func (s *taTestScreen) RefreshRegions(regions []txgeom.Region, options ...DOMRefreshOption) *Widget {
 	s.lockRender()
 	defer s.unlockRender()
 	return s.Widget.RefreshRegions(regions, options...)
 }
 
 // SetDirty serializes screen style cache mutations with screen rendering.
-func (s *taTestScreen) SetDirty(regions ...Region) {
+func (s *taTestScreen) SetDirty(regions ...txgeom.Region) {
 	s.lockRender()
 	defer s.unlockRender()
 	s.Widget.SetDirty(regions...)
 }
 
 // ExchangeRepaintRegions serializes screen repaint map access with rendering.
-func (s *taTestScreen) ExchangeRepaintRegions() []Region {
+func (s *taTestScreen) ExchangeRepaintRegions() []txgeom.Region {
 	s.lockRender()
 	defer s.unlockRender()
 	return s.Widget.ExchangeRepaintRegions()
 }
 
 // SizeUpdated serializes screen size updates with screen rendering.
-func (s *taTestScreen) SizeUpdated(size Size, virtualSize Size, containerSize Size, layout ...bool) bool {
+func (s *taTestScreen) SizeUpdated(size txgeom.Size, virtualSize txgeom.Size, containerSize txgeom.Size, layout ...bool) bool {
 	s.lockRender()
 	defer s.unlockRender()
 	return s.Widget.SizeUpdated(size, virtualSize, containerSize, layout...)
 }
 
 // RenderLines serializes screen rendering with screen refreshes.
-func (s *taTestScreen) RenderLines(crop Region) []*Strip {
+func (s *taTestScreen) RenderLines(crop txgeom.Region) []*txrender.Strip {
 	s.lockRender()
 	defer s.unlockRender()
 	return s.Widget.RenderLines(crop)
@@ -390,11 +396,11 @@ func TestTextAreaRuneAndStringHelpers(t *testing.T) {
 	if taBoolFlag(nil, 0, true) != true || taBoolFlag([]bool{false}, 0, true) != false || taBoolFlag([]bool{true, false}, 1, true) != false {
 		t.Errorf("taBoolFlag")
 	}
-	nullStyle := rich.NullStyle()
+	nullStyle := richstyle.NullStyle()
 	if taStyleTruthy(nil) || taStyleTruthy(&nullStyle) {
 		t.Errorf("taStyleTruthy null")
 	}
-	style := rich.MustParseStyle("bold")
+	style := richstyle.MustParseStyle("bold")
 	if !taStyleTruthy(&style) {
 		t.Errorf("taStyleTruthy style")
 	}
@@ -656,16 +662,16 @@ func TestTextAreaWrappedDocument(t *testing.T) {
 		if got := w.GetOffsets(1); len(got) != 0 {
 			t.Errorf("offsets = %v", got)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 2, Y: 1}); loc != taLoc(1, 2) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 2, Y: 1}); loc != taLoc(1, 2) {
 			t.Errorf("offset to location = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: -5, Y: -5}); loc != taLoc(0, 0) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: -5, Y: -5}); loc != taLoc(0, 0) {
 			t.Errorf("negative offset = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 2, Y: 99}); loc != taLoc(1, 2) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 2, Y: 99}); loc != taLoc(1, 2) {
 			t.Errorf("clamped y offset = %v", loc)
 		}
-		if off := w.LocationToOffset(taLoc(1, 2)); off != (Offset{X: 2, Y: 1}) {
+		if off := w.LocationToOffset(taLoc(1, 2)); off != (txgeom.Offset{X: 2, Y: 1}) {
 			t.Errorf("location to offset = %+v", off)
 		}
 		if got := w.GetTabWidths(1); fmt.Sprint(got) != "[0]" {
@@ -691,31 +697,31 @@ func TestTextAreaWrappedDocument(t *testing.T) {
 		if got := w.Lines(); fmt.Sprint(got) != "[[abc def] [xy]]" {
 			t.Errorf("lines = %v", got)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 0, Y: 0}); loc != taLoc(0, 0) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 0, Y: 0}); loc != taLoc(0, 0) {
 			t.Errorf("offset (0,0) = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 2, Y: 0}); loc != taLoc(0, 2) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 2, Y: 0}); loc != taLoc(0, 2) {
 			t.Errorf("offset (2,0) = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 0, Y: 1}); loc != taLoc(0, 3) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 0, Y: 1}); loc != taLoc(0, 3) {
 			t.Errorf("offset (0,1) = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 2, Y: 1}); loc != taLoc(0, 5) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 2, Y: 1}); loc != taLoc(0, 5) {
 			t.Errorf("offset (2,1) = %v", loc)
 		}
-		if loc := w.OffsetToLocation(Offset{X: 1, Y: 2}); loc != taLoc(1, 1) {
+		if loc := w.OffsetToLocation(txgeom.Offset{X: 1, Y: 2}); loc != taLoc(1, 1) {
 			t.Errorf("offset (1,2) = %v", loc)
 		}
-		if off := w.LocationToOffset(taLoc(0, 0)); off != (Offset{X: 0, Y: 0}) {
+		if off := w.LocationToOffset(taLoc(0, 0)); off != (txgeom.Offset{X: 0, Y: 0}) {
 			t.Errorf("loc->off (0,0) = %+v", off)
 		}
-		if off := w.LocationToOffset(taLoc(0, 3)); off != (Offset{X: 0, Y: 1}) {
+		if off := w.LocationToOffset(taLoc(0, 3)); off != (txgeom.Offset{X: 0, Y: 1}) {
 			t.Errorf("loc->off (0,3) = %+v", off)
 		}
-		if off := w.LocationToOffset(taLoc(0, 4)); off != (Offset{X: 1, Y: 1}) {
+		if off := w.LocationToOffset(taLoc(0, 4)); off != (txgeom.Offset{X: 1, Y: 1}) {
 			t.Errorf("loc->off (0,4) = %+v", off)
 		}
-		if off := w.LocationToOffset(taLoc(1, 2)); off != (Offset{X: 2, Y: 2}) {
+		if off := w.LocationToOffset(taLoc(1, 2)); off != (txgeom.Offset{X: 2, Y: 2}) {
 			t.Errorf("loc->off (1,2) = %+v", off)
 		}
 	})
@@ -1479,7 +1485,7 @@ func TestTextAreaThemesAndLanguages(t *testing.T) {
 				t.Errorf("builtin theme %q missing", name)
 			}
 		}
-		custom := NewTextAreaTheme("custom", WithTextAreaThemeBaseStyle(rich.MustParseStyle("white on blue")))
+		custom := NewTextAreaTheme("custom", WithTextAreaThemeBaseStyle(richstyle.MustParseStyle("white on blue")))
 		ta.RegisterTheme(custom)
 		if _, ok := ta.AvailableThemes()["custom"]; !ok {
 			t.Errorf("custom theme not listed")
@@ -1596,14 +1602,14 @@ func TestTextAreaThemesAndLanguages(t *testing.T) {
 }
 
 func TestTextAreaThemeAPI(t *testing.T) {
-	base := rich.MustParseStyle("white on blue")
-	cursor := rich.MustParseStyle("black on yellow")
-	gutter := rich.MustParseStyle("#808080")
-	cursorLine := rich.MustParseStyle("on #111111")
-	cursorLineGutter := rich.MustParseStyle("bold")
-	bracket := rich.MustParseStyle("underline")
-	selection := rich.MustParseStyle("white on #333333")
-	syntax := map[string]rich.Style{"keyword": rich.MustParseStyle("bold red")}
+	base := richstyle.MustParseStyle("white on blue")
+	cursor := richstyle.MustParseStyle("black on yellow")
+	gutter := richstyle.MustParseStyle("#808080")
+	cursorLine := richstyle.MustParseStyle("on #111111")
+	cursorLineGutter := richstyle.MustParseStyle("bold")
+	bracket := richstyle.MustParseStyle("underline")
+	selection := richstyle.MustParseStyle("white on #333333")
+	syntax := map[string]richstyle.Style{"keyword": richstyle.MustParseStyle("bold red")}
 
 	theme := NewTextAreaTheme("my-theme",
 		WithTextAreaThemeBaseStyle(base),
@@ -1631,7 +1637,7 @@ func TestTextAreaThemeAPI(t *testing.T) {
 		t.Errorf("clone syntax styles missing")
 	}
 	// Mutating the clone must not affect the original.
-	*clone.BaseStyle = rich.MustParseStyle("bold")
+	*clone.BaseStyle = richstyle.MustParseStyle("bold")
 	if (theme.BaseStyle.Bold != nil && *theme.BaseStyle.Bold) || clone.BaseStyle.Bold == nil || !*clone.BaseStyle.Bold {
 		t.Errorf("clone base style aliased original")
 	}
@@ -2136,7 +2142,7 @@ func TestTextAreaClipboardActions(t *testing.T) {
 	// No selection: ActionCopy returns SkipAction.
 	_ = ta.SetSelection(TextAreaSelectionCursor(taLoc(0, 0)))
 	err := ta.ActionCopy()
-	if _, ok := errors.AsType[*SkipAction](err); !ok {
+	if _, ok := errors.AsType[*txbinding.SkipAction](err); !ok {
 		t.Errorf("ActionCopy with no selection = %T, want *SkipAction", err)
 	}
 	// Cut with selection removes it.
@@ -2531,7 +2537,7 @@ func ptrLoc(column int) *Location {
 	return &location
 }
 
-func taStripSegments(strip *Strip) []string {
+func taStripSegments(strip *txrender.Strip) []string {
 	if strip == nil {
 		return nil
 	}
@@ -2546,7 +2552,7 @@ func taStripSegments(strip *Strip) []string {
 	return parts
 }
 
-func taRequireStrip(t *testing.T, got *Strip, wantText string, wantLen int, wantSegments []string) {
+func taRequireStrip(t *testing.T, got *txrender.Strip, wantText string, wantLen int, wantSegments []string) {
 	t.Helper()
 	if got == nil {
 		t.Errorf("strip is nil, want %q", wantText)
@@ -2897,7 +2903,7 @@ func TestTextAreaRendering(t *testing.T) {
 	t.Run("render lines applies css and crops", func(t *testing.T) {
 		ta := NewTextArea("hello\nworld")
 		taRunApp(t, []any{ta}, func(app *taTestApp, pilot *Pilot) {
-			strips := ta.RenderLines(Region{X: 0, Y: 0, Width: 80, Height: 24})
+			strips := ta.RenderLines(txgeom.Region{X: 0, Y: 0, Width: 80, Height: 24})
 			if len(strips) == 0 {
 				t.Fatalf("RenderLines returned no strips")
 			}
@@ -2999,16 +3005,16 @@ func TestTextAreaSyntaxHighlighting(t *testing.T) {
 		}
 		ta := NewTextArea("αβ foo\nline2")
 		theme := NewTextAreaTheme("syntax-test",
-			WithTextAreaThemeBaseStyle(rich.MustParseStyle("#ffffff on #000000")),
-			WithTextAreaThemeCursorStyle(rich.MustParseStyle("#000000 on #ffffff")),
-			WithTextAreaThemeCursorLineStyle(rich.MustParseStyle("on #000000")),
-			WithTextAreaThemeSelectionStyle(rich.MustParseStyle("on #000000")),
-			WithTextAreaThemeBracketMatchingStyle(rich.MustParseStyle("bold")),
-			WithTextAreaThemeGutterStyle(rich.MustParseStyle("#808080 on #000000")),
-			WithTextAreaThemeCursorLineGutterStyle(rich.MustParseStyle("bold #ffffff on #000000")),
-			WithTextAreaThemeSyntaxStyles(map[string]rich.Style{
-				"keyword": rich.MustParseStyle("bold red"),
-				"greek":   rich.MustParseStyle("italic blue"),
+			WithTextAreaThemeBaseStyle(richstyle.MustParseStyle("#ffffff on #000000")),
+			WithTextAreaThemeCursorStyle(richstyle.MustParseStyle("#000000 on #ffffff")),
+			WithTextAreaThemeCursorLineStyle(richstyle.MustParseStyle("on #000000")),
+			WithTextAreaThemeSelectionStyle(richstyle.MustParseStyle("on #000000")),
+			WithTextAreaThemeBracketMatchingStyle(richstyle.MustParseStyle("bold")),
+			WithTextAreaThemeGutterStyle(richstyle.MustParseStyle("#808080 on #000000")),
+			WithTextAreaThemeCursorLineGutterStyle(richstyle.MustParseStyle("bold #ffffff on #000000")),
+			WithTextAreaThemeSyntaxStyles(map[string]richstyle.Style{
+				"keyword": richstyle.MustParseStyle("bold red"),
+				"greek":   richstyle.MustParseStyle("italic blue"),
 			}),
 		)
 		ta.RegisterTheme(theme)
@@ -3962,7 +3968,7 @@ func TestTextAreaMouse(t *testing.T) {
 			target := ta.GetTargetDocumentLocation(event)
 			expectedX := event.X - ta.GutterWidth() - gutter.Left
 			expectedY := event.Y - gutter.Top
-			if target != ta.WrappedDocument.OffsetToLocation(Offset{X: expectedX, Y: expectedY}) {
+			if target != ta.WrappedDocument.OffsetToLocation(txgeom.Offset{X: expectedX, Y: expectedY}) {
 				t.Errorf("GetTargetDocumentLocation = %v", target)
 			}
 		})
@@ -4112,7 +4118,7 @@ func TestTextAreaFocusAndCursor(t *testing.T) {
 			// ScrollCursorVisible without a cursor returns zero offset.
 			_ = ta.SetReadOnly(true)
 			_ = ta.SetShowCursor(false)
-			if got := ta.ScrollCursorVisible(); got != (Offset{}) {
+			if got := ta.ScrollCursorVisible(); got != (txgeom.Offset{}) {
 				t.Errorf("ScrollCursorVisible without cursor = %+v", got)
 			}
 		})
@@ -4224,12 +4230,12 @@ func TestTextAreaThemeCoverageBranches(t *testing.T) {
 		if bare.taThemeConfigured("base_style") {
 			t.Errorf("bare theme should not report configured attributes")
 		}
-		bare.setConfiguredStyle("base_style", rich.MustParseStyle("red"))
+		bare.setConfiguredStyle("base_style", richstyle.MustParseStyle("red"))
 		if !bare.taThemeConfigured("base_style") || bare.BaseStyle == nil {
 			t.Errorf("bare theme setConfiguredStyle failed: %+v", bare)
 		}
 		unknown := &TextAreaTheme{}
-		unknown.setConfiguredStyle("not-a-field", rich.MustParseStyle("red"))
+		unknown.setConfiguredStyle("not-a-field", richstyle.MustParseStyle("red"))
 		if unknown.BaseStyle != nil || !unknown.taThemeConfigured("not-a-field") {
 			t.Errorf("unknown configured style should only be marked: %+v", unknown)
 		}
@@ -4252,7 +4258,7 @@ func TestTextAreaThemeCoverageBranches(t *testing.T) {
 			t.Errorf("invalid rich color = %v, want nil", color)
 		}
 
-		fallback := Color{R: 1, G: 2, B: 3, A: 4}
+		fallback := txcolor.Color{R: 1, G: 2, B: 3, A: 4}
 		if got := taColorFromThemeString("", fallback); got != fallback {
 			t.Errorf("empty theme color = %+v, want fallback", got)
 		}
@@ -4268,7 +4274,7 @@ func TestTextAreaThemeCoverageBranches(t *testing.T) {
 		ta := NewTextArea("")
 		theme := NewTextAreaTheme("fallback")
 		theme.ApplyCSS(ta)
-		styles := map[string]*rich.Style{
+		styles := map[string]*richstyle.Style{
 			"base":             theme.BaseStyle,
 			"gutter":           theme.GutterStyle,
 			"cursor":           theme.CursorStyle,
@@ -4503,7 +4509,7 @@ func TestTextAreaDocumentCoverageBranches(t *testing.T) {
 			t.Errorf("offsetToLineInfoAt(0) = (%d, %d, %v)", row, section, ok)
 		}
 		empty := &WrappedDocument{width: 2}
-		if loc := empty.OffsetToLocation(Offset{X: 1, Y: 1}); loc != (Location{}) {
+		if loc := empty.OffsetToLocation(txgeom.Offset{X: 1, Y: 1}); loc != (Location{}) {
 			t.Errorf("empty offsetToLineInfo OffsetToLocation = %+v", loc)
 		}
 	})
@@ -4563,7 +4569,7 @@ func TestTextAreaOptionsAndInitCoverage(t *testing.T) {
 			t.Errorf("textAreaReactiveHost(nil, nil) = %v, want nil", host)
 		}
 
-		reactive := NewReactive[int](0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive[int](0, txreactive.WithReactiveInit(false))
 		taRequirePanic(t, "mustBindReactive nil host", func() {
 			ta.mustBindReactive(nil, reactive, "name")
 		})
@@ -4586,8 +4592,8 @@ func TestTextAreaMiscCoverageBranches(t *testing.T) {
 	t.Run("placeholder truthiness", func(t *testing.T) {
 		ta := NewTextArea("")
 		nonEmptyContent := NewContent("x")
-		nonEmptyText := rich.NewText("x")
-		emptyText := rich.NewText("")
+		nonEmptyText := richcore.NewText("x")
+		emptyText := richcore.NewText("")
 		cases := []struct {
 			value any
 			want  bool
@@ -4598,7 +4604,7 @@ func TestTextAreaMiscCoverageBranches(t *testing.T) {
 			{(*Content)(nil), false},
 			{nonEmptyContent, true},
 			{*nonEmptyContent, true},
-			{(*rich.Text)(nil), false},
+			{(*richcore.Text)(nil), false},
 			{nonEmptyText, true},
 			{emptyText, false},
 			{123, true},
@@ -4702,7 +4708,7 @@ func TestTextAreaMiscCoverageBranches(t *testing.T) {
 		ta := NewTextArea("")
 		ta.RefreshRegions(nil)
 		ta.WatchSoftWrap()
-		ta.setAppCursorPosition(Offset{X: 1, Y: 2})
+		ta.setAppCursorPosition(txgeom.Offset{X: 1, Y: 2})
 		ta.appClearSelection()
 		ta.appCopyToClipboard("text")
 		if got := ta.appClipboard(); got != "" {
@@ -4710,10 +4716,10 @@ func TestTextAreaMiscCoverageBranches(t *testing.T) {
 		}
 
 		var nilApp *App
-		nilApp.textAreaSetCursorPosition(Offset{X: 1, Y: 1})
+		nilApp.textAreaSetCursorPosition(txgeom.Offset{X: 1, Y: 1})
 		app := &App{}
-		app.textAreaSetCursorPosition(Offset{X: 3, Y: 4})
-		if app.cursorPosition != (Offset{X: 3, Y: 4}) {
+		app.textAreaSetCursorPosition(txgeom.Offset{X: 3, Y: 4})
+		if app.cursorPosition != (txgeom.Offset{X: 3, Y: 4}) {
 			t.Errorf("app cursor position = %+v", app.cursorPosition)
 		}
 		taRunApp(t, []any{NewTextArea("x")}, func(app *taTestApp, pilot *Pilot) {

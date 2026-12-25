@@ -3,7 +3,8 @@ package textual
 import (
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txselection "github.com/chhongzh/go-textualize/selection"
@@ -83,18 +84,18 @@ func (d *DigitsWidget) Update(value string) {
 // method, defaulting to left for non-horizontal alignment values (Python:
 // `align = "left" if text_align not in {"left", "center", "right"} else
 // text_align`).
-func (d *DigitsWidget) digitAlignMethod() rich.AlignMethod {
+func (d *DigitsWidget) digitAlignMethod() richgeometry.AlignMethod {
 	styles := d.Styles()
 	if styles == nil {
-		return rich.AlignLeft
+		return richgeometry.AlignLeft
 	}
 	switch styles.TextAlign() {
 	case txcsstypes.TextAlignCenter:
-		return rich.AlignCenter
+		return richgeometry.AlignCenter
 	case txcsstypes.TextAlignRight:
-		return rich.AlignRight
+		return richgeometry.AlignRight
 	default:
-		return rich.AlignLeft
+		return richgeometry.AlignLeft
 	}
 }
 
@@ -107,7 +108,7 @@ func (d *DigitsWidget) Render() any {
 		}
 	}
 	digits := NewDigits(d.value, richStyle)
-	return rich.NewAlign(digits, d.digitAlignMethod(), rich.WithAlignStyle(richStyle))
+	return richalign.NewAlign(digits, d.digitAlignMethod(), richalign.WithAlignStyle(richStyle))
 }
 
 // GetContentWidth returns the optimal width of the digits content (Python's

@@ -15,7 +15,8 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
 // ---------------------------------------------------------------------------
@@ -328,8 +329,8 @@ func woNewSnapshotApp(items ...any) *woSnapshotApp {
 		WithAppTitle("Oracle"),
 		WithAppEnableCommandPalette(false),
 		WithAppBindings(
-			NewBinding("a", "alpha", WithBindingDescription("Alpha")),
-			NewBinding("b", "beta", WithBindingDescription("Beta")),
+			txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
+			txbinding.NewBinding("b", "beta", txbinding.WithBindingDescription("Beta")),
 		),
 	)
 	return app
@@ -388,18 +389,18 @@ func woStyledExport(compositor *Compositor, app *App, width, height int) (string
 	if err != nil {
 		return "", err
 	}
-	console := rich.NewConsole(
-		rich.WithWidth(width),
-		rich.WithHeight(height),
-		rich.WithFile(&bytes.Buffer{}),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem("truecolor"),
-		rich.WithRecord(true),
-		rich.WithLegacyWindows(false),
-		rich.WithSafeBox(false),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(width),
+		richconsole.WithHeight(height),
+		richconsole.WithFile(&bytes.Buffer{}),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithRecord(true),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithSafeBox(false),
 	)
 	console.Print(update)
-	return console.ExportText(rich.WithExportTextClear(true), rich.WithExportTextStyles(true)), nil
+	return console.ExportText(richconsole.WithExportTextClear(true), richconsole.WithExportTextStyles(true)), nil
 }
 
 // woSnapshotRun runs one scenario in Go and captures its snapshot.

@@ -15,7 +15,13 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richpretty "github.com/chhongzh/go-rich/pretty"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -49,7 +55,7 @@ type wllApp struct {
 	App
 
 	widgets     []any
-	bindings    []BindingType
+	bindings    []txbinding.BindingType
 	onMount     func()
 	onReady     func()
 	checkAction func(action string) *bool
@@ -76,9 +82,9 @@ func wllNewApp(widgets ...any) *wllApp {
 
 func (a *wllApp) Compose() []any { return a.widgets }
 
-func (a *wllApp) DOMBindings() []BindingType {
+func (a *wllApp) DOMBindings() []txbinding.BindingType {
 	if a.bindings != nil {
-		return append([]BindingType(nil), a.bindings...)
+		return append([]txbinding.BindingType(nil), a.bindings...)
 	}
 	return AppDefaultBindings()
 }
@@ -216,7 +222,7 @@ func wllContentPlain(content any) string {
 		return value.Plain()
 	case string:
 		return value
-	case *rich.Text:
+	case *richcore.Text:
 		if value == nil {
 			return "<nil>"
 		}
@@ -980,12 +986,12 @@ func TestWLLLogClearSelectionAndStyleUpdate(t *testing.T) {
 		}
 		wllPump(t, pilot, app.Screen(), func() {
 			log.WriteLines([]string{"ab", "cd"})
-			text, ending := log.GetSelection(SelectAll)
+			text, ending := log.GetSelection(txselection.SelectAll)
 			if text != "ab\ncd" || ending != "\n" {
 				t.Errorf("GetSelection = (%q, %q), want (%q, %q)", text, ending, "ab\ncd", "\n")
 			}
 			// Selection changes and style updates refresh without panicking.
-			selection := SelectAll
+			selection := txselection.SelectAll
 			log.SelectionUpdated(&selection)
 			log.SelectionUpdated(nil)
 			log.NotifyStyleUpdate()
@@ -1097,7 +1103,7 @@ func TestWLLRichLogMakeRenderableTable(t *testing.T) {
 
 	// Tabs are expanded on Text renderables.
 	renderable := plainLog.MakeRenderable("\tfoo")
-	text, ok := renderable.(*rich.Text)
+	text, ok := renderable.(*richcore.Text)
 	if !ok {
 		t.Fatalf("MakeRenderable(\\tfoo) = %T, want *rich.Text", renderable)
 	}
@@ -1106,27 +1112,27 @@ func TestWLLRichLogMakeRenderableTable(t *testing.T) {
 	}
 	// Markup disabled treats markup literally.
 	literal := plainLog.MakeRenderable("[bold]hi[/bold]")
-	if text, ok := literal.(*rich.Text); !ok || text.Plain() != "[bold]hi[/bold]" {
+	if text, ok := literal.(*richcore.Text); !ok || text.Plain() != "[bold]hi[/bold]" {
 		t.Errorf("markup-disabled renderable = %T %q", literal, wllContentPlain(literal))
 	}
 	// Markup enabled parses tags.
 	markup := NewRichLog(WithRichLogMarkup(true))
-	if parsed, ok := markup.MakeRenderable("[bold]hi[/bold]").(*rich.Text); !ok || parsed.Plain() != "hi" {
+	if parsed, ok := markup.MakeRenderable("[bold]hi[/bold]").(*richcore.Text); !ok || parsed.Plain() != "hi" {
 		t.Errorf("markup renderable = %T", markup.MakeRenderable("[bold]hi[/bold]"))
 	}
 	// Non-renderable values become rich Pretty.
-	if pretty := plainLog.MakeRenderable(12345); reflect.TypeOf(pretty) != reflect.TypeOf(rich.NewPretty(0)) {
+	if pretty := plainLog.MakeRenderable(12345); reflect.TypeOf(pretty) != reflect.TypeOf(richpretty.NewPretty(0)) {
 		t.Errorf("MakeRenderable(12345) = %T, want *rich.Pretty", pretty)
 	}
 	// Existing rich.Text is expanded in place / returned.
-	input := rich.NewText("\tbar")
-	if expanded, ok := plainLog.MakeRenderable(input).(*rich.Text); !ok || expanded.Plain() != "        bar" {
+	input := richcore.NewText("\tbar")
+	if expanded, ok := plainLog.MakeRenderable(input).(*richcore.Text); !ok || expanded.Plain() != "        bar" {
 		t.Errorf("Text input renderable = %T %q", plainLog.MakeRenderable(input), wllContentPlain(plainLog.MakeRenderable(input)))
 	}
 	// Highlight adds spans to text.
 	highlighted := NewRichLog(WithRichLogHighlight(true))
 	highlightedRenderable := highlighted.MakeRenderable("value 123")
-	if hl, ok := highlightedRenderable.(*rich.Text); !ok || len(hl.Spans()) == 0 {
+	if hl, ok := highlightedRenderable.(*richcore.Text); !ok || len(hl.Spans()) == 0 {
 		t.Errorf("highlighted renderable spans = %v, want non-empty", hl.Spans())
 	}
 }
@@ -1136,12 +1142,12 @@ func TestWLLRichLogDeferredWritesAndResize(t *testing.T) {
 	// Before mount, writes are deferred and the content width falls back to the
 	// container width.
 	rlog.Write("before mount")
-	second := rich.NewText("second")
+	second := richcore.NewText("second")
 	rlog.Write(second, WithRichLogWriteWidth(12))
 	if rlog.LineCount() != 0 {
 		t.Errorf("LineCount before mount = %d, want 0 (deferred)", rlog.LineCount())
 	}
-	if got := rlog.GetContentWidth(Size{Width: 20, Height: 5}, Size{}); got != 20 {
+	if got := rlog.GetContentWidth(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{}); got != 20 {
 		t.Errorf("GetContentWidth before resize = %d, want 20", got)
 	}
 	// Clear before mount also clears deferred renders.
@@ -1173,7 +1179,7 @@ func TestWLLRichLogDeferredWritesAndResize(t *testing.T) {
 			if lines[1].CellLength() != 12 {
 				t.Errorf("deferred line 1 cell length = %d, want 12", lines[1].CellLength())
 			}
-			if got := rlog.GetContentWidth(Size{Width: 20, Height: 5}, Size{}); got != rlog.VirtualSize().Width {
+			if got := rlog.GetContentWidth(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{}); got != rlog.VirtualSize().Width {
 				t.Errorf("GetContentWidth after resize = %d, want virtual width %d", got, rlog.VirtualSize().Width)
 			}
 			if cleared.LineCount() != 0 {
@@ -1540,7 +1546,7 @@ func TestWLLProgressBarOptionsAndPositionalTotal(t *testing.T) {
 	if defaultPB.DOMCSSTypeName() != "ProgressBar" || defaultPB.DOMCanFocus() {
 		t.Errorf("ProgressBar DOM config unexpected")
 	}
-	gradient, err := GradientFromStrings([]string{"red", "blue"})
+	gradient, err := txcolor.GradientFromStrings([]string{"red", "blue"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1548,7 +1554,7 @@ func TestWLLProgressBarOptionsAndPositionalTotal(t *testing.T) {
 	if pb.Gradient() != gradient {
 		t.Errorf("Gradient() = %p, want %p", pb.Gradient(), gradient)
 	}
-	other, err := GradientFromStrings([]string{"green", "yellow"})
+	other, err := txcolor.GradientFromStrings([]string{"green", "yellow"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1738,7 +1744,7 @@ func TestWLLProgressBarBarRenderingAndValidation(t *testing.T) {
 				wllWantFloat(t, fmt.Sprintf("validated percentage(%v)", tc.input), bar.Percentage(), tc.want)
 			}
 			// Gradient is passed through to the Bar renderable.
-			gradient, err := GradientFromStrings([]string{"red", "blue"})
+			gradient, err := txcolor.GradientFromStrings([]string{"red", "blue"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1769,7 +1775,7 @@ func TestWLLProgressBarBarRenderingAndValidation(t *testing.T) {
 
 	// Indeterminate rendering with animation disabled spans the full width.
 	noAnimBar := NewProgressBarBar()
-	noAnimApp := wllNewConfiguredApp([]any{noAnimBar}, WithAppCSS("Bar { width: 20; }"), WithAppAnimationLevel(AnimationLevelNone))
+	noAnimApp := wllNewConfiguredApp([]any{noAnimBar}, WithAppCSS("Bar { width: 20; }"), WithAppAnimationLevel(txcontracts.AnimationLevelNone))
 	wllRunApp(t, noAnimApp, 40, 6, func(pilot *Pilot) error {
 		if err := wllPause(pilot); err != nil {
 			return err
@@ -1877,7 +1883,7 @@ func TestWLLProgressBarShowSubWidgetsTable(t *testing.T) {
 
 func TestWLLProgressBarChildrenSyncETAAndGradient(t *testing.T) {
 	clock := NewMockClock(0)
-	gradient, err := GradientFromStrings([]string{"red", "blue"})
+	gradient, err := txcolor.GradientFromStrings([]string{"red", "blue"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1964,7 +1970,7 @@ func TestWLLProgressBarChildrenSyncETAAndGradient(t *testing.T) {
 				t.Errorf("eta status after total nil = %q, want --:--:--", got)
 			}
 			// Gradient updates propagate to the existing bar child.
-			other, err := GradientFromStrings([]string{"green", "yellow"})
+			other, err := txcolor.GradientFromStrings([]string{"green", "yellow"})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -2013,14 +2019,14 @@ func TestWLLProgressBarSelectorsAreLinked(t *testing.T) {
 // Footer
 // ---------------------------------------------------------------------------
 
-func wllFooterBindings() []BindingType {
-	group := NewBindingGroup("Group", true)
-	return []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
-		NewBinding("b", "beta", WithBindingDescription("Beta")),
-		NewBinding("g", "gamma", WithBindingDescription("Gamma"), WithBindingGroup(group)),
-		NewBinding("h", "delta", WithBindingDescription("Delta"), WithBindingGroup(group)),
-		NewBinding("z", "epsilon", WithBindingDescription("Hidden"), WithBindingShow(false)),
+func wllFooterBindings() []txbinding.BindingType {
+	group := txbinding.NewBindingGroup("Group", true)
+	return []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
+		txbinding.NewBinding("b", "beta", txbinding.WithBindingDescription("Beta")),
+		txbinding.NewBinding("g", "gamma", txbinding.WithBindingDescription("Gamma"), txbinding.WithBindingGroup(group)),
+		txbinding.NewBinding("h", "delta", txbinding.WithBindingDescription("Delta"), txbinding.WithBindingGroup(group)),
+		txbinding.NewBinding("z", "epsilon", txbinding.WithBindingDescription("Hidden"), txbinding.WithBindingShow(false)),
 	}
 }
 
@@ -2324,10 +2330,10 @@ func TestWLLFooterCompactOptionAndOnMount(t *testing.T) {
 
 func TestWLLFooterDynamicBindingsRecompose(t *testing.T) {
 	footer := NewFooter()
-	app := &wllApp{widgets: []any{footer}, bindings: []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
-		NewBinding("b", "beta", WithBindingDescription("Beta")),
-		NewBinding("c", "gamma", WithBindingDescription("Gamma")),
+	app := &wllApp{widgets: []any{footer}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
+		txbinding.NewBinding("b", "beta", txbinding.WithBindingDescription("Beta")),
+		txbinding.NewBinding("c", "gamma", txbinding.WithBindingDescription("Gamma")),
 	}}
 	app.checkAction = func(action string) *bool {
 		switch action {
@@ -2399,9 +2405,9 @@ func TestWLLFooterDynamicBindingsRecompose(t *testing.T) {
 
 func TestWLLFooterKeyClickAndDisabledBell(t *testing.T) {
 	footer := NewFooter()
-	app := &wllApp{widgets: []any{footer}, bindings: []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
-		NewBinding("b", "beta", WithBindingDescription("Beta")),
+	app := &wllApp{widgets: []any{footer}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
+		txbinding.NewBinding("b", "beta", txbinding.WithBindingDescription("Beta")),
 	}}
 	app.checkAction = func(action string) *bool {
 		if action == "beta" {
@@ -2459,8 +2465,8 @@ func TestWLLFooterKeyClickAndDisabledBell(t *testing.T) {
 func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 	// Hidden via Footer.show_command_palette.
 	footer := NewFooter(WithFooterShowCommandPalette(false))
-	app := &wllApp{widgets: []any{footer}, bindings: []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
+	app := &wllApp{widgets: []any{footer}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
 	}}
 	app.Init(app)
 	wllRunApp(t, app, 50, 10, func(pilot *Pilot) error {
@@ -2481,8 +2487,8 @@ func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 
 	// App disables the command palette entirely.
 	footer2 := NewFooter()
-	app2 := &wllApp{widgets: []any{footer2}, bindings: []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
+	app2 := &wllApp{widgets: []any{footer2}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
 	}}
 	app2.Init(app2, WithAppEnableCommandPalette(false))
 	wllRunApp(t, app2, 50, 10, func(pilot *Pilot) error {
@@ -2500,8 +2506,8 @@ func TestWLLFooterCommandPaletteConfiguration(t *testing.T) {
 
 	// Custom command palette binding key.
 	footer3 := NewFooter()
-	app3 := &wllApp{widgets: []any{footer3}, bindings: []BindingType{
-		NewBinding("a", "alpha", WithBindingDescription("Alpha")),
+	app3 := &wllApp{widgets: []any{footer3}, bindings: []txbinding.BindingType{
+		txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha")),
 	}}
 	app3.Init(app3, WithAppCommandPaletteBinding("ctrl+backslash"))
 	wllRunApp(t, app3, 60, 10, func(pilot *Pilot) error {
@@ -2763,7 +2769,7 @@ func TestWLLHeaderClockOptionsAndRender(t *testing.T) {
 			if clock.DOMCSSTypeName() != "HeaderClock" || clock.DOMDefaultCSS() != HeaderClockDefaultCSS {
 				t.Errorf("HeaderClock DOM config unexpected")
 			}
-			rendered, ok := clock.Render().(*rich.Text)
+			rendered, ok := clock.Render().(*richcore.Text)
 			if !ok {
 				t.Fatalf("HeaderClock.Render() = %T, want *rich.Text", clock.Render())
 			}
@@ -2777,7 +2783,7 @@ func TestWLLHeaderClockOptionsAndRender(t *testing.T) {
 			if clock.TimeFormat() != "%Y" {
 				t.Errorf("clock time format after SetTimeFormat = %q, want %%Y", clock.TimeFormat())
 			}
-			yearRendered := clock.Render().(*rich.Text).Plain()
+			yearRendered := clock.Render().(*richcore.Text).Plain()
 			if yearRendered != thisYear {
 				t.Errorf("clock render with %%Y = %q, want %q", yearRendered, thisYear)
 			}
@@ -2799,7 +2805,7 @@ func TestWLLHeaderClockOptionsAndRender(t *testing.T) {
 	if clock.TimeFormat() != "%Y" {
 		t.Errorf("standalone clock TimeFormat = %q, want %%Y", clock.TimeFormat())
 	}
-	if rendered, ok := clock.Render().(*rich.Text); !ok || rendered.Plain() != thisYear {
+	if rendered, ok := clock.Render().(*richcore.Text); !ok || rendered.Plain() != thisYear {
 		t.Errorf("standalone clock render = %T %q, want year %q", clock.Render(), wllContentPlain(clock.Render()), thisYear)
 	}
 	space := NewHeaderClockSpace()

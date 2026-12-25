@@ -4,7 +4,11 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richbox "github.com/chhongzh/go-rich/box"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	richtable "github.com/chhongzh/go-rich/table"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
@@ -206,17 +210,17 @@ func (b *BindingsTable) activeBindingsOrdered() []txbinding.ActiveBinding {
 
 // bindingsTableRenderDescription renders the description text for a binding
 // (Python's BindingsTable.render_bindings_table.render_description).
-func bindingsTableRenderDescription(binding txbinding.Binding, descriptionStyle rich.Style) *rich.Text {
-	text, err := rich.TextFromMarkup(
+func bindingsTableRenderDescription(binding txbinding.Binding, descriptionStyle richstyle.Style) *richcore.Text {
+	text, err := richcore.TextFromMarkup(
 		binding.Description,
-		rich.WithTextEnd(""),
-		rich.WithTextStyle(descriptionStyle),
+		richcore.WithTextEnd(""),
+		richcore.WithTextStyle(descriptionStyle),
 	)
 	if err != nil || text == nil {
-		text = rich.NewText(
+		text = richcore.NewText(
 			binding.Description,
-			rich.WithTextEnd(""),
-			rich.WithTextStyle(descriptionStyle),
+			richcore.WithTextEnd(""),
+			richcore.WithTextStyle(descriptionStyle),
 		)
 	}
 	if binding.Tooltip != "" {
@@ -230,28 +234,28 @@ func bindingsTableRenderDescription(binding txbinding.Binding, descriptionStyle 
 
 // RenderBindingsTable renders a table with all the key bindings (Python's
 // BindingsTable.render_bindings_table).
-func (b *BindingsTable) RenderBindingsTable() *rich.Table {
+func (b *BindingsTable) RenderBindingsTable() *richtable.Table {
 	bindings := b.activeBindingsOrdered()
-	keyStyle := b.GetComponentRichStyle("bindings-table--key", rich.NullStyle())
-	dividerStyle := b.GetComponentRichStyle("bindings-table--divider", rich.NullStyle())
+	keyStyle := b.GetComponentRichStyle("bindings-table--key", richstyle.NullStyle())
+	dividerStyle := b.GetComponentRichStyle("bindings-table--divider", richstyle.NullStyle())
 
 	dividerStyles, dividerErr := b.GetComponentStyles("bindings-table--divider")
 	dividerTransparent := dividerErr != nil || dividerStyles == nil || dividerStyles.Color().A == 0
 
-	box := rich.HORIZONTALS
+	box := richbox.HORIZONTALS
 	if dividerTransparent {
-		box = rich.SIMPLE
+		box = richbox.SIMPLE
 	}
-	table := rich.NewTable(
-		rich.WithTablePadding([2]int{0, 0}),
-		rich.WithTableShowHeader(false),
-		rich.WithTableBox(box),
-		rich.WithTableBorderStyle(dividerStyle),
+	table := richtable.NewTable(
+		richtable.WithTablePadding([2]int{0, 0}),
+		richtable.WithTableShowHeader(false),
+		richtable.WithTableBox(box),
+		richtable.WithTableBorderStyle(dividerStyle),
 	)
-	table.AddColumn("", rich.WithColumnJustify(rich.JustifyRight))
+	table.AddColumn("", richtable.WithColumnJustify(richgeometry.JustifyRight))
 
-	headerStyle := b.GetComponentRichStyle("bindings-table--header", rich.NullStyle())
-	descriptionStyle := b.GetComponentRichStyle("bindings-table--description", rich.NullStyle())
+	headerStyle := b.GetComponentRichStyle("bindings-table--header", richstyle.NullStyle())
+	descriptionStyle := b.GetComponentRichStyle("bindings-table--description", richstyle.NullStyle())
 	app := b.App()
 
 	hasPreviousNamespace := false
@@ -270,7 +274,7 @@ func (b *BindingsTable) RenderBindingsTable() *rich.Table {
 		}
 
 		if title := bindingsTableGroupTitle(namespace); title != "" {
-			titleText := rich.NewText(title, rich.WithTextEnd(""))
+			titleText := richcore.NewText(title, richcore.WithTextEnd(""))
 			titleText.Stylize(headerStyle)
 			table.AddRow("", titleText)
 		}
@@ -306,7 +310,7 @@ func (b *BindingsTable) RenderBindingsTable() *rich.Table {
 			}
 			keysDisplay := strings.Join(keyDisplays, " ")
 			table.AddRow(
-				rich.NewText(keysDisplay, rich.WithTextStyle(keyStyle)),
+				richcore.NewText(keysDisplay, richcore.WithTextStyle(keyStyle)),
 				bindingsTableRenderDescription(binding, descriptionStyle),
 			)
 		}

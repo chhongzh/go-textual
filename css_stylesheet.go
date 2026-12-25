@@ -15,7 +15,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
@@ -74,9 +75,9 @@ func (e *StylesheetParseError) Unwrap() error {
 	return &e.StylesheetError
 }
 
-// Render implements rich.Renderable by rendering the stylesheet errors
+// Render implements richcore.Renderable by rendering the stylesheet errors
 // (Python's StylesheetParseError.__rich__).
-func (e *StylesheetParseError) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (e *StylesheetParseError) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	if e == nil || e.Errors == nil {
 		return nil
 	}
@@ -303,8 +304,8 @@ func (e *StylesheetErrors) String() string {
 }
 
 // helpIndentSegments prefixes every line of segments with prefix.
-func helpIndentSegments(segments []rich.Segment, prefix string) []rich.Segment {
-	var result []rich.Segment
+func helpIndentSegments(segments []richcore.Segment, prefix string) []richcore.Segment {
+	var result []richcore.Segment
 	atLineStart := true
 	for _, segment := range segments {
 		if segment.Control != nil {
@@ -314,52 +315,52 @@ func helpIndentSegments(segments []rich.Segment, prefix string) []rich.Segment {
 		parts := strings.Split(segment.Text, "\n")
 		for index, part := range parts {
 			if index > 0 {
-				result = append(result, rich.Segment{Text: "\n"})
+				result = append(result, richcore.Segment{Text: "\n"})
 				atLineStart = true
 			}
 			if part != "" {
 				if atLineStart {
-					result = append(result, rich.Segment{Text: prefix})
+					result = append(result, richcore.Segment{Text: prefix})
 					atLineStart = false
 				}
-				result = append(result, rich.Segment{Text: part, Style: segment.Style})
+				result = append(result, richcore.Segment{Text: part, Style: segment.Style})
 			}
 		}
 	}
 	return result
 }
 
-// Render implements rich.Renderable (Python's StylesheetErrors.__rich_console__).
+// Render implements richcore.Renderable (Python's StylesheetErrors.__rich_console__).
 //
 // rich's Panel, Syntax and Padding widgets are not yet part of go-rich, so the
 // title, source snippet and message are rendered directly instead of being
 // wrapped in a panel.
-func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (e *StylesheetErrors) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	if e == nil {
 		return nil
 	}
 	console = txcss.HelpConsole(console)
 	options = txcss.HelpNormalizeOptions(console, options)
 
-	var segments []rich.Segment
-	appendLine := func(line []rich.Segment) {
+	var segments []richcore.Segment
+	appendLine := func(line []richcore.Segment) {
 		segments = append(segments, line...)
-		segments = append(segments, rich.SegmentLine())
+		segments = append(segments, richcore.SegmentLine())
 	}
 
 	for _, ruleError := range e.Errors() {
 		lineNo, colNo, code := stylesheetErrorLocation(ruleError.Token)
 		pathString, widgetString := stylesheetErrorPath(ruleError.Token, lineNo, colNo)
-		segments = append(segments, rich.SegmentLine())
+		segments = append(segments, richcore.SegmentLine())
 
-		title := rich.NewText("Error at "+pathString+widgetString, rich.WithTextStyle("bold red"))
+		title := richcore.NewText("Error at "+pathString+widgetString, richcore.WithTextStyle("bold red"))
 		appendLine(console.Render(title, &options))
 
 		for _, line := range stylesheetSnippetLines(code, lineNo) {
-			appendLine(console.Render(rich.NewText(line), &options))
+			appendLine(console.Render(richcore.NewText(line), &options))
 		}
 
-		segments = append(segments, rich.SegmentLine())
+		segments = append(segments, richcore.SegmentLine())
 		switch message := ruleError.Message.(type) {
 		case *txcss.HelpText:
 			if message != nil {
@@ -374,13 +375,13 @@ func (e *StylesheetErrors) Render(console *rich.Console, options rich.ConsoleOpt
 		default:
 			text := stylesheetErrorMessageText(ruleError.Message)
 			for _, line := range strings.Split(text, "\n") {
-				appendLine(console.Render(rich.NewText("   "+line), &options))
+				appendLine(console.Render(richcore.NewText("   "+line), &options))
 			}
 		}
-		segments = append(segments, rich.SegmentLine())
+		segments = append(segments, richcore.SegmentLine())
 	}
 
-	segments = append(segments, rich.SegmentLine())
+	segments = append(segments, richcore.SegmentLine())
 	summary := txcss.HelpMarkupAndHighlight(e.summaryMarkup())
 	segments = append(segments, console.Render(summary, &options)...)
 	return segments

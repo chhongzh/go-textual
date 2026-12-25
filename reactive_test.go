@@ -9,7 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -28,9 +32,9 @@ type reactiveTestRefreshCall struct {
 }
 
 type reactiveTestHost struct {
-	ReactiveHostBase
+	txreactive.ReactiveHostBase
 
-	state       ReactiveState
+	state       txreactive.ReactiveState
 	hostName    string
 	initialized bool
 	closing     bool
@@ -41,7 +45,7 @@ type reactiveTestHost struct {
 	queued          []func()
 }
 
-var _ ReactiveHost = (*reactiveTestHost)(nil)
+var _ txreactive.ReactiveHost = (*reactiveTestHost)(nil)
 
 func newReactiveTestHost(name string) *reactiveTestHost {
 	host := &reactiveTestHost{hostName: name, initialized: true}
@@ -52,7 +56,7 @@ func (h *reactiveTestHost) ReactiveNodeName() string { return h.hostName }
 
 func (h *reactiveTestHost) ReactiveInitialized() bool { return h.initialized }
 
-func (h *reactiveTestHost) ReactiveState() *ReactiveState { return &h.state }
+func (h *reactiveTestHost) ReactiveState() *txreactive.ReactiveState { return &h.state }
 
 func (h *reactiveTestHost) ReactiveSetClass(add bool, classNames ...string) {
 	h.classCalls = append(h.classCalls, reactiveTestClassCall{
@@ -85,7 +89,7 @@ func (h *reactiveTestHost) drain() {
 	}
 }
 
-func bindReactive[T any](t *testing.T, host ReactiveHost, reactive *Reactive[T], name string) {
+func bindReactive[T any](t *testing.T, host txreactive.ReactiveHost, reactive *txreactive.Reactive[T], name string) {
 	t.Helper()
 	if err := reactive.Bind(host, name); err != nil {
 		t.Fatalf("Bind(%q): %v", name, err)
@@ -107,7 +111,7 @@ func recoverPanicValue(t *testing.T, fn func()) (recovered any) {
 
 func TestReactiveGetSetAndIdentity(t *testing.T) {
 	host := newReactiveTestHost("Counter")
-	reactive := NewReactive(0)
+	reactive := txreactive.NewReactive(0)
 
 	if reactive.IsBound() || reactive.IsInitialized() {
 		t.Fatalf("new reactive should be unbound and uninitialized")
@@ -157,18 +161,18 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 
 	t.Run("reactive defaults init true", func(t *testing.T) {
 		host := newReactiveTestHost("App")
-		reactive := NewReactive(5)
+		reactive := txreactive.NewReactive(5)
 		var calls []record
 		if err := reactive.Watch(func(old, next int) { calls = append(calls, record{old, next}) }); err != nil {
 			t.Fatal(err)
 		}
-		another := NewReactive(7)
+		another := txreactive.NewReactive(7)
 		var oneArg []int
 		if err := another.Watch(func(value int) { oneArg = append(oneArg, value) }); err != nil {
 			t.Fatal(err)
 		}
 		noArgs := 0
-		third := NewReactive(9)
+		third := txreactive.NewReactive(9)
 		if err := third.PrivateWatch(func() { noArgs++ }); err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +180,7 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 		bindReactive(t, host, another, "second")
 		bindReactive(t, host, third, "third")
 
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if !reflect.DeepEqual(calls, []record{{5, 5}}) {
 			t.Fatalf("init watcher calls = %+v, want one (5,5)", calls)
 		}
@@ -196,13 +200,13 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 
 	t.Run("descriptor defaults init false", func(t *testing.T) {
 		host := newReactiveTestHost("App")
-		reactive := NewReactiveDescriptor(5)
+		reactive := txreactive.NewReactiveDescriptor(5)
 		var calls []record
 		if err := reactive.Watch(func(old, next int) { calls = append(calls, record{old, next}) }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, reactive, "count")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if len(calls) != 0 {
 			t.Fatalf("init=false watcher should not run on initialize: %+v", calls)
 		}
@@ -227,13 +231,13 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 
 	t.Run("var defaults", func(t *testing.T) {
 		host := newReactiveTestHost("App")
-		reactive := NewVar(5)
+		reactive := txreactive.NewVar(5)
 		calls := 0
 		if err := reactive.Watch(func(value int) { calls++ }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, reactive, "count")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if calls != 1 {
 			t.Fatalf("var watcher init calls = %d, want 1", calls)
 		}
@@ -251,7 +255,7 @@ func TestReactiveInitFlagAndWatchers(t *testing.T) {
 
 func TestReactivePrivateAndPublicHooksOrder(t *testing.T) {
 	host := newReactiveTestHost("Order")
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	var events []string
 	if err := reactive.PrivateWatch(func(value int) { events = append(events, "private-watch") }); err != nil {
 		t.Fatal(err)
@@ -289,8 +293,8 @@ func TestReactivePrivateAndPublicHooksOrder(t *testing.T) {
 
 func TestReactiveAlwaysUpdate(t *testing.T) {
 	host := newReactiveTestHost("Always")
-	first := NewReactive("Darren", WithReactiveInit(false), WithReactiveAlwaysUpdate(true))
-	last := NewReactive("Burns", WithReactiveInit(false))
+	first := txreactive.NewReactive("Darren", txreactive.WithReactiveInit(false), txreactive.WithReactiveAlwaysUpdate(true))
+	last := txreactive.NewReactive("Burns", txreactive.WithReactiveInit(false))
 	var calls []string
 	if err := first.Watch(func(value string) { calls = append(calls, "first "+value) }); err != nil {
 		t.Fatal(err)
@@ -327,7 +331,7 @@ func TestReactiveAlwaysUpdate(t *testing.T) {
 
 func TestReactiveSliceEqualityAndMutate(t *testing.T) {
 	host := newReactiveTestHost("Lists")
-	names := NewReactive([]string{}, WithReactiveInit(false))
+	names := txreactive.NewReactive([]string{}, txreactive.WithReactiveInit(false))
 	var watched [][]string
 	if err := names.Watch(func(old, next []string) {
 		watched = append(watched, append([]string(nil), next...))
@@ -375,7 +379,7 @@ func TestReactiveSliceEqualityAndMutate(t *testing.T) {
 
 func TestReactiveMutateUninitialized(t *testing.T) {
 	host := newReactiveTestHost("Lists")
-	names := NewReactive([]string{}, WithReactiveInit(false))
+	names := txreactive.NewReactive([]string{}, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, names, "names")
 	if err := names.Mutate(); err == nil {
 		t.Fatalf("Mutate before initialization should error")
@@ -386,14 +390,14 @@ func TestReactiveComputeBehavior(t *testing.T) {
 	t.Run("compute and read-only", func(t *testing.T) {
 		host := newReactiveTestHost("Compute")
 		start := 0
-		count := NewVar(0)
-		double := NewVar(0)
+		count := txreactive.NewVar(0)
+		double := txreactive.NewVar(0)
 		if err := double.Compute(func() int { return start + count.Get()*2 }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, count, "count")
 		bindReactive(t, host, double, "count_double")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 
 		if got := double.Get(); got != 0 {
 			t.Fatalf("count_double = %d, want 0", got)
@@ -421,7 +425,7 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		if err == nil {
 			t.Fatalf("setting a computed reactive should fail")
 		}
-		var readOnly *ReactiveReadOnlyError
+		var readOnly *txreactive.ReactiveReadOnlyError
 		if !errors.As(err, &readOnly) {
 			t.Fatalf("error = %T %v, want *ReactiveReadOnlyError", err, err)
 		}
@@ -432,14 +436,14 @@ func TestReactiveComputeBehavior(t *testing.T) {
 
 	t.Run("first time set computes", func(t *testing.T) {
 		host := newReactiveTestHost("FirstTime")
-		number := NewReactive(1)
-		double := NewReactive(0)
+		number := txreactive.NewReactive(1)
+		double := txreactive.NewReactive(0)
 		if err := double.Compute(func() int { return number.Get() * 2 }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, number, "number")
 		bindReactive(t, host, double, "double_number")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if got := double.Get(); got != 2 {
 			t.Fatalf("double_number = %d, want 2", got)
 		}
@@ -449,8 +453,8 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		const oldValue = 5000
 		const newValue = 1000000
 		host := newReactiveTestHost("Order")
-		count := NewReactive(oldValue, WithReactiveInit(false))
-		countTimesTen := NewReactive(oldValue*10, WithReactiveInit(false))
+		count := txreactive.NewReactive(oldValue, txreactive.WithReactiveInit(false))
+		countTimesTen := txreactive.NewReactive(oldValue*10, txreactive.WithReactiveInit(false))
 		var calls []string
 		count.Validate(func(value int) int {
 			calls = append(calls, "validate "+itoa(value))
@@ -470,7 +474,7 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		}
 		bindReactive(t, host, count, "count")
 		bindReactive(t, host, countTimesTen, "count_times_ten")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		calls = nil
 
 		if err := count.Set(newValue); err != nil {
@@ -494,9 +498,9 @@ func TestReactiveComputeBehavior(t *testing.T) {
 
 	t.Run("watch computed attribute", func(t *testing.T) {
 		host := newReactiveTestHost("Calculator")
-		numbers := NewVar("0")
-		showAC := NewVar(true)
-		value := NewVar("")
+		numbers := txreactive.NewVar("0")
+		showAC := txreactive.NewVar(true)
+		value := txreactive.NewVar("")
 		if err := showAC.Compute(func() bool {
 			current := value.Get()
 			return (current == "" || current == "0") && numbers.Get() == "0"
@@ -510,7 +514,7 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		bindReactive(t, host, numbers, "numbers")
 		bindReactive(t, host, showAC, "show_ac")
 		bindReactive(t, host, value, "value")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 
 		if got := showAC.Get(); !got {
 			t.Fatalf("show_ac should start true")
@@ -541,14 +545,14 @@ func TestReactiveComputeBehavior(t *testing.T) {
 
 	t.Run("private compute and too many computes", func(t *testing.T) {
 		host := newReactiveTestHost("PrivateCompute")
-		base := NewVar(0, WithReactiveInit(false))
-		double := NewVar(0, WithReactiveInit(false))
+		base := txreactive.NewVar(0, txreactive.WithReactiveInit(false))
+		double := txreactive.NewVar(0, txreactive.WithReactiveInit(false))
 		if err := double.PrivateCompute(func() int { return 2 * base.Get() }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, base, "base")
 		bindReactive(t, host, double, "double")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if err := base.Set(5); err != nil {
 			t.Fatal(err)
 		}
@@ -557,7 +561,7 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		}
 
 		// Both public and private computes are rejected.
-		conflict := NewVar(0, WithReactiveInit(false))
+		conflict := txreactive.NewVar(0, txreactive.WithReactiveInit(false))
 		bindReactive(t, host, conflict, "counter")
 		if err := conflict.Compute(func() int { return 0 }); err != nil {
 			t.Fatal(err)
@@ -566,14 +570,14 @@ func TestReactiveComputeBehavior(t *testing.T) {
 		if err == nil {
 			t.Fatalf("expected TooManyComputesError")
 		}
-		var tooMany *TooManyComputesError
+		var tooMany *txreactive.TooManyComputesError
 		if !errors.As(err, &tooMany) {
 			t.Fatalf("error = %T, want *TooManyComputesError", err)
 		}
 		if err.Error() != "reactive 'counter' can't have two computes." {
 			t.Fatalf("message = %q", err.Error())
 		}
-		var reactiveErr *ReactiveError
+		var reactiveErr *txreactive.ReactiveError
 		if !errors.As(err, &reactiveErr) {
 			t.Fatalf("TooManyComputesError should unwrap to ReactiveError")
 		}
@@ -584,14 +588,14 @@ func TestReactiveComputeBehavior(t *testing.T) {
 
 	t.Run("compute option false skips global recompute", func(t *testing.T) {
 		host := newReactiveTestHost("NoCompute")
-		source := NewVar(1, WithReactiveCompute(false))
-		double := NewVar(0)
+		source := txreactive.NewVar(1, txreactive.WithReactiveCompute(false))
+		double := txreactive.NewVar(0)
 		if err := double.Compute(func() int { return source.Get() * 2 }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, host, source, "source")
 		bindReactive(t, host, double, "double")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if err := source.Set(5); err != nil {
 			t.Fatal(err)
 		}
@@ -604,7 +608,7 @@ func TestReactiveComputeBehavior(t *testing.T) {
 	})
 
 	t.Run("too many computes public then private before bind", func(t *testing.T) {
-		reactive := NewVar(0, WithReactiveInit(false))
+		reactive := txreactive.NewVar(0, txreactive.WithReactiveInit(false))
 		if err := reactive.PrivateCompute(func() int { return 1 }); err != nil {
 			t.Fatal(err)
 		}
@@ -637,7 +641,7 @@ func TestReactiveDefaultProviders(t *testing.T) {
 	t.Run("callable default is lazy and called once", func(t *testing.T) {
 		host := newReactiveTestHost("Callable")
 		calls := 0
-		reactive := NewReactiveFunc(func() int {
+		reactive := txreactive.NewReactiveFunc(func() int {
 			calls++
 			return 123
 		})
@@ -666,13 +670,13 @@ func TestReactiveDefaultProviders(t *testing.T) {
 
 	t.Run("initialize receives host", func(t *testing.T) {
 		host := newReactiveTestHost("InitializeHost")
-		var received ReactiveHost
-		reactive := NewReactiveInitialize(NewInitialize(func(h ReactiveHost) []string {
+		var received txreactive.ReactiveHost
+		reactive := txreactive.NewReactiveInitialize(txreactive.NewInitialize(func(h txreactive.ReactiveHost) []string {
 			received = h
 			return []string{"foo", "bar", "baz", h.ReactiveNodeName()}
 		}))
 		bindReactive(t, host, reactive, "names")
-		InitializeReactives(host)
+		txreactive.InitializeReactives(host)
 		if received != host {
 			t.Fatalf("Initialize callback received %v, want host", received)
 		}
@@ -685,7 +689,7 @@ func TestReactiveDefaultProviders(t *testing.T) {
 	t.Run("initialize called lazily on get", func(t *testing.T) {
 		host := newReactiveTestHost("Lazy")
 		calls := 0
-		reactive := NewReactiveInitialize(NewInitialize(func(h ReactiveHost) int {
+		reactive := txreactive.NewReactiveInitialize(txreactive.NewInitialize(func(h txreactive.ReactiveHost) int {
 			calls++
 			return 5
 		}))
@@ -704,22 +708,22 @@ func TestReactiveDefaultProviders(t *testing.T) {
 
 	t.Run("nil initialize callback returns zero", func(t *testing.T) {
 		host := newReactiveTestHost("Nil")
-		reactive := NewReactiveInitialize(Initialize[int]{})
+		reactive := txreactive.NewReactiveInitialize(txreactive.Initialize[int]{})
 		bindReactive(t, host, reactive, "number")
 		if got := reactive.Get(); got != 0 {
 			t.Fatalf("Get = %d, want 0", got)
 		}
-		if got := (Initialize[string]{}).Resolve(host); got != "" {
+		if got := (txreactive.Initialize[string]{}).Resolve(host); got != "" {
 			t.Fatalf("Resolve zero = %q", got)
 		}
 	})
 
 	t.Run("descriptor and var provider variants", func(t *testing.T) {
 		host := newReactiveTestHost("Variants")
-		descriptor := NewReactiveDescriptorFunc(func() int { return 2 }, WithReactiveInit(false))
-		descriptorInit := NewReactiveDescriptorInitialize(NewInitialize(func(h ReactiveHost) string { return "desc" }), WithReactiveInit(false))
-		varFunc := NewVarFunc(func() int { return 3 })
-		varInit := NewVarInitialize(NewInitialize(func(h ReactiveHost) int { return 4 }))
+		descriptor := txreactive.NewReactiveDescriptorFunc(func() int { return 2 }, txreactive.WithReactiveInit(false))
+		descriptorInit := txreactive.NewReactiveDescriptorInitialize(txreactive.NewInitialize(func(h txreactive.ReactiveHost) string { return "desc" }), txreactive.WithReactiveInit(false))
+		varFunc := txreactive.NewVarFunc(func() int { return 3 })
+		varInit := txreactive.NewVarInitialize(txreactive.NewInitialize(func(h txreactive.ReactiveHost) int { return 4 }))
 		bindReactive(t, host, descriptor, "descriptor")
 		bindReactive(t, host, descriptorInit, "descriptor_init")
 		bindReactive(t, host, varFunc, "var_func")
@@ -741,7 +745,7 @@ func TestReactiveDefaultProviders(t *testing.T) {
 
 func TestReactiveToggleClass(t *testing.T) {
 	host := newReactiveTestHost("Toggle")
-	reactive := NewReactive(0, WithReactiveToggleClass("active -on"), WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveToggleClass("active -on"), txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "count")
 
 	if err := reactive.Set(1); err != nil {
@@ -769,11 +773,11 @@ func TestReactiveToggleClass(t *testing.T) {
 
 	// Toggle class is applied on initialization too.
 	initHost := newReactiveTestHost("ToggleInit")
-	flag := NewReactive(false, WithReactiveToggleClass("on"))
-	second := NewReactive("yes", WithReactiveToggleClass("present"))
+	flag := txreactive.NewReactive(false, txreactive.WithReactiveToggleClass("on"))
+	second := txreactive.NewReactive("yes", txreactive.WithReactiveToggleClass("present"))
 	bindReactive(t, initHost, flag, "flag")
 	bindReactive(t, initHost, second, "second")
-	InitializeReactives(initHost)
+	txreactive.InitializeReactives(initHost)
 	wantInitCalls := []reactiveTestClassCall{
 		{add: false, classes: []string{"on"}},
 		{add: true, classes: []string{"present"}},
@@ -814,7 +818,7 @@ func TestReactiveTruthiness(t *testing.T) {
 		{struct{}{}, true},
 	}
 	for index, test := range tests {
-		if got := reactiveTruthy(test.value); got != test.want {
+		if got := txreactive.ReactiveTruthy(test.value); got != test.want {
 			t.Errorf("case %d: reactiveTruthy(%#v) = %v, want %v", index, test.value, got, test.want)
 		}
 	}
@@ -823,7 +827,7 @@ func TestReactiveTruthiness(t *testing.T) {
 func TestReactiveRefreshFlags(t *testing.T) {
 	t.Run("default reactive refreshes repaint", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -836,7 +840,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 	t.Run("layout and repaint flags", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewReactive(0, WithReactiveInit(false), WithReactiveLayout(true))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveLayout(true))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -849,7 +853,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 	t.Run("recompose flag", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewReactive(0, WithReactiveInit(false), WithReactiveRecompose(true), WithReactiveRepaint(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveRecompose(true), txreactive.WithReactiveRepaint(false))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -862,7 +866,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 	t.Run("no flags means no refresh", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewReactive(0, WithReactiveInit(false), WithReactiveRepaint(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveRepaint(false))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -874,7 +878,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 	t.Run("bindings refresh", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewReactive(0, WithReactiveInit(false), WithReactiveBindings(true), WithReactiveRepaint(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveBindings(true), txreactive.WithReactiveRepaint(false))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -892,7 +896,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 	t.Run("var with bindings refreshes bindings only", func(t *testing.T) {
 		host := newReactiveTestHost("Refresh")
-		reactive := NewVar(0, WithReactiveInit(false), WithReactiveBindings(true))
+		reactive := txreactive.NewVar(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveBindings(true))
 		bindReactive(t, host, reactive, "value")
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
@@ -905,7 +909,7 @@ func TestReactiveRefreshFlags(t *testing.T) {
 
 func TestReactiveSetRaw(t *testing.T) {
 	host := newReactiveTestHost("Raw")
-	reactive := NewReactive(0, WithReactiveInit(false))
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	calls := 0
 	if err := reactive.Watch(func(int) { calls++ }); err != nil {
 		t.Fatal(err)
@@ -920,7 +924,7 @@ func TestReactiveSetRaw(t *testing.T) {
 	if calls != 0 || len(host.refreshCalls) != 0 {
 		t.Fatalf("SetRaw should not watch/refresh: calls=%d refresh=%+v", calls, host.refreshCalls)
 	}
-	unbound := NewReactive(0)
+	unbound := txreactive.NewReactive(0)
 	if err := unbound.SetRaw(1); err == nil {
 		t.Fatalf("SetRaw on unbound reactive should error")
 	}
@@ -930,10 +934,10 @@ func TestReactiveErrors(t *testing.T) {
 	t.Run("get on uninitialized host panics", func(t *testing.T) {
 		host := newReactiveTestHost("Broken")
 		host.initialized = false
-		reactive := NewReactive(1)
+		reactive := txreactive.NewReactive(1)
 		bindReactive(t, host, reactive, "foo")
 		recovered := recoverPanicValue(t, func() { _ = reactive.Get() })
-		reactiveErr, ok := recovered.(*ReactiveError)
+		reactiveErr, ok := recovered.(*txreactive.ReactiveError)
 		if !ok {
 			t.Fatalf("recovered %T (%v), want *ReactiveError", recovered, recovered)
 		}
@@ -946,13 +950,13 @@ func TestReactiveErrors(t *testing.T) {
 	t.Run("set on uninitialized host errors", func(t *testing.T) {
 		host := newReactiveTestHost("Broken")
 		host.initialized = false
-		reactive := NewReactive(1)
+		reactive := txreactive.NewReactive(1)
 		bindReactive(t, host, reactive, "foo")
 		err := reactive.Set(2)
 		if err == nil {
 			t.Fatalf("expected error")
 		}
-		var reactiveErr *ReactiveError
+		var reactiveErr *txreactive.ReactiveError
 		if !errors.As(err, &reactiveErr) {
 			t.Fatalf("error = %T, want *ReactiveError", err)
 		}
@@ -963,9 +967,9 @@ func TestReactiveErrors(t *testing.T) {
 	})
 
 	t.Run("get unbound panics", func(t *testing.T) {
-		reactive := NewReactive(1)
+		reactive := txreactive.NewReactive(1)
 		recovered := recoverPanicValue(t, func() { _ = reactive.Get() })
-		if _, ok := recovered.(*ReactiveError); !ok {
+		if _, ok := recovered.(*txreactive.ReactiveError); !ok {
 			t.Fatalf("recovered %T, want *ReactiveError", recovered)
 		}
 	})
@@ -973,7 +977,7 @@ func TestReactiveErrors(t *testing.T) {
 	t.Run("bind validation", func(t *testing.T) {
 		host := newReactiveTestHost("Host")
 		other := newReactiveTestHost("Other")
-		reactive := NewReactive(0)
+		reactive := txreactive.NewReactive(0)
 		if err := reactive.Bind(nil, "x"); err == nil {
 			t.Fatalf("bind to nil host should error")
 		}
@@ -986,21 +990,21 @@ func TestReactiveErrors(t *testing.T) {
 		if err := reactive.Bind(other, "y"); err == nil {
 			t.Fatalf("rebind should error")
 		}
-		duplicate := NewReactive(0)
+		duplicate := txreactive.NewReactive(0)
 		if err := duplicate.Bind(host, "x"); err == nil {
 			t.Fatalf("duplicate attribute name should error")
 		}
 	})
 
 	t.Run("initialize unbound errors", func(t *testing.T) {
-		reactive := NewReactive(0)
+		reactive := txreactive.NewReactive(0)
 		if err := reactive.Initialize(); err == nil {
 			t.Fatalf("Initialize unbound should error")
 		}
 	})
 
 	t.Run("nil reactive bind and mutate errors", func(t *testing.T) {
-		var reactive *Reactive[int]
+		var reactive *txreactive.Reactive[int]
 		host := newReactiveTestHost("Host")
 		if err := reactive.Bind(host, "x"); err == nil {
 			t.Fatalf("nil Bind should error")
@@ -1018,12 +1022,12 @@ func TestReactiveExternalWatchers(t *testing.T) {
 	t.Run("init and change callbacks", func(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
-		reactive := NewReactive(5, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(5, txreactive.WithReactiveInit(false))
 		bindReactive(t, watched, reactive, "count")
-		InitializeReactives(watched)
+		txreactive.InitializeReactives(watched)
 
 		var twoArg []string
-		if err := WatchReactive(watcher, watched, "count", func(old, next int) {
+		if err := txreactive.WatchReactive(watcher, watched, "count", func(old, next int) {
 			twoArg = append(twoArg, itoa(old)+"->"+itoa(next))
 		}); err != nil {
 			t.Fatal(err)
@@ -1043,19 +1047,19 @@ func TestReactiveExternalWatchers(t *testing.T) {
 	t.Run("init false and callback shapes", func(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
-		reactive := NewReactive(1, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(1, txreactive.WithReactiveInit(false))
 		bindReactive(t, watched, reactive, "count")
 
 		var oneArg []int
 		var noArgs []string
 		var anyArg []any
-		if err := WatchReactive(watcher, watched, "count", func(value int) { oneArg = append(oneArg, value) }, false); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "count", func(value int) { oneArg = append(oneArg, value) }, false); err != nil {
 			t.Fatal(err)
 		}
-		if err := WatchReactive(watcher, watched, "count", func() { noArgs = append(noArgs, "called") }, false); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "count", func() { noArgs = append(noArgs, "called") }, false); err != nil {
 			t.Fatal(err)
 		}
-		if err := WatchReactive(watcher, watched, "count", func(old, next any) {
+		if err := txreactive.WatchReactive(watcher, watched, "count", func(old, next any) {
 			anyArg = append(anyArg, []any{old, next})
 		}, false); err != nil {
 			t.Fatal(err)
@@ -1063,7 +1067,7 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if len(oneArg) != 0 || len(noArgs) != 0 || len(anyArg) != 0 {
 			t.Fatalf("init=false should not call watchers")
 		}
-		InitializeReactives(watched)
+		txreactive.InitializeReactives(watched)
 		if err := reactive.Set(2); err != nil {
 			t.Fatal(err)
 		}
@@ -1081,16 +1085,16 @@ func TestReactiveExternalWatchers(t *testing.T) {
 	t.Run("duplicate watcher skipped", func(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
-		reactive := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		bindReactive(t, watched, reactive, "attr")
-		InitializeReactives(watched)
+		txreactive.InitializeReactives(watched)
 
 		counter := 0
 		callback := func() { counter++ }
-		if err := WatchReactive(watcher, watched, "attr", callback); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "attr", callback); err != nil {
 			t.Fatal(err)
 		}
-		if err := WatchReactive(watcher, watched, "attr", callback); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "attr", callback); err != nil {
 			t.Fatal(err)
 		}
 		if counter != 1 {
@@ -1107,12 +1111,12 @@ func TestReactiveExternalWatchers(t *testing.T) {
 	t.Run("closing watcher node is pruned", func(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
-		reactive := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		bindReactive(t, watched, reactive, "attr")
-		InitializeReactives(watched)
+		txreactive.InitializeReactives(watched)
 
 		counter := 0
-		if err := WatchReactive(watcher, watched, "attr", func() { counter++ }, false); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "attr", func() { counter++ }, false); err != nil {
 			t.Fatal(err)
 		}
 		watcher.closing = true
@@ -1138,7 +1142,7 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
 		var received []any
-		if err := WatchReactive(watcher, watched, "missing", func(value any) {
+		if err := txreactive.WatchReactive(watcher, watched, "missing", func(value any) {
 			received = append(received, value)
 		}); err != nil {
 			t.Fatal(err)
@@ -1146,13 +1150,13 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if len(received) != 1 || received[0] != nil {
 			t.Fatalf("missing attribute init value = %v, want [<nil>]", received)
 		}
-		if err := WatchReactive(nil, nil, "x", func() {}); err == nil {
+		if err := txreactive.WatchReactive(nil, nil, "x", func() {}); err == nil {
 			t.Fatalf("nil object should error")
 		}
-		if err := WatchReactive(watcher, watched, "x", nil); err == nil {
+		if err := txreactive.WatchReactive(watcher, watched, "x", nil); err == nil {
 			t.Fatalf("nil callback should error")
 		}
-		if err := WatchReactive(watcher, watched, "x", 42); err == nil {
+		if err := txreactive.WatchReactive(watcher, watched, "x", 42); err == nil {
 			t.Fatalf("non-function callback should error")
 		}
 	})
@@ -1160,20 +1164,20 @@ func TestReactiveExternalWatchers(t *testing.T) {
 	t.Run("clear watchers and reset object", func(t *testing.T) {
 		watched := newReactiveTestHost("Watched")
 		watcher := newReactiveTestHost("Watcher")
-		reactive := NewReactive(0, WithReactiveInit(false))
-		computed := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
+		computed := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		if err := computed.Compute(func() int { return reactive.Get() + 1 }); err != nil {
 			t.Fatal(err)
 		}
 		bindReactive(t, watched, reactive, "attr")
 		bindReactive(t, watched, computed, "computed")
-		InitializeReactives(watched)
+		txreactive.InitializeReactives(watched)
 
 		counter := 0
-		if err := WatchReactive(watcher, watched, "attr", func() { counter++ }, false); err != nil {
+		if err := txreactive.WatchReactive(watcher, watched, "attr", func() { counter++ }, false); err != nil {
 			t.Fatal(err)
 		}
-		ClearReactiveWatchers(watched)
+		txreactive.ClearReactiveWatchers(watched)
 		if err := reactive.Set(1); err != nil {
 			t.Fatal(err)
 		}
@@ -1183,7 +1187,7 @@ func TestReactiveExternalWatchers(t *testing.T) {
 		if computed.Value != 2 {
 			t.Fatalf("ClearReactiveWatchers should preserve computes, computed = %d", computed.Value)
 		}
-		ResetReactiveObject(watched)
+		txreactive.ResetReactiveObject(watched)
 		if len(watched.state.Computes) != 0 || len(watched.state.Watchers) != 0 {
 			t.Fatalf("ResetReactiveObject should clear computes and watchers")
 		}
@@ -1203,9 +1207,9 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 	host := newReactiveTestHost("Watcher")
 
 	var zeroArgs, oneArg, twoArgs []string
-	InvokeWatcher(host, func() { zeroArgs = append(zeroArgs, "called") }, 1, 2)
-	InvokeWatcher(host, func(value int) { oneArg = append(oneArg, itoa(value)) }, 1, 2)
-	InvokeWatcher(host, func(old, next int) { twoArgs = append(twoArgs, itoa(old)+"->"+itoa(next)) }, 1, 2)
+	txreactive.InvokeWatcher(host, func() { zeroArgs = append(zeroArgs, "called") }, 1, 2)
+	txreactive.InvokeWatcher(host, func(value int) { oneArg = append(oneArg, itoa(value)) }, 1, 2)
+	txreactive.InvokeWatcher(host, func(old, next int) { twoArgs = append(twoArgs, itoa(old)+"->"+itoa(next)) }, 1, 2)
 	if !reflect.DeepEqual(zeroArgs, []string{"called"}) || !reflect.DeepEqual(oneArg, []string{"2"}) ||
 		!reflect.DeepEqual(twoArgs, []string{"1->2"}) {
 		t.Fatalf("InvokeWatcher results: zero=%v one=%v two=%v", zeroArgs, oneArg, twoArgs)
@@ -1213,7 +1217,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 
 	// Too many parameters: Python would invoke with no arguments and raise.
 	recovered := recoverPanicValue(t, func() {
-		InvokeWatcher(host, func(a, b, c int) {}, 1, 2)
+		txreactive.InvokeWatcher(host, func(a, b, c int) {}, 1, 2)
 	})
 	if recovered == nil {
 		t.Fatalf("expected panic for 3-parameter watcher")
@@ -1222,7 +1226,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 	// A returned error behaves like a raised exception.
 	sentinel := errors.New("watch failure")
 	recovered = recoverPanicValue(t, func() {
-		InvokeWatcher(host, func(value int) error { return sentinel }, 1, 2)
+		txreactive.InvokeWatcher(host, func(value int) error { return sentinel }, 1, 2)
 	})
 	if recoveredErr, ok := recovered.(error); !ok || !errors.Is(sentinel, recoveredErr) {
 		t.Fatalf("panic = %v, want sentinel error", recovered)
@@ -1230,7 +1234,7 @@ func TestReactiveInvokeWatcher(t *testing.T) {
 
 	// Awaitable return is scheduled.
 	awaitable := &reactiveTestAwaitable{}
-	InvokeWatcher(host, func(value int) Awaitable { return awaitable }, 1, 2)
+	txreactive.InvokeWatcher(host, func(value int) txreactive.Awaitable { return awaitable }, 1, 2)
 	if len(host.queued) != 1 {
 		t.Fatalf("awaitable should be scheduled via ReactiveCallNext, queued=%d", len(host.queued))
 	}
@@ -1259,19 +1263,19 @@ func (a *reactiveTestAwaitable) Await() error {
 
 func TestReactiveAwaitableWatcherRecomputes(t *testing.T) {
 	host := newReactiveTestHost("Async")
-	source := NewReactive(0, WithReactiveInit(false))
-	computed := NewReactive(0, WithReactiveInit(false))
+	source := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
+	computed := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	field := 0
 	if err := computed.Compute(func() int { return field }); err != nil {
 		t.Fatal(err)
 	}
 	awaitable := &reactiveTestAwaitable{onAwait: func() { field = 10 }}
-	if err := source.Watch(func(value int) Awaitable { return awaitable }); err != nil {
+	if err := source.Watch(func(value int) txreactive.Awaitable { return awaitable }); err != nil {
 		t.Fatal(err)
 	}
 	bindReactive(t, host, source, "source")
 	bindReactive(t, host, computed, "computed")
-	InitializeReactives(host)
+	txreactive.InitializeReactives(host)
 
 	if err := source.Set(1); err != nil {
 		t.Fatal(err)
@@ -1291,7 +1295,7 @@ func TestReactiveAwaitableWatcherRecomputes(t *testing.T) {
 func TestReactiveAwaitWatcherFunction(t *testing.T) {
 	host := newReactiveTestHost("Await")
 	awaitable := &reactiveTestAwaitable{}
-	if err := AwaitWatcher(host, awaitable); err != nil {
+	if err := txreactive.AwaitWatcher(host, awaitable); err != nil {
 		t.Fatalf("AwaitWatcher: %v", err)
 	}
 	if !awaitable.ran {
@@ -1301,32 +1305,32 @@ func TestReactiveAwaitWatcherFunction(t *testing.T) {
 		t.Fatalf("recompute should be scheduled, queued=%d", len(host.queued))
 	}
 	host.drain()
-	if err := AwaitWatcher(host, nil); err != nil {
+	if err := txreactive.AwaitWatcher(host, nil); err != nil {
 		t.Fatalf("AwaitWatcher(nil) = %v", err)
 	}
 	failure := errors.New("await failed")
-	if err := AwaitWatcher(host, &reactiveTestAwaitable{err: failure}); !errors.Is(err, failure) {
+	if err := txreactive.AwaitWatcher(host, &reactiveTestAwaitable{err: failure}); !errors.Is(err, failure) {
 		t.Fatalf("AwaitWatcher error = %v, want %v", err, failure)
 	}
-	if err := AwaitWatcher(nil, awaitable); err != nil {
+	if err := txreactive.AwaitWatcher(nil, awaitable); err != nil {
 		t.Fatalf("AwaitWatcher(nil host) = %v", err)
 	}
 }
 
 type reactiveTestContextHost struct {
-	ReactiveHostBase
-	state ReactiveState
+	txreactive.ReactiveHostBase
+	state txreactive.ReactiveState
 
 	ctx context.Context
 }
 
-func (h *reactiveTestContextHost) ReactiveNodeName() string         { return "ContextHost" }
-func (h *reactiveTestContextHost) ReactiveInitialized() bool        { return true }
-func (h *reactiveTestContextHost) ReactiveState() *ReactiveState    { return &h.state }
-func (h *reactiveTestContextHost) ReactiveContext() context.Context { return h.ctx }
+func (h *reactiveTestContextHost) ReactiveNodeName() string                 { return "ContextHost" }
+func (h *reactiveTestContextHost) ReactiveInitialized() bool                { return true }
+func (h *reactiveTestContextHost) ReactiveState() *txreactive.ReactiveState { return &h.state }
+func (h *reactiveTestContextHost) ReactiveContext() context.Context         { return h.ctx }
 
 func TestReactiveHostBaseAndContextHost(t *testing.T) {
-	var base ReactiveHostBase
+	var base txreactive.ReactiveHostBase
 	base.ReactiveSetClass(true, "x")
 	base.ReactiveRefresh(true, false, false)
 	base.ReactiveRefreshBindings()
@@ -1339,9 +1343,9 @@ func TestReactiveHostBaseAndContextHost(t *testing.T) {
 		t.Fatalf("ReactiveHostBase.ReactiveClosing should be false")
 	}
 
-	host := &reactiveTestContextHost{state: *NewReactiveState(), ctx: context.Background()}
-	var _ ReactiveContextHost = host
-	reactive := NewReactive(0, WithReactiveInit(false))
+	host := &reactiveTestContextHost{state: *txreactive.NewReactiveState(), ctx: context.Background()}
+	var _ txreactive.ReactiveContextHost = host
+	reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 	bindReactive(t, host, reactive, "value")
 	if err := reactive.Set(1); err != nil {
 		t.Fatal(err)
@@ -1352,14 +1356,14 @@ func TestReactiveHostBaseAndContextHost(t *testing.T) {
 }
 
 func TestReactiveStateHelpers(t *testing.T) {
-	state := NewReactiveState()
+	state := txreactive.NewReactiveState()
 	if state.HasAttribute("x") || len(state.AttributeNames()) != 0 {
 		t.Fatalf("new state should be empty")
 	}
 	if _, ok := state.GetAttribute("x"); ok {
 		t.Fatalf("missing attribute should report false")
 	}
-	var nilState *ReactiveState
+	var nilState *txreactive.ReactiveState
 	if nilState.HasAttribute("x") || nilState.AttributeNames() != nil {
 		t.Fatalf("nil state helpers should be safe")
 	}
@@ -1368,8 +1372,8 @@ func TestReactiveStateHelpers(t *testing.T) {
 	}
 
 	host := newReactiveTestHost("State")
-	first := NewReactive(1)
-	second := NewReactive(2)
+	first := txreactive.NewReactive(1)
+	second := txreactive.NewReactive(2)
 	bindReactive(t, host, first, "first")
 	bindReactive(t, host, second, "second")
 	if got := host.state.AttributeNames(); !reflect.DeepEqual(got, []string{"first", "second"}) {
@@ -1389,12 +1393,12 @@ type signalTestNode struct {
 	running   bool
 	attached  bool
 	pruning   bool
-	ancestors []SignalNode
+	ancestors []txreactive.SignalNode
 	queued    []func()
 }
 
-var _ SignalNode = (*signalTestNode)(nil)
-var _ SignalOwner = (*signalTestNode)(nil)
+var _ txreactive.SignalNode = (*signalTestNode)(nil)
+var _ txreactive.SignalOwner = (*signalTestNode)(nil)
 
 func newSignalTestNode(name string) *signalTestNode {
 	return &signalTestNode{name: name, running: true, attached: true}
@@ -1407,11 +1411,11 @@ func (n *signalTestNode) SignalIsAttached() bool   { return n.attached }
 func (n *signalTestNode) SignalIsPruning() bool    { return n.pruning }
 func (n *signalTestNode) SignalCallNext(cb func()) { n.queued = append(n.queued, cb) }
 
-func (n *signalTestNode) SignalAncestorsWithSelf() []SignalNode {
+func (n *signalTestNode) SignalAncestorsWithSelf() []txreactive.SignalNode {
 	if len(n.ancestors) > 0 {
 		return n.ancestors
 	}
-	return []SignalNode{n}
+	return []txreactive.SignalNode{n}
 }
 
 func (n *signalTestNode) drain() {
@@ -1425,7 +1429,7 @@ func (n *signalTestNode) drain() {
 func TestSignalSubscribePublish(t *testing.T) {
 	owner := newSignalTestNode("owner")
 	subscriber := newSignalTestNode("subscriber")
-	signal := NewSignal[string](owner, "coffee ready")
+	signal := txreactive.NewSignal[string](owner, "coffee ready")
 	if signal.Owner() != owner || signal.Name() != "coffee ready" {
 		t.Fatalf("Owner/Name mismatch")
 	}
@@ -1456,7 +1460,7 @@ func TestSignalImmediateAndOrdering(t *testing.T) {
 	owner := newSignalTestNode("owner")
 	first := newSignalTestNode("first")
 	second := newSignalTestNode("second")
-	signal := NewSignal[int](owner, "numbers")
+	signal := txreactive.NewSignal[int](owner, "numbers")
 
 	var calls []string
 	if err := signal.Subscribe(first, func(data int) { calls = append(calls, "first-a:"+itoa(data)) }, true); err != nil {
@@ -1482,7 +1486,7 @@ func TestSignalUnsubscribe(t *testing.T) {
 	owner := newSignalTestNode("owner")
 	subscriber := newSignalTestNode("subscriber")
 	other := newSignalTestNode("other")
-	signal := NewSignal[int](owner, "numbers")
+	signal := txreactive.NewSignal[int](owner, "numbers")
 	calls := 0
 	otherCalls := 0
 	if err := signal.Subscribe(subscriber, func(data int) { calls++ }, true); err != nil {
@@ -1501,14 +1505,14 @@ func TestSignalUnsubscribe(t *testing.T) {
 
 func TestSignalSubscribeErrors(t *testing.T) {
 	owner := newSignalTestNode("owner")
-	signal := NewSignal[string](owner, "test")
+	signal := txreactive.NewSignal[string](owner, "test")
 	idle := newSignalTestNode("idle")
 	idle.running = false
 	err := signal.Subscribe(idle, func(string) {})
 	if err == nil {
 		t.Fatalf("expected SignalError")
 	}
-	var signalErr *SignalError
+	var signalErr *txreactive.SignalError
 	if !errors.As(err, &signalErr) {
 		t.Fatalf("error = %T, want *SignalError", err)
 	}
@@ -1519,7 +1523,7 @@ func TestSignalSubscribeErrors(t *testing.T) {
 	if err := signal.Subscribe(nil, func(string) {}); err == nil {
 		t.Fatalf("nil node should error")
 	}
-	if got := NewSignalError("x").Error(); got != "x" {
+	if got := txreactive.NewSignalError("x").Error(); got != "x" {
 		t.Fatalf("SignalError = %q", got)
 	}
 }
@@ -1528,12 +1532,12 @@ func TestSignalPublishGuards(t *testing.T) {
 	t.Run("no subscriptions", func(t *testing.T) {
 		owner := newSignalTestNode("owner")
 		owner.attached = false
-		signal := NewSignal[int](owner, "empty")
+		signal := txreactive.NewSignal[int](owner, "empty")
 		signal.Publish(1) // should not panic or do anything
 	})
 
 	t.Run("owner nil", func(t *testing.T) {
-		signal := NewSignal[int](nil, "ownerless")
+		signal := txreactive.NewSignal[int](nil, "ownerless")
 		subscriber := newSignalTestNode("subscriber")
 		calls := 0
 		if err := signal.Subscribe(subscriber, func(int) { calls++ }, true); err != nil {
@@ -1555,7 +1559,7 @@ func TestSignalPublishGuards(t *testing.T) {
 		} {
 			owner := newSignalTestNode("owner")
 			mutate(owner)
-			signal := NewSignal[int](owner, "signal")
+			signal := txreactive.NewSignal[int](owner, "signal")
 			subscriber := newSignalTestNode("subscriber")
 			calls := 0
 			if err := signal.Subscribe(subscriber, func(int) { calls++ }, true); err != nil {
@@ -1572,8 +1576,8 @@ func TestSignalPublishGuards(t *testing.T) {
 		owner := newSignalTestNode("owner")
 		parent := newSignalTestNode("parent")
 		parent.running = false
-		owner.ancestors = []SignalNode{owner, parent}
-		signal := NewSignal[int](owner, "signal")
+		owner.ancestors = []txreactive.SignalNode{owner, parent}
+		signal := txreactive.NewSignal[int](owner, "signal")
 		subscriber := newSignalTestNode("subscriber")
 		calls := 0
 		if err := signal.Subscribe(subscriber, func(int) { calls++ }, true); err != nil {
@@ -1600,7 +1604,7 @@ func TestSignalPrunesDeadSubscribers(t *testing.T) {
 			owner := newSignalTestNode("owner")
 			alive := newSignalTestNode("alive")
 			dead := newSignalTestNode("dead")
-			signal := NewSignal[int](owner, "signal")
+			signal := txreactive.NewSignal[int](owner, "signal")
 			aliveCalls := 0
 			deadCalls := 0
 			if err := signal.Subscribe(alive, func(int) { aliveCalls++ }, true); err != nil {
@@ -1617,7 +1621,7 @@ func TestSignalPrunesDeadSubscribers(t *testing.T) {
 			if deadCalls != 0 {
 				t.Fatalf("dead callback should not run")
 			}
-			if len(signal.Subscriptions) != 1 || signal.Subscriptions[0].Node != SignalNode(alive) {
+			if len(signal.Subscriptions) != 1 || signal.Subscriptions[0].Node != txreactive.SignalNode(alive) {
 				t.Fatalf("dead subscriber should be pruned: %+v", signal.Subscriptions)
 			}
 			// Re-enabling does not resurrect the pruned subscription.
@@ -1634,7 +1638,7 @@ func TestSignalCallbackErrors(t *testing.T) {
 	owner := newSignalTestNode("owner")
 	subscriber := newSignalTestNode("subscriber")
 	var handledErrors []error
-	signal := NewSignal[int](owner, "signal", WithSignalErrorHandler(func(node SignalNode, err error) {
+	signal := txreactive.NewSignal[int](owner, "signal", txreactive.WithSignalErrorHandler(func(node txreactive.SignalNode, err error) {
 		handledErrors = append(handledErrors, err)
 	}))
 	calls := 0
@@ -1656,7 +1660,7 @@ func TestSignalCallbackErrors(t *testing.T) {
 	}
 
 	// Without a handler panics are swallowed.
-	quiet := NewSignal[int](owner, "quiet")
+	quiet := txreactive.NewSignal[int](owner, "quiet")
 	if err := quiet.Subscribe(subscriber, func(int) { panic("ignored") }, true); err != nil {
 		t.Fatal(err)
 	}
@@ -1664,7 +1668,7 @@ func TestSignalCallbackErrors(t *testing.T) {
 }
 
 func TestSignalNodeBase(t *testing.T) {
-	var base SignalNodeBase
+	var base txreactive.SignalNodeBase
 	if !base.SignalIsRunning() || !base.SignalIsAttached() || base.SignalIsPruning() {
 		t.Fatalf("unexpected SignalNodeBase defaults")
 	}
@@ -1705,7 +1709,7 @@ func TestActionsParse(t *testing.T) {
 		{"f('a\\\nb')", "", "f('a\\\nb')", []any{}},
 	}
 	for _, test := range tests {
-		result, err := ParseAction(test.action)
+		result, err := txbinding.ParseAction(test.action)
 		if err != nil {
 			t.Errorf("ParseAction(%q) error: %v", test.action, err)
 			continue
@@ -1727,18 +1731,18 @@ func TestActionsParseNestedTuples(t *testing.T) {
 		want   []any
 	}{
 		{"f()", []any{}},
-		{"f(())", []any{ActionTuple{}}},
-		{"f((1, 2, 3))", []any{ActionTuple{1, 2, 3}}},
-		{"f((1, 2, 3), (1, 2, 3))", []any{ActionTuple{1, 2, 3}, ActionTuple{1, 2, 3}}},
-		{"f(((1, 2), (), None), 0)", []any{ActionTuple{ActionTuple{1, 2}, ActionTuple{}, nil}, 0}},
+		{"f(())", []any{txbinding.ActionTuple{}}},
+		{"f((1, 2, 3))", []any{txbinding.ActionTuple{1, 2, 3}}},
+		{"f((1, 2, 3), (1, 2, 3))", []any{txbinding.ActionTuple{1, 2, 3}, txbinding.ActionTuple{1, 2, 3}}},
+		{"f(((1, 2), (), None), 0)", []any{txbinding.ActionTuple{txbinding.ActionTuple{1, 2}, txbinding.ActionTuple{}, nil}, 0}},
 		{"f((((((1))))))", []any{1}},
-		{"f(((((((((1, 2)))))))))", []any{ActionTuple{1, 2}}},
-		{"f((1, 2), (3, 4))", []any{ActionTuple{1, 2}, ActionTuple{3, 4}}},
-		{"f((((((1, 2), (3, 4))))))", []any{ActionTuple{ActionTuple{1, 2}, ActionTuple{3, 4}}}},
-		{"f(...)", []any{ActionEllipsis}},
+		{"f(((((((((1, 2)))))))))", []any{txbinding.ActionTuple{1, 2}}},
+		{"f((1, 2), (3, 4))", []any{txbinding.ActionTuple{1, 2}, txbinding.ActionTuple{3, 4}}},
+		{"f((((((1, 2), (3, 4))))))", []any{txbinding.ActionTuple{txbinding.ActionTuple{1, 2}, txbinding.ActionTuple{3, 4}}}},
+		{"f(...)", []any{txbinding.ActionEllipsis}},
 	}
 	for _, test := range tests {
-		result, err := ParseAction(test.action)
+		result, err := txbinding.ParseAction(test.action)
 		if err != nil {
 			t.Errorf("ParseAction(%q) error: %v", test.action, err)
 			continue
@@ -1774,7 +1778,7 @@ func TestActionsParseStringArguments(t *testing.T) {
 		{`f('\N{GREEK SMALL LETTER ALPHA}')`, []any{"α"}},
 	}
 	for _, test := range tests {
-		result, err := ParseAction(test.action)
+		result, err := txbinding.ParseAction(test.action)
 		if err != nil {
 			t.Errorf("ParseAction(%q) error: %v", test.action, err)
 			continue
@@ -1807,14 +1811,14 @@ func TestActionsParseNumbersAndLiteralStructures(t *testing.T) {
 		{"f(0)", []any{0}},
 		{"f(000)", []any{0}},
 		{"f(123456789012345678901234567890)", []any{bigExpected}},
-		{"f(set())", []any{ActionSet{}}},
-		{"f({})", []any{ActionDict{}}},
-		{"f({1:2,3:4})", []any{ActionDict{{Key: 1, Value: 2}, {Key: 3, Value: 4}}}},
-		{"f({1,2,2})", []any{ActionSet{1, 2}}},
+		{"f(set())", []any{txbinding.ActionSet{}}},
+		{"f({})", []any{txbinding.ActionDict{}}},
+		{"f({1:2,3:4})", []any{txbinding.ActionDict{{Key: 1, Value: 2}, {Key: 3, Value: 4}}}},
+		{"f({1,2,2})", []any{txbinding.ActionSet{1, 2}}},
 		{"f([1,2])", []any{[]any{1, 2}}},
 	}
 	for _, test := range tests {
-		result, err := ParseAction(test.action)
+		result, err := txbinding.ParseAction(test.action)
 		if err != nil {
 			t.Errorf("ParseAction(%q) error: %v", test.action, err)
 			continue
@@ -1859,12 +1863,12 @@ func TestActionsParseErrors(t *testing.T) {
 		{"f(-0x1g)", ""},
 	}
 	for _, test := range tests {
-		_, err := ParseAction(test.action)
+		_, err := txbinding.ParseAction(test.action)
 		if err == nil {
 			t.Errorf("ParseAction(%q) expected error", test.action)
 			continue
 		}
-		var actionErr *ActionError
+		var actionErr *txbinding.ActionError
 		if !errors.As(err, &actionErr) {
 			t.Errorf("ParseAction(%q) error type = %T, want *ActionError", test.action, err)
 			continue
@@ -1879,20 +1883,20 @@ func TestActionsParseErrors(t *testing.T) {
 }
 
 func TestActionsErrorTypes(t *testing.T) {
-	if got := NewActionError("bad").Error(); got != "bad" {
+	if got := txbinding.NewActionError("bad").Error(); got != "bad" {
 		t.Fatalf("ActionError = %q", got)
 	}
-	if got := NewSkipAction().Error(); got != "skip action" {
+	if got := txbinding.NewSkipAction().Error(); got != "skip action" {
 		t.Fatalf("SkipAction default = %q", got)
 	}
-	if got := NewSkipAction("custom").Error(); got != "custom" {
+	if got := txbinding.NewSkipAction("custom").Error(); got != "custom" {
 		t.Fatalf("SkipAction custom = %q", got)
 	}
-	var err error = NewSkipAction()
-	if _, ok := errors.AsType[*SkipAction](err); !ok {
+	var err error = txbinding.NewSkipAction()
+	if _, ok := errors.AsType[*txbinding.SkipAction](err); !ok {
 		t.Fatalf("SkipAction should implement error")
 	}
-	if got := ActionEllipsis.String(); got != "Ellipsis" {
+	if got := txbinding.ActionEllipsis.String(); got != "Ellipsis" {
 		t.Fatalf("ActionEllipsis.String = %q", got)
 	}
 }
@@ -1902,8 +1906,8 @@ func TestActionsErrorTypes(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestContextVar(t *testing.T) {
-	alpha := NewContextVar[int]("alpha")
-	beta := NewContextVar[string]("beta")
+	alpha := txappctx.NewContextVar[int]("alpha")
+	beta := txappctx.NewContextVar[string]("beta")
 	if alpha.Name() != "alpha" || beta.Name() != "beta" {
 		t.Fatalf("unexpected names: %q %q", alpha.Name(), beta.Name())
 	}
@@ -1933,7 +1937,7 @@ func TestContextVar(t *testing.T) {
 		t.Fatalf("beta should be unset in ctx2")
 	}
 	// Nil values can be stored.
-	anyVar := NewContextVar[any]("any")
+	anyVar := txappctx.NewContextVar[any]("any")
 	ctxNil := anyVar.Set(context.Background(), nil)
 	if value, ok := anyVar.Get(ctxNil); !ok || value != nil {
 		t.Fatalf("nil value = (%v, %v)", value, ok)
@@ -1943,7 +1947,7 @@ func TestContextVar(t *testing.T) {
 		t.Fatalf("Set(nil ctx) = (%v, %v)", value, ok)
 	}
 
-	var zero ContextVar[int]
+	var zero txappctx.ContextVar[int]
 	if _, ok := zero.Get(context.Background()); ok {
 		t.Fatalf("zero ContextVar should not be found")
 	}
@@ -1959,54 +1963,54 @@ func TestContextVariables(t *testing.T) {
 	base := context.Background()
 
 	app := struct{ name string }{"app"}
-	ctx := WithActiveApp(base, app)
-	if got, ok := ActiveAppOf(ctx); !ok || got != app {
+	ctx := txappctx.WithActiveApp(base, app)
+	if got, ok := txappctx.ActiveAppOf(ctx); !ok || got != app {
 		t.Fatalf("ActiveAppOf = (%v, %v)", got, ok)
 	}
-	if got, ok := ActiveApp.Get(ctx); !ok || got != app {
+	if got, ok := txappctx.ActiveApp.Get(ctx); !ok || got != app {
 		t.Fatalf("ActiveApp.Get = (%v, %v)", got, ok)
 	}
-	if got, err := RequireActiveApp(ctx); err != nil || got != app {
+	if got, err := txappctx.RequireActiveApp(ctx); err != nil || got != app {
 		t.Fatalf("RequireActiveApp = (%v, %v)", got, err)
 	}
-	if _, ok := ActiveApp.Get(base); ok {
+	if _, ok := txappctx.ActiveApp.Get(base); ok {
 		t.Fatalf("ActiveApp should be unset in base context")
 	}
-	if _, err := RequireActiveApp(base); err == nil {
+	if _, err := txappctx.RequireActiveApp(base); err == nil {
 		t.Fatalf("RequireActiveApp without app should error")
 	} else {
-		var noApp *NoActiveAppError
+		var noApp *txappctx.NoActiveAppError
 		if !errors.As(err, &noApp) {
 			t.Fatalf("RequireActiveApp error type = %T, want *NoActiveAppError", err)
 		}
 	}
-	ctxNil := WithActiveApp(base, nil)
-	if _, err := RequireActiveApp(ctxNil); err == nil {
+	ctxNil := txappctx.WithActiveApp(base, nil)
+	if _, err := txappctx.RequireActiveApp(ctxNil); err == nil {
 		t.Fatalf("RequireActiveApp with nil app should error")
 	}
 
 	pump := "pump"
-	ctxPump := WithActiveMessagePump(base, pump)
-	if got, ok := ActiveMessagePumpOf(ctxPump); !ok || got != pump {
+	ctxPump := txappctx.WithActiveMessagePump(base, pump)
+	if got, ok := txappctx.ActiveMessagePumpOf(ctxPump); !ok || got != pump {
 		t.Fatalf("ActiveMessagePumpOf = (%v, %v)", got, ok)
 	}
 
 	stack := []map[reflect.Type]struct{}{{reflect.TypeOf(1): {}}}
-	ctxStack := PreventMessageTypesStack.Set(base, stack)
-	if got, ok := PreventMessageTypesStack.Get(ctxStack); !ok || len(got) != 1 {
+	ctxStack := txappctx.PreventMessageTypesStack.Set(base, stack)
+	if got, ok := txappctx.PreventMessageTypesStack.Get(ctxStack); !ok || len(got) != 1 {
 		t.Fatalf("PreventMessageTypesStack = (%v, %v)", got, ok)
 	}
 
 	screens := []any{"screen"}
-	ctxScreens := VisibleScreenStack.Set(base, screens)
-	if got, ok := VisibleScreenStack.Get(ctxScreens); !ok || len(got) != 1 || got[0] != "screen" {
+	ctxScreens := txappctx.VisibleScreenStack.Set(base, screens)
+	if got, ok := txappctx.VisibleScreenStack.Get(ctxScreens); !ok || len(got) != 1 || got[0] != "screen" {
 		t.Fatalf("VisibleScreenStack = (%v, %v)", got, ok)
 	}
 
 	hookCalled := false
 	hook := func(message any) { hookCalled = message == "message" }
-	ctxHook := MessageHook.Set(base, hook)
-	if got, ok := MessageHook.Get(ctxHook); !ok {
+	ctxHook := txappctx.MessageHook.Set(base, hook)
+	if got, ok := txappctx.MessageHook.Get(ctxHook); !ok {
 		t.Fatalf("MessageHook not set")
 	} else {
 		got("message")
@@ -2016,23 +2020,23 @@ func TestContextVariables(t *testing.T) {
 	}
 
 	// Variables remain independent.
-	if _, ok := ActiveMessagePump.Get(ctx); ok {
+	if _, ok := txappctx.ActiveMessagePump.Get(ctx); ok {
 		t.Fatalf("message pump should not be set by WithActiveApp")
 	}
 }
 
 func TestNoActiveAppError(t *testing.T) {
-	defaultErr := NewNoActiveAppError()
+	defaultErr := txappctx.NewNoActiveAppError()
 	if defaultErr.Error() != "no active app" {
 		t.Fatalf("default message = %q", defaultErr.Error())
 	}
-	custom := NewNoActiveAppError("custom message")
+	custom := txappctx.NewNoActiveAppError("custom message")
 	if custom.Error() != "custom message" {
 		t.Fatalf("custom message = %q", custom.Error())
 	}
 	var err error = defaultErr
 	_ = err
-	var _ error = (*NoActiveAppError)(nil)
+	var _ error = (*txappctx.NoActiveAppError)(nil)
 }
 
 // ---------------------------------------------------------------------------
@@ -2044,7 +2048,7 @@ func TestEventBrokerExtractHandlerActions(t *testing.T) {
 	tests := []struct {
 		name      string
 		eventName string
-		meta      HandlerMeta
+		meta      txbinding.HandlerMeta
 		wantMods  []string
 		wantAct   any
 		wantError bool
@@ -2052,40 +2056,40 @@ func TestEventBrokerExtractHandlerActions(t *testing.T) {
 		{
 			name:      "exact match",
 			eventName: "click",
-			meta:      HandlerMeta{{Key: "@click", Value: handler}},
+			meta:      txbinding.HandlerMeta{{Key: "@click", Value: handler}},
 			wantAct:   handler,
 		},
 		{
 			name:      "modifier",
 			eventName: "click",
-			meta:      HandlerMeta{{Key: "@click.left", Value: handler}},
+			meta:      txbinding.HandlerMeta{{Key: "@click.left", Value: handler}},
 			wantMods:  []string{"left"},
 			wantAct:   handler,
 		},
 		{
 			name:      "two modifiers and duplicates",
 			eventName: "click",
-			meta:      HandlerMeta{{Key: "@click.left.right.left", Value: "action"}},
+			meta:      txbinding.HandlerMeta{{Key: "@click.left.right.left", Value: "action"}},
 			wantMods:  []string{"left", "right"},
 			wantAct:   "action",
 		},
 		{
 			name:      "nested event name",
 			eventName: "key.enter",
-			meta:      HandlerMeta{{Key: "@key.enter.ctrl", Value: 7}},
+			meta:      txbinding.HandlerMeta{{Key: "@key.enter.ctrl", Value: 7}},
 			wantMods:  []string{"ctrl"},
 			wantAct:   7,
 		},
 		{
 			name:      "nested exact",
 			eventName: "key.enter",
-			meta:      HandlerMeta{{Key: "@key.enter", Value: 7}},
+			meta:      txbinding.HandlerMeta{{Key: "@key.enter", Value: 7}},
 			wantAct:   7,
 		},
 		{
 			name:      "skips non-handler and non-matching entries",
 			eventName: "click",
-			meta: HandlerMeta{
+			meta: txbinding.HandlerMeta{
 				{Key: "color", Value: "red"},
 				{Key: "@clicks", Value: "wrong"},
 				{Key: "@key", Value: "wrong"},
@@ -2097,13 +2101,13 @@ func TestEventBrokerExtractHandlerActions(t *testing.T) {
 		{
 			name:      "empty event name matches bare at",
 			eventName: "",
-			meta:      HandlerMeta{{Key: "@", Value: "empty"}},
+			meta:      txbinding.HandlerMeta{{Key: "@", Value: "empty"}},
 			wantAct:   "empty",
 		},
 		{
 			name:      "no handler",
 			eventName: "click",
-			meta:      HandlerMeta{{Key: "@key", Value: handler}},
+			meta:      txbinding.HandlerMeta{{Key: "@key", Value: handler}},
 			wantError: true,
 		},
 		{
@@ -2115,12 +2119,12 @@ func TestEventBrokerExtractHandlerActions(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			arguments, err := ExtractHandlerActions(test.eventName, test.meta)
+			arguments, err := txbinding.ExtractHandlerActions(test.eventName, test.meta)
 			if test.wantError {
 				if err == nil {
 					t.Fatalf("expected error")
 				}
-				var noHandler *NoHandler
+				var noHandler *txbinding.NoHandler
 				if !errors.As(err, &noHandler) {
 					t.Fatalf("error type = %T, want *NoHandler", err)
 				}
@@ -2167,21 +2171,21 @@ func TestEventBrokerFromMap(t *testing.T) {
 		"color":    "red",
 	}
 	// Sorted keys put "@click" before "@click.z", so the exact handler wins.
-	arguments, err := ExtractHandlerActionsFromMap("click", meta)
+	arguments, err := txbinding.ExtractHandlerActionsFromMap("click", meta)
 	if err != nil {
 		t.Fatalf("extract from map: %v", err)
 	}
 	if arguments.Action != "plain" || len(arguments.Modifiers) != 0 {
 		t.Fatalf("arguments = %+v, want plain with no modifiers", arguments)
 	}
-	if _, err := ExtractHandlerActionsFromMap("hover", meta); err == nil {
+	if _, err := txbinding.ExtractHandlerActionsFromMap("hover", meta); err == nil {
 		t.Fatalf("expected NoHandler for non-matching event")
 	}
-	custom := (&NoHandler{EventName: "x", Message: "custom"}).Error()
+	custom := (&txbinding.NoHandler{EventName: "x", Message: "custom"}).Error()
 	if custom != "custom" {
 		t.Fatalf("custom NoHandler message = %q", custom)
 	}
-	if got := NewNoHandler("click").Error(); got != "No handler for 'click'" {
+	if got := txbinding.NewNoHandler("click").Error(); got != "No handler for 'click'" {
 		t.Fatalf("NewNoHandler = %q", got)
 	}
 }
@@ -2191,15 +2195,15 @@ func TestEventBrokerFromMap(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 type dispatchTestNode struct {
-	handlers  map[string]KeyHandler
+	handlers  map[string]txbinding.KeyHandler
 	hasScreen bool
 	screenOn  bool
 }
 
-var _ KeyDispatchNode = (*dispatchTestNode)(nil)
-var _ KeyScreenActiveChecker = (*dispatchTestNode)(nil)
+var _ txbinding.KeyDispatchNode = (*dispatchTestNode)(nil)
+var _ txbinding.KeyScreenActiveChecker = (*dispatchTestNode)(nil)
 
-func (n *dispatchTestNode) KeyHandler(keyName string) (KeyHandler, bool) {
+func (n *dispatchTestNode) KeyHandler(keyName string) (txbinding.KeyHandler, bool) {
 	handler, ok := n.handlers[keyName]
 	return handler, ok
 }
@@ -2211,35 +2215,35 @@ func (n *dispatchTestNode) IsScreenActive() bool {
 	return n.screenOn
 }
 
-func dispatchTestKey(name string, aliases ...string) KeyEventInfo {
+func dispatchTestKey(name string, aliases ...string) txbinding.KeyEventInfo {
 	if aliases == nil {
 		aliases = []string{name}
 	}
-	return KeyEventInfo{KeyName: name, Aliases: aliases}
+	return txbinding.KeyEventInfo{KeyName: name, Aliases: aliases}
 }
 
 func TestDispatchKeyBasic(t *testing.T) {
 	t.Run("empty key name", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{"": {Name: "key_", Func: func(KeyDispatchEvent) any { return true }}}}
-		handled, err := DispatchKey(node, KeyEventInfo{KeyName: ""})
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{"": {Name: "key_", Func: func(txbinding.KeyDispatchEvent) any { return true }}}}
+		handled, err := txbinding.DispatchKey(node, txbinding.KeyEventInfo{KeyName: ""})
 		if err != nil || handled {
 			t.Fatalf("empty key name: handled=%v err=%v", handled, err)
 		}
 	})
 
 	t.Run("nil node or event", func(t *testing.T) {
-		if handled, err := DispatchKey(nil, dispatchTestKey("enter")); err != nil || handled {
+		if handled, err := txbinding.DispatchKey(nil, dispatchTestKey("enter")); err != nil || handled {
 			t.Fatalf("nil node: handled=%v err=%v", handled, err)
 		}
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{}}
-		if handled, err := DispatchKey(node, nil); err != nil || handled {
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{}}
+		if handled, err := txbinding.DispatchKey(node, nil); err != nil || handled {
 			t.Fatalf("nil event: handled=%v err=%v", handled, err)
 		}
 	})
 
 	t.Run("no handler", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{}}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{}}
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if err != nil || handled {
 			t.Fatalf("no handler: handled=%v err=%v", handled, err)
 		}
@@ -2259,13 +2263,13 @@ func TestDispatchKeyBasic(t *testing.T) {
 		}
 		for _, test := range cases {
 			invoked := 0
-			node := &dispatchTestNode{handlers: map[string]KeyHandler{
-				"enter": {Name: "key_enter", Func: func(event KeyDispatchEvent) any {
+			node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+				"enter": {Name: "key_enter", Func: func(event txbinding.KeyDispatchEvent) any {
 					invoked++
 					return test.result
 				}},
 			}}
-			handled, err := DispatchKey(node, dispatchTestKey("enter"))
+			handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 			if err != nil {
 				t.Errorf("%s: unexpected error %v", test.name, err)
 			}
@@ -2276,15 +2280,15 @@ func TestDispatchKeyBasic(t *testing.T) {
 	})
 
 	t.Run("handler receives event", func(t *testing.T) {
-		var received KeyDispatchEvent
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"enter": {Name: "key_enter", Func: func(event KeyDispatchEvent) any {
+		var received txbinding.KeyDispatchEvent
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"enter": {Name: "key_enter", Func: func(event txbinding.KeyDispatchEvent) any {
 				received = event
 				return true
 			}},
 		}}
-		event := KeyEventInfo{KeyName: "enter", Aliases: []string{"enter", "ctrl_m"}}
-		if _, err := DispatchKey(node, event); err != nil {
+		event := txbinding.KeyEventInfo{KeyName: "enter", Aliases: []string{"enter", "ctrl_m"}}
+		if _, err := txbinding.DispatchKey(node, event); err != nil {
 			t.Fatal(err)
 		}
 		if received == nil || received.Name() != "enter" {
@@ -2296,28 +2300,28 @@ func TestDispatchKeyBasic(t *testing.T) {
 func TestDispatchKeyAliasesAndDuplicates(t *testing.T) {
 	t.Run("alias fallback", func(t *testing.T) {
 		invoked := 0
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"ctrl_i": {Name: "key_ctrl_i", Func: func(event KeyDispatchEvent) any { invoked++; return true }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"ctrl_i": {Name: "key_ctrl_i", Func: func(event txbinding.KeyDispatchEvent) any { invoked++; return true }},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
 		if err != nil || !handled || invoked != 1 {
 			t.Fatalf("alias fallback: handled=%v err=%v invoked=%d", handled, err, invoked)
 		}
 	})
 
 	t.Run("duplicate handlers raise", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"tab":    {Name: "key_tab", Func: func(KeyDispatchEvent) any { return true }},
-			"ctrl_i": {Name: "key_ctrl_i", Func: func(KeyDispatchEvent) any { return true }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"tab":    {Name: "key_tab", Func: func(txbinding.KeyDispatchEvent) any { return true }},
+			"ctrl_i": {Name: "key_ctrl_i", Func: func(txbinding.KeyDispatchEvent) any { return true }},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
 		if err == nil {
 			t.Fatalf("expected DuplicateKeyHandlers error")
 		}
 		if handled {
 			t.Fatalf("handled should be false on error")
 		}
-		var duplicate *DuplicateKeyHandlers
+		var duplicate *txtexterrors.DuplicateKeyHandlers
 		if !errors.As(err, &duplicate) {
 			t.Fatalf("error type = %T, want *DuplicateKeyHandlers", err)
 		}
@@ -2330,33 +2334,33 @@ func TestDispatchKeyAliasesAndDuplicates(t *testing.T) {
 	})
 
 	t.Run("duplicate even if first returns false", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"tab":    {Name: "key_tab", Func: func(KeyDispatchEvent) any { return false }},
-			"ctrl_i": {Name: "key_ctrl_i", Func: func(KeyDispatchEvent) any { return true }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"tab":    {Name: "key_tab", Func: func(txbinding.KeyDispatchEvent) any { return false }},
+			"ctrl_i": {Name: "key_ctrl_i", Func: func(txbinding.KeyDispatchEvent) any { return true }},
 		}}
-		_, err := DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
-		var duplicate *DuplicateKeyHandlers
+		_, err := txbinding.DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
+		var duplicate *txtexterrors.DuplicateKeyHandlers
 		if !errors.As(err, &duplicate) {
 			t.Fatalf("expected duplicate error, got %v", err)
 		}
 	})
 
 	t.Run("first returns false without second handler", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"tab": {Name: "key_tab", Func: func(KeyDispatchEvent) any { return false }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"tab": {Name: "key_tab", Func: func(txbinding.KeyDispatchEvent) any { return false }},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
 		if err != nil || handled {
 			t.Fatalf("handled=%v err=%v, want false/nil", handled, err)
 		}
 	})
 
 	t.Run("default handler name used in error", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"tab":    {Func: func(KeyDispatchEvent) any { return true }},
-			"ctrl_i": {Func: func(KeyDispatchEvent) any { return true }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"tab":    {Func: func(txbinding.KeyDispatchEvent) any { return true }},
+			"ctrl_i": {Func: func(txbinding.KeyDispatchEvent) any { return true }},
 		}}
-		_, err := DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
+		_, err := txbinding.DispatchKey(node, dispatchTestKey("tab", "tab", "ctrl_i"))
 		if err == nil || !strings.Contains(err.Error(), "'key_tab'") || !strings.Contains(err.Error(), "'key_ctrl_i'") {
 			t.Fatalf("error = %v", err)
 		}
@@ -2367,13 +2371,13 @@ func TestDispatchKeyScreenAndHandlerErrors(t *testing.T) {
 	t.Run("inactive screen stops dispatch", func(t *testing.T) {
 		invoked := 0
 		node := &dispatchTestNode{
-			handlers: map[string]KeyHandler{
-				"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { invoked++; return true }},
+			handlers: map[string]txbinding.KeyHandler{
+				"enter": {Name: "key_enter", Func: func(txbinding.KeyDispatchEvent) any { invoked++; return true }},
 			},
 			hasScreen: true,
 			screenOn:  false,
 		}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if err != nil || handled || invoked != 0 {
 			t.Fatalf("inactive screen: handled=%v err=%v invoked=%d", handled, err, invoked)
 		}
@@ -2382,23 +2386,23 @@ func TestDispatchKeyScreenAndHandlerErrors(t *testing.T) {
 	t.Run("active screen allows dispatch", func(t *testing.T) {
 		invoked := 0
 		node := &dispatchTestNode{
-			handlers: map[string]KeyHandler{
-				"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { invoked++; return true }},
+			handlers: map[string]txbinding.KeyHandler{
+				"enter": {Name: "key_enter", Func: func(txbinding.KeyDispatchEvent) any { invoked++; return true }},
 			},
 			hasScreen: true,
 			screenOn:  true,
 		}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if err != nil || !handled || invoked != 1 {
 			t.Fatalf("active screen: handled=%v err=%v invoked=%d", handled, err, invoked)
 		}
 	})
 
 	t.Run("handler panic returned as error", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { panic("boom") }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"enter": {Name: "key_enter", Func: func(txbinding.KeyDispatchEvent) any { panic("boom") }},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if err == nil || handled || !strings.Contains(err.Error(), "boom") {
 			t.Fatalf("panic: handled=%v err=%v", handled, err)
 		}
@@ -2406,20 +2410,20 @@ func TestDispatchKeyScreenAndHandlerErrors(t *testing.T) {
 
 	t.Run("handler error result", func(t *testing.T) {
 		sentinel := errors.New("handler failed")
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
-			"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { return sentinel }},
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
+			"enter": {Name: "key_enter", Func: func(txbinding.KeyDispatchEvent) any { return sentinel }},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if !errors.Is(err, sentinel) || handled {
 			t.Fatalf("error result: handled=%v err=%v", handled, err)
 		}
 	})
 
 	t.Run("nil handler func treated as absent", func(t *testing.T) {
-		node := &dispatchTestNode{handlers: map[string]KeyHandler{
+		node := &dispatchTestNode{handlers: map[string]txbinding.KeyHandler{
 			"enter": {Name: "key_enter", Func: nil},
 		}}
-		handled, err := DispatchKey(node, dispatchTestKey("enter"))
+		handled, err := txbinding.DispatchKey(node, dispatchTestKey("enter"))
 		if err != nil || handled {
 			t.Fatalf("nil func: handled=%v err=%v", handled, err)
 		}
@@ -2428,24 +2432,24 @@ func TestDispatchKeyScreenAndHandlerErrors(t *testing.T) {
 
 func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 	t.Run("KeyHandlerMap", func(t *testing.T) {
-		var handled = KeyHandlerMap{
-			"enter": {Name: "key_enter", Func: func(KeyDispatchEvent) any { return true }},
+		var handled = txbinding.KeyHandlerMap{
+			"enter": {Name: "key_enter", Func: func(txbinding.KeyDispatchEvent) any { return true }},
 		}
-		ok, err := DispatchKey(handled, dispatchTestKey("enter"))
+		ok, err := txbinding.DispatchKey(handled, dispatchTestKey("enter"))
 		if err != nil || !ok {
 			t.Fatalf("KeyHandlerMap: handled=%v err=%v", ok, err)
 		}
 	})
 
 	t.Run("KeyEventInfo aliases", func(t *testing.T) {
-		info := KeyEventInfo{KeyName: "enter"}
+		info := txbinding.KeyEventInfo{KeyName: "enter"}
 		if got := info.NameAliases(); !reflect.DeepEqual(got, []string{"enter"}) {
 			t.Fatalf("NameAliases default = %v", got)
 		}
-		if got := (KeyEventInfo{}).NameAliases(); got != nil {
+		if got := (txbinding.KeyEventInfo{}).NameAliases(); got != nil {
 			t.Fatalf("empty NameAliases = %v", got)
 		}
-		info = KeyEventInfo{KeyName: "enter", Aliases: []string{"enter", "return"}}
+		info = txbinding.KeyEventInfo{KeyName: "enter", Aliases: []string{"enter", "return"}}
 		if got := info.NameAliases(); !reflect.DeepEqual(got, []string{"enter", "return"}) {
 			t.Fatalf("NameAliases = %v", got)
 		}
@@ -2453,35 +2457,35 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 
 	t.Run("NewKeyHandler wrapping", func(t *testing.T) {
 		// Handler returning true counts as handled.
-		handler, err := NewKeyHandler("key_enter", func(KeyDispatchEvent) any { return true })
+		handler, err := txbinding.NewKeyHandler("key_enter", func(txbinding.KeyDispatchEvent) any { return true })
 		if err != nil {
 			t.Fatal(err)
 		}
-		node := KeyHandlerMap{"enter": handler}
-		if handled, dispatchErr := DispatchKey(node, dispatchTestKey("enter")); dispatchErr != nil || !handled {
+		node := txbinding.KeyHandlerMap{"enter": handler}
+		if handled, dispatchErr := txbinding.DispatchKey(node, dispatchTestKey("enter")); dispatchErr != nil || !handled {
 			t.Fatalf("true: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// Handler returning false is not handled.
-		handler, err = NewKeyHandler("key_enter", func(KeyDispatchEvent) any { return false })
+		handler, err = txbinding.NewKeyHandler("key_enter", func(txbinding.KeyDispatchEvent) any { return false })
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || handled {
+		if handled, dispatchErr := txbinding.DispatchKey(txbinding.KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || handled {
 			t.Fatalf("false: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// The event is passed to the handler.
-		event := &KeyEventInfo{KeyName: "enter"}
-		var received KeyDispatchEvent
-		handler, err = NewKeyHandler("key_enter", func(got KeyDispatchEvent) any {
+		event := &txbinding.KeyEventInfo{KeyName: "enter"}
+		var received txbinding.KeyDispatchEvent
+		handler, err = txbinding.NewKeyHandler("key_enter", func(got txbinding.KeyDispatchEvent) any {
 			received = got
 			return true
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, event); dispatchErr != nil || !handled {
+		if handled, dispatchErr := txbinding.DispatchKey(txbinding.KeyHandlerMap{"enter": handler}, event); dispatchErr != nil || !handled {
 			t.Fatalf("event arg: handled=%v err=%v", handled, dispatchErr)
 		}
 		if received != event {
@@ -2490,28 +2494,28 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 
 		// Returning an error aborts dispatch.
 		sentinel := errors.New("fail")
-		handler, err = NewKeyHandler("key_enter", func(KeyDispatchEvent) any { return sentinel })
+		handler, err = txbinding.NewKeyHandler("key_enter", func(txbinding.KeyDispatchEvent) any { return sentinel })
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); !errors.Is(dispatchErr, sentinel) {
+		if _, dispatchErr := txbinding.DispatchKey(txbinding.KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); !errors.Is(dispatchErr, sentinel) {
 			t.Fatalf("error handler err = %v, want sentinel", dispatchErr)
 		}
 
 		// Returning nil counts as handled (nil != False).
-		handler, err = NewKeyHandler("key_enter", func(KeyDispatchEvent) any { return nil })
+		handler, err = txbinding.NewKeyHandler("key_enter", func(txbinding.KeyDispatchEvent) any { return nil })
 		if err != nil {
 			t.Fatal(err)
 		}
-		if handled, dispatchErr := DispatchKey(KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || !handled {
+		if handled, dispatchErr := txbinding.DispatchKey(txbinding.KeyHandlerMap{"enter": handler}, dispatchTestKey("enter")); dispatchErr != nil || !handled {
 			t.Fatalf("nil result handler: handled=%v err=%v", handled, dispatchErr)
 		}
 
 		// A nil handler produces a KeyHandlerError.
-		if _, err := NewKeyHandler("key_enter", nil); err == nil {
+		if _, err := txbinding.NewKeyHandler("key_enter", nil); err == nil {
 			t.Fatalf("nil handler should error")
 		} else {
-			var keyHandlerErr *KeyHandlerError
+			var keyHandlerErr *txbinding.KeyHandlerError
 			if !errors.As(err, &keyHandlerErr) {
 				t.Fatalf("error type = %T, want *KeyHandlerError", err)
 			}
@@ -2520,17 +2524,17 @@ func TestDispatchKeyHandlerMapAndAdaptors(t *testing.T) {
 }
 
 func TestKeyHandlerErrorType(t *testing.T) {
-	if got := NewKeyHandlerError("bad handler").Error(); got != "bad handler" {
+	if got := txbinding.NewKeyHandlerError("bad handler").Error(); got != "bad handler" {
 		t.Fatalf("KeyHandlerError = %q", got)
 	}
-	var err error = NewKeyHandlerError("bad handler")
+	var err error = txbinding.NewKeyHandlerError("bad handler")
 	if err.Error() != "bad handler" {
 		t.Fatalf("KeyHandlerError via error = %q", err.Error())
 	}
 }
 
 func TestReactiveHostBaseDirect(t *testing.T) {
-	var base ReactiveHostBase
+	var base txreactive.ReactiveHostBase
 	base.ReactiveSetClass(true, "a", "b")
 	base.ReactiveRefresh(true, false, true)
 	base.ReactiveRefreshBindings()
@@ -2548,7 +2552,7 @@ func TestReactiveHostBaseDirect(t *testing.T) {
 func TestReactiveWatchHookSignatures(t *testing.T) {
 	t.Run("error returning hooks", func(t *testing.T) {
 		host := newReactiveTestHost("ErrorHook")
-		reactive := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		if err := reactive.Watch(func() error { return nil }); err != nil {
 			t.Fatal(err)
 		}
@@ -2570,7 +2574,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 			func(old, next int) error { return sentinel },
 		} {
 			errorHost := newReactiveTestHost("ErrorHook")
-			errorReactive := NewReactive(0, WithReactiveInit(false))
+			errorReactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 			if err := errorReactive.Watch(callback); err != nil {
 				t.Fatal(err)
 			}
@@ -2584,25 +2588,25 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 
 	t.Run("awaitable returning hooks", func(t *testing.T) {
 		callbacks := []any{
-			func() Awaitable { return &reactiveTestAwaitable{} },
-			func(value int) Awaitable { return &reactiveTestAwaitable{} },
-			func(old, next int) Awaitable { return &reactiveTestAwaitable{} },
+			func() txreactive.Awaitable { return &reactiveTestAwaitable{} },
+			func(value int) txreactive.Awaitable { return &reactiveTestAwaitable{} },
+			func(old, next int) txreactive.Awaitable { return &reactiveTestAwaitable{} },
 		}
 		for _, callback := range callbacks {
 			host := newReactiveTestHost("AwaitHook")
-			reactive := NewReactive(0, WithReactiveInit(false))
+			reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 			awaitable := &reactiveTestAwaitable{}
 			switch typed := callback.(type) {
-			case func() Awaitable:
-				if err := reactive.Watch(func() Awaitable { return awaitable }); err != nil {
+			case func() txreactive.Awaitable:
+				if err := reactive.Watch(func() txreactive.Awaitable { return awaitable }); err != nil {
 					t.Fatal(err)
 				}
-			case func(int) Awaitable:
-				if err := reactive.PrivateWatch(func(value int) Awaitable { return awaitable }); err != nil {
+			case func(int) txreactive.Awaitable:
+				if err := reactive.PrivateWatch(func(value int) txreactive.Awaitable { return awaitable }); err != nil {
 					t.Fatal(err)
 				}
-			case func(old, next int) Awaitable:
-				if err := reactive.Watch(func(old, next int) Awaitable { return awaitable }); err != nil {
+			case func(old, next int) txreactive.Awaitable:
+				if err := reactive.Watch(func(old, next int) txreactive.Awaitable { return awaitable }); err != nil {
 					t.Fatal(err)
 				}
 			default:
@@ -2624,7 +2628,7 @@ func TestReactiveWatchHookSignatures(t *testing.T) {
 
 	t.Run("unsupported signatures", func(t *testing.T) {
 		host := newReactiveTestHost("BadHook")
-		reactive := NewReactive(0, WithReactiveInit(false))
+		reactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 		if err := reactive.Watch(func(string) {}); err == nil {
 			t.Fatalf("unsupported watch signature should error")
 		}
@@ -2655,7 +2659,7 @@ func TestActionsEscapesAndSetEquality(t *testing.T) {
 			{`f('\q')`, "\\q"},
 		}
 		for _, test := range tests {
-			result, err := ParseAction(test.action)
+			result, err := txbinding.ParseAction(test.action)
 			if err != nil {
 				t.Errorf("ParseAction(%q) error: %v", test.action, err)
 				continue
@@ -2680,7 +2684,7 @@ func TestActionsEscapesAndSetEquality(t *testing.T) {
 			{`f(b'\777')`, []byte{0xff}},
 		}
 		for _, test := range tests {
-			result, err := ParseAction(test.action)
+			result, err := txbinding.ParseAction(test.action)
 			if err != nil {
 				t.Errorf("ParseAction(%q) error: %v", test.action, err)
 				continue
@@ -2702,7 +2706,7 @@ func TestActionsEscapesAndSetEquality(t *testing.T) {
 			`f(b'\x4')`,
 		}
 		for _, action := range actions {
-			if _, err := ParseAction(action); err == nil {
+			if _, err := txbinding.ParseAction(action); err == nil {
 				t.Errorf("ParseAction(%q) expected error", action)
 			}
 		}
@@ -2713,19 +2717,19 @@ func TestActionsEscapesAndSetEquality(t *testing.T) {
 			action string
 			want   []any
 		}{
-			{"f({None, None})", []any{ActionSet{nil}}},
-			{"f({True, 1})", []any{ActionSet{true}}},
-			{"f({1, 1.0})", []any{ActionSet{1}}},
-			{"f({0, False, 0.0})", []any{ActionSet{0}}},
-			{"f({..., ...})", []any{ActionSet{ActionEllipsis}}},
-			{"f({1j, 1})", []any{ActionSet{complex(0, 1), 1}}},
-			{"f({1, '1'})", []any{ActionSet{1, "1"}}},
-			{"f({(1, 2), (1.0, 2)})", []any{ActionSet{ActionTuple{1, 2}}}},
-			{"f({1: 'a', True: 'b'})", []any{ActionDict{{Key: 1, Value: "b"}}}},
-			{"f({None: 1, None: 2})", []any{ActionDict{{Key: nil, Value: 2}}}},
+			{"f({None, None})", []any{txbinding.ActionSet{nil}}},
+			{"f({True, 1})", []any{txbinding.ActionSet{true}}},
+			{"f({1, 1.0})", []any{txbinding.ActionSet{1}}},
+			{"f({0, False, 0.0})", []any{txbinding.ActionSet{0}}},
+			{"f({..., ...})", []any{txbinding.ActionSet{txbinding.ActionEllipsis}}},
+			{"f({1j, 1})", []any{txbinding.ActionSet{complex(0, 1), 1}}},
+			{"f({1, '1'})", []any{txbinding.ActionSet{1, "1"}}},
+			{"f({(1, 2), (1.0, 2)})", []any{txbinding.ActionSet{txbinding.ActionTuple{1, 2}}}},
+			{"f({1: 'a', True: 'b'})", []any{txbinding.ActionDict{{Key: 1, Value: "b"}}}},
+			{"f({None: 1, None: 2})", []any{txbinding.ActionDict{{Key: nil, Value: 2}}}},
 		}
 		for _, test := range tests {
-			result, err := ParseAction(test.action)
+			result, err := txbinding.ParseAction(test.action)
 			if err != nil {
 				t.Errorf("ParseAction(%q) error: %v", test.action, err)
 				continue
@@ -2735,7 +2739,7 @@ func TestActionsEscapesAndSetEquality(t *testing.T) {
 			}
 		}
 		for _, action := range []string{"f({[1]})", "f({{1:2}})", "f({[1]: 2})", "f({(1, [2])})", "f({{1, 2}: 3})"} {
-			if _, err := ParseAction(action); err == nil {
+			if _, err := txbinding.ParseAction(action); err == nil {
 				t.Errorf("ParseAction(%q) expected unhashable error", action)
 			}
 		}
@@ -2758,7 +2762,7 @@ func TestActionsComplexSignedZeroAndOverflow(t *testing.T) {
 		{"f(1e999 - 0j)", math.Inf(1), 0, true},
 	}
 	for _, test := range tests {
-		result, err := ParseAction(test.action)
+		result, err := txbinding.ParseAction(test.action)
 		if err != nil {
 			t.Errorf("ParseAction(%q) error: %v", test.action, err)
 			continue
@@ -2787,10 +2791,10 @@ func TestActionsComplexSignedZeroAndOverflow(t *testing.T) {
 		"f(" + huge + " + 0j)",
 		"f(-" + huge + " - 0j)",
 	} {
-		if _, err := ParseAction(action); err == nil {
+		if _, err := txbinding.ParseAction(action); err == nil {
 			t.Errorf("ParseAction(%s) expected overflow error", action)
 		} else {
-			var actionErr *ActionError
+			var actionErr *txbinding.ActionError
 			if !errors.As(err, &actionErr) {
 				t.Errorf("ParseAction(%s) error = %T, want *ActionError", action, err)
 			}

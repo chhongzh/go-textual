@@ -6,7 +6,9 @@ package contracts
 // Python type aliases are represented as the corresponding Go function types
 // (or, where Python allows several shapes, as `any`).
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richcore "github.com/chhongzh/go-rich/core"
+)
 
 // MessageTarget is the protocol that must be followed by objects that can
 // receive messages.
@@ -28,7 +30,7 @@ type EventTarget interface {
 type UnusedParameter struct{}
 
 // SegmentLines is a list of lines of Rich segments.
-type SegmentLines = [][]rich.Segment
+type SegmentLines = [][]richcore.Segment
 
 // CallbackType is the type used for arbitrary callables used in callbacks.
 //

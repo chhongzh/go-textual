@@ -5,7 +5,9 @@ import (
 	"reflect"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 func TestSimpleEventConstructorsAndFields(t *testing.T) {
@@ -36,12 +38,12 @@ func TestSimpleEventConstructorsAndFields(t *testing.T) {
 		t.Errorf("CursorPosition = (%d,%d)", cursor.X, cursor.Y)
 	}
 
-	capture := NewMouseCapture(Offset{X: 5, Y: 6})
-	if capture.MousePosition != (Offset{X: 5, Y: 6}) {
+	capture := NewMouseCapture(txgeom.Offset{X: 5, Y: 6})
+	if capture.MousePosition != (txgeom.Offset{X: 5, Y: 6}) {
 		t.Errorf("MouseCapture = %+v", capture.MousePosition)
 	}
-	release := NewMouseRelease(Offset{X: 7, Y: 8})
-	if release.MousePosition != (Offset{X: 7, Y: 8}) {
+	release := NewMouseRelease(txgeom.Offset{X: 7, Y: 8})
+	if release.MousePosition != (txgeom.Offset{X: 7, Y: 8}) {
 		t.Errorf("MouseRelease = %+v", release.MousePosition)
 	}
 
@@ -130,8 +132,8 @@ func TestDeliveryEvents(t *testing.T) {
 }
 
 func TestResizeEvent(t *testing.T) {
-	cells := Size{Width: 80, Height: 24}
-	pixels := Size{Width: 800, Height: 480}
+	cells := txgeom.Size{Width: 80, Height: 24}
+	pixels := txgeom.Size{Width: 800, Height: 480}
 	resize := ResizeFromDimensions(cells, &pixels)
 	if resize.Size != cells || resize.VirtualSize != cells || resize.ContainerSize != cells {
 		t.Errorf("ResizeFromDimensions sizes = %+v %+v %+v", resize.Size, resize.VirtualSize, resize.ContainerSize)
@@ -149,9 +151,9 @@ func TestResizeEvent(t *testing.T) {
 		t.Error("nil pixels should produce nil PixelSize")
 	}
 
-	customSize := Size{Width: 100, Height: 40}
-	virtual := Size{Width: 200, Height: 80}
-	container := Size{Width: 100, Height: 50}
+	customSize := txgeom.Size{Width: 100, Height: 40}
+	virtual := txgeom.Size{Width: 200, Height: 80}
+	container := txgeom.Size{Width: 100, Height: 50}
 	custom := NewResize(customSize, virtual, &container, &pixels)
 	if custom.Size != customSize || custom.VirtualSize != virtual || custom.ContainerSize != container {
 		t.Errorf("NewResize fields = %+v", custom)
@@ -309,7 +311,7 @@ func TestKeyIsPrintable(t *testing.T) {
 }
 
 func TestKeyImplementsKeyDispatchEvent(t *testing.T) {
-	var event KeyDispatchEvent = NewKey("ctrl+i", nil)
+	var event txbinding.KeyDispatchEvent = NewKey("ctrl+i", nil)
 	if event.Name() != "ctrl_i" {
 		t.Errorf("Name = %q", event.Name())
 	}
@@ -321,7 +323,7 @@ func TestKeyImplementsKeyDispatchEvent(t *testing.T) {
 
 func TestMouseEventConstructorAndCoordinates(t *testing.T) {
 	widget := &struct{ name string }{name: "w"}
-	style := rich.NewStyle(rich.WithBold(true))
+	style := richstyle.NewStyle(richstyle.WithBold(true))
 	event := NewMouseEvent(widget, 1.5, 2.5, 3, 4, 2, true, false, true, nil, nil, &style)
 	if event.Widget != widget || event.Control() != widget {
 		t.Error("widget/control mismatch")
@@ -341,13 +343,13 @@ func TestMouseEventConstructorAndCoordinates(t *testing.T) {
 	if event.Button != 2 || !event.Shift || event.Meta || !event.Ctrl {
 		t.Errorf("button/modifiers = %d %t %t %t", event.Button, event.Shift, event.Meta, event.Ctrl)
 	}
-	if event.Offset() != (Offset{X: 1, Y: 2}) {
+	if event.Offset() != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("Offset = %+v", event.Offset())
 	}
-	if event.ScreenOffset() != (Offset{X: 1, Y: 2}) {
+	if event.ScreenOffset() != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("ScreenOffset = %+v", event.ScreenOffset())
 	}
-	if event.Delta() != (Offset{X: 3, Y: 4}) {
+	if event.Delta() != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("Delta = %+v", event.Delta())
 	}
 	if !event.Style.Equal(style) {
@@ -382,7 +384,7 @@ func TestMouseEventConstructorAndCoordinates(t *testing.T) {
 func TestMouseEventFromEventAndApplyOffset(t *testing.T) {
 	widgetA := &struct{ name string }{name: "a"}
 	widgetB := &struct{ name string }{name: "b"}
-	style := rich.NewStyle(rich.WithItalic(true))
+	style := richstyle.NewStyle(richstyle.WithItalic(true))
 	screenX, screenY := 10.5, 20.5
 	original := NewMouseEvent(widgetA, 1.5, 2.5, 3, 4, 2, true, true, false, &screenX, &screenY, &style)
 
@@ -520,7 +522,7 @@ func TestClickChainAndFromEvent(t *testing.T) {
 	// Click.from_event passes event.x / event.y (integers) as the x/y
 	// coordinates, losing the fractional pointer component.
 	screenX, screenY := 30.0, 40.0
-	style := rich.NewStyle(rich.WithBold(true))
+	style := richstyle.NewStyle(richstyle.WithBold(true))
 	event := NewMouseEvent("w", 1.9, 2.9, 5, 6, 2, true, true, true, &screenX, &screenY, &style)
 	click := ClickFromEvent("target", event, 2)
 	if click.Widget != "target" || click.Chain != 2 {
@@ -566,42 +568,42 @@ func TestClickChainAndFromEvent(t *testing.T) {
 }
 
 type fakeMouseWidget struct {
-	region Region
-	gutter Spacing
+	region txgeom.Region
+	gutter txgeom.Spacing
 }
 
-func (w fakeMouseWidget) ContentRegion() Region { return w.region }
-func (w fakeMouseWidget) Gutter() Spacing       { return w.gutter }
+func (w fakeMouseWidget) ContentRegion() txgeom.Region { return w.region }
+func (w fakeMouseWidget) Gutter() txgeom.Spacing       { return w.gutter }
 
 type fakeContentOffsetWidget struct {
-	region Region
-	offset Offset
+	region txgeom.Region
+	offset txgeom.Offset
 }
 
-func (w fakeContentOffsetWidget) ContentRegion() Region { return w.region }
-func (w fakeContentOffsetWidget) ContentOffset() Offset { return w.offset }
+func (w fakeContentOffsetWidget) ContentRegion() txgeom.Region { return w.region }
+func (w fakeContentOffsetWidget) ContentOffset() txgeom.Offset { return w.offset }
 
 type fakeGutterWidget struct {
-	region Region
-	gutter Offset
+	region txgeom.Region
+	gutter txgeom.Offset
 }
 
-func (w fakeGutterWidget) ContentRegion() Region { return w.region }
-func (w fakeGutterWidget) GutterTopLeft() Offset { return w.gutter }
+func (w fakeGutterWidget) ContentRegion() txgeom.Region { return w.region }
+func (w fakeGutterWidget) GutterTopLeft() txgeom.Offset { return w.gutter }
 
 func TestMouseEventGetContentOffset(t *testing.T) {
 	// Region x=5..25, y=10..30. Gutter top=1, left=2.
 	widget := fakeMouseWidget{
-		region: Region{X: 5, Y: 10, Width: 20, Height: 20},
-		gutter: Spacing{Top: 1, Right: 0, Bottom: 0, Left: 2},
+		region: txgeom.Region{X: 5, Y: 10, Width: 20, Height: 20},
+		gutter: txgeom.Spacing{Top: 1, Right: 0, Bottom: 0, Left: 2},
 	}
 	// Relative coords x=5, y=8; screen coords 10,20 (inside region).
 	event := NewMouseEvent(widget, 5, 8, 0, 0, 1, false, false, false, floatPtr(10), floatPtr(20), nil)
 	offset := event.GetContentOffset(widget)
-	if offset == nil || *offset != (Offset{X: 3, Y: 7}) {
+	if offset == nil || *offset != (txgeom.Offset{X: 3, Y: 7}) {
 		t.Errorf("GetContentOffset = %v, want {3,7}", offset)
 	}
-	if got := event.GetContentOffsetCapture(widget); got != (Offset{X: 3, Y: 7}) {
+	if got := event.GetContentOffsetCapture(widget); got != (txgeom.Offset{X: 3, Y: 7}) {
 		t.Errorf("GetContentOffsetCapture = %+v", got)
 	}
 	// Outside the content region (screen 2,2).
@@ -610,27 +612,27 @@ func TestMouseEventGetContentOffset(t *testing.T) {
 		t.Errorf("outside GetContentOffset = %v, want nil", got)
 	}
 	// Capture still works outside.
-	if got := outside.GetContentOffsetCapture(widget); got != (Offset{X: 3, Y: 7}) {
+	if got := outside.GetContentOffsetCapture(widget); got != (txgeom.Offset{X: 3, Y: 7}) {
 		t.Errorf("outside GetContentOffsetCapture = %+v", got)
 	}
 
 	// ContentOffset provider: used when no Gutter provider is implemented.
 	fieldWidget := fakeContentOffsetWidget{
-		region: Region{X: 0, Y: 0, Width: 10, Height: 10},
-		offset: Offset{X: 3, Y: 2},
+		region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10},
+		offset: txgeom.Offset{X: 3, Y: 2},
 	}
 	fieldEvent := NewMouseEvent(fieldWidget, 4, 5, 0, 0, 1, false, false, false, floatPtr(6), floatPtr(7), nil)
-	if got := fieldEvent.GetContentOffset(fieldWidget); got == nil || *got != (Offset{X: 1, Y: 3}) {
+	if got := fieldEvent.GetContentOffset(fieldWidget); got == nil || *got != (txgeom.Offset{X: 1, Y: 3}) {
 		t.Errorf("content offset widget GetContentOffset = %v, want {1,3}", got)
 	}
 
 	// GutterTopLeft provider.
 	gutterWidget := fakeGutterWidget{
-		region: Region{X: 0, Y: 0, Width: 10, Height: 10},
-		gutter: Offset{X: 1, Y: 2},
+		region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10},
+		gutter: txgeom.Offset{X: 1, Y: 2},
 	}
 	gutterEvent := NewMouseEvent(gutterWidget, 3, 4, 0, 0, 1, false, false, false, floatPtr(5), floatPtr(6), nil)
-	if got := gutterEvent.GetContentOffsetCapture(gutterWidget); got != (Offset{X: 2, Y: 2}) {
+	if got := gutterEvent.GetContentOffsetCapture(gutterWidget); got != (txgeom.Offset{X: 2, Y: 2}) {
 		t.Errorf("GutterTopLeft capture = %+v, want {2,2}", got)
 	}
 	// Unknown widget: GetContentOffset returns nil; capture returns offset.
@@ -638,16 +640,16 @@ func TestMouseEventGetContentOffset(t *testing.T) {
 	if got := unknownEvent.GetContentOffset("not a widget"); got != nil {
 		t.Errorf("unknown widget GetContentOffset = %v, want nil", got)
 	}
-	if got := unknownEvent.GetContentOffsetCapture("not a widget"); got != (Offset{X: 3, Y: 4}) {
+	if got := unknownEvent.GetContentOffsetCapture("not a widget"); got != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("unknown widget capture = %+v", got)
 	}
 	// Pointer widget support.
 	ptrWidget := &fakeMouseWidget{
-		region: Region{X: 0, Y: 0, Width: 10, Height: 10},
-		gutter: Spacing{Top: 0, Left: 0},
+		region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10},
+		gutter: txgeom.Spacing{Top: 0, Left: 0},
 	}
 	ptrEvent := NewMouseEvent(ptrWidget, 1, 2, 0, 0, 1, false, false, false, floatPtr(1), floatPtr(2), nil)
-	if got := ptrEvent.GetContentOffset(ptrWidget); got == nil || *got != (Offset{X: 1, Y: 2}) {
+	if got := ptrEvent.GetContentOffset(ptrWidget); got == nil || *got != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("pointer widget offset = %v", got)
 	}
 }
@@ -755,7 +757,7 @@ func TestMouseEventStyleSetterAndValues(t *testing.T) {
 	if !event.Style.IsNull() {
 		t.Error("expected null style by default")
 	}
-	style := rich.NewStyle(rich.WithBold(true))
+	style := richstyle.NewStyle(richstyle.WithBold(true))
 	event.Style = style
 	if !event.Style.Equal(style) {
 		t.Error("Style field assignment failed")

@@ -5,13 +5,13 @@ package cells
 import (
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
 )
 
 // CellLen returns the number of terminal cells required to display text
 // (Python's textual._cells.cell_len, which is rich.cells.cached_cell_len).
 func CellLen(text string) int {
-	return rich.CachedCellLen(text)
+	return richcells.CachedCellLen(text)
 }
 
 // CellWidthToColumnIndex retrieves the column index corresponding to the

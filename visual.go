@@ -5,7 +5,10 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -104,8 +107,8 @@ func Visualize(widget any, obj any, markup ...bool) (Visual, error) {
 		if visual, ok := result.(Visual); ok {
 			return visual, nil
 		}
-		if rich.IsRenderable(result) {
-			return NewRichVisual(widget, rich.RichCastValue(result)), nil
+		if richcore.IsRenderable(result) {
+			return NewRichVisual(widget, richcore.RichCastValue(result)), nil
 		}
 		return nil, nil //nolint:nilnil // mirrors Python's None for an unsupported visualize() result
 	}
@@ -117,15 +120,15 @@ func Visualize(widget any, obj any, markup ...bool) (Visual, error) {
 		return NewContent(text), nil
 	}
 
-	if rich.IsRenderable(obj) {
-		if richText, ok := obj.(*rich.Text); ok {
+	if richcore.IsRenderable(obj) {
+		if richText, ok := obj.(*richcore.Text); ok {
 			opts := make([]RichTextOption, 0, 1)
 			if console := visualWidgetConsole(widget); console != nil {
 				opts = append(opts, WithRichTextConsole(console))
 			}
 			return ContentFromRichText(richText, opts...)
 		}
-		return NewRichVisual(widget, rich.RichCastValue(obj)), nil
+		return NewRichVisual(widget, richcore.RichCastValue(obj)), nil
 	}
 
 	return nil, NewVisualError(fmt.Sprintf(
@@ -464,24 +467,24 @@ func visualWidgetSelecting(widget any) bool {
 }
 
 // visualWidgetLinkStyle returns widget.link_style as a rich Style.
-func visualWidgetLinkStyle(widget any) rich.Style {
+func visualWidgetLinkStyle(widget any) richstyle.Style {
 	if widget == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	switch value := widget.(type) {
-	case interface{ LinkStyle() rich.Style }:
+	case interface{ LinkStyle() richstyle.Style }:
 		return value.LinkStyle()
-	case interface{ LinkStyle() *rich.Style }:
+	case interface{ LinkStyle() *richstyle.Style }:
 		if style := value.LinkStyle(); style != nil {
 			return *style
 		}
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // visualWidgetConsole returns the console of widget.app (or nil).
-func visualWidgetConsole(widget any) *rich.Console {
+func visualWidgetConsole(widget any) *richconsole.Console {
 	app := visualWidgetApp(widget)
 	if app == nil {
 		return nil
@@ -511,7 +514,7 @@ func visualWidgetApp(widget any) any {
 type RichVisual struct {
 	widget      any
 	renderable  any
-	measurement *rich.Measurement
+	measurement *richcore.Measurement
 }
 
 // NewRichVisual creates a RichVisual.
@@ -529,22 +532,26 @@ func (r *RichVisual) Renderable() any { return r.renderable }
 
 // console returns the console to render with (the active app's console, or a
 // default console when no app is available).
-func (r *RichVisual) console() *rich.Console {
+func (r *RichVisual) console() *richconsole.Console {
 	if console := visualWidgetConsole(r.widget); console != nil {
 		return console
 	}
-	return rich.NewConsole()
+	return richconsole.NewConsole()
 }
 
 // consoleOptions returns the app's console options, or the console's default
 // options when no app is available.
-func (r *RichVisual) consoleOptions(console *rich.Console) rich.ConsoleOptions {
+func (r *RichVisual) consoleOptions(console *richconsole.Console) richgeometry.ConsoleOptions {
 	app := visualWidgetApp(r.widget)
 	if app != nil {
 		switch value := app.(type) {
-		case interface{ ConsoleOptions() rich.ConsoleOptions }:
+		case interface {
+			ConsoleOptions() richgeometry.ConsoleOptions
+		}:
 			return value.ConsoleOptions()
-		case interface{ ConsoleOptions() *rich.ConsoleOptions }:
+		case interface {
+			ConsoleOptions() *richgeometry.ConsoleOptions
+		}:
 			if options := value.ConsoleOptions(); options != nil {
 				return *options
 			}
@@ -555,10 +562,10 @@ func (r *RichVisual) consoleOptions(console *rich.Console) rich.ConsoleOptions {
 
 // measure gets a measurement of the wrapped renderable (Python's
 // RichVisual._measure).
-func (r *RichVisual) measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
+func (r *RichVisual) measure(console *richconsole.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
 	if r.measurement == nil {
-		renderable := visualWidgetPostRender(r.widget, r.renderable, rich.NullStyle())
-		measurement := rich.Measurement{}.Get(console, options, renderable)
+		renderable := visualWidgetPostRender(r.widget, r.renderable, richstyle.NullStyle())
+		measurement := richcore.Measurement{}.Get(console, options, renderable)
 		r.measurement = &measurement
 	}
 	return *r.measurement
@@ -580,13 +587,13 @@ func (r *RichVisual) GetMinimalWidth(rules txcss.RulesMap) int {
 // (Python's RichVisual.get_height).
 func (r *RichVisual) GetHeight(_ txcss.RulesMap, width int) int {
 	console := r.console()
-	if richText, ok := r.renderable.(*rich.Text); ok {
+	if richText, ok := r.renderable.(*richcore.Text); ok {
 		tabSize := 8
 		if size := richText.TabSize(); size != nil && *size != 0 {
 			tabSize = *size
 		}
-		newText := rich.NewText(richText.Plain())
-		lines := newText.Wrap(console, width, rich.WrapOptions{
+		newText := richcore.NewText(richText.Plain())
+		lines := newText.Wrap(console, width, richcore.WrapOptions{
 			NoWrap:  richText.NoWrap(),
 			TabSize: tabSize,
 		})
@@ -617,11 +624,11 @@ func (r *RichVisual) RenderStrips(width int, height *int, style Style, _ RenderO
 	richStyle := style.RichStyle()
 	renderable := visualWidgetPostRender(r.widget, r.renderable, richStyle)
 	segments := console.Render(renderable, &consoleOptions)
-	lines := rich.SplitAndCropLines(
+	lines := richcore.SplitAndCropLines(
 		segments,
 		width,
-		rich.WithSegmentIncludeNewLines(false),
-		rich.WithSegmentPad(false),
+		richcore.WithSegmentIncludeNewLines(false),
+		richcore.WithSegmentPad(false),
 	)
 	if height != nil {
 		limit := *height
@@ -641,17 +648,17 @@ func (r *RichVisual) RenderStrips(width int, height *int, style Style, _ RenderO
 
 // visualWidgetPostRender calls widget.post_render(renderable, baseStyle),
 // returning renderable unchanged when the widget does not implement it.
-func visualWidgetPostRender(widget any, renderable any, baseStyle rich.Style) any {
+func visualWidgetPostRender(widget any, renderable any, baseStyle richstyle.Style) any {
 	if widget == nil {
 		return renderable
 	}
 	switch value := widget.(type) {
 	case interface {
-		PostRender(renderable any, baseStyle rich.Style) any
+		PostRender(renderable any, baseStyle richstyle.Style) any
 	}:
 		return value.PostRender(renderable, baseStyle)
 	case interface {
-		PostRender(renderable any, baseStyle *rich.Style) any
+		PostRender(renderable any, baseStyle *richstyle.Style) any
 	}:
 		style := baseStyle
 		return value.PostRender(renderable, &style)
@@ -660,7 +667,7 @@ func visualWidgetPostRender(widget any, renderable any, baseStyle rich.Style) an
 }
 
 // visualMeasureRich mirrors textual.render.measure for a Rich renderable.
-func visualMeasureRich(console *rich.Console, renderable any, defaultWidth int, containerWidth *int) int {
+func visualMeasureRich(console *richconsole.Console, renderable any, defaultWidth int, containerWidth *int) int {
 	return txrender.Measure(console, renderable, defaultWidth, containerWidth)
 }
 

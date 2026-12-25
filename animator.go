@@ -534,7 +534,7 @@ func animatorSetterNames(attribute string) []string {
 // animatorGetAttribute reads an attribute using Python getattr semantics.
 func animatorGetAttribute(obj any, attribute string) (any, error) {
 	if obj == nil {
-		return nil, NewDOMAttributeError(fmt.Sprintf(
+		return nil, txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s", txpycompat.StrRepr("NoneType"), txpycompat.StrRepr(attribute),
 		))
 	}
@@ -594,7 +594,7 @@ func animatorGetByMethod(method reflect.Value) (any, bool, error) {
 
 // animatorMissingAttribute builds the AttributeError-style error.
 func animatorMissingAttribute(obj any, attribute string) error {
-	return NewDOMAttributeError(fmt.Sprintf(
+	return txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 		"Can't animate attribute %s on %v; attribute does not exist",
 		txpycompat.StrRepr(attribute), obj,
 	))
@@ -635,7 +635,7 @@ func animatorHasAttribute(obj any, attribute string) bool {
 // animatorSetAttribute sets an attribute using Python setattr semantics.
 func animatorSetAttribute(obj any, attribute string, value any) error {
 	if obj == nil {
-		return NewDOMAttributeError(fmt.Sprintf(
+		return txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s", txpycompat.StrRepr("NoneType"), txpycompat.StrRepr(attribute),
 		))
 	}

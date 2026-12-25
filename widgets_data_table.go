@@ -8,7 +8,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpadding "github.com/chhongzh/go-rich/padding"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -355,7 +359,7 @@ func dataTableKeyRepr(value any) string {
 
 // dataTableEmptyText is the shared empty Text used for empty cells
 // (Python's `_EMPTY_TEXT = Text(no_wrap=True, end="")`).
-var dataTableEmptyText = rich.NewText("", rich.WithTextNoWrap(true), rich.WithTextEnd(""))
+var dataTableEmptyText = richcore.NewText("", richcore.WithTextNoWrap(true), richcore.WithTextEnd(""))
 
 func dataTableBoolPtr(value bool) *bool { return &value }
 
@@ -368,9 +372,9 @@ func dataTableTruthy(value any) bool {
 		return false
 	case string:
 		return typed != ""
-	case *rich.Text:
+	case *richcore.Text:
 		return typed != nil && typed.Bool()
-	case rich.Text:
+	case richcore.Text:
 		return typed.Bool()
 	}
 	return true
@@ -445,7 +449,7 @@ func DefaultCellFormatter(obj any, wrap bool, height int) any {
 	case float32:
 		content = fmt.Sprintf("%.2f", float64(typed))
 	default:
-		if !rich.IsRenderable(typed) {
+		if !richcore.IsRenderable(typed) {
 			content = dataTablePyStr(typed)
 		} else {
 			return typed
@@ -465,14 +469,14 @@ func DefaultCellFormatter(obj any, wrap bool, height int) any {
 
 	noWrap := !wrap
 	if possibleMarkup {
-		text, err := rich.TextFromMarkup(content, rich.WithTextEnd(""))
+		text, err := richcore.TextFromMarkup(content, richcore.WithTextEnd(""))
 		if err != nil {
 			panic(err)
 		}
 		text.SetNoWrap(dataTableBoolPtr(noWrap))
 		return text
 	}
-	return rich.NewText(content, rich.WithTextNoWrap(noWrap), rich.WithTextEnd(""))
+	return richcore.NewText(content, richcore.WithTextNoWrap(noWrap), richcore.WithTextEnd(""))
 }
 
 // dataTableFindNewlineString is a convenience wrapper used by tests.
@@ -490,7 +494,7 @@ type Column struct {
 	// Key is the key identifying the column.
 	Key ColumnKey
 	// Label is the label shown at the top of the column.
-	Label *rich.Text
+	Label *richcore.Text
 	// Width is the explicit width, or the content width when AutoWidth.
 	Width int
 	// ContentWidth is the measured width of the widest content in the column.
@@ -519,7 +523,7 @@ func (c Column) Equal(other Column) bool {
 }
 
 // richTextEqual compares two optional Text values.
-func richTextEqual(a, b *rich.Text) bool {
+func richTextEqual(a, b *richcore.Text) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
@@ -533,7 +537,7 @@ type Row struct {
 	// Height is the height of the row in lines.
 	Height int
 	// Label is the optional row label.
-	Label *rich.Text
+	Label *richcore.Text
 	// AutoHeight indicates the height should be computed from the content.
 	AutoHeight bool
 }
@@ -628,14 +632,14 @@ type dataTableRowOffset struct {
 // line. It is stored as a pointer so the auto-height padding "surgery" can
 // update the cached value in place, as Python does with lists.
 type dataTableCellLines struct {
-	Lines [][]rich.Segment
+	Lines [][]richcore.Segment
 }
 
 // dataTableRowPair is the rendered lines for fixed cells and scrollable cells
 // of one row (Python's (fixed_row, scrollable_row) tuple).
 type dataTableRowPair struct {
-	Fixed      [][]rich.Segment
-	Scrollable [][]rich.Segment
+	Fixed      [][]richcore.Segment
+	Scrollable [][]richcore.Segment
 }
 
 // dataTableStylesKey is the cache key of _get_styles_to_render_cell: the
@@ -851,11 +855,11 @@ type DataTableHeaderSelected struct {
 	// ColumnIndex is the index for the column.
 	ColumnIndex int
 	// Label is the text of the label.
-	Label *rich.Text
+	Label *richcore.Text
 }
 
 // NewDataTableHeaderSelected creates a DataTable.HeaderSelected message.
-func NewDataTableHeaderSelected(dataTable *DataTable, columnKey ColumnKey, columnIndex int, label *rich.Text) *DataTableHeaderSelected {
+func NewDataTableHeaderSelected(dataTable *DataTable, columnKey ColumnKey, columnIndex int, label *richcore.Text) *DataTableHeaderSelected {
 	message := &DataTableHeaderSelected{DataTable: dataTable, ColumnKey: columnKey, ColumnIndex: columnIndex, Label: label}
 	InitMessage(message)
 	return message
@@ -884,11 +888,11 @@ type DataTableRowLabelSelected struct {
 	// RowIndex is the index for the row.
 	RowIndex int
 	// Label is the text of the label.
-	Label *rich.Text
+	Label *richcore.Text
 }
 
 // NewDataTableRowLabelSelected creates a DataTable.RowLabelSelected message.
-func NewDataTableRowLabelSelected(dataTable *DataTable, rowKey RowKey, rowIndex int, label *rich.Text) *DataTableRowLabelSelected {
+func NewDataTableRowLabelSelected(dataTable *DataTable, rowKey RowKey, rowIndex int, label *richcore.Text) *DataTableRowLabelSelected {
 	message := &DataTableRowLabelSelected{DataTable: dataTable, RowKey: rowKey, RowIndex: rowIndex, Label: label}
 	InitMessage(message)
 	return message
@@ -1103,7 +1107,7 @@ type DataTable struct {
 	orderedRowCache *txpycompat.LRUCache[dataTableOrderedRowCacheKey, []*Row]
 
 	// stylesToRenderCellCache caches _get_styles_to_render_cell results.
-	stylesToRenderCellCache map[dataTableStylesKey][2]rich.Style
+	stylesToRenderCellCache map[dataTableStylesKey][2]richstyle.Style
 	// stylesToRenderCellMu guards stylesToRenderCellCache, which may be read
 	// and written from concurrent render passes.
 	stylesToRenderCellMu sync.RWMutex
@@ -1360,7 +1364,7 @@ func (d *DataTable) initState() {
 	d.lineCache = txpycompat.NewLRUCache[dataTableLineCacheKey, *txrender.Strip](1000)
 	d.offsetCache = txpycompat.NewLRUCache[int, []dataTableRowOffset](1)
 	d.orderedRowCache = txpycompat.NewLRUCache[dataTableOrderedRowCacheKey, []*Row](1)
-	d.stylesToRenderCellCache = map[dataTableStylesKey][2]rich.Style{}
+	d.stylesToRenderCellCache = map[dataTableStylesKey][2]richstyle.Style{}
 
 	d.pseudoClassState = PseudoClasses{}
 	d.requireUpdateDimensions = false
@@ -1371,7 +1375,7 @@ func (d *DataTable) initState() {
 	d.headerRowKey = NewRowKey()
 	d.labelColumnKey = NewColumnKey()
 	d.labelledRowExists = false
-	d.labelColumn = &Column{Key: d.labelColumnKey, Label: rich.NewText(""), AutoWidth: true}
+	d.labelColumn = &Column{Key: d.labelColumnKey, Label: richcore.NewText(""), AutoWidth: true}
 }
 
 // dataTableWatchHook identifies a DataTable reactive watcher.
@@ -2546,7 +2550,7 @@ func (d *DataTable) updateDimensions(newRows map[RowKey]struct{}) {
 // measureNewRows measures the row labels and cells of newly added rows,
 // updating column content widths and returning the rows that need auto-height
 // calculation.
-func (d *DataTable) measureNewRows(console *rich.Console, newRows map[RowKey]struct{}) []dataTableAutoHeightRow {
+func (d *DataTable) measureNewRows(console richcore.Console, newRows map[RowKey]struct{}) []dataTableAutoHeightRow {
 	autoHeightRows := make([]dataTableAutoHeightRow, 0, len(newRows))
 
 	for rowKey := range newRows {
@@ -2604,7 +2608,7 @@ func (d *DataTable) renderAutoHeightRows(autoHeightRows []dataTableAutoHeightRow
 	hoverLocation := d.HoverCoordinate()
 	baseStyle := d.RichStyle()
 	fixedStyle := d.GetComponentRichStyle("datatable--fixed")
-	fixedMeta := rich.StyleFromMeta(map[string]any{"fixed": true})
+	fixedMeta := richstyle.StyleFromMeta(map[string]any{"fixed": true})
 	fixedStyle = fixedStyle.Add(&fixedMeta)
 	orderedColumns := d.OrderedColumns()
 	fixedColumns := d.FixedColumns()
@@ -2661,12 +2665,12 @@ func dataTablePadRenderedCells(renderedCells []dataTableRenderedCell, height int
 		if cell.height >= height {
 			continue
 		}
-		var firstLineSpaceStyle *rich.Style
+		var firstLineSpaceStyle *richstyle.Style
 		if len(cell.lines.Lines) > 0 && len(cell.lines.Lines[0]) > 0 {
 			firstLineSpaceStyle = cell.lines.Lines[0][0].Style
 		}
 		for extra := 0; extra < height-cell.height; extra++ {
-			cell.lines.Lines = append(cell.lines.Lines, []rich.Segment{{
+			cell.lines.Lines = append(cell.lines.Lines, []richcore.Segment{{
 				Text:  strings.Repeat(" ", cell.width),
 				Style: firstLineSpaceStyle,
 			}})
@@ -2797,7 +2801,7 @@ func (d *DataTable) Clear(columns ...bool) *DataTable {
 	d.requireUpdateDimensions = true
 	_ = d.SetCursorCoordinate(txgeom.Coordinate{})
 	_ = d.SetHoverCoordinate(txgeom.Coordinate{})
-	d.labelColumn = &Column{Key: d.labelColumnKey, Label: rich.NewText(""), AutoWidth: true}
+	d.labelColumn = &Column{Key: d.labelColumnKey, Label: richcore.NewText(""), AutoWidth: true}
 	d.labelledRowExists = false
 	d.Refresh()
 	_ = d.SetScrollX(0)
@@ -2837,7 +2841,7 @@ func WithDataTableColumnDefault(value any) DataTableColumnOption {
 
 // AddColumn adds a column to the table (Python's add_column).
 //
-// label is a string (parsed as console markup) or a *rich.Text. It returns the
+// label is a string (parsed as console markup) or a *richcore.Text. It returns the
 // key uniquely identifying the column, or a *DuplicateKey error when the key
 // already exists.
 func (d *DataTable) AddColumn(label any, options ...DataTableColumnOption) (ColumnKey, error) {
@@ -2862,21 +2866,21 @@ func (d *DataTable) AddColumn(label any, options ...DataTableColumnOption) (Colu
 		return ColumnKey{}, NewDuplicateKey(fmt.Sprintf("The column key %s already exists.", keyRepr))
 	}
 
-	var labelText *rich.Text
+	var labelText *richcore.Text
 	switch value := label.(type) {
 	case string:
-		parsed, err := rich.TextFromMarkup(value)
+		parsed, err := richcore.TextFromMarkup(value)
 		if err != nil {
 			return ColumnKey{}, err
 		}
 		labelText = parsed
-	case *rich.Text:
+	case *richcore.Text:
 		labelText = value
-	case rich.Text:
+	case richcore.Text:
 		copied := value
 		labelText = &copied
 	default:
-		return ColumnKey{}, fmt.Errorf("textual: column label must be a string or *rich.Text, not %T", label)
+		return ColumnKey{}, fmt.Errorf("textual: column label must be a string or *richcore.Text, not %T", label)
 	}
 
 	columnIndex := len(d.columns)
@@ -2965,7 +2969,7 @@ func WithDataTableRowKey(key string) DataTableRowOption {
 
 // WithDataTableRowLabel sets the label for the row, displayed to the left if
 // supplied (Python's label=). label may be a string (parsed as markup) or a
-// *rich.Text.
+// *richcore.Text.
 func WithDataTableRowLabel(label any) DataTableRowOption {
 	return func(config *dataTableRowConfig) { config.label = label }
 }
@@ -2998,22 +3002,22 @@ func (d *DataTable) AddRow(cells []any, options ...DataTableRowOption) (RowKey, 
 		return RowKey{}, fmt.Errorf("More values provided than there are columns.") //nolint:revive,staticcheck // Python-compatible error message from DataTable.add_row.
 	}
 
-	var labelText *rich.Text
+	var labelText *richcore.Text
 	switch value := config.label.(type) {
 	case nil:
 	case string:
-		parsed, err := rich.TextFromMarkup(value, rich.WithTextEnd(""))
+		parsed, err := richcore.TextFromMarkup(value, richcore.WithTextEnd(""))
 		if err != nil {
 			return RowKey{}, err
 		}
 		labelText = parsed
-	case *rich.Text:
+	case *richcore.Text:
 		labelText = value
-	case rich.Text:
+	case richcore.Text:
 		copied := value
 		labelText = &copied
 	default:
-		return RowKey{}, fmt.Errorf("textual: row label must be a string or *rich.Text, not %T", config.label)
+		return RowKey{}, fmt.Errorf("textual: row label must be a string or *richcore.Text, not %T", config.label)
 	}
 
 	rowIndex := d.RowCount()
@@ -3066,7 +3070,7 @@ func (d *DataTable) AddRow(cells []any, options ...DataTableRowOption) (RowKey, 
 // optional explicit key. It is the Go equivalent of the `(label, key)` tuple
 // accepted by Python's add_columns.
 type DataTableColumnSpec struct {
-	// Label is the column label (string or *rich.Text).
+	// Label is the column label (string or *richcore.Text).
 	Label any
 	// Key is the optional column key; nil generates a key.
 	Key *string
@@ -3075,7 +3079,7 @@ type DataTableColumnSpec struct {
 // AddColumns adds multiple columns to the DataTable (Python's add_columns).
 //
 // Each column specification may be:
-//   - a string or *rich.Text (label only, auto-generated key)
+//   - a string or *richcore.Text (label only, auto-generated key)
 //   - a [2]string or [2]any of (label, key) for manual key control
 //   - a DataTableColumnSpec
 func (d *DataTable) AddColumns(columns ...any) ([]ColumnKey, error) {
@@ -3427,21 +3431,25 @@ func (d *DataTable) computeRowRenderables(rowIndex int) RowRenderables {
 
 // appConsole returns the app console, falling back to a fresh console when the
 // table is not attached to an app.
-func (d *DataTable) appConsole() *rich.Console {
+func (d *DataTable) appConsole() richcore.Console {
 	if console := d.Console(); console != nil {
 		return console
 	}
-	return rich.NewConsole()
+	return richconsole.NewConsole()
 }
 
 // consoleOptions returns the app's console options (Python's
 // app.console_options), falling back to the console's default options.
-func (d *DataTable) consoleOptions() rich.ConsoleOptions {
+func (d *DataTable) consoleOptions() richgeometry.ConsoleOptions {
 	if app := d.App(); app != nil {
-		if provider, ok := app.(interface{ ConsoleOptions() rich.ConsoleOptions }); ok {
+		if provider, ok := app.(interface {
+			ConsoleOptions() richgeometry.ConsoleOptions
+		}); ok {
 			return provider.ConsoleOptions()
 		}
-		if provider, ok := app.(interface{ ConsoleOptions() *rich.ConsoleOptions }); ok {
+		if provider, ok := app.(interface {
+			ConsoleOptions() *richgeometry.ConsoleOptions
+		}); ok {
 			if options := provider.ConsoleOptions(); options != nil {
 				return *options
 			}
@@ -3500,7 +3508,7 @@ func dataTableMetaInt(meta map[string]any, key string) (int, bool) {
 //   - width: Width of the cell.
 //   - cursor: Is this cell affected by cursor highlighting?
 //   - hover: Is this cell affected by hover cursor highlighting?
-func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle rich.Style, width int, cursor, hover bool) *dataTableCellLines {
+func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle richstyle.Style, width int, cursor, hover bool) *dataTableCellLines {
 	isHeaderCell := rowIndex == -1
 	isRowLabelCell := columnIndex == -1
 
@@ -3532,7 +3540,7 @@ func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle rich.Style, 
 		return cached
 	}
 
-	rowMeta := rich.StyleFromMeta(map[string]any{"row": rowIndex, "column": columnIndex})
+	rowMeta := richstyle.StyleFromMeta(map[string]any{"row": rowIndex, "column": columnIndex})
 	baseStyle = baseStyle.Add(&rowMeta)
 	rowRenderables := d.getRowRenderables(rowIndex)
 	rowLabel, rowCells := rowRenderables.Label, rowRenderables.Cells
@@ -3565,7 +3573,7 @@ func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle rich.Style, 
 
 	baseOptions := d.consoleOptions()
 	var rowHeight int
-	var options rich.ConsoleOptions
+	var options richgeometry.ConsoleOptions
 	if isHeaderCell {
 		rowHeight = d.HeaderHeight()
 		options = baseOptions.UpdateDimensions(width, rowHeight)
@@ -3587,13 +3595,13 @@ func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle rich.Style, 
 
 	// If the row height is explicitly set to 1, then we don't wrap.
 	if rowHeight == 1 {
-		options = options.Update(rich.WithOptionsNoWrap(dataTableBoolPtr(true)))
+		options = options.Update(richgeometry.WithOptionsNoWrap(dataTableBoolPtr(true)))
 	}
 
 	console := d.appConsole()
 	preStyle := baseStyle.Add(&componentStyle)
 	styled := NewStyled(
-		rich.NewPadding(cell, [2]int{0, d.CellPadding()}),
+		richpadding.NewPadding(cell, [2]int{0, d.CellPadding()}),
 		preStyle,
 		postStyle,
 	)
@@ -3616,7 +3624,7 @@ func (d *DataTable) getStylesToRenderCell(
 	showHoverCursor bool,
 	hasCSSForegroundPriority bool,
 	hasCSSBackgroundPriority bool,
-) (rich.Style, rich.Style) {
+) (richstyle.Style, richstyle.Style) {
 	key := dataTableStylesKey{
 		isHeaderCell:             isHeaderCell,
 		isRowLabelCell:           isRowLabelCell,
@@ -3635,7 +3643,7 @@ func (d *DataTable) getStylesToRenderCell(
 		return cached[0], cached[1]
 	}
 
-	componentStyle := rich.NullStyle()
+	componentStyle := richstyle.NullStyle()
 
 	if hover && showCursor && showHoverCursor {
 		hoverStyle := d.GetComponentRichStyle("datatable--hover")
@@ -3662,18 +3670,18 @@ func (d *DataTable) getStylesToRenderCell(
 		}
 	}
 
-	postForeground := rich.NullStyle()
+	postForeground := richstyle.NullStyle()
 	if hasCSSForegroundPriority {
-		postForeground = rich.StyleFromColor(componentStyle.Color)
+		postForeground = richstyle.StyleFromColor(componentStyle.Color)
 	}
-	postBackground := rich.NullStyle()
+	postBackground := richstyle.NullStyle()
 	if hasCSSBackgroundPriority {
-		postBackground = rich.StyleFromColor(nil, componentStyle.Bgcolor)
+		postBackground = richstyle.StyleFromColor(nil, componentStyle.Bgcolor)
 	}
 	postStyle := postForeground.Add(&postBackground)
 
 	d.stylesToRenderCellMu.Lock()
-	d.stylesToRenderCellCache[key] = [2]rich.Style{componentStyle, postStyle}
+	d.stylesToRenderCellCache[key] = [2]richstyle.Style{componentStyle, postStyle}
 	d.stylesToRenderCellMu.Unlock()
 	return componentStyle, postStyle
 }
@@ -3681,7 +3689,7 @@ func (d *DataTable) getStylesToRenderCell(
 // dataTableLineAt returns line lineNo of a rendered cell, using Python list
 // indexing semantics (negative indexes count from the end). Out of range
 // indexes yield no segments.
-func dataTableLineAt(cell *dataTableCellLines, lineNo int) []rich.Segment {
+func dataTableLineAt(cell *dataTableCellLines, lineNo int) []richcore.Segment {
 	if cell == nil {
 		return nil
 	}
@@ -3697,12 +3705,12 @@ func dataTableLineAt(cell *dataTableCellLines, lineNo int) []rich.Segment {
 
 // flattenSegmentLines concatenates a list of segment lines into one segment
 // list (Python's list(chain.from_iterable(lines))).
-func flattenSegmentLines(lines [][]rich.Segment) []rich.Segment {
+func flattenSegmentLines(lines [][]richcore.Segment) []richcore.Segment {
 	total := 0
 	for _, line := range lines {
 		total += len(line)
 	}
-	result := make([]rich.Segment, 0, total)
+	result := make([]richcore.Segment, 0, total)
 	for _, line := range lines {
 		result = append(result, line...)
 	}
@@ -3712,7 +3720,7 @@ func flattenSegmentLines(lines [][]rich.Segment) []rich.Segment {
 // renderLineInRow renders a single line from a row in the DataTable (Python's
 // _render_line_in_row). It returns lines for fixed cells and lines for
 // scrollable cells.
-func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.Style, cursorLocation txgeom.Coordinate, hoverLocation txgeom.Coordinate) dataTableRowPair {
+func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle richstyle.Style, cursorLocation txgeom.Coordinate, hoverLocation txgeom.Coordinate) dataTableRowPair {
 	cursorType := d.CursorType()
 	showCursor := d.ShowCursor()
 
@@ -3740,7 +3748,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 	}
 
 	// If the row has a label, add it to fixed_row here with correct style.
-	fixedRow := make([][]rich.Segment, 0)
+	fixedRow := make([][]richcore.Segment, 0)
 	if d.labelledRowExists && d.ShowRowLabels() {
 		// The width of the row label is updated again on idle.
 		cellLocation := txgeom.Coordinate{Row: rowIndex, Column: -1}
@@ -3758,12 +3766,12 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 	orderedColumns := d.OrderedColumns()
 	fixedColumns := d.FixedColumns()
 	if fixedColumns > 0 {
-		var fixedStyle rich.Style
+		var fixedStyle richstyle.Style
 		if rowKey == d.headerRowKey {
 			fixedStyle = headerStyle // We use the header style either way.
 		} else {
 			fixedStyle = d.GetComponentRichStyle("datatable--fixed")
-			fixedMeta := rich.StyleFromMeta(map[string]any{"fixed": true})
+			fixedMeta := richstyle.StyleFromMeta(map[string]any{"fixed": true})
 			fixedStyle = fixedStyle.Add(&fixedMeta)
 		}
 		limit := fixedColumns
@@ -3787,7 +3795,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 
 	rowStyle := d.getRowStyle(rowIndex, baseStyle)
 
-	scrollableRow := make([][]rich.Segment, 0, len(orderedColumns)+1)
+	scrollableRow := make([][]richcore.Segment, 0, len(orderedColumns)+1)
 	for columnIndex, column := range orderedColumns {
 		cellLocation := txgeom.Coordinate{Row: rowIndex, Column: columnIndex}
 		lines := d.renderCell(
@@ -3819,7 +3827,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 		remainingSpace = 0
 	}
 	_, backgroundColor := d.BackgroundColors()
-	var extendStyle rich.Style
+	var extendStyle richstyle.Style
 	if cursorType == CursorTypeRow {
 		extendStyle, _ = d.getStylesToRenderCell(
 			rowIndex == -1,
@@ -3837,14 +3845,14 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle rich.St
 		if rowStyle.Bgcolor != nil {
 			// TODO: This should really be in a component class
 			fadedColor := filterColorFromRich(rowStyle.Bgcolor).Blend(backgroundColor, 0.25)
-			extendStyle = rich.StyleFromColor(rowStyle.Color, renderablesRichColor(fadedColor))
+			extendStyle = richstyle.StyleFromColor(rowStyle.Color, renderablesRichColor(fadedColor))
 		} else {
-			extendStyle = rich.StyleFromColor(rowStyle.Color, rowStyle.Bgcolor)
+			extendStyle = richstyle.StyleFromColor(rowStyle.Color, rowStyle.Bgcolor)
 		}
 	}
-	extendMeta := rich.StyleFromMeta(map[string]any{"row": rowIndex, "column": 0, "out_of_bounds": true})
+	extendMeta := richstyle.StyleFromMeta(map[string]any{"row": rowIndex, "column": 0, "out_of_bounds": true})
 	extendStyle = extendStyle.Add(&extendMeta)
-	scrollableRow = append(scrollableRow, []rich.Segment{{
+	scrollableRow = append(scrollableRow, []richcore.Segment{{
 		Text:  strings.Repeat(" ", remainingSpace),
 		Style: &extendStyle,
 	}})
@@ -3881,7 +3889,7 @@ func (d *DataTable) getOffsets(y int) (RowKey, int, bool) {
 
 // renderLineAt renders a (possibly cropped) line into a Strip (Python's
 // _render_line).
-func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *txrender.Strip {
+func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle richstyle.Style) *txrender.Strip {
 	width := d.Size().Width
 
 	rowKey, yOffsetInRow, ok := d.getOffsets(y)
@@ -3931,7 +3939,7 @@ func (d *DataTable) renderLineAt(y, x1, x2 int, baseStyle rich.Style) *txrender.
 	fixedLine := flattenSegmentLines(fixed)
 	scrollableLine := flattenSegmentLines(scrollable)
 
-	segments := make([]rich.Segment, 0, len(fixedLine))
+	segments := make([]richcore.Segment, 0, len(fixedLine))
 	segments = append(segments, fixedLine...)
 	segments = append(segments, txrender.LineCrop(scrollableLine, x1+fixedWidth, x2, width)...)
 	strip := txrender.NewStrip(segments).AdjustCellLength(width, baseStyle).Simplify()
@@ -3984,7 +3992,7 @@ func (d *DataTable) shouldHighlight(cursor, targetCell txgeom.Coordinate, cursor
 
 // getRowStyle gets the Style that should be applied to the row at the given
 // index (Python's _get_row_style).
-func (d *DataTable) getRowStyle(rowIndex int, baseStyle rich.Style) rich.Style {
+func (d *DataTable) getRowStyle(rowIndex int, baseStyle richstyle.Style) richstyle.Style {
 	if rowIndex == -1 {
 		return d.GetComponentRichStyle("datatable--header")
 	}
@@ -4341,8 +4349,8 @@ func dataTableCompareValues(a, b any) int {
 	if aIsString && bIsString {
 		return strings.Compare(aString, bString)
 	}
-	if aText, ok := a.(*rich.Text); ok {
-		if bText, ok := b.(*rich.Text); ok {
+	if aText, ok := a.(*richcore.Text); ok {
+		if bText, ok := b.(*richcore.Text); ok {
 			left, right := "", ""
 			if aText != nil {
 				left = aText.Plain()

@@ -9,6 +9,9 @@ import (
 	"testing"
 
 	txcss "github.com/chhongzh/go-textualize/css"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 // Tests for the CSS tokenizer, parser and model ports:
@@ -28,7 +31,7 @@ import (
 
 // cssTestTokenSummary renders a token as "name|value|line,col", with an
 // optional "|ref:name@line,col/length" suffix for substituted tokens.
-func cssTestTokenSummary(token Token) string {
+func cssTestTokenSummary(token txcsstokenizer.Token) string {
 	summary := fmt.Sprintf("%s|%s|%d,%d", token.Name, token.Value, token.Location[0], token.Location[1])
 	if token.ReferencedBy != nil {
 		ref := token.ReferencedBy
@@ -37,7 +40,7 @@ func cssTestTokenSummary(token Token) string {
 	return summary
 }
 
-func cssTestTokenSummaries(tokens []Token) []string {
+func cssTestTokenSummaries(tokens []txcsstokenizer.Token) []string {
 	summaries := make([]string, len(tokens))
 	for index, token := range tokens {
 		summaries[index] = cssTestTokenSummary(token)
@@ -54,7 +57,7 @@ func cssTestPyBool(value bool) string {
 }
 
 // cssTestSelectorSetSummary renders a SelectorSet for golden comparisons.
-func cssTestSelectorSetSummary(set SelectorSet) string {
+func cssTestSelectorSetSummary(set txcss.SelectorSet) string {
 	parts := make([]string, len(set.Selectors))
 	for index, selector := range set.Selectors {
 		pseudo := make([]string, 0, len(selector.PseudoClasses))
@@ -83,7 +86,7 @@ func cssTestSelectorSetSummary(set SelectorSet) string {
 	)
 }
 
-func cssTestSelectorSetSummaries(sets []SelectorSet) []string {
+func cssTestSelectorSetSummaries(sets []txcss.SelectorSet) []string {
 	summaries := make([]string, len(sets))
 	for index, set := range sets {
 		summaries[index] = cssTestSelectorSetSummary(set)
@@ -93,7 +96,7 @@ func cssTestSelectorSetSummaries(sets []SelectorSet) []string {
 
 // cssTestRuleSetSummary renders a RuleSet's selectors, selector names,
 // pseudo-classes, tie breaker and default flag for golden comparisons.
-func cssTestRuleSetSummary(rule RuleSet) string {
+func cssTestRuleSetSummary(rule txcss.RuleSet) string {
 	names := make([]string, 0, len(rule.SelectorNames))
 	for name := range rule.SelectorNames {
 		names = append(names, name)
@@ -120,22 +123,22 @@ func cssTestErrorInfo(err error) (kind, message string, start, end [2]int) {
 	if err == nil {
 		return "<nil>", "", [2]int{}, [2]int{}
 	}
-	var unexpected *UnexpectedEnd
+	var unexpected *txcsstokenizer.UnexpectedEnd
 	if errors.As(err, &unexpected) {
 		return "UnexpectedEnd", unexpected.Message, unexpected.Start, unexpected.End
 	}
-	var tokenErr *TokenError
+	var tokenErr *txcsstokenizer.TokenError
 	if errors.As(err, &tokenErr) {
 		return "TokenError", tokenErr.Message, tokenErr.Start, tokenErr.End
 	}
-	var unresolved *UnresolvedVariableError
+	var unresolved *txcsserrors.UnresolvedVariableError
 	if errors.As(err, &unresolved) {
 		return "UnresolvedVariableError", unresolved.Message, unresolved.Start, unresolved.End
 	}
-	if errors.Is(err, errGeneratorStopIteration) {
+	if errors.Is(err, txcss.ErrGeneratorStopIteration) {
 		return "RuntimeError", err.Error(), [2]int{}, [2]int{}
 	}
-	if errors.Is(err, errListIndexOutOfRange) {
+	if errors.Is(err, txcss.ErrListIndexOutOfRange) {
 		return "IndexError", err.Error(), [2]int{}, [2]int{}
 	}
 	return fmt.Sprintf("%T", err), err.Error(), [2]int{}, [2]int{}
@@ -176,7 +179,7 @@ func cssTestCheckErrors(t *testing.T, label string, cases []cssTestErrorExpectat
 
 // cssTestSwapBuilder replaces the declaration builder factory for the duration
 // of a test and restores the previous factory afterwards.
-func cssTestSwapBuilder(t *testing.T, factory func() DeclarationBuilder) {
+func cssTestSwapBuilder(t *testing.T, factory func() txcss.DeclarationBuilder) {
 	t.Helper()
 	txcss.DeclarationBuilderMu.Lock()
 	previous := txcss.DeclarationBuilderFactory
@@ -196,7 +199,7 @@ func cssTestSwapBuilder(t *testing.T, factory func() DeclarationBuilder) {
 func TestTokenizeGolden(t *testing.T) {
 	for _, testCase := range cssTokenizeGolden {
 		t.Run(testCase.css, func(t *testing.T) {
-			tokens, err := Tokenize(testCase.css, CSSLocation{})
+			tokens, err := txcsstokenizer.Tokenize(testCase.css, txcsstypes.CSSLocation{})
 			if err != nil {
 				t.Fatalf("Tokenize(%q) returned error: %v", testCase.css, err)
 			}
@@ -211,7 +214,7 @@ func TestTokenizeGolden(t *testing.T) {
 func TestTokenizeUnicodeGolden(t *testing.T) {
 	for _, testCase := range cssUnicodeGolden {
 		t.Run(testCase.css, func(t *testing.T) {
-			tokens, err := Tokenize(testCase.css, CSSLocation{})
+			tokens, err := txcsstokenizer.Tokenize(testCase.css, txcsstypes.CSSLocation{})
 			if err != nil {
 				t.Fatalf("Tokenize(%q) returned error: %v", testCase.css, err)
 			}
@@ -225,7 +228,7 @@ func TestTokenizeUnicodeGolden(t *testing.T) {
 
 func TestTokenizeValueGolden(t *testing.T) {
 	for _, testCase := range cssValueGolden {
-		tokens, err := TokenizeValue(testCase.css, CSSLocation{Path: "__name__"})
+		tokens, err := txcsstokenizer.TokenizeValue(testCase.css, txcsstypes.CSSLocation{Path: "__name__"})
 		if err != nil {
 			t.Fatalf("TokenizeValue(%q) returned error: %v", testCase.css, err)
 		}
@@ -237,7 +240,7 @@ func TestTokenizeValueGolden(t *testing.T) {
 
 func TestTokenizeDeclarationsGolden(t *testing.T) {
 	for _, testCase := range cssDeclGolden {
-		tokens, err := TokenizeDeclarations(testCase.css, CSSLocation{Path: "f.tcss"})
+		tokens, err := txcsstokenizer.TokenizeDeclarations(testCase.css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			t.Fatalf("TokenizeDeclarations(%q) returned error: %v", testCase.css, err)
 		}
@@ -249,7 +252,7 @@ func TestTokenizeDeclarationsGolden(t *testing.T) {
 
 func TestTokenizeStyleGolden(t *testing.T) {
 	for _, testCase := range cssStyleGolden {
-		tokens, err := TokenizeStyle(testCase.css, CSSLocation{Path: "f.tcss"})
+		tokens, err := txcsstokenizer.TokenizeStyle(testCase.css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			t.Fatalf("TokenizeStyle(%q) returned error: %v", testCase.css, err)
 		}
@@ -360,34 +363,34 @@ func TestTokenizeErrors(t *testing.T) {
 		},
 	}
 	cssTestCheckErrors(t, "Tokenize", cases, func(css string) error {
-		_, err := Tokenize(css, CSSLocation{Path: "f.tcss"})
+		_, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		return err
 	})
 }
 
 func TestTokenizeErrorTypes(t *testing.T) {
 	// An unexpected end is an UnexpectedEnd, and also matches TokenError.
-	_, err := Tokenize("A {", CSSLocation{})
+	_, err := txcsstokenizer.Tokenize("A {", txcsstypes.CSSLocation{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	var unexpected *UnexpectedEnd
+	var unexpected *txcsstokenizer.UnexpectedEnd
 	if !errors.As(err, &unexpected) {
 		t.Fatalf("error %T is not *UnexpectedEnd", err)
 	}
-	var tokenErr *TokenError
+	var tokenErr *txcsstokenizer.TokenError
 	if !errors.As(err, &tokenErr) {
 		t.Fatalf("UnexpectedEnd should unwrap to *TokenError")
 	}
 	if tokenErr != &unexpected.TokenError {
 		t.Errorf("Unwrap returned wrong TokenError")
 	}
-	if !IsTokenError(err) {
+	if !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("IsTokenError(UnexpectedEnd) = false")
 	}
 
 	// A syntax error is a TokenError but not an UnexpectedEnd.
-	_, err = Tokenize(".a { color red; }", CSSLocation{})
+	_, err = txcsstokenizer.Tokenize(".a { color red; }", txcsstypes.CSSLocation{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -397,32 +400,32 @@ func TestTokenizeErrorTypes(t *testing.T) {
 	if !errors.As(err, &tokenErr) {
 		t.Errorf("syntax error should be *TokenError")
 	}
-	if !IsTokenError(err) {
+	if !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("IsTokenError(TokenError) = false")
 	}
-	if IsTokenError(nil) || IsTokenError(errors.New("other")) {
+	if txcsstokenizer.IsTokenError(nil) || txcsstokenizer.IsTokenError(errors.New("other")) {
 		t.Errorf("IsTokenError returned true for non-token errors")
 	}
-	unresolved := NewUnresolvedVariableError(CSSLocation{}, "", [2]int{1, 1}, "nope")
-	if !IsTokenError(unresolved) {
+	unresolved := txcsserrors.NewUnresolvedVariableError(txcsstypes.CSSLocation{}, "", [2]int{1, 1}, "nope")
+	if !txcsstokenizer.IsTokenError(unresolved) {
 		t.Errorf("IsTokenError(UnresolvedVariableError) = false")
 	}
 }
 
 func TestNewTokenError(t *testing.T) {
-	location := CSSLocation{Path: "a.tcss", Variable: "Widget.CSS"}
-	err := NewTokenError(location, "code", [2]int{3, 4}, "bad")
+	location := txcsstypes.CSSLocation{Path: "a.tcss", Variable: "Widget.CSS"}
+	err := txcsstokenizer.NewTokenError(location, "code", [2]int{3, 4}, "bad")
 	if err.Error() != "bad" || err.ReadFrom != location || err.Code != "code" {
 		t.Errorf("unexpected error fields: %+v", err)
 	}
 	if err.Start != [2]int{3, 4} || err.End != [2]int{3, 4} {
 		t.Errorf("end should default to start: start=%v end=%v", err.Start, err.End)
 	}
-	withEnd := NewTokenError(location, "code", [2]int{3, 4}, "bad", [2]int{5, 6})
+	withEnd := txcsstokenizer.NewTokenError(location, "code", [2]int{3, 4}, "bad", [2]int{5, 6})
 	if withEnd.End != [2]int{5, 6} {
 		t.Errorf("end = %v, want [5 6]", withEnd.End)
 	}
-	unexpected := NewUnexpectedEnd(location, "code", [2]int{1, 2}, "end", [2]int{3, 4})
+	unexpected := txcsstokenizer.NewUnexpectedEnd(location, "code", [2]int{1, 2}, "end", [2]int{3, 4})
 	if unexpected.Error() != "end" || unexpected.End != [2]int{3, 4} || unexpected.Start != [2]int{1, 2} {
 		t.Errorf("unexpected UnexpectedEnd fields: %+v", unexpected)
 	}
@@ -456,11 +459,11 @@ func TestTokenizePseudoClassSuggestions(t *testing.T) {
 			fmt.Sprintf("Button:%s {\n    background: red;\n}\n", testCase.pseudoClass),
 			fmt.Sprintf("Screen {\n    Button:%s {\n        background: red;\n    }\n}\n", testCase.pseudoClass),
 		} {
-			_, err := Tokenize(css, CSSLocation{})
+			_, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 			if err == nil {
 				t.Fatalf("Tokenize(%q): expected error", css)
 			}
-			var tokenErr *TokenError
+			var tokenErr *txcsstokenizer.TokenError
 			if !errors.As(err, &tokenErr) {
 				t.Fatalf("Tokenize(%q): error is %T, want *TokenError", css, err)
 			}
@@ -484,8 +487,8 @@ func TestTokenizePseudoClassSuggestions(t *testing.T) {
 
 func TestTokenizeFields(t *testing.T) {
 	css := "$x: 1"
-	location := CSSLocation{Path: "widget.tcss", Variable: "Widget.DEFAULT_CSS"}
-	tokens, err := Tokenize(css, location)
+	location := txcsstypes.CSSLocation{Path: "widget.tcss", Variable: "Widget.DEFAULT_CSS"}
+	tokens, err := txcsstokenizer.Tokenize(css, location)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -524,7 +527,7 @@ func TestTokenizeFields(t *testing.T) {
 }
 
 func TestTokenEndWithMultibyteValue(t *testing.T) {
-	token := Token{Name: "string", Value: `"中文"`, Location: [2]int{2, 3}}
+	token := txcsstokenizer.Token{Name: "string", Value: `"中文"`, Location: [2]int{2, 3}}
 	// Python's Token.end uses len(value), i.e. the number of characters.
 	if got := token.End(); got != [2]int{3, 8} {
 		t.Errorf("End() = %v, want [3 8]", got)
@@ -532,12 +535,12 @@ func TestTokenEndWithMultibyteValue(t *testing.T) {
 }
 
 func TestTokenReferenceAndEquality(t *testing.T) {
-	base := Token{Name: "token", Value: "red", ReadFrom: CSSLocation{Path: "a"}, Code: "red", Location: [2]int{0, 4}}
+	base := txcsstokenizer.Token{Name: "token", Value: "red", ReadFrom: txcsstypes.CSSLocation{Path: "a"}, Code: "red", Location: [2]int{0, 4}}
 	if base.HasReference() {
 		t.Errorf("base token should not have a reference")
 	}
-	by1 := &ReferencedBy{Name: "x", Location: [2]int{0, 13}, Length: 2, Code: "red"}
-	by2 := &ReferencedBy{Name: "x", Location: [2]int{0, 13}, Length: 2, Code: "red"}
+	by1 := &txcsstokenizer.ReferencedBy{Name: "x", Location: [2]int{0, 13}, Length: 2, Code: "red"}
+	by2 := &txcsstokenizer.ReferencedBy{Name: "x", Location: [2]int{0, 13}, Length: 2, Code: "red"}
 	withRef := base.WithReference(by1)
 	if !withRef.HasReference() {
 		t.Errorf("WithReference token should have a reference")
@@ -558,22 +561,22 @@ func TestTokenReferenceAndEquality(t *testing.T) {
 	if !base.Equal(base) { //nolint:gocritic // reflexivity: Equal must report a token equal to itself.
 		t.Errorf("token should equal itself")
 	}
-	if base.Equal(Token{Name: "other", Value: "red", ReadFrom: base.ReadFrom, Code: base.Code, Location: base.Location}) {
+	if base.Equal(txcsstokenizer.Token{Name: "other", Value: "red", ReadFrom: base.ReadFrom, Code: base.Code, Location: base.Location}) {
 		t.Errorf("tokens with different names should not be equal")
 	}
-	if base.Equal(Token{Name: "token", Value: "blue", ReadFrom: base.ReadFrom, Code: base.Code, Location: base.Location}) {
+	if base.Equal(txcsstokenizer.Token{Name: "token", Value: "blue", ReadFrom: base.ReadFrom, Code: base.Code, Location: base.Location}) {
 		t.Errorf("tokens with different values should not be equal")
 	}
-	if base.Equal(Token{Name: "token", Value: "red", ReadFrom: base.ReadFrom, Code: base.Code, Location: [2]int{1, 0}}) {
+	if base.Equal(txcsstokenizer.Token{Name: "token", Value: "red", ReadFrom: base.ReadFrom, Code: base.Code, Location: [2]int{1, 0}}) {
 		t.Errorf("tokens with different locations should not be equal")
 	}
-	if base.Equal(Token{Name: "token", Value: "red", ReadFrom: CSSLocation{Path: "b"}, Code: base.Code, Location: base.Location}) {
+	if base.Equal(txcsstokenizer.Token{Name: "token", Value: "red", ReadFrom: txcsstypes.CSSLocation{Path: "b"}, Code: base.Code, Location: base.Location}) {
 		t.Errorf("tokens with different read_from should not be equal")
 	}
-	if base.Equal(Token{Name: "token", Value: "red", ReadFrom: base.ReadFrom, Code: "other", Location: base.Location}) {
+	if base.Equal(txcsstokenizer.Token{Name: "token", Value: "red", ReadFrom: base.ReadFrom, Code: "other", Location: base.Location}) {
 		t.Errorf("tokens with different code should not be equal")
 	}
-	differentRef := base.WithReference(&ReferencedBy{Name: "y", Location: [2]int{0, 13}, Length: 2, Code: "red"})
+	differentRef := base.WithReference(&txcsstokenizer.ReferencedBy{Name: "y", Location: [2]int{0, 13}, Length: 2, Code: "red"})
 	if withRef.Equal(differentRef) {
 		t.Errorf("tokens with different references should not be equal")
 	}
@@ -584,9 +587,9 @@ func TestTokenReferenceAndEquality(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestExpectFieldsAndFlags(t *testing.T) {
-	expect := NewExpect("thing",
-		ExpectToken{Name: "word", Regex: `[a-z]+`},
-		ExpectToken{Name: "ws", Regex: `\s+`},
+	expect := txcsstokenizer.NewExpect("thing",
+		txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`},
+		txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`},
 	)
 	if expect.Description != "Expected thing" {
 		t.Errorf("Description = %q", expect.Description)
@@ -609,9 +612,9 @@ func TestExpectFieldsAndFlags(t *testing.T) {
 }
 
 func TestExpectMatchAndSearch(t *testing.T) {
-	expect := NewExpect("thing",
-		ExpectToken{Name: "word", Regex: `[a-z]+`},
-		ExpectToken{Name: "ws", Regex: `\s+`},
+	expect := txcsstokenizer.NewExpect("thing",
+		txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`},
+		txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`},
 	)
 	line := "  hello world"
 
@@ -683,7 +686,7 @@ func TestExpectMatchAndSearch(t *testing.T) {
 }
 
 func TestExpectMatchUnicodePositions(t *testing.T) {
-	expect := NewExpect("word", ExpectToken{Name: "word", Regex: `[a-z]+`})
+	expect := txcsstokenizer.NewExpect("word", txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`})
 	line := "éé abc"
 	match := expect.Match(line, 3)
 	if match == nil {
@@ -708,7 +711,7 @@ func TestExpectMatchUnicodePositions(t *testing.T) {
 func TestExpectTranslationOfPythonClasses(t *testing.T) {
 	// Python's \s matches Unicode whitespace (including NBSP and U+3000),
 	// \d matches Unicode decimal digits and \w matches Unicode word characters.
-	ws := NewExpect("ws", ExpectToken{Name: "ws", Regex: `\s+`})
+	ws := txcsstokenizer.NewExpect("ws", txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`})
 	for _, text := range []string{" \t\n", "\u00a0", "\u3000", "\x1c"} {
 		if match := ws.Match(text, 0); match == nil || match.End() != len([]rune(text)) {
 			t.Errorf("\\s did not match %q", text)
@@ -717,11 +720,11 @@ func TestExpectTranslationOfPythonClasses(t *testing.T) {
 	if ws.Match("a", 0) != nil {
 		t.Errorf("\\s matched a letter")
 	}
-	digit := NewExpect("num", ExpectToken{Name: "num", Regex: `\d+`})
+	digit := txcsstokenizer.NewExpect("num", txcsstokenizer.ExpectToken{Name: "num", Regex: `\d+`})
 	if match := digit.Match("٣٤", 0); match == nil {
 		t.Errorf("\\d did not match Arabic-Indic digits")
 	}
-	word := NewExpect("word", ExpectToken{Name: "word", Regex: `\w+`})
+	word := txcsstokenizer.NewExpect("word", txcsstokenizer.ExpectToken{Name: "word", Regex: `\w+`})
 	for _, text := range []string{"abc", "abc_1", "中文"} {
 		if match := word.Match(text, 0); match == nil {
 			t.Errorf("\\w did not match %q", text)
@@ -731,12 +734,12 @@ func TestExpectTranslationOfPythonClasses(t *testing.T) {
 		t.Errorf("\\w matched punctuation")
 	}
 	// A character class containing \s keeps working.
-	notSpace := NewExpect("x", ExpectToken{Name: "x", Regex: `[^\s]+`})
+	notSpace := txcsstokenizer.NewExpect("x", txcsstokenizer.ExpectToken{Name: "x", Regex: `[^\s]+`})
 	if match := notSpace.Match("abc def", 0); match == nil || match.End() != 3 {
 		t.Errorf("[^\\s]+ match = %+v", match)
 	}
 	// Dollar matches before a trailing newline, as in Python's re.
-	comment := NewExpect("comment", ExpectToken{Name: "comment", Regex: `\# .*$`})
+	comment := txcsstokenizer.NewExpect("comment", txcsstokenizer.ExpectToken{Name: "comment", Regex: `\# .*$`})
 	if match := comment.Match("# hi\n", 0); match == nil {
 		t.Fatal("comment did not match")
 	} else if value, _ := match.Group(2); value != "# hi" {
@@ -745,16 +748,16 @@ func TestExpectTranslationOfPythonClasses(t *testing.T) {
 }
 
 func TestTokenizerExtractTextGolden(t *testing.T) {
-	expect := NewExpect("markup text",
-		ExpectToken{Name: "open", Regex: `\[`},
-		ExpectToken{Name: "close", Regex: `\]`},
-		ExpectToken{Name: "word", Regex: `[a-z]+`},
-		ExpectToken{Name: "ws", Regex: `\s+`},
-		ExpectToken{Name: "bold", Regex: `[a-z]+=`},
+	expect := txcsstokenizer.NewExpect("markup text",
+		txcsstokenizer.ExpectToken{Name: "open", Regex: `\[`},
+		txcsstokenizer.ExpectToken{Name: "close", Regex: `\]`},
+		txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`},
+		txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`},
+		txcsstokenizer.ExpectToken{Name: "bold", Regex: `[a-z]+=`},
 	).ExtractText(true).ExpectSemicolon(false).ExpectEOF(true)
 	for _, testCase := range cssExtractGolden {
-		tokenizer := NewTokenizer(testCase.text, CSSLocation{Path: "f.tcss"})
-		var tokens []Token
+		tokenizer := txcsstokenizer.NewTokenizer(testCase.text, txcsstypes.CSSLocation{Path: "f.tcss"})
+		var tokens []txcsstokenizer.Token
 		for {
 			token, err := tokenizer.GetToken(expect)
 			if err != nil {
@@ -772,8 +775,8 @@ func TestTokenizerExtractTextGolden(t *testing.T) {
 }
 
 func TestTokenizerSkipTo(t *testing.T) {
-	expect := NewExpect("comment end", ExpectToken{Name: "comment_end", Regex: `\*\/`})
-	tokenizer := NewTokenizer("abc */ def", CSSLocation{Path: "f.tcss"})
+	expect := txcsstokenizer.NewExpect("comment end", txcsstokenizer.ExpectToken{Name: "comment_end", Regex: `\*\/`})
+	tokenizer := txcsstokenizer.NewTokenizer("abc */ def", txcsstypes.CSSLocation{Path: "f.tcss"})
 	token, err := tokenizer.SkipTo(expect)
 	if err != nil {
 		t.Fatalf("SkipTo error: %v", err)
@@ -786,14 +789,14 @@ func TestTokenizerSkipTo(t *testing.T) {
 	}
 
 	// Skip across lines.
-	multi := NewTokenizer("a\nb\nc */", CSSLocation{})
+	multi := txcsstokenizer.NewTokenizer("a\nb\nc */", txcsstypes.CSSLocation{})
 	token, err = multi.SkipTo(expect)
 	if err != nil || token.Location != [2]int{2, 2} {
 		t.Errorf("SkipTo across lines: token=%+v err=%v", token, err)
 	}
 
 	// Reaching EOF: message depends on expect_semicolon (default true).
-	noEnd := NewTokenizer("abc", CSSLocation{})
+	noEnd := txcsstokenizer.NewTokenizer("abc", txcsstypes.CSSLocation{})
 	_, err = noEnd.SkipTo(expect)
 	if err == nil {
 		t.Fatal("expected UnexpectedEnd")
@@ -803,8 +806,8 @@ func TestTokenizerSkipTo(t *testing.T) {
 		t.Errorf("SkipTo EOF error = %s %q %v %v", kind, message, start, end)
 	}
 
-	noSemicolon := NewExpect("comment end", ExpectToken{Name: "comment_end", Regex: `\*\/`}).ExpectSemicolon(false)
-	_, err = NewTokenizer("abc", CSSLocation{}).SkipTo(noSemicolon)
+	noSemicolon := txcsstokenizer.NewExpect("comment end", txcsstokenizer.ExpectToken{Name: "comment_end", Regex: `\*\/`}).ExpectSemicolon(false)
+	_, err = txcsstokenizer.NewTokenizer("abc", txcsstypes.CSSLocation{}).SkipTo(noSemicolon)
 	if err == nil {
 		t.Fatal("expected UnexpectedEnd")
 	}
@@ -815,28 +818,28 @@ func TestTokenizerSkipTo(t *testing.T) {
 }
 
 func TestTokenizerConstruction(t *testing.T) {
-	tokenizer := NewTokenizer("a\r\nb\nc\rd\x0be\x0cf\x1cg\u0085h\u2028i\u2029", CSSLocation{Path: "f"})
+	tokenizer := txcsstokenizer.NewTokenizer("a\r\nb\nc\rd\x0be\x0cf\x1cg\u0085h\u2028i\u2029", txcsstypes.CSSLocation{Path: "f"})
 	wantLines := []string{"a\r\n", "b\n", "c\r", "d\x0b", "e\x0c", "f\x1c", "g\u0085", "h\u2028", "i\u2029"}
 	if !reflect.DeepEqual(tokenizer.Lines, wantLines) {
 		t.Errorf("Lines = %q\nwant: %q", tokenizer.Lines, wantLines)
 	}
-	if tokenizer.ReadFrom != (CSSLocation{Path: "f"}) || tokenizer.Code == "" {
+	if tokenizer.ReadFrom != (txcsstypes.CSSLocation{Path: "f"}) || tokenizer.Code == "" {
 		t.Errorf("unexpected tokenizer fields: %+v", tokenizer)
 	}
 	if tokenizer.LineNo != 0 || tokenizer.ColNo != 0 {
 		t.Errorf("initial position should be 0,0")
 	}
 
-	empty := NewTokenizer("")
+	empty := txcsstokenizer.NewTokenizer("")
 	if len(empty.Lines) != 0 {
 		t.Errorf("NewTokenizer(\"\").Lines = %q, want empty", empty.Lines)
 	}
-	if empty.ReadFrom != (CSSLocation{}) {
+	if empty.ReadFrom != (txcsstypes.CSSLocation{}) {
 		t.Errorf("default ReadFrom = %+v", empty.ReadFrom)
 	}
 
-	custom := NewTokenizer("x", CSSLocation{Path: "p", Variable: "v"})
-	if custom.ReadFrom != (CSSLocation{Path: "p", Variable: "v"}) {
+	custom := txcsstokenizer.NewTokenizer("x", txcsstypes.CSSLocation{Path: "p", Variable: "v"})
+	if custom.ReadFrom != (txcsstypes.CSSLocation{Path: "p", Variable: "v"}) {
 		t.Errorf("ReadFrom = %+v", custom.ReadFrom)
 	}
 
@@ -849,7 +852,7 @@ func TestTokenizerConstruction(t *testing.T) {
 		"":           nil,
 	}
 	for input, want := range splitCases {
-		if got := cssSplitLines(input); !reflect.DeepEqual(got, want) {
+		if got := txcsstokenizer.CssSplitLines(input); !reflect.DeepEqual(got, want) {
 			t.Errorf("cssSplitLines(%q) = %q, want %q", input, got, want)
 		}
 	}
@@ -857,22 +860,22 @@ func TestTokenizerConstruction(t *testing.T) {
 
 func TestTokenizerGetTokenEOFAndErrors(t *testing.T) {
 	// No EOF allowed: UnexpectedEnd with the classic message.
-	tokenizer := NewTokenizer("", CSSLocation{})
-	expect := NewExpect("thing", ExpectToken{Name: "word", Regex: `[a-z]+`})
+	tokenizer := txcsstokenizer.NewTokenizer("", txcsstypes.CSSLocation{})
+	expect := txcsstokenizer.NewExpect("thing", txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`})
 	_, err := tokenizer.GetToken(expect)
 	kind, message, start, _ := cssTestErrorInfo(err)
 	if kind != "UnexpectedEnd" || message != "Unexpected end of file; did you forget a '}' ?" || start != [2]int{1, 1} {
 		t.Errorf("EOF error = %s %q %v", kind, message, start)
 	}
 	// No EOF and no semicolon: "Unexpected end of text".
-	expectNoSemi := NewExpect("thing", ExpectToken{Name: "word", Regex: `[a-z]+`}).ExpectSemicolon(false)
+	expectNoSemi := txcsstokenizer.NewExpect("thing", txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`}).ExpectSemicolon(false)
 	_, err = tokenizer.GetToken(expectNoSemi)
 	kind, message, start, _ = cssTestErrorInfo(err)
 	if kind != "UnexpectedEnd" || message != "Unexpected end of text" || start != [2]int{1, 1} {
 		t.Errorf("EOF error = %s %q %v", kind, message, start)
 	}
 	// EOF allowed: returns the eof token.
-	expectEOF := NewExpect("thing", ExpectToken{Name: "word", Regex: `[a-z]+`}).ExpectEOF(true)
+	expectEOF := txcsstokenizer.NewExpect("thing", txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`}).ExpectEOF(true)
 	token, err := tokenizer.GetToken(expectEOF)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -887,15 +890,15 @@ func TestTokenizerGetTokenEOFAndErrors(t *testing.T) {
 	}
 
 	// A syntax error without semicolon hint when the line ends with ';'.
-	semiEnded := NewTokenizer("red;", CSSLocation{})
-	numberOnly := NewExpect("number", ExpectToken{Name: "number", Regex: `\d+`})
+	semiEnded := txcsstokenizer.NewTokenizer("red;", txcsstypes.CSSLocation{})
+	numberOnly := txcsstokenizer.NewExpect("number", txcsstokenizer.ExpectToken{Name: "number", Regex: `\d+`})
 	_, err = semiEnded.GetToken(numberOnly)
 	kind, message, _, _ = cssTestErrorInfo(err)
 	if kind != "TokenError" || message != "Expected number (found 'red')." {
 		t.Errorf("syntax error = %s %q", kind, message)
 	}
 	// With the hint when the line does not end in ';'.
-	_, err = NewTokenizer("red more", CSSLocation{}).GetToken(numberOnly)
+	_, err = txcsstokenizer.NewTokenizer("red more", txcsstypes.CSSLocation{}).GetToken(numberOnly)
 	kind, message, _, _ = cssTestErrorInfo(err)
 	want := "Expected number (found 'red more').; Did you forget a semicolon at the end of a line?"
 	if kind != "TokenError" || message != want {
@@ -905,7 +908,7 @@ func TestTokenizerGetTokenEOFAndErrors(t *testing.T) {
 
 func TestTokenizerErrorAtLine(t *testing.T) {
 	// The error on a later line reports the corresponding line/column.
-	_, err := Tokenize(".a {\n  color red;\n}", CSSLocation{Path: "f"})
+	_, err := txcsstokenizer.Tokenize(".a {\n  color red;\n}", txcsstypes.CSSLocation{Path: "f"})
 	kind, message, start, _ := cssTestErrorInfo(err)
 	if kind != "TokenError" || start != [2]int{2, 3} {
 		t.Errorf("error = %s %q at %v", kind, message, start)
@@ -916,26 +919,26 @@ func TestTokenizerErrorAtLine(t *testing.T) {
 }
 
 func TestTokenizerStatePushPop(t *testing.T) {
-	expOuter := NewExpect("expr",
-		ExpectToken{Name: "open", Regex: `\[`},
-		ExpectToken{Name: "close", Regex: `\]`},
-		ExpectToken{Name: "lparen", Regex: `\(`},
-		ExpectToken{Name: "rparen", Regex: `\)`},
-		ExpectToken{Name: "word", Regex: `[a-z]+`},
-		ExpectToken{Name: "ws", Regex: `\s+`},
+	expOuter := txcsstokenizer.NewExpect("expr",
+		txcsstokenizer.ExpectToken{Name: "open", Regex: `\[`},
+		txcsstokenizer.ExpectToken{Name: "close", Regex: `\]`},
+		txcsstokenizer.ExpectToken{Name: "lparen", Regex: `\(`},
+		txcsstokenizer.ExpectToken{Name: "rparen", Regex: `\)`},
+		txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`},
+		txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`},
 	).ExpectEOF(true).ExpectSemicolon(false)
-	expInner := NewExpect("inner",
-		ExpectToken{Name: "lparen", Regex: `\(`},
-		ExpectToken{Name: "rparen", Regex: `\)`},
-		ExpectToken{Name: "word", Regex: `[a-z]+`},
-		ExpectToken{Name: "ws", Regex: `\s+`},
-		ExpectToken{Name: "comma", Regex: `,`},
+	expInner := txcsstokenizer.NewExpect("inner",
+		txcsstokenizer.ExpectToken{Name: "lparen", Regex: `\(`},
+		txcsstokenizer.ExpectToken{Name: "rparen", Regex: `\)`},
+		txcsstokenizer.ExpectToken{Name: "word", Regex: `[a-z]+`},
+		txcsstokenizer.ExpectToken{Name: "ws", Regex: `\s+`},
+		txcsstokenizer.ExpectToken{Name: "comma", Regex: `,`},
 	).ExpectEOF(true).ExpectSemicolon(false)
 
-	newState := func() *TokenizerState {
-		state := NewTokenizerState(expOuter)
-		state.StateMap = map[string]*Expect{"open": expInner}
-		state.StatePush = map[string]*Expect{"lparen": expInner}
+	newState := func() *txcsstokenizer.TokenizerState {
+		state := txcsstokenizer.NewTokenizerState(expOuter)
+		state.StateMap = map[string]*txcsstokenizer.Expect{"open": expInner}
+		state.StatePush = map[string]*txcsstokenizer.Expect{"lparen": expInner}
 		state.StatePop = map[string]string{"rparen": "lparen"}
 		return state
 	}
@@ -964,7 +967,7 @@ func TestTokenizerStatePushPop(t *testing.T) {
 	}
 	for _, testCase := range validCases {
 		state := newState()
-		tokens, err := state.Tokenize(testCase.text, CSSLocation{Path: "f.tcss"})
+		tokens, err := state.Tokenize(testCase.text, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			t.Errorf("Tokenize(%q) error: %v", testCase.text, err)
 			continue
@@ -975,12 +978,12 @@ func TestTokenizerStatePushPop(t *testing.T) {
 	}
 
 	// Errors raised by the state machine.
-	_, err := newState().Tokenize("[a (b, c) d]", CSSLocation{Path: "f.tcss"})
+	_, err := newState().Tokenize("[a (b, c) d]", txcsstypes.CSSLocation{Path: "f.tcss"})
 	kind, message, start, _ := cssTestErrorInfo(err)
 	if kind != "TokenError" || message != "Expected inner (found ']')." || start != [2]int{1, 12} {
 		t.Errorf("pushpop error = %s %q %v", kind, message, start)
 	}
-	_, err = newState().Tokenize("[a] (b)", CSSLocation{Path: "f.tcss"})
+	_, err = newState().Tokenize("[a] (b)", txcsstypes.CSSLocation{Path: "f.tcss"})
 	kind, message, start, _ = cssTestErrorInfo(err)
 	if kind != "TokenError" || message != "Expected inner (found '] (b)')." || start != [2]int{1, 3} {
 		t.Errorf("pushpop error = %s %q %v", kind, message, start)
@@ -989,7 +992,7 @@ func TestTokenizerStatePushPop(t *testing.T) {
 	// Expect() replaces the current expectation (Python's TokenizerState.expect).
 	state := newState()
 	state.Expect(expInner)
-	tokens, err := state.Tokenize("abc", CSSLocation{})
+	tokens, err := state.Tokenize("abc", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -998,9 +1001,9 @@ func TestTokenizerStatePushPop(t *testing.T) {
 	}
 
 	// An end_tag with the end-of-file token: the eof token stops the machine.
-	state = NewTokenizerState(expOuter)
+	state = txcsstokenizer.NewTokenizerState(expOuter)
 	state.StatePop = map[string]string{"rparen": "lparen"}
-	tokens, err = state.Tokenize("a)", CSSLocation{})
+	tokens, err = state.Tokenize("a)", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1009,8 +1012,8 @@ func TestTokenizerStatePushPop(t *testing.T) {
 	}
 
 	// NewTokenizerState(nil) defaults to ExpectRootScope.
-	defaultState := NewTokenizerState(nil)
-	if defaultState.InitialExpect != ExpectRootScope {
+	defaultState := txcsstokenizer.NewTokenizerState(nil)
+	if defaultState.InitialExpect != txcsstokenizer.ExpectRootScope {
 		t.Errorf("NewTokenizerState(nil) should default to ExpectRootScope")
 	}
 }
@@ -1024,27 +1027,27 @@ func TestRegexConstants(t *testing.T) {
 		got  string
 		want string
 	}{
-		"CSSPercent":          {CSSPercent, `-?\d+\.?\d*%`},
-		"CSSDecimal":          {CSSDecimal, `-?\d+\.?\d*`},
-		"CSSComma":            {CSSComma, `\s*,\s*`},
-		"CSSOpenBrace":        {CSSOpenBrace, `\(\s*`},
-		"CSSCloseBrace":       {CSSCloseBrace, `\s*\)`},
-		"CSSHexColor":         {CSSHexColor, `\#[0-9a-fA-F]{8}|\#[0-9a-fA-F]{6}|\#[0-9a-fA-F]{4}|\#[0-9a-fA-F]{3}`},
-		"CSSRGBColor":         {CSSRGBColor, `rgb\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*\)|rgba\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*\)`},
-		"CSSHSLColor":         {CSSHSLColor, `hsl\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*%\s*\)|hsla\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*\s*\)`},
-		"CSSCommentLine":      {CSSCommentLine, `\# .*$`},
-		"CSSCommentStart":     {CSSCommentStart, `\/\*`},
-		"CSSScalar":           {CSSScalar, `-?\d+\.?\d*(?:fr|%|w|h|vw|vh)`},
-		"CSSDuration":         {CSSDuration, `\d+\.?\d*(?:ms|s)`},
-		"CSSNumber":           {CSSNumber, `\-?\d+\.?\d*`},
-		"CSSColor":            {CSSColor, CSSHexColor + "|" + CSSRGBColor + "|" + CSSHSLColor},
-		"CSSKeyValue":         {CSSKeyValue, `[a-zA-Z_-][a-zA-Z0-9_-]*=[0-9a-zA-Z_\-\/]+`},
-		"CSSToken":            {CSSToken, `[a-zA-Z_][a-zA-Z0-9_-]*`},
-		"CSSString":           {CSSString, `\".*?\"`},
-		"CSSVariableRef":      {CSSVariableRef, `\$[a-zA-Z0-9_\-]+`},
-		"CSSIdentifier":       {CSSIdentifier, `[a-zA-Z_\-][a-zA-Z0-9_\-]*`},
-		"CSSSelectorTypeName": {CSSSelectorTypeName, `[A-Z_][a-zA-Z0-9_]*`},
-		"CSSDeclarationName":  {CSSDeclarationName, `[a-z][a-zA-Z0-9_\-]*`},
+		"CSSPercent":          {txcsstokenizer.CSSPercent, `-?\d+\.?\d*%`},
+		"CSSDecimal":          {txcsstokenizer.CSSDecimal, `-?\d+\.?\d*`},
+		"CSSComma":            {txcsstokenizer.CSSComma, `\s*,\s*`},
+		"CSSOpenBrace":        {txcsstokenizer.CSSOpenBrace, `\(\s*`},
+		"CSSCloseBrace":       {txcsstokenizer.CSSCloseBrace, `\s*\)`},
+		"CSSHexColor":         {txcsstokenizer.CSSHexColor, `\#[0-9a-fA-F]{8}|\#[0-9a-fA-F]{6}|\#[0-9a-fA-F]{4}|\#[0-9a-fA-F]{3}`},
+		"CSSRGBColor":         {txcsstokenizer.CSSRGBColor, `rgb\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*\)|rgba\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*\s*\)`},
+		"CSSHSLColor":         {txcsstokenizer.CSSHSLColor, `hsl\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*%\s*\)|hsla\(\s*-?\d+\.?\d*\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*%\s*,\s*-?\d+\.?\d*\s*\)`},
+		"CSSCommentLine":      {txcsstokenizer.CSSCommentLine, `\# .*$`},
+		"CSSCommentStart":     {txcsstokenizer.CSSCommentStart, `\/\*`},
+		"CSSScalar":           {txcsstokenizer.CSSScalar, `-?\d+\.?\d*(?:fr|%|w|h|vw|vh)`},
+		"CSSDuration":         {txcsstokenizer.CSSDuration, `\d+\.?\d*(?:ms|s)`},
+		"CSSNumber":           {txcsstokenizer.CSSNumber, `\-?\d+\.?\d*`},
+		"CSSColor":            {txcsstokenizer.CSSColor, txcsstokenizer.CSSHexColor + "|" + txcsstokenizer.CSSRGBColor + "|" + txcsstokenizer.CSSHSLColor},
+		"CSSKeyValue":         {txcsstokenizer.CSSKeyValue, `[a-zA-Z_-][a-zA-Z0-9_-]*=[0-9a-zA-Z_\-\/]+`},
+		"CSSToken":            {txcsstokenizer.CSSToken, `[a-zA-Z_][a-zA-Z0-9_-]*`},
+		"CSSString":           {txcsstokenizer.CSSString, `\".*?\"`},
+		"CSSVariableRef":      {txcsstokenizer.CSSVariableRef, `\$[a-zA-Z0-9_\-]+`},
+		"CSSIdentifier":       {txcsstokenizer.CSSIdentifier, `[a-zA-Z_\-][a-zA-Z0-9_\-]*`},
+		"CSSSelectorTypeName": {txcsstokenizer.CSSSelectorTypeName, `[A-Z_][a-zA-Z0-9_]*`},
+		"CSSDeclarationName":  {txcsstokenizer.CSSDeclarationName, `[a-z][a-zA-Z0-9_\-]*`},
 	}
 	for name, testCase := range constants {
 		if testCase.got != testCase.want {
@@ -1052,8 +1055,8 @@ func TestRegexConstants(t *testing.T) {
 		}
 	}
 	wantDeclarationValues := []string{"scalar", "duration", "number", "color", "key_value", "token", "string", "variable_ref"}
-	gotDeclarationValues := make([]string, len(CSSDeclarationValues))
-	for index, token := range CSSDeclarationValues {
+	gotDeclarationValues := make([]string, len(txcsstokenizer.CSSDeclarationValues))
+	for index, token := range txcsstokenizer.CSSDeclarationValues {
 		gotDeclarationValues[index] = token.Name
 	}
 	if !reflect.DeepEqual(gotDeclarationValues, wantDeclarationValues) {
@@ -1065,59 +1068,59 @@ func TestExpectTables(t *testing.T) {
 	declarationValueNames := []string{"scalar", "duration", "number", "color", "key_value", "token", "string", "variable_ref"}
 	table := []struct {
 		name        string
-		expect      *Expect
+		expect      *txcsstokenizer.Expect
 		names       []string
 		eof         bool
 		semicolon   bool
 		extractText bool
 	}{
 		{
-			"ExpectRootScope", ExpectRootScope,
+			"ExpectRootScope", txcsstokenizer.ExpectRootScope,
 			[]string{"whitespace", "comment_start", "comment_line", "selector_start_id", "selector_start_class", "selector_start_universal", "selector_start", "variable_name", "declaration_set_end"},
 			true, true, false,
 		},
 		{
-			"ExpectRootNested", ExpectRootNested,
+			"ExpectRootNested", txcsstokenizer.ExpectRootNested,
 			[]string{"whitespace", "comment_start", "comment_line", "declaration_name", "selector_start_id", "selector_start_class", "selector_start_universal", "selector_start", "variable_name", "declaration_set_end", "nested"},
 			false, true, false,
 		},
 		{
-			"ExpectVariableNameContinue", ExpectVariableNameContinue,
+			"ExpectVariableNameContinue", txcsstokenizer.ExpectVariableNameContinue,
 			append([]string{"variable_value_end", "whitespace", "comment_start", "comment_line"}, declarationValueNames...),
 			true, true, false,
 		},
 		{
-			"ExpectCommentEnd", ExpectCommentEnd,
+			"ExpectCommentEnd", txcsstokenizer.ExpectCommentEnd,
 			[]string{"comment_end"},
 			false, true, false,
 		},
 		{
-			"ExpectSelectorContinue", ExpectSelectorContinue,
+			"ExpectSelectorContinue", txcsstokenizer.ExpectSelectorContinue,
 			[]string{"whitespace", "comment_start", "comment_line", "pseudo_class", "selector_id", "selector_class", "selector_universal", "selector", "combinator_child", "new_selector", "declaration_set_start", "declaration_set_end", "nested"},
 			true, true, false,
 		},
 		{
-			"ExpectDeclaration", ExpectDeclaration,
+			"ExpectDeclaration", txcsstokenizer.ExpectDeclaration,
 			[]string{"nested", "whitespace", "comment_start", "comment_line", "declaration_name", "declaration_set_end", "selector_start_id", "selector_start_class", "selector_start_universal", "selector_start"},
 			false, true, false,
 		},
 		{
-			"ExpectDeclarationSolo", ExpectDeclarationSolo,
+			"ExpectDeclarationSolo", txcsstokenizer.ExpectDeclarationSolo,
 			[]string{"whitespace", "comment_start", "comment_line", "declaration_name", "declaration_set_end"},
 			true, true, false,
 		},
 		{
-			"ExpectDeclarationContent", ExpectDeclarationContent,
+			"ExpectDeclarationContent", txcsstokenizer.ExpectDeclarationContent,
 			append(append([]string{"declaration_end", "whitespace", "comment_start", "comment_line"}, declarationValueNames...), "important", "comma", "declaration_set_end"),
 			false, true, false,
 		},
 		{
-			"ExpectDeclarationContentSolo", ExpectDeclarationContentSolo,
+			"ExpectDeclarationContentSolo", txcsstokenizer.ExpectDeclarationContentSolo,
 			append(append([]string{"declaration_end", "whitespace", "comment_start", "comment_line"}, declarationValueNames...), "important", "comma", "declaration_set_end"),
 			true, true, false,
 		},
 		{
-			"StyleTokenizerState.Expect", NewStyleTokenizerState().Expect,
+			"StyleTokenizerState.Expect", txcsstokenizer.NewStyleTokenizerState().Expect,
 			[]string{"key_value", "key_value_quote", "key_value_double_quote", "percent", "color", "token", "variable_ref", "whitespace"},
 			true, false, false,
 		},
@@ -1139,43 +1142,43 @@ func TestExpectTables(t *testing.T) {
 			t.Errorf("%s extractsText = %v, want %v", testCase.name, testCase.expect.ExtractsText(), testCase.extractText)
 		}
 	}
-	if ExpectRootScope.Description != "Expected selector or end of file" {
-		t.Errorf("ExpectRootScope description = %q", ExpectRootScope.Description)
+	if txcsstokenizer.ExpectRootScope.Description != "Expected selector or end of file" {
+		t.Errorf("ExpectRootScope description = %q", txcsstokenizer.ExpectRootScope.Description)
 	}
-	if ExpectRootNested.Description != "Expected selector or end of file" {
-		t.Errorf("ExpectRootNested description = %q", ExpectRootNested.Description)
+	if txcsstokenizer.ExpectRootNested.Description != "Expected selector or end of file" {
+		t.Errorf("ExpectRootNested description = %q", txcsstokenizer.ExpectRootNested.Description)
 	}
-	if ExpectDeclaration.Description != "Expected rule or selector" {
-		t.Errorf("ExpectDeclaration description = %q", ExpectDeclaration.Description)
+	if txcsstokenizer.ExpectDeclaration.Description != "Expected rule or selector" {
+		t.Errorf("ExpectDeclaration description = %q", txcsstokenizer.ExpectDeclaration.Description)
 	}
-	if ExpectDeclarationContent.Description != "Expected rule value or end of declaration" {
-		t.Errorf("ExpectDeclarationContent description = %q", ExpectDeclarationContent.Description)
+	if txcsstokenizer.ExpectDeclarationContent.Description != "Expected rule value or end of declaration" {
+		t.Errorf("ExpectDeclarationContent description = %q", txcsstokenizer.ExpectDeclarationContent.Description)
 	}
-	if NewStyleTokenizerState().Expect.Description != "Expected style token" {
-		t.Errorf("style expect description = %q", NewStyleTokenizerState().Expect.Description)
+	if txcsstokenizer.NewStyleTokenizerState().Expect.Description != "Expected style token" {
+		t.Errorf("style expect description = %q", txcsstokenizer.NewStyleTokenizerState().Expect.Description)
 	}
 }
 
 func TestTokenizerStateTables(t *testing.T) {
-	state := NewTCSSTokenizerState()
-	if state.Expect != ExpectRootScope {
+	state := txcsstokenizer.NewTCSSTokenizerState()
+	if state.Expect != txcsstokenizer.ExpectRootScope {
 		t.Errorf("TCSS state Expect = %p, want ExpectRootScope", state.Expect)
 	}
-	wantMap := map[string]*Expect{
-		"variable_name":            ExpectVariableNameContinue,
-		"variable_value_end":       ExpectRootScope,
-		"selector_start":           ExpectSelectorContinue,
-		"selector_start_id":        ExpectSelectorContinue,
-		"selector_start_class":     ExpectSelectorContinue,
-		"selector_start_universal": ExpectSelectorContinue,
-		"selector_id":              ExpectSelectorContinue,
-		"selector_class":           ExpectSelectorContinue,
-		"selector_universal":       ExpectSelectorContinue,
-		"declaration_set_start":    ExpectDeclaration,
-		"declaration_name":         ExpectDeclarationContent,
-		"declaration_end":          ExpectDeclaration,
-		"declaration_set_end":      ExpectRootNested,
-		"nested":                   ExpectSelectorContinue,
+	wantMap := map[string]*txcsstokenizer.Expect{
+		"variable_name":            txcsstokenizer.ExpectVariableNameContinue,
+		"variable_value_end":       txcsstokenizer.ExpectRootScope,
+		"selector_start":           txcsstokenizer.ExpectSelectorContinue,
+		"selector_start_id":        txcsstokenizer.ExpectSelectorContinue,
+		"selector_start_class":     txcsstokenizer.ExpectSelectorContinue,
+		"selector_start_universal": txcsstokenizer.ExpectSelectorContinue,
+		"selector_id":              txcsstokenizer.ExpectSelectorContinue,
+		"selector_class":           txcsstokenizer.ExpectSelectorContinue,
+		"selector_universal":       txcsstokenizer.ExpectSelectorContinue,
+		"declaration_set_start":    txcsstokenizer.ExpectDeclaration,
+		"declaration_name":         txcsstokenizer.ExpectDeclarationContent,
+		"declaration_end":          txcsstokenizer.ExpectDeclaration,
+		"declaration_set_end":      txcsstokenizer.ExpectRootNested,
+		"nested":                   txcsstokenizer.ExpectSelectorContinue,
 	}
 	if len(state.StateMap) != len(wantMap) {
 		t.Errorf("TCSS StateMap has %d entries, want %d", len(state.StateMap), len(wantMap))
@@ -1186,26 +1189,26 @@ func TestTokenizerStateTables(t *testing.T) {
 		}
 	}
 
-	declarationState := NewDeclarationTokenizerState()
-	if declarationState.Expect != ExpectDeclarationSolo {
+	declarationState := txcsstokenizer.NewDeclarationTokenizerState()
+	if declarationState.Expect != txcsstokenizer.ExpectDeclarationSolo {
 		t.Errorf("declaration state Expect mismatch")
 	}
 	if len(declarationState.StateMap) != 2 ||
-		declarationState.StateMap["declaration_name"] != ExpectDeclarationContent ||
-		declarationState.StateMap["declaration_end"] != ExpectDeclarationSolo {
+		declarationState.StateMap["declaration_name"] != txcsstokenizer.ExpectDeclarationContent ||
+		declarationState.StateMap["declaration_end"] != txcsstokenizer.ExpectDeclarationSolo {
 		t.Errorf("declaration state StateMap = %v", declarationState.StateMap)
 	}
 
-	valueState := NewValueTokenizerState()
-	if valueState.Expect != ExpectDeclarationContentSolo {
+	valueState := txcsstokenizer.NewValueTokenizerState()
+	if valueState.Expect != txcsstokenizer.ExpectDeclarationContentSolo {
 		t.Errorf("value state Expect mismatch")
 	}
 	if len(valueState.StateMap) != len(wantMap) {
 		t.Errorf("value state StateMap should inherit the TCSS map")
 	}
 
-	styleState := NewStyleTokenizerState()
-	if styleState.Expect != expectStyleToken {
+	styleState := txcsstokenizer.NewStyleTokenizerState()
+	if styleState.Expect != txcsstokenizer.ExpectStyleToken {
 		t.Errorf("style state Expect mismatch")
 	}
 	if len(styleState.StateMap) != len(wantMap) {
@@ -1219,7 +1222,7 @@ func TestTokenizeValues(t *testing.T) {
 		"secondary": "2vw 4%",
 		"flag":      "bold on blue",
 	}
-	result, err := TokenizeValues(values)
+	result, err := txcsstokenizer.TokenizeValues(values)
 	if err != nil {
 		t.Fatalf("TokenizeValues error: %v", err)
 	}
@@ -1240,7 +1243,7 @@ func TestTokenizeValues(t *testing.T) {
 	}
 
 	// An invalid value raises a TokenError, like Python's tokenize_values.
-	_, err = TokenizeValues(map[string]string{"bad": "(("})
+	_, err = txcsstokenizer.TokenizeValues(map[string]string{"bad": "(("})
 	if err == nil {
 		t.Fatal("expected error for invalid variable value")
 	}
@@ -1249,7 +1252,7 @@ func TestTokenizeValues(t *testing.T) {
 		t.Errorf("error = %s %q", kind, message)
 	}
 
-	empty, err := TokenizeValues(nil)
+	empty, err := txcsstokenizer.TokenizeValues(nil)
 	if err != nil || len(empty) != 0 {
 		t.Errorf("TokenizeValues(nil) = %v, %v", empty, err)
 	}
@@ -1261,11 +1264,11 @@ func TestTokenizeValues(t *testing.T) {
 
 func TestSubstituteReferencesGolden(t *testing.T) {
 	for _, testCase := range cssSubstGolden {
-		tokens, err := Tokenize(testCase.css, CSSLocation{})
+		tokens, err := txcsstokenizer.Tokenize(testCase.css, txcsstypes.CSSLocation{})
 		if err != nil {
 			t.Fatalf("Tokenize(%q) error: %v", testCase.css, err)
 		}
-		substituted, err := SubstituteReferences(tokens)
+		substituted, err := txcss.SubstituteReferences(tokens)
 		if err != nil {
 			t.Fatalf("SubstituteReferences(%q) error: %v", testCase.css, err)
 		}
@@ -1303,22 +1306,22 @@ func TestSubstituteReferencesErrors(t *testing.T) {
 		},
 	}
 	cssTestCheckErrors(t, "SubstituteReferences", cases, func(css string) error {
-		tokens, err := Tokenize(css, CSSLocation{Path: "f.tcss"})
+		tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			return err
 		}
-		_, err = SubstituteReferences(tokens)
+		_, err = txcss.SubstituteReferences(tokens)
 		return err
 	})
 
 	// The error carries the code and location that were being parsed.
-	tokens, _ := Tokenize(".thing { border: $nope; }", CSSLocation{Path: "x.tcss"})
-	_, err := SubstituteReferences(tokens)
-	var unresolved *UnresolvedVariableError
+	tokens, _ := txcsstokenizer.Tokenize(".thing { border: $nope; }", txcsstypes.CSSLocation{Path: "x.tcss"})
+	_, err := txcss.SubstituteReferences(tokens)
+	var unresolved *txcsserrors.UnresolvedVariableError
 	if !errors.As(err, &unresolved) {
 		t.Fatalf("error is %T, want *UnresolvedVariableError", err)
 	}
-	if unresolved.ReadFrom != (CSSLocation{Path: "x.tcss"}) || unresolved.Code != ".thing { border: $nope; }" {
+	if unresolved.ReadFrom != (txcsstypes.CSSLocation{Path: "x.tcss"}) || unresolved.Code != ".thing { border: $nope; }" {
 		t.Errorf("error metadata = %+v", unresolved)
 	}
 }
@@ -1327,19 +1330,19 @@ func TestSubstituteReferencesWithVariables(t *testing.T) {
 	// A reference to a predefined variable expands to its tokens, tagged with
 	// the reference location.
 	css := ".a { color: $x; }"
-	variables, err := TokenizeValues(map[string]string{"x": "blue"})
+	variables, err := txcsstokenizer.TokenizeValues(map[string]string{"x": "blue"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens, variables)
+	substituted, err := txcss.SubstituteReferences(tokens, variables)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var found []Token
+	var found []txcsstokenizer.Token
 	for _, token := range substituted {
 		if token.ReferencedBy != nil {
 			found = append(found, token)
@@ -1352,7 +1355,7 @@ func TestSubstituteReferencesWithVariables(t *testing.T) {
 	if refToken.Name != "token" || refToken.Value != "blue" || refToken.Location != [2]int{0, 0} {
 		t.Errorf("substituted token = %+v", refToken)
 	}
-	wantRef := ReferencedBy{Name: "x", Location: [2]int{0, 12}, Length: 2, Code: css}
+	wantRef := txcsstokenizer.ReferencedBy{Name: "x", Location: [2]int{0, 12}, Length: 2, Code: css}
 	if *refToken.ReferencedBy != wantRef {
 		t.Errorf("reference = %+v, want %+v", *refToken.ReferencedBy, wantRef)
 	}
@@ -1368,15 +1371,15 @@ func TestSubstituteReferencesRedefinitionAliasing(t *testing.T) {
 	// value is the concatenation of the old value and the definition, and the
 	// caller's token list is mutated too.
 	css := "$a: blue; .x { color: $a; }"
-	variables, err := TokenizeValues(map[string]string{"a": "red"})
+	variables, err := txcsstokenizer.TokenizeValues(map[string]string{"a": "red"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens, variables)
+	substituted, err := txcss.SubstituteReferences(tokens, variables)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1385,7 +1388,7 @@ func TestSubstituteReferencesRedefinitionAliasing(t *testing.T) {
 	if !reflect.DeepEqual(after, wantAfter) {
 		t.Errorf("variables[a] after substitution = %v, want %v", after, wantAfter)
 	}
-	var valueTokens []Token
+	var valueTokens []txcsstokenizer.Token
 	for _, token := range substituted {
 		if token.ReferencedBy != nil {
 			valueTokens = append(valueTokens, token)
@@ -1407,15 +1410,15 @@ func TestSubstituteReferencesRedefinitionAliasing(t *testing.T) {
 
 func TestSubstituteReferencesTransitive(t *testing.T) {
 	css := "$a: red; $b: $a; .x { color: $b; }"
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens)
+	substituted, err := txcss.SubstituteReferences(tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var refs []Token
+	var refs []txcsstokenizer.Token
 	for _, token := range substituted {
 		if token.ReferencedBy != nil {
 			refs = append(refs, token)
@@ -1426,12 +1429,12 @@ func TestSubstituteReferencesTransitive(t *testing.T) {
 	}
 	// The definition of $b expands $a, referencing a at its location.
 	if refs[0].Value != "red" || refs[0].Location != [2]int{0, 4} ||
-		*refs[0].ReferencedBy != (ReferencedBy{Name: "a", Location: [2]int{0, 13}, Length: 2, Code: css}) {
+		*refs[0].ReferencedBy != (txcsstokenizer.ReferencedBy{Name: "a", Location: [2]int{0, 13}, Length: 2, Code: css}) {
 		t.Errorf("first expansion = %+v, ref %+v", refs[0], refs[0].ReferencedBy)
 	}
 	// The declaration expands $b, referencing b (not a).
 	if refs[1].Value != "red" || refs[1].Location != [2]int{0, 4} ||
-		*refs[1].ReferencedBy != (ReferencedBy{Name: "b", Location: [2]int{0, 29}, Length: 2, Code: css}) {
+		*refs[1].ReferencedBy != (txcsstokenizer.ReferencedBy{Name: "b", Location: [2]int{0, 29}, Length: 2, Code: css}) {
 		t.Errorf("second expansion = %+v, ref %+v", refs[1], refs[1].ReferencedBy)
 	}
 }
@@ -1439,16 +1442,16 @@ func TestSubstituteReferencesTransitive(t *testing.T) {
 func TestSubstituteReferencesSelfReference(t *testing.T) {
 	// "$a: $a;" with a predefined a extends the shared list with itself,
 	// doubling it and yielding both copies.
-	variables, err := TokenizeValues(map[string]string{"a": "red"})
+	variables, err := txcsstokenizer.TokenizeValues(map[string]string{"a": "red"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	css := "$a: $a;"
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens, variables)
+	substituted, err := txcss.SubstituteReferences(tokens, variables)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1470,11 +1473,11 @@ func TestSubstituteReferencesSelfReference(t *testing.T) {
 func TestSubstituteReferencesNestedDefinition(t *testing.T) {
 	// A variable with a multi token value expands to all of its tokens.
 	css := "$x: 1 2 3; .a { margin: $x; }"
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens)
+	substituted, err := txcss.SubstituteReferences(tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1493,15 +1496,15 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 	// A variable reference in a definition to a variable defined later is an
 	// error (variables are only known once defined).
 	css := "$a: $b; $b: 1;"
-	tokens, err := Tokenize(css, CSSLocation{})
+	tokens, err := txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = SubstituteReferences(tokens)
-	if err == nil || !IsTokenError(err) {
+	_, err = txcss.SubstituteReferences(tokens)
+	if err == nil || !txcsstokenizer.IsTokenError(err) {
 		t.Fatalf("expected UnresolvedVariableError, got %v", err)
 	}
-	var unresolved *UnresolvedVariableError
+	var unresolved *txcsserrors.UnresolvedVariableError
 	if !errors.As(err, &unresolved) {
 		t.Fatalf("error type %T", err)
 	}
@@ -1511,11 +1514,11 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 
 	// Empty variable definitions expand to nothing.
 	css = "$x: ; .a { color: $x; }"
-	tokens, err = Tokenize(css, CSSLocation{})
+	tokens, err = txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	substituted, err := SubstituteReferences(tokens)
+	substituted, err := txcss.SubstituteReferences(tokens)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1527,21 +1530,21 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 
 	// A variable definition at EOF ends the value loop cleanly.
 	css = "$x: 1"
-	tokens, err = Tokenize(css, CSSLocation{})
+	tokens, err = txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, subErr := SubstituteReferences(tokens); subErr != nil {
+	if _, subErr := txcss.SubstituteReferences(tokens); subErr != nil {
 		t.Errorf("unexpected error: %v", subErr)
 	}
 
 	// A definition with trailing whitespace at EOF stops at the whitespace.
 	css = "$x: 1  "
-	tokens, err = Tokenize(css, CSSLocation{})
+	tokens, err = txcsstokenizer.Tokenize(css, txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, subErr := SubstituteReferences(tokens); subErr != nil {
+	if _, subErr := txcss.SubstituteReferences(tokens); subErr != nil {
 		t.Errorf("unexpected error: %v", subErr)
 	}
 }
@@ -1552,7 +1555,7 @@ func TestSubstituteReferencesWeirdCases(t *testing.T) {
 
 func TestParseSelectorsGolden(t *testing.T) {
 	for _, testCase := range cssSelectorsGolden {
-		sets, err := ParseSelectors(testCase.css)
+		sets, err := txcss.ParseSelectors(testCase.css)
 		if err != nil {
 			t.Errorf("ParseSelectors(%q) error: %v", testCase.css, err)
 			continue
@@ -1603,7 +1606,7 @@ func TestParseSelectorsErrors(t *testing.T) {
 		},
 	}
 	cssTestCheckErrors(t, "ParseSelectors", cases, func(css string) error {
-		_, err := ParseSelectors(css)
+		_, err := txcss.ParseSelectors(css)
 		return err
 	})
 }
@@ -1611,7 +1614,7 @@ func TestParseSelectorsErrors(t *testing.T) {
 func TestParseSelectorsDetails(t *testing.T) {
 	// Blank selector strings return no selector sets.
 	for _, blank := range []string{"", "   ", "\t\n", "\u00a0"} {
-		sets, err := ParseSelectors(blank)
+		sets, err := txcss.ParseSelectors(blank)
 		if err != nil {
 			t.Errorf("ParseSelectors(%q) error: %v", blank, err)
 		}
@@ -1621,14 +1624,14 @@ func TestParseSelectorsDetails(t *testing.T) {
 	}
 
 	// A selector string stops at "{", ignoring the rest.
-	sets, err := ParseSelectors("A { color: red; }")
+	sets, err := txcss.ParseSelectors("A { color: red; }")
 	if err != nil || len(sets) != 1 || sets[0].CSS() != "A" {
 		t.Errorf("ParseSelectors with declaration set = %v, %v", sets, err)
 	}
 
 	// An unterminated block comment raises UnexpectedEnd, which
 	// parse_selectors swallows, keeping the selectors parsed so far.
-	sets, err = ParseSelectors(".foo /* x")
+	sets, err = txcss.ParseSelectors(".foo /* x")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1637,7 +1640,7 @@ func TestParseSelectorsDetails(t *testing.T) {
 	}
 
 	// Selector details for a compound selector with pseudo-class.
-	sets, err = ParseSelectors("A.b#c:hover")
+	sets, err = txcss.ParseSelectors("A.b#c:hover")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1645,19 +1648,19 @@ func TestParseSelectorsDetails(t *testing.T) {
 		t.Fatalf("unexpected selectors: %v", sets)
 	}
 	first, second, third := sets[0].Selectors[0], sets[0].Selectors[1], sets[0].Selectors[2]
-	if first.Name != "A" || first.Type != SelectorTypeType || first.Combinator != CombinatorDescendent || first.Advance != 0 || first.Specificity != (Specificity3{0, 0, 1}) {
+	if first.Name != "A" || first.Type != txcss.SelectorTypeType || first.Combinator != txcss.CombinatorDescendent || first.Advance != 0 || first.Specificity != (txcsstypes.Specificity3{0, 0, 1}) {
 		t.Errorf("first selector = %+v", first)
 	}
-	if second.Name != "b" || second.Type != SelectorTypeClass || second.Combinator != CombinatorSame || second.Advance != 0 || second.Specificity != (Specificity3{0, 1, 0}) {
+	if second.Name != "b" || second.Type != txcss.SelectorTypeClass || second.Combinator != txcss.CombinatorSame || second.Advance != 0 || second.Specificity != (txcsstypes.Specificity3{0, 1, 0}) {
 		t.Errorf("second selector = %+v", second)
 	}
-	if third.Name != "c" || third.Type != SelectorTypeID || third.Combinator != CombinatorSame || third.Advance != 1 || third.Specificity != (Specificity3{1, 1, 0}) {
+	if third.Name != "c" || third.Type != txcss.SelectorTypeID || third.Combinator != txcss.CombinatorSame || third.Advance != 1 || third.Specificity != (txcsstypes.Specificity3{1, 1, 0}) {
 		t.Errorf("third selector = %+v", third)
 	}
 	if _, ok := third.PseudoClasses["hover"]; !ok || len(third.PseudoClasses) != 1 {
 		t.Errorf("third selector pseudo-classes = %v", third.PseudoClasses)
 	}
-	if sets[0].Specificity != (Specificity3{1, 2, 1}) {
+	if sets[0].Specificity != (txcsstypes.Specificity3{1, 2, 1}) {
 		t.Errorf("selector set specificity = %v", sets[0].Specificity)
 	}
 	if sets[0].CSS() != "A.b#c:hover" {
@@ -1668,19 +1671,19 @@ func TestParseSelectorsDetails(t *testing.T) {
 	}
 
 	// The universal selector is simple with zero specificity.
-	sets, err = ParseSelectors("*")
+	sets, err = txcss.ParseSelectors("*")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sets[0].Selectors[0].Type != SelectorTypeUniversal || sets[0].Selectors[0].Name != "*" ||
-		sets[0].Specificity != (Specificity3{}) || sets[0].IsSimple() {
+	if sets[0].Selectors[0].Type != txcss.SelectorTypeUniversal || sets[0].Selectors[0].Name != "*" ||
+		sets[0].Specificity != (txcsstypes.Specificity3{}) || sets[0].IsSimple() {
 		t.Errorf("universal selector = %+v", sets[0])
 	}
 
 	// Each call returns independent selector sets.
-	firstCall, _ := ParseSelectors("A")
+	firstCall, _ := txcss.ParseSelectors("A")
 	firstCall[0].Selectors[0].Name = "mutated"
-	secondCall, _ := ParseSelectors("A")
+	secondCall, _ := txcss.ParseSelectors("A")
 	if secondCall[0].Selectors[0].Name != "A" {
 		t.Errorf("ParseSelectors results should not be shared between calls")
 	}
@@ -1711,7 +1714,7 @@ func TestIsIDSelector(t *testing.T) {
 		{"", false},
 	}
 	for _, testCase := range cases {
-		if got := IsIDSelector(testCase.selector); got != testCase.want {
+		if got := txcss.IsIDSelector(testCase.selector); got != testCase.want {
 			t.Errorf("IsIDSelector(%q) = %v, want %v", testCase.selector, got, testCase.want)
 		}
 	}
@@ -1723,7 +1726,7 @@ func TestIsIDSelector(t *testing.T) {
 
 func TestParseGolden(t *testing.T) {
 	for _, testCase := range cssParseGolden {
-		rules, err := Parse(testCase.scope, testCase.css, CSSLocation{Path: "f.tcss"})
+		rules, err := txcss.Parse(testCase.scope, testCase.css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			t.Errorf("Parse(%q, %q) error: %v", testCase.scope, testCase.css, err)
 			continue
@@ -1825,7 +1828,7 @@ func TestParseErrors(t *testing.T) {
 		},
 	}
 	cssTestCheckErrors(t, "Parse", cases, func(css string) error {
-		_, err := Parse("", css, CSSLocation{Path: "f.tcss"})
+		_, err := txcss.Parse("", css, txcsstypes.CSSLocation{Path: "f.tcss"})
 		return err
 	})
 
@@ -1838,14 +1841,14 @@ func TestParseErrors(t *testing.T) {
 		{css: "{", kind: "TokenError", message: "Expected selector or end of file (found '{').; Did you forget a semicolon at the end of a line?", start: [2]int{1, 1}, end: [2]int{1, 1}},
 	}
 	cssTestCheckErrors(t, "Parse nested", nestedCases, func(css string) error {
-		_, err := Parse("", css, CSSLocation{Path: "foo"})
+		_, err := txcss.Parse("", css, txcsstypes.CSSLocation{Path: "foo"})
 		return err
 	})
 }
 
 func TestParseRuleSetDetails(t *testing.T) {
 	// Pseudo-class specificity and the selector CSS.
-	rules, err := Parse("", "Button:hover { }", CSSLocation{})
+	rules, err := txcss.Parse("", "Button:hover { }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1854,16 +1857,16 @@ func TestParseRuleSetDetails(t *testing.T) {
 	}
 	rule := rules[0]
 	selector := rule.SelectorSet[0].Selectors[0]
-	if selector.Name != "Button" || selector.Type != SelectorTypeType || selector.Combinator != CombinatorDescendent {
+	if selector.Name != "Button" || selector.Type != txcss.SelectorTypeType || selector.Combinator != txcss.CombinatorDescendent {
 		t.Errorf("selector = %+v", selector)
 	}
-	if selector.Specificity != (Specificity3{0, 1, 1}) {
+	if selector.Specificity != (txcsstypes.Specificity3{0, 1, 1}) {
 		t.Errorf("specificity = %v, want [0 1 1]", selector.Specificity)
 	}
 	if selector.Advance != 1 || len(selector.PseudoClasses) != 1 {
 		t.Errorf("advance/pseudo = %d/%v", selector.Advance, selector.PseudoClasses)
 	}
-	if rule.SelectorSet[0].Specificity != (Specificity3{0, 1, 1}) {
+	if rule.SelectorSet[0].Specificity != (txcsstypes.Specificity3{0, 1, 1}) {
 		t.Errorf("set specificity = %v", rule.SelectorSet[0].Specificity)
 	}
 	if _, ok := rule.SelectorNames["Button"]; !ok || len(rule.SelectorNames) != 1 {
@@ -1877,7 +1880,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 	}
 
 	// Nested "&:hover" merges its pseudo-class into the parent selector.
-	rules, err = Parse("", "A { &:hover { color: red; } }", CSSLocation{})
+	rules, err = txcss.Parse("", "A { &:hover { color: red; } }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1892,10 +1895,10 @@ func TestParseRuleSetDetails(t *testing.T) {
 		t.Fatalf("nested selectors = %q", nested.Selectors())
 	}
 	merged := nested.SelectorSet[0].Selectors[0]
-	if merged.Name != "A" || merged.Type != SelectorTypeType || merged.Combinator != CombinatorDescendent {
+	if merged.Name != "A" || merged.Type != txcss.SelectorTypeType || merged.Combinator != txcss.CombinatorDescendent {
 		t.Errorf("merged selector = %+v", merged)
 	}
-	if merged.Specificity != (Specificity3{0, 1, 1}) || nested.SelectorSet[0].Specificity != (Specificity3{0, 1, 1}) {
+	if merged.Specificity != (txcsstypes.Specificity3{0, 1, 1}) || nested.SelectorSet[0].Specificity != (txcsstypes.Specificity3{0, 1, 1}) {
 		t.Errorf("merged specificity = %v / %v", merged.Specificity, nested.SelectorSet[0].Specificity)
 	}
 	if _, ok := merged.PseudoClasses["hover"]; !ok || len(merged.PseudoClasses) != 1 {
@@ -1906,7 +1909,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 	}
 
 	// Combining "&" that itself has a pseudo-class with a parent that has one.
-	rules, err = Parse("", ".a:hover { &:focus { } }", CSSLocation{})
+	rules, err = txcss.Parse("", ".a:hover { &:focus { } }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1914,7 +1917,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 		t.Fatalf("nested pseudo merge: %v", cssTestRuleSetSummaryList(rules))
 	}
 	merged = rules[1].SelectorSet[0].Selectors[0]
-	if merged.Specificity != (Specificity3{0, 3, 0}) {
+	if merged.Specificity != (txcsstypes.Specificity3{0, 3, 0}) {
 		t.Errorf("merged specificity = %v, want [0 3 0]", merged.Specificity)
 	}
 	if _, ok := merged.PseudoClasses["hover"]; !ok {
@@ -1923,12 +1926,12 @@ func TestParseRuleSetDetails(t *testing.T) {
 	if _, ok := merged.PseudoClasses["focus"]; !ok {
 		t.Errorf("missing focus pseudo-class: %v", merged.PseudoClasses)
 	}
-	if rules[1].SelectorSet[0].Specificity != (Specificity3{0, 3, 0}) {
+	if rules[1].SelectorSet[0].Specificity != (txcsstypes.Specificity3{0, 3, 0}) {
 		t.Errorf("set specificity = %v, want [0 3 0]", rules[1].SelectorSet[0].Specificity)
 	}
 
 	// Advance values in compound selectors.
-	rules, err = Parse("", "#id.x:hover { color: red; }", CSSLocation{})
+	rules, err = txcss.Parse("", "#id.x:hover { color: red; }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1936,13 +1939,13 @@ func TestParseRuleSetDetails(t *testing.T) {
 	if len(selectors) != 2 {
 		t.Fatalf("got %d selectors, want 2", len(selectors))
 	}
-	if selectors[0].Name != "id" || selectors[0].Type != SelectorTypeID || selectors[0].Combinator != CombinatorDescendent || selectors[0].Advance != 0 || selectors[0].Specificity != (Specificity3{1, 0, 0}) {
+	if selectors[0].Name != "id" || selectors[0].Type != txcss.SelectorTypeID || selectors[0].Combinator != txcss.CombinatorDescendent || selectors[0].Advance != 0 || selectors[0].Specificity != (txcsstypes.Specificity3{1, 0, 0}) {
 		t.Errorf("first selector = %+v", selectors[0])
 	}
-	if selectors[1].Name != "x" || selectors[1].Type != SelectorTypeClass || selectors[1].Combinator != CombinatorSame || selectors[1].Advance != 1 || selectors[1].Specificity != (Specificity3{0, 2, 0}) {
+	if selectors[1].Name != "x" || selectors[1].Type != txcss.SelectorTypeClass || selectors[1].Combinator != txcss.CombinatorSame || selectors[1].Advance != 1 || selectors[1].Specificity != (txcsstypes.Specificity3{0, 2, 0}) {
 		t.Errorf("second selector = %+v", selectors[1])
 	}
-	if rules[0].SelectorSet[0].Specificity != (Specificity3{1, 2, 0}) {
+	if rules[0].SelectorSet[0].Specificity != (txcsstypes.Specificity3{1, 2, 0}) {
 		t.Errorf("set specificity = %v", rules[0].SelectorSet[0].Specificity)
 	}
 	if rules[0].Selectors() != "#id.x:hover" {
@@ -1950,7 +1953,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 	}
 
 	// Multiple comma separated selectors produce multiple selector sets.
-	rules, err = Parse("", ".a:hover, .b > .c { }", CSSLocation{})
+	rules, err = txcss.Parse("", ".a:hover, .b > .c { }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1967,7 +1970,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 		t.Errorf("selector names = %v", rules[0].SelectorNames)
 	}
 	child := rules[0].SelectorSet[1].Selectors
-	if child[0].Name != "b" || child[1].Name != "c" || child[1].Combinator != CombinatorChild || child[0].Advance != 1 {
+	if child[0].Name != "b" || child[1].Name != "c" || child[1].Combinator != txcss.CombinatorChild || child[0].Advance != 1 {
 		t.Errorf("child selectors = %+v", child)
 	}
 	if rules[0].SelectorSet[1].CSS() != ".b > .c" {
@@ -1975,7 +1978,7 @@ func TestParseRuleSetDetails(t *testing.T) {
 	}
 }
 
-func cssTestRuleSetSummaryList(rules []RuleSet) []string {
+func cssTestRuleSetSummaryList(rules []txcss.RuleSet) []string {
 	out := make([]string, len(rules))
 	for index, rule := range rules {
 		out[index] = cssTestRuleSetSummary(rule)
@@ -1984,7 +1987,7 @@ func cssTestRuleSetSummaryList(rules []RuleSet) []string {
 }
 
 func TestParseScope(t *testing.T) {
-	rules, err := Parse("Button", ".a { } Button { } Button.x { }", CSSLocation{})
+	rules, err := txcss.Parse("Button", ".a { } Button { } Button.x { }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1997,18 +2000,18 @@ func TestParseScope(t *testing.T) {
 	// The prepended scope selector has TYPE selector specificity (0, 0, 0), as
 	// in Python (SELECTOR_MAP has no "Button" key, so the default is used).
 	scopeSelector := rules[0].SelectorSet[0].Selectors[0]
-	if scopeSelector.Name != "Button" || scopeSelector.Type != SelectorTypeType ||
-		scopeSelector.Combinator != CombinatorDescendent || scopeSelector.Specificity != (Specificity3{}) {
+	if scopeSelector.Name != "Button" || scopeSelector.Type != txcss.SelectorTypeType ||
+		scopeSelector.Combinator != txcss.CombinatorDescendent || scopeSelector.Specificity != (txcsstypes.Specificity3{}) {
 		t.Errorf("scope selector = %+v", scopeSelector)
 	}
-	if rules[0].SelectorSet[0].Specificity != (Specificity3{0, 1, 0}) {
+	if rules[0].SelectorSet[0].Specificity != (txcsstypes.Specificity3{0, 1, 0}) {
 		t.Errorf("scoped spec = %v", rules[0].SelectorSet[0].Specificity)
 	}
 	// An unscoped first selector matching the scope is not duplicated.
 	if rules[1].Selectors() != "Button" {
 		t.Errorf("scope match selectors = %q", rules[1].Selectors())
 	}
-	if rules[1].SelectorSet[0].Specificity != (Specificity3{0, 0, 1}) {
+	if rules[1].SelectorSet[0].Specificity != (txcsstypes.Specificity3{0, 0, 1}) {
 		t.Errorf("scope match spec = %v", rules[1].SelectorSet[0].Specificity)
 	}
 	// "Button.x" already starts with the scope name: no prepend.
@@ -2019,7 +2022,7 @@ func TestParseScope(t *testing.T) {
 
 func TestParseOptions(t *testing.T) {
 	// tie_breaker propagates, and nested rules add it again (as upstream does).
-	rules, err := Parse("", ".a { .b { } }", CSSLocation{}, WithTieBreaker(7))
+	rules, err := txcss.Parse("", ".a { .b { } }", txcsstypes.CSSLocation{}, txcss.WithTieBreaker(7))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2028,7 +2031,7 @@ func TestParseOptions(t *testing.T) {
 	}
 
 	// is_default_rules propagates to nested rules.
-	rules, err = Parse("", ".a { .b { } }", CSSLocation{}, WithIsDefaultRules(true))
+	rules, err = txcss.Parse("", ".a { .b { } }", txcsstypes.CSSLocation{}, txcss.WithIsDefaultRules(true))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2037,11 +2040,11 @@ func TestParseOptions(t *testing.T) {
 	}
 
 	// variable_tokens are substituted.
-	variables, err := TokenizeValues(map[string]string{"primary": "red"})
+	variables, err := txcsstokenizer.TokenizeValues(map[string]string{"primary": "red"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules, err = Parse("", ".a { color: $primary; }", CSSLocation{}, WithVariableTokens(variables))
+	rules, err = txcss.Parse("", ".a { color: $primary; }", txcsstypes.CSSLocation{}, txcss.WithVariableTokens(variables))
 	if err != nil {
 		t.Errorf("WithVariableTokens parse error: %v", err)
 	}
@@ -2051,32 +2054,32 @@ func TestParseOptions(t *testing.T) {
 
 	// The `variables` kwarg is tokenized (and may raise) but is NOT used for
 	// substitution, mirroring an upstream quirk in parse.py.
-	_, err = Parse("", ".a { color: $primary; }", CSSLocation{}, WithVariables(map[string]string{"primary": "red"}))
+	_, err = txcss.Parse("", ".a { color: $primary; }", txcsstypes.CSSLocation{}, txcss.WithVariables(map[string]string{"primary": "red"}))
 	if err == nil {
 		t.Fatal("expected UnresolvedVariableError: upstream parse ignores the variables kwarg")
 	}
-	var unresolved *UnresolvedVariableError
+	var unresolved *txcsserrors.UnresolvedVariableError
 	if !errors.As(err, &unresolved) {
 		t.Errorf("error is %T, want *UnresolvedVariableError", err)
 	}
-	_, err = Parse("", ".a { color: red; }", CSSLocation{}, WithVariables(map[string]string{"bad": "(("}))
-	if err == nil || !IsTokenError(err) {
+	_, err = txcss.Parse("", ".a { color: red; }", txcsstypes.CSSLocation{}, txcss.WithVariables(map[string]string{"bad": "(("}))
+	if err == nil || !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("invalid variables should raise TokenError, got %v", err)
 	}
 	// Even with valid variable_tokens, invalid `variables` still raises.
-	_, err = Parse("", ".a { color: $primary; }", CSSLocation{},
-		WithVariables(map[string]string{"bad": "(("}), WithVariableTokens(variables))
-	if err == nil || !IsTokenError(err) {
+	_, err = txcss.Parse("", ".a { color: $primary; }", txcsstypes.CSSLocation{},
+		txcss.WithVariables(map[string]string{"bad": "(("}), txcss.WithVariableTokens(variables))
+	if err == nil || !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("invalid variables with variable_tokens should raise TokenError, got %v", err)
 	}
 
 	// Variable aliasing across Parse: the caller's variable token list is
 	// mutated when the stylesheet redefines a variable (upstream behaviour).
-	variables, err = TokenizeValues(map[string]string{"a": "red"})
+	variables, err = txcsstokenizer.TokenizeValues(map[string]string{"a": "red"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = Parse("", "$a: blue; .x { color: $a; }", CSSLocation{}, WithVariableTokens(variables))
+	_, err = txcss.Parse("", "$a: blue; .x { color: $a; }", txcsstypes.CSSLocation{}, txcss.WithVariableTokens(variables))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2092,45 +2095,45 @@ func TestParseOptions(t *testing.T) {
 // cssTestRecordingBuilder records every declaration passed to it and can fail
 // selected declarations.
 type cssTestRecordingBuilder struct {
-	styles       Styles
-	declarations []Declaration
+	styles       txcss.Styles
+	declarations []txcss.Declaration
 	failOn       map[string]bool
 }
 
-func (b *cssTestRecordingBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b *cssTestRecordingBuilder) AddDeclaration(declaration txcss.Declaration) *txcsserrors.DeclarationError {
 	b.declarations = append(b.declarations, declaration)
 	if b.failOn[declaration.Name] {
 		message := "invalid " + declaration.Name
 		if len(declaration.Tokens) > 0 {
 			message += ": " + declaration.Tokens[0].Value
 		}
-		return NewDeclarationError(declaration.Name, declaration.Token, message)
+		return txcsserrors.NewDeclarationError(declaration.Name, declaration.Token, message)
 	}
 	return nil
 }
 
-func (b *cssTestRecordingBuilder) Styles() *Styles { return &b.styles }
+func (b *cssTestRecordingBuilder) Styles() *txcss.Styles { return &b.styles }
 
 // cssTestHelpBuilder rejects every named declaration with a non-string
 // message (standing in for a HelpText renderable).
 type cssTestHelpBuilder struct {
-	styles  Styles
+	styles  txcss.Styles
 	message any
 }
 
-func (b *cssTestHelpBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b *cssTestHelpBuilder) AddDeclaration(declaration txcss.Declaration) *txcsserrors.DeclarationError {
 	if declaration.Name == "" {
 		return nil
 	}
-	return NewDeclarationError(declaration.Name, declaration.Token, b.message)
+	return txcsserrors.NewDeclarationError(declaration.Name, declaration.Token, b.message)
 }
 
-func (b *cssTestHelpBuilder) Styles() *Styles { return &b.styles }
+func (b *cssTestHelpBuilder) Styles() *txcss.Styles { return &b.styles }
 
 func TestParseUsesDeclarationBuilder(t *testing.T) {
 	builder := &cssTestRecordingBuilder{failOn: map[string]bool{"bad": true}}
-	_, err := Parse("", ".a { color: red; bad: thing; }", CSSLocation{Path: "f.tcss"},
-		WithDeclarationBuilder(func() DeclarationBuilder { return builder }))
+	_, err := txcss.Parse("", ".a { color: red; bad: thing; }", txcsstypes.CSSLocation{Path: "f.tcss"},
+		txcss.WithDeclarationBuilder(func() txcss.DeclarationBuilder { return builder }))
 	if err != nil {
 		t.Fatalf("Parse error: %v", err)
 	}
@@ -2161,8 +2164,8 @@ func TestParseUsesDeclarationBuilder(t *testing.T) {
 
 func TestParseRuleSetErrors(t *testing.T) {
 	builder := &cssTestRecordingBuilder{failOn: map[string]bool{"bad": true}}
-	rules, err := Parse("", ".a { color: red; bad: thing; }", CSSLocation{},
-		WithDeclarationBuilder(func() DeclarationBuilder { return builder }))
+	rules, err := txcss.Parse("", ".a { color: red; bad: thing; }", txcsstypes.CSSLocation{},
+		txcss.WithDeclarationBuilder(func() txcss.DeclarationBuilder { return builder }))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2186,8 +2189,8 @@ func TestParseRuleSetErrors(t *testing.T) {
 	// A message that is not a string (e.g. a help text renderable) is
 	// preserved verbatim in the rule error.
 	helperType := struct{ text string }{text: "helpful"}
-	rules, err = Parse("", ".a { bad: thing; }", CSSLocation{},
-		WithDeclarationBuilder(func() DeclarationBuilder { return &cssTestHelpBuilder{message: helperType} }))
+	rules, err = txcss.Parse("", ".a { bad: thing; }", txcsstypes.CSSLocation{},
+		txcss.WithDeclarationBuilder(func() txcss.DeclarationBuilder { return &cssTestHelpBuilder{message: helperType} }))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2197,8 +2200,8 @@ func TestParseRuleSetErrors(t *testing.T) {
 
 	// Multiple errors in one rule are recorded in order.
 	builder = &cssTestRecordingBuilder{failOn: map[string]bool{"bad": true, "worse": true}}
-	rules, err = Parse("", ".a { bad: 1; worse: 2; }", CSSLocation{},
-		WithDeclarationBuilder(func() DeclarationBuilder { return builder }))
+	rules, err = txcss.Parse("", ".a { bad: 1; worse: 2; }", txcsstypes.CSSLocation{},
+		txcss.WithDeclarationBuilder(func() txcss.DeclarationBuilder { return builder }))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2213,11 +2216,11 @@ func TestParseRuleSetErrors(t *testing.T) {
 func TestParseNestedErrors(t *testing.T) {
 	// The nested rule set gets its own error, and both rule sets share the
 	// styles object of their own parse.
-	makeBuilder := func() DeclarationBuilder {
+	makeBuilder := func() txcss.DeclarationBuilder {
 		return &cssTestRecordingBuilder{failOn: map[string]bool{"bad": true}}
 	}
-	rules, err := Parse("", "A { bad: x; .b { bad: y; } }", CSSLocation{},
-		WithDeclarationBuilder(makeBuilder))
+	rules, err := txcss.Parse("", "A { bad: x; .b { bad: y; } }", txcsstypes.CSSLocation{},
+		txcss.WithDeclarationBuilder(makeBuilder))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2233,7 +2236,7 @@ func TestParseNestedErrors(t *testing.T) {
 	// Nested rule sets reuse the styles object built by the recursive parse
 	// (as in Python, where the nested RuleSet reuses rule_set.styles): several
 	// nested rule sets produced from the same recursive parse share it.
-	rules, err = Parse("", "A, B { .c { } }", CSSLocation{}, WithDeclarationBuilder(makeBuilder))
+	rules, err = txcss.Parse("", "A, B { .c { } }", txcsstypes.CSSLocation{}, txcss.WithDeclarationBuilder(makeBuilder))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2252,8 +2255,8 @@ func TestParseDeclarations(t *testing.T) {
 	// Successful parse: declarations are passed to the builder in order and the
 	// builder's styles object is returned.
 	builder := &cssTestRecordingBuilder{}
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	styles, err := ParseDeclarations("color: red; text: blue;", CSSLocation{Path: "f.tcss"})
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return builder })
+	styles, err := txcss.ParseDeclarations("color: red; text: blue;", txcsstypes.CSSLocation{Path: "f.tcss"})
 	if err != nil {
 		t.Fatalf("ParseDeclarations error: %v", err)
 	}
@@ -2276,8 +2279,8 @@ func TestParseDeclarations(t *testing.T) {
 	// A closing brace stops declaration parsing; the pending declaration is
 	// still added afterwards.
 	builder = &cssTestRecordingBuilder{}
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, parseErr := ParseDeclarations("color: red; } text: blue", CSSLocation{}); parseErr != nil {
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return builder })
+	if _, parseErr := txcss.ParseDeclarations("color: red; } text: blue", txcsstypes.CSSLocation{}); parseErr != nil {
 		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 1 || builder.declarations[0].Name != "color" {
@@ -2286,8 +2289,8 @@ func TestParseDeclarations(t *testing.T) {
 
 	// Whitespace, comments, semicolons and eof are ignored.
 	builder = &cssTestRecordingBuilder{}
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, parseErr := ParseDeclarations("  color: red; # comment\n text: blue;  ", CSSLocation{}); parseErr != nil {
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return builder })
+	if _, parseErr := txcss.ParseDeclarations("  color: red; # comment\n text: blue;  ", txcsstypes.CSSLocation{}); parseErr != nil {
 		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 2 {
@@ -2296,8 +2299,8 @@ func TestParseDeclarations(t *testing.T) {
 
 	// An empty declaration string adds nothing.
 	builder = &cssTestRecordingBuilder{}
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	if _, parseErr := ParseDeclarations("   ", CSSLocation{}); parseErr != nil {
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return builder })
+	if _, parseErr := txcss.ParseDeclarations("   ", txcsstypes.CSSLocation{}); parseErr != nil {
 		t.Fatal(parseErr)
 	}
 	if len(builder.declarations) != 0 {
@@ -2306,12 +2309,12 @@ func TestParseDeclarations(t *testing.T) {
 
 	// Builder errors are returned (declarations after the error are not processed).
 	builder = &cssTestRecordingBuilder{failOn: map[string]bool{"bad": true}}
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return builder })
-	_, err = ParseDeclarations("color: red; bad: x; text: blue", CSSLocation{})
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return builder })
+	_, err = txcss.ParseDeclarations("color: red; bad: x; text: blue", txcsstypes.CSSLocation{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	var declarationErr *DeclarationError
+	var declarationErr *txcsserrors.DeclarationError
 	if !errors.As(err, &declarationErr) {
 		t.Fatalf("error is %T, want *DeclarationError", err)
 	}
@@ -2323,8 +2326,8 @@ func TestParseDeclarations(t *testing.T) {
 	}
 
 	// Tokenizer errors propagate.
-	_, err = ParseDeclarations("color red;", CSSLocation{})
-	if err == nil || !IsTokenError(err) {
+	_, err = txcss.ParseDeclarations("color red;", txcsstypes.CSSLocation{})
+	if err == nil || !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("expected TokenError, got %v", err)
 	}
 }
@@ -2339,19 +2342,19 @@ func TestRegisterDeclarationBuilder(t *testing.T) {
 		txcss.DeclarationBuilderMu.Unlock()
 	})
 
-	factory := func() DeclarationBuilder { return &cssTestRecordingBuilder{} }
-	RegisterDeclarationBuilder(factory)
-	builder := newDeclarationBuilder()
+	factory := func() txcss.DeclarationBuilder { return &cssTestRecordingBuilder{} }
+	txcss.RegisterDeclarationBuilder(factory)
+	builder := txcss.NewDeclarationBuilder()
 	if _, ok := builder.(*cssTestRecordingBuilder); !ok {
 		t.Errorf("registered factory not used: %T", builder)
 	}
-	RegisterDeclarationBuilder(nil)
-	defaultBuilder := newDeclarationBuilder()
-	if _, ok := defaultBuilder.(*placeholderDeclarationBuilder); !ok {
+	txcss.RegisterDeclarationBuilder(nil)
+	defaultBuilder := txcss.NewDeclarationBuilder()
+	if _, ok := defaultBuilder.(*txcss.PlaceholderDeclarationBuilder); !ok {
 		t.Errorf("nil factory should restore the placeholder builder, got %T", defaultBuilder)
 	}
 	// The placeholder accepts everything and returns empty styles.
-	if err := defaultBuilder.AddDeclaration(Declaration{Name: "whatever"}); err != nil {
+	if err := defaultBuilder.AddDeclaration(txcss.Declaration{Name: "whatever"}); err != nil {
 		t.Errorf("placeholder builder returned error: %v", err)
 	}
 	if defaultBuilder.Styles() == nil {
@@ -2365,7 +2368,7 @@ func TestRegisterDeclarationBuilder(t *testing.T) {
 func TestParseWithoutBuilderIgnoresDeclarationErrors(t *testing.T) {
 	// With no registered builder, declarations are accepted and no errors are
 	// recorded on the rule set.
-	rules, err := Parse("", ".a { color: red; }", CSSLocation{})
+	rules, err := txcss.Parse("", ".a { color: red; }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2382,24 +2385,24 @@ func TestParseWithoutBuilderIgnoresDeclarationErrors(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestEnumStrings(t *testing.T) {
-	selectorTypeNames := map[SelectorType]string{
-		SelectorTypeUniversal: "UNIVERSAL",
-		SelectorTypeType:      "TYPE",
-		SelectorTypeClass:     "CLASS",
-		SelectorTypeID:        "ID",
-		SelectorTypeNested:    "NESTED",
-		SelectorType(99):      "SelectorType(99)",
+	selectorTypeNames := map[txcss.SelectorType]string{
+		txcss.SelectorTypeUniversal: "UNIVERSAL",
+		txcss.SelectorTypeType:      "TYPE",
+		txcss.SelectorTypeClass:     "CLASS",
+		txcss.SelectorTypeID:        "ID",
+		txcss.SelectorTypeNested:    "NESTED",
+		txcss.SelectorType(99):      "SelectorType(99)",
 	}
 	for value, want := range selectorTypeNames {
 		if got := value.String(); got != want {
 			t.Errorf("SelectorType(%d).String() = %q, want %q", int(value), got, want)
 		}
 	}
-	combinatorNames := map[CombinatorType]string{
-		CombinatorSame:       "SAME",
-		CombinatorDescendent: "DESCENDENT",
-		CombinatorChild:      "CHILD",
-		CombinatorType(99):   "CombinatorType(99)",
+	combinatorNames := map[txcss.CombinatorType]string{
+		txcss.CombinatorSame:       "SAME",
+		txcss.CombinatorDescendent: "DESCENDENT",
+		txcss.CombinatorChild:      "CHILD",
+		txcss.CombinatorType(99):   "CombinatorType(99)",
 	}
 	for value, want := range combinatorNames {
 		if got := value.String(); got != want {
@@ -2410,18 +2413,18 @@ func TestEnumStrings(t *testing.T) {
 
 func TestSelectorCSS(t *testing.T) {
 	cases := []struct {
-		selector Selector
+		selector txcss.Selector
 		want     string
 	}{
-		{Selector{Name: "foo", Type: SelectorTypeType}, "foo"},
-		{Selector{Name: "foo", Type: SelectorTypeType, PseudoClasses: map[string]struct{}{"hover": {}}}, "foo:hover"},
-		{Selector{Name: "foo", Type: SelectorTypeClass}, ".foo"},
-		{Selector{Name: "foo", Type: SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}, "focus": {}}}, ".foo:focus:hover"},
-		{Selector{Name: "foo", Type: SelectorTypeID, PseudoClasses: map[string]struct{}{"odd": {}}}, "#foo:odd"},
-		{Selector{Name: "*", Type: SelectorTypeUniversal}, "*"},
-		{Selector{Name: "*", Type: SelectorTypeUniversal, PseudoClasses: map[string]struct{}{"hover": {}}}, "*"},
+		{txcss.Selector{Name: "foo", Type: txcss.SelectorTypeType}, "foo"},
+		{txcss.Selector{Name: "foo", Type: txcss.SelectorTypeType, PseudoClasses: map[string]struct{}{"hover": {}}}, "foo:hover"},
+		{txcss.Selector{Name: "foo", Type: txcss.SelectorTypeClass}, ".foo"},
+		{txcss.Selector{Name: "foo", Type: txcss.SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}, "focus": {}}}, ".foo:focus:hover"},
+		{txcss.Selector{Name: "foo", Type: txcss.SelectorTypeID, PseudoClasses: map[string]struct{}{"odd": {}}}, "#foo:odd"},
+		{txcss.Selector{Name: "*", Type: txcss.SelectorTypeUniversal}, "*"},
+		{txcss.Selector{Name: "*", Type: txcss.SelectorTypeUniversal, PseudoClasses: map[string]struct{}{"hover": {}}}, "*"},
 		// The NESTED selector falls into the else branch in Python too.
-		{Selector{Name: "&", Type: SelectorTypeNested}, "#&"},
+		{txcss.Selector{Name: "&", Type: txcss.SelectorTypeNested}, "#&"},
 	}
 	for _, testCase := range cases {
 		if got := testCase.selector.CSS(); got != testCase.want {
@@ -2431,22 +2434,22 @@ func TestSelectorCSS(t *testing.T) {
 }
 
 func TestNewSelectorDefaultsAndOptions(t *testing.T) {
-	selector := NewSelector("Button")
-	if selector.Name != "Button" || selector.Combinator != CombinatorDescendent ||
-		selector.Type != SelectorTypeType || selector.Advance != 1 ||
-		selector.Specificity != (Specificity3{}) || len(selector.PseudoClasses) != 0 {
+	selector := txcss.NewSelector("Button")
+	if selector.Name != "Button" || selector.Combinator != txcss.CombinatorDescendent ||
+		selector.Type != txcss.SelectorTypeType || selector.Advance != 1 ||
+		selector.Specificity != (txcsstypes.Specificity3{}) || len(selector.PseudoClasses) != 0 {
 		t.Errorf("default selector = %+v", selector)
 	}
 	pseudo := map[string]struct{}{"hover": {}}
-	optioned := NewSelector("foo",
-		WithCombinator(CombinatorChild),
-		WithSelectorType(SelectorTypeClass),
-		WithPseudoClasses(pseudo),
-		WithSpecificity(Specificity3{1, 2, 3}),
-		WithAdvance(0),
+	optioned := txcss.NewSelector("foo",
+		txcss.WithCombinator(txcss.CombinatorChild),
+		txcss.WithSelectorType(txcss.SelectorTypeClass),
+		txcss.WithPseudoClasses(pseudo),
+		txcss.WithSpecificity(txcsstypes.Specificity3{1, 2, 3}),
+		txcss.WithAdvance(0),
 	)
-	if optioned.Combinator != CombinatorChild || optioned.Type != SelectorTypeClass ||
-		optioned.Specificity != (Specificity3{1, 2, 3}) || optioned.Advance != 0 {
+	if optioned.Combinator != txcss.CombinatorChild || optioned.Type != txcss.SelectorTypeClass ||
+		optioned.Specificity != (txcsstypes.Specificity3{1, 2, 3}) || optioned.Advance != 0 {
 		t.Errorf("optioned selector = %+v", optioned)
 	}
 	if _, ok := optioned.PseudoClasses["hover"]; !ok {
@@ -2460,23 +2463,23 @@ func TestNewSelectorDefaultsAndOptions(t *testing.T) {
 }
 
 func TestSelectorAddPseudoClass(t *testing.T) {
-	selector := NewSelector("A", WithSpecificity(Specificity3{1, 0, 2}))
+	selector := txcss.NewSelector("A", txcss.WithSpecificity(txcsstypes.Specificity3{1, 0, 2}))
 	selector.AddPseudoClass("hover")
 	// Like Python, every call increments the specificity, even for a
 	// pseudo-class that is already present.
 	selector.AddPseudoClass("hover")
-	if selector.Specificity != (Specificity3{1, 2, 2}) {
+	if selector.Specificity != (txcsstypes.Specificity3{1, 2, 2}) {
 		t.Errorf("specificity after two pseudo-class calls = %v, want [1 2 2]", selector.Specificity)
 	}
 	selector.AddPseudoClass("focus")
-	if selector.Specificity != (Specificity3{1, 3, 2}) {
+	if selector.Specificity != (txcsstypes.Specificity3{1, 3, 2}) {
 		t.Errorf("specificity after three pseudo-class calls = %v, want [1 3 2]", selector.Specificity)
 	}
 	if len(selector.PseudoClasses) != 2 {
 		t.Errorf("pseudo classes = %v", selector.PseudoClasses)
 	}
 	// AddPseudoClass initialises a nil set.
-	zero := Selector{Name: "x", Type: SelectorTypeType}
+	zero := txcss.Selector{Name: "x", Type: txcss.SelectorTypeType}
 	zero.AddPseudoClass("hover")
 	if len(zero.PseudoClasses) != 1 {
 		t.Errorf("pseudo classes = %v", zero.PseudoClasses)
@@ -2532,21 +2535,21 @@ func TestSelectorCheck(t *testing.T) {
 	}
 
 	cases := []struct {
-		selector Selector
+		selector txcss.Selector
 		want     bool
 	}{
-		{Selector{Name: "*", Type: SelectorTypeUniversal}, true},
-		{Selector{Name: "&", Type: SelectorTypeNested}, true},
-		{Selector{Name: "Button", Type: SelectorTypeType}, true},
-		{Selector{Name: "Label", Type: SelectorTypeType}, false},
-		{Selector{Name: "active", Type: SelectorTypeClass}, true},
-		{Selector{Name: "missing", Type: SelectorTypeClass}, false},
-		{Selector{Name: "main", Type: SelectorTypeID}, true},
-		{Selector{Name: "other", Type: SelectorTypeID}, false},
-		{Selector{Name: "Button", Type: SelectorTypeType, PseudoClasses: set("hover")}, true},
-		{Selector{Name: "Button", Type: SelectorTypeType, PseudoClasses: set("hover", "disabled")}, false},
-		{Selector{Name: "missing", Type: SelectorTypeClass, PseudoClasses: set("hover")}, false},
-		{Selector{Name: "Button", Type: SelectorType(99)}, false},
+		{txcss.Selector{Name: "*", Type: txcss.SelectorTypeUniversal}, true},
+		{txcss.Selector{Name: "&", Type: txcss.SelectorTypeNested}, true},
+		{txcss.Selector{Name: "Button", Type: txcss.SelectorTypeType}, true},
+		{txcss.Selector{Name: "Label", Type: txcss.SelectorTypeType}, false},
+		{txcss.Selector{Name: "active", Type: txcss.SelectorTypeClass}, true},
+		{txcss.Selector{Name: "missing", Type: txcss.SelectorTypeClass}, false},
+		{txcss.Selector{Name: "main", Type: txcss.SelectorTypeID}, true},
+		{txcss.Selector{Name: "other", Type: txcss.SelectorTypeID}, false},
+		{txcss.Selector{Name: "Button", Type: txcss.SelectorTypeType, PseudoClasses: set("hover")}, true},
+		{txcss.Selector{Name: "Button", Type: txcss.SelectorTypeType, PseudoClasses: set("hover", "disabled")}, false},
+		{txcss.Selector{Name: "missing", Type: txcss.SelectorTypeClass, PseudoClasses: set("hover")}, false},
+		{txcss.Selector{Name: "Button", Type: txcss.SelectorType(99)}, false},
 	}
 	for _, testCase := range cases {
 		if got := testCase.selector.Check(node); got != testCase.want {
@@ -2555,14 +2558,14 @@ func TestSelectorCheck(t *testing.T) {
 	}
 	// The universal selector does not match system nodes.
 	systemNode := &cssTestNode{classes: set("-textual-system"), types: set("Button")}
-	if (Selector{Name: "*", Type: SelectorTypeUniversal}).Check(systemNode) {
+	if (txcss.Selector{Name: "*", Type: txcss.SelectorTypeUniversal}).Check(systemNode) {
 		t.Errorf("universal selector should not match a -textual-system node")
 	}
-	if !(Selector{Name: "Button", Type: SelectorTypeType}).Check(systemNode) {
+	if !(txcss.Selector{Name: "Button", Type: txcss.SelectorTypeType}).Check(systemNode) {
 		t.Errorf("type selector should still match nodes with the -textual-system class")
 	}
 	// A nil node does not match.
-	if (Selector{Name: "*", Type: SelectorTypeUniversal}).Check(nil) {
+	if (txcss.Selector{Name: "*", Type: txcss.SelectorTypeUniversal}).Check(nil) {
 		t.Errorf("nil node should not match")
 	}
 }
@@ -2570,12 +2573,12 @@ func TestSelectorCheck(t *testing.T) {
 func TestSelectorSetModel(t *testing.T) {
 	// NewSelectorSet computes advances: a selector advances if the next one is
 	// not SAME; the final selector keeps its advance.
-	selectors := []Selector{
-		{Name: "a", Combinator: CombinatorDescendent, Type: SelectorTypeClass, Specificity: Specificity3{0, 1, 0}, Advance: 1},
-		{Name: "b", Combinator: CombinatorChild, Type: SelectorTypeClass, Specificity: Specificity3{0, 1, 0}, Advance: 1},
-		{Name: "c", Combinator: CombinatorSame, Type: SelectorTypeID, Specificity: Specificity3{1, 0, 0}, Advance: 1},
+	selectors := []txcss.Selector{
+		{Name: "a", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeClass, Specificity: txcsstypes.Specificity3{0, 1, 0}, Advance: 1},
+		{Name: "b", Combinator: txcss.CombinatorChild, Type: txcss.SelectorTypeClass, Specificity: txcsstypes.Specificity3{0, 1, 0}, Advance: 1},
+		{Name: "c", Combinator: txcss.CombinatorSame, Type: txcss.SelectorTypeID, Specificity: txcsstypes.Specificity3{1, 0, 0}, Advance: 1},
 	}
-	set := NewSelectorSet(selectors, Specificity3{1, 2, 0})
+	set := txcss.NewSelectorSet(selectors, txcsstypes.Specificity3{1, 2, 0})
 	if set.Selectors[0].Advance != 1 || set.Selectors[1].Advance != 0 || set.Selectors[2].Advance != 1 {
 		t.Errorf("advances = %d, %d, %d; want 1, 0, 1", set.Selectors[0].Advance, set.Selectors[1].Advance, set.Selectors[2].Advance)
 	}
@@ -2584,15 +2587,15 @@ func TestSelectorSetModel(t *testing.T) {
 		t.Errorf("NewSelectorSet must not mutate the caller's slice")
 	}
 	// The last selector's existing advance is preserved.
-	lastAdvance := NewSelectorSet([]Selector{
-		{Name: "x", Combinator: CombinatorDescendent, Type: SelectorTypeType, Advance: 1},
-	}, Specificity3{})
+	lastAdvance := txcss.NewSelectorSet([]txcss.Selector{
+		{Name: "x", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeType, Advance: 1},
+	}, txcsstypes.Specificity3{})
 	if lastAdvance.Selectors[0].Advance != 1 {
 		t.Errorf("single selector advance = %d", lastAdvance.Selectors[0].Advance)
 	}
-	keepZero := NewSelectorSet([]Selector{
-		{Name: "x", Combinator: CombinatorDescendent, Type: SelectorTypeType, Advance: 0},
-	}, Specificity3{})
+	keepZero := txcss.NewSelectorSet([]txcss.Selector{
+		{Name: "x", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeType, Advance: 0},
+	}, txcsstypes.Specificity3{})
 	if keepZero.Selectors[0].Advance != 0 {
 		t.Errorf("last selector advance should be preserved, got %d", keepZero.Selectors[0].Advance)
 	}
@@ -2601,73 +2604,73 @@ func TestSelectorSetModel(t *testing.T) {
 	}
 
 	// IsSimple.
-	simple := NewSelectorSet([]Selector{
-		{Name: "Button", Type: SelectorTypeType},
-		{Name: "main", Type: SelectorTypeID},
-	}, Specificity3{})
+	simple := txcss.NewSelectorSet([]txcss.Selector{
+		{Name: "Button", Type: txcss.SelectorTypeType},
+		{Name: "main", Type: txcss.SelectorTypeID},
+	}, txcsstypes.Specificity3{})
 	if !simple.IsSimple() {
 		t.Errorf("type/id selector set should be simple")
 	}
-	withPseudo := NewSelectorSet([]Selector{
-		{Name: "Button", Type: SelectorTypeType, PseudoClasses: map[string]struct{}{"hover": {}}},
-	}, Specificity3{})
+	withPseudo := txcss.NewSelectorSet([]txcss.Selector{
+		{Name: "Button", Type: txcss.SelectorTypeType, PseudoClasses: map[string]struct{}{"hover": {}}},
+	}, txcsstypes.Specificity3{})
 	if withPseudo.IsSimple() {
 		t.Errorf("pseudo-class selector should not be simple")
 	}
-	withClass := NewSelectorSet([]Selector{{Name: "x", Type: SelectorTypeClass}}, Specificity3{})
+	withClass := txcss.NewSelectorSet([]txcss.Selector{{Name: "x", Type: txcss.SelectorTypeClass}}, txcsstypes.Specificity3{})
 	if withClass.IsSimple() {
 		t.Errorf("class selector should not be simple")
 	}
-	empty := NewSelectorSet(nil, Specificity3{})
+	empty := txcss.NewSelectorSet(nil, txcsstypes.Specificity3{})
 	if !empty.IsSimple() {
 		t.Errorf("empty selector set should be simple")
 	}
 
 	// TotalSpecificity.
-	total := SelectorSet{Selectors: []Selector{
-		{Specificity: Specificity3{1, 0, 0}},
-		{Specificity: Specificity3{0, 2, 0}},
-		{Specificity: Specificity3{0, 0, 3}},
+	total := txcss.SelectorSet{Selectors: []txcss.Selector{
+		{Specificity: txcsstypes.Specificity3{1, 0, 0}},
+		{Specificity: txcsstypes.Specificity3{0, 2, 0}},
+		{Specificity: txcsstypes.Specificity3{0, 0, 3}},
 	}}
 	result := total.TotalSpecificity()
 	if result != &total {
 		t.Errorf("TotalSpecificity should return its receiver")
 	}
-	if total.Specificity != (Specificity3{1, 2, 3}) {
+	if total.Specificity != (txcsstypes.Specificity3{1, 2, 3}) {
 		t.Errorf("TotalSpecificity = %v, want [1 2 3]", total.Specificity)
 	}
 
 	// SelectorSetFromSelectors.
-	sets := SelectorSetFromSelectors([][]Selector{
+	sets := txcss.SelectorSetFromSelectors([][]txcss.Selector{
 		{
-			{Name: "a", Combinator: CombinatorDescendent, Type: SelectorTypeType, Specificity: Specificity3{0, 0, 1}, Advance: 1},
-			{Name: "b", Combinator: CombinatorSame, Type: SelectorTypeClass, Specificity: Specificity3{0, 1, 0}, Advance: 1},
+			{Name: "a", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeType, Specificity: txcsstypes.Specificity3{0, 0, 1}, Advance: 1},
+			{Name: "b", Combinator: txcss.CombinatorSame, Type: txcss.SelectorTypeClass, Specificity: txcsstypes.Specificity3{0, 1, 0}, Advance: 1},
 		},
 		{
-			{Name: "c", Combinator: CombinatorDescendent, Type: SelectorTypeID, Specificity: Specificity3{1, 0, 0}, Advance: 1},
+			{Name: "c", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeID, Specificity: txcsstypes.Specificity3{1, 0, 0}, Advance: 1},
 		},
 	})
 	if len(sets) != 2 {
 		t.Fatalf("got %d selector sets, want 2", len(sets))
 	}
-	if sets[0].Specificity != (Specificity3{0, 1, 1}) || sets[1].Specificity != (Specificity3{1, 0, 0}) {
+	if sets[0].Specificity != (txcsstypes.Specificity3{0, 1, 1}) || sets[1].Specificity != (txcsstypes.Specificity3{1, 0, 0}) {
 		t.Errorf("specificities = %v, %v", sets[0].Specificity, sets[1].Specificity)
 	}
 	if sets[0].Selectors[0].Advance != 0 || sets[0].CSS() != "a.b" {
 		t.Errorf("first set = %+v / %q", sets[0].Selectors[0], sets[0].CSS())
 	}
-	if len(SelectorSetFromSelectors(nil)) != 0 {
+	if len(txcss.SelectorSetFromSelectors(nil)) != 0 {
 		t.Errorf("empty input should produce no selector sets")
 	}
 }
 
 func TestDeclarationModel(t *testing.T) {
-	token := Token{Name: "declaration_name", Value: "color:", Location: [2]int{0, 5}}
-	declaration := NewDeclaration(token, "color")
+	token := txcsstokenizer.Token{Name: "declaration_name", Value: "color:", Location: [2]int{0, 5}}
+	declaration := txcss.NewDeclaration(token, "color")
 	if declaration.Token != token || declaration.Name != "color" || declaration.Tokens != nil {
 		t.Errorf("declaration = %+v", declaration)
 	}
-	value := Token{Name: "token", Value: "red", Location: [2]int{0, 12}}
+	value := txcsstokenizer.Token{Name: "token", Value: "red", Location: [2]int{0, 12}}
 	declaration.Tokens = append(declaration.Tokens, value)
 	if len(declaration.Tokens) != 1 || declaration.Tokens[0] != value {
 		t.Errorf("declaration tokens = %v", declaration.Tokens)
@@ -2676,48 +2679,48 @@ func TestDeclarationModel(t *testing.T) {
 
 func TestRuleSetModel(t *testing.T) {
 	// Defaults.
-	rule := NewRuleSet(nil, nil, nil, false, 0)
+	rule := txcss.NewRuleSet(nil, nil, nil, false, 0)
 	if rule.Styles == nil || rule.SelectorNames == nil || rule.PseudoClasses == nil {
 		t.Errorf("NewRuleSet should initialise Styles and sets")
 	}
 	if rule.CSS() != " {\n\n}" || rule.Selectors() != "" {
 		t.Errorf("empty rule css = %q, selectors = %q", rule.CSS(), rule.Selectors())
 	}
-	if NewRuleSet(nil, &Styles{}, nil, true, 3).IsDefaultRules != true || rule.TieBreaker != 0 {
+	if txcss.NewRuleSet(nil, &txcss.Styles{}, nil, true, 3).IsDefaultRules != true || rule.TieBreaker != 0 {
 		t.Errorf("unexpected rule flags")
 	}
-	if NewRuleSet(nil, nil, nil, false, 3).TieBreaker != 3 {
+	if txcss.NewRuleSet(nil, nil, nil, false, 3).TieBreaker != 3 {
 		t.Errorf("tie breaker not stored")
 	}
 
 	// Zero value RuleSet works too (nil Styles treated as no CSS lines).
-	var zero RuleSet
+	var zero txcss.RuleSet
 	if zero.CSS() != " {\n\n}" {
 		t.Errorf("zero rule css = %q", zero.CSS())
 	}
 
 	// ruleSetCSSText formats declarations with four space indentation.
-	if got := ruleSetCSSText("A", []string{"color: red;", "background: blue;"}); got != "A {\n    color: red;\n    background: blue;\n}" {
+	if got := txcss.RuleSetCSSText("A", []string{"color: red;", "background: blue;"}); got != "A {\n    color: red;\n    background: blue;\n}" {
 		t.Errorf("ruleSetCSSText = %q", got)
 	}
-	if got := ruleSetCSSText("A", nil); got != "A {\n\n}" {
+	if got := txcss.RuleSetCSSText("A", nil); got != "A {\n\n}" {
 		t.Errorf("ruleSetCSSText(nil) = %q", got)
 	}
-	if got := ruleSetCSSText("", []string{"color: red;"}); got != " {\n    color: red;\n}" {
+	if got := txcss.RuleSetCSSText("", []string{"color: red;"}); got != " {\n    color: red;\n}" {
 		t.Errorf("ruleSetCSSText empty selector = %q", got)
 	}
 
 	// RuleSet.CSS() uses the style lines reported by Styles; exercise the
 	// formatting through the shared helper and confirm CSS() composes them.
-	withLines := &RuleSet{SelectorSet: SelectorSetFromSelectors([][]Selector{{{Name: "A", Type: SelectorTypeType, Specificity: Specificity3{0, 0, 1}, Advance: 1}}})}
-	if got := ruleSetCSSText(withLines.Selectors(), []string{"color: #FF0000;"}); got != "A {\n    color: #FF0000;\n}" {
+	withLines := &txcss.RuleSet{SelectorSet: txcss.SelectorSetFromSelectors([][]txcss.Selector{{{Name: "A", Type: txcss.SelectorTypeType, Specificity: txcsstypes.Specificity3{0, 0, 1}, Advance: 1}}})}
+	if got := txcss.RuleSetCSSText(withLines.Selectors(), []string{"color: #FF0000;"}); got != "A {\n    color: #FF0000;\n}" {
 		t.Errorf("formatted css = %q", got)
 	}
 
 	// Selectors joins selector sets with ", ".
-	multi := &RuleSet{SelectorSet: []SelectorSet{
-		NewSelectorSet([]Selector{{Name: "a", Type: SelectorTypeClass}}, Specificity3{0, 1, 0}),
-		NewSelectorSet([]Selector{{Name: "B", Type: SelectorTypeType}}, Specificity3{0, 0, 1}),
+	multi := &txcss.RuleSet{SelectorSet: []txcss.SelectorSet{
+		txcss.NewSelectorSet([]txcss.Selector{{Name: "a", Type: txcss.SelectorTypeClass}}, txcsstypes.Specificity3{0, 1, 0}),
+		txcss.NewSelectorSet([]txcss.Selector{{Name: "B", Type: txcss.SelectorTypeType}}, txcsstypes.Specificity3{0, 0, 1}),
 	}}
 	if got := multi.Selectors(); got != ".a, B" {
 		t.Errorf("Selectors() = %q, want \".a, B\"", got)
@@ -2725,26 +2728,26 @@ func TestRuleSetModel(t *testing.T) {
 }
 
 func TestRuleSetPostParse(t *testing.T) {
-	sets := []SelectorSet{
-		NewSelectorSet([]Selector{
-			{Name: "a", Type: SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}}, Advance: 1},
-		}, Specificity3{0, 2, 0}),
-		NewSelectorSet([]Selector{
-			{Name: "main", Type: SelectorTypeID, Advance: 1},
-		}, Specificity3{1, 0, 0}),
-		NewSelectorSet([]Selector{
-			{Name: "Button", Type: SelectorTypeType, PseudoClasses: map[string]struct{}{"focus": {}}, Advance: 1},
-		}, Specificity3{0, 1, 1}),
-		NewSelectorSet([]Selector{
-			{Name: "*", Type: SelectorTypeUniversal, Advance: 1},
-		}, Specificity3{}),
-		NewSelectorSet([]Selector{
-			{Name: "&", Type: SelectorTypeNested, Advance: 1},
-		}, Specificity3{}),
+	sets := []txcss.SelectorSet{
+		txcss.NewSelectorSet([]txcss.Selector{
+			{Name: "a", Type: txcss.SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}}, Advance: 1},
+		}, txcsstypes.Specificity3{0, 2, 0}),
+		txcss.NewSelectorSet([]txcss.Selector{
+			{Name: "main", Type: txcss.SelectorTypeID, Advance: 1},
+		}, txcsstypes.Specificity3{1, 0, 0}),
+		txcss.NewSelectorSet([]txcss.Selector{
+			{Name: "Button", Type: txcss.SelectorTypeType, PseudoClasses: map[string]struct{}{"focus": {}}, Advance: 1},
+		}, txcsstypes.Specificity3{0, 1, 1}),
+		txcss.NewSelectorSet([]txcss.Selector{
+			{Name: "*", Type: txcss.SelectorTypeUniversal, Advance: 1},
+		}, txcsstypes.Specificity3{}),
+		txcss.NewSelectorSet([]txcss.Selector{
+			{Name: "&", Type: txcss.SelectorTypeNested, Advance: 1},
+		}, txcsstypes.Specificity3{}),
 		// Empty selector sets have no names, and do not panic.
-		NewSelectorSet(nil, Specificity3{}),
+		txcss.NewSelectorSet(nil, txcsstypes.Specificity3{}),
 	}
-	rule := RuleSet{SelectorSet: sets}
+	rule := txcss.RuleSet{SelectorSet: sets}
 	rule.PostParse()
 	wantNames := map[string]struct{}{".a": {}, "#main": {}, "Button": {}, "*": {}}
 	if !reflect.DeepEqual(rule.SelectorNames, wantNames) {
@@ -2756,7 +2759,7 @@ func TestRuleSetPostParse(t *testing.T) {
 	}
 
 	// PostParse initialises nil maps.
-	zero := RuleSet{SelectorSet: []SelectorSet{NewSelectorSet([]Selector{{Name: "x", Type: SelectorTypeClass}}, Specificity3{})}}
+	zero := txcss.RuleSet{SelectorSet: []txcss.SelectorSet{txcss.NewSelectorSet([]txcss.Selector{{Name: "x", Type: txcss.SelectorTypeClass}}, txcsstypes.Specificity3{})}}
 	zero.PostParse()
 	if _, ok := zero.SelectorNames[".x"]; !ok {
 		t.Errorf("zero rule selector names = %v", zero.SelectorNames)
@@ -2786,7 +2789,7 @@ func TestFriendlyList(t *testing.T) {
 		{nil, "or", nil, ""},
 	}
 	for _, testCase := range cases {
-		if got := cssFriendlyList(testCase.words, testCase.joiner, testCase.omit...); got != testCase.expected {
+		if got := txcsstokenizer.CssFriendlyList(testCase.words, testCase.joiner, testCase.omit...); got != testCase.expected {
 			t.Errorf("cssFriendlyList(%v, %q) = %q, want %q", testCase.words, testCase.joiner, got, testCase.expected)
 		}
 	}
@@ -2801,18 +2804,18 @@ func TestGetSuggestion(t *testing.T) {
 		"":       "",
 	}
 	for word, want := range cases {
-		if got := cssGetSuggestion(word, possible); got != want {
+		if got := txcsstokenizer.CssGetSuggestion(word, possible); got != want {
 			t.Errorf("cssGetSuggestion(%q) = %q, want %q", word, got, want)
 		}
 	}
-	if got := cssGetSuggestion("anything", nil); got != "" {
+	if got := txcsstokenizer.CssGetSuggestion("anything", nil); got != "" {
 		t.Errorf("cssGetSuggestion with no possibilities = %q", got)
 	}
 }
 
 func TestSortedKeys(t *testing.T) {
 	set := map[string]struct{}{"odd": {}, "even": {}, "focus-within": {}, "ansi": {}}
-	got := cssSortedKeys(set)
+	got := txcsstokenizer.CssSortedKeys(set)
 	want := []string{"ansi", "even", "focus-within", "odd"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("cssSortedKeys = %v, want %v", got, want)
@@ -2829,7 +2832,7 @@ func TestCSSSplitLines(t *testing.T) {
 		"a\rb\r\r\n": {"a\r", "b\r", "\r\n"},
 	}
 	for input, want := range cases {
-		if got := cssSplitLines(input); !reflect.DeepEqual(got, want) {
+		if got := txcsstokenizer.CssSplitLines(input); !reflect.DeepEqual(got, want) {
 			t.Errorf("cssSplitLines(%q) = %q, want %q", input, got, want)
 		}
 	}
@@ -2839,20 +2842,20 @@ func TestRuneIndexToByte(t *testing.T) {
 	s := "aé中b" // 1 + 2 + 3 + 1 bytes, 4 runes
 	byteOffsets := []int{0, 1, 3, 6, 7, 7, 7}
 	for runeIndex, want := range byteOffsets {
-		if got := cssRuneIndexToByte(s, runeIndex); got != want {
+		if got := txcsstokenizer.CssRuneIndexToByte(s, runeIndex); got != want {
 			t.Errorf("cssRuneIndexToByte(%q, %d) = %d, want %d", s, runeIndex, got, want)
 		}
 	}
-	if got := cssRuneIndexToByte(s, -1); got != 0 {
+	if got := txcsstokenizer.CssRuneIndexToByte(s, -1); got != 0 {
 		t.Errorf("negative index = %d, want 0", got)
 	}
 }
 
 func TestCombineSelectors(t *testing.T) {
 	// Non-nested combination appends the lists.
-	first := []Selector{{Name: "a", Type: SelectorTypeClass}}
-	second := []Selector{{Name: "B", Type: SelectorTypeType}}
-	combined, err := combineSelectors(first, second)
+	first := []txcss.Selector{{Name: "a", Type: txcss.SelectorTypeClass}}
+	second := []txcss.Selector{{Name: "B", Type: txcss.SelectorTypeType}}
+	combined, err := txcss.CombineSelectors(first, second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2862,12 +2865,12 @@ func TestCombineSelectors(t *testing.T) {
 
 	// Nested combination merges the "&" into the final selector of the first
 	// list and appends the remaining selectors.
-	first = []Selector{{Name: "a", Combinator: CombinatorDescendent, Type: SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}}, Specificity: Specificity3{0, 2, 0}, Advance: 1}}
-	second = []Selector{
-		{Name: "&", Type: SelectorTypeNested, PseudoClasses: map[string]struct{}{"focus": {}}, Specificity: Specificity3{0, 1, 0}, Advance: 1},
-		{Name: "x", Type: SelectorTypeClass, Combinator: CombinatorSame, Specificity: Specificity3{0, 1, 0}, Advance: 1},
+	first = []txcss.Selector{{Name: "a", Combinator: txcss.CombinatorDescendent, Type: txcss.SelectorTypeClass, PseudoClasses: map[string]struct{}{"hover": {}}, Specificity: txcsstypes.Specificity3{0, 2, 0}, Advance: 1}}
+	second = []txcss.Selector{
+		{Name: "&", Type: txcss.SelectorTypeNested, PseudoClasses: map[string]struct{}{"focus": {}}, Specificity: txcsstypes.Specificity3{0, 1, 0}, Advance: 1},
+		{Name: "x", Type: txcss.SelectorTypeClass, Combinator: txcss.CombinatorSame, Specificity: txcsstypes.Specificity3{0, 1, 0}, Advance: 1},
 	}
-	combined, err = combineSelectors(first, second)
+	combined, err = txcss.CombineSelectors(first, second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2875,10 +2878,10 @@ func TestCombineSelectors(t *testing.T) {
 		t.Fatalf("combined length = %d, want 2", len(combined))
 	}
 	merged := combined[0]
-	if merged.Name != "a" || merged.Type != SelectorTypeClass || merged.Combinator != CombinatorDescendent {
+	if merged.Name != "a" || merged.Type != txcss.SelectorTypeClass || merged.Combinator != txcss.CombinatorDescendent {
 		t.Errorf("merged selector = %+v", merged)
 	}
-	if merged.Specificity != (Specificity3{0, 3, 0}) {
+	if merged.Specificity != (txcsstypes.Specificity3{0, 3, 0}) {
 		t.Errorf("merged specificity = %v, want [0 3 0]", merged.Specificity)
 	}
 	if _, ok := merged.PseudoClasses["hover"]; !ok {
@@ -2896,33 +2899,33 @@ func TestCombineSelectors(t *testing.T) {
 	}
 
 	// A nested selector with an empty first list fails like Python's IndexError.
-	if _, err := combineSelectors(nil, second); !errors.Is(err, errListIndexOutOfRange) {
+	if _, err := txcss.CombineSelectors(nil, second); !errors.Is(err, txcss.ErrListIndexOutOfRange) {
 		t.Errorf("combine with empty first list error = %v", err)
 	}
 }
 
 func TestCssErrorToken(t *testing.T) {
-	token := Token{Name: "declaration_name", Value: "bad:", Location: [2]int{0, 5}}
-	if got := cssErrorToken(token); got != token {
+	token := txcsstokenizer.Token{Name: "declaration_name", Value: "bad:", Location: [2]int{0, 5}}
+	if got := txcss.CssErrorToken(token); got != token {
 		t.Errorf("cssErrorToken(value) = %+v", got)
 	}
-	if got := cssErrorToken(&token); got != token {
+	if got := txcss.CssErrorToken(&token); got != token {
 		t.Errorf("cssErrorToken(pointer) = %+v", got)
 	}
-	if got := cssErrorToken(nil); got != (Token{}) {
+	if got := txcss.CssErrorToken(nil); got != (txcsstokenizer.Token{}) {
 		t.Errorf("cssErrorToken(nil) = %+v", got)
 	}
-	var nilToken *Token
-	if got := cssErrorToken(nilToken); got != (Token{}) {
+	var nilToken *txcsstokenizer.Token
+	if got := txcss.CssErrorToken(nilToken); got != (txcsstokenizer.Token{}) {
 		t.Errorf("cssErrorToken(nil pointer) = %+v", got)
 	}
-	if got := cssErrorToken("nope"); got != (Token{}) {
+	if got := txcss.CssErrorToken("nope"); got != (txcsstokenizer.Token{}) {
 		t.Errorf("cssErrorToken(string) = %+v", got)
 	}
 }
 
 func TestCSSLocationModelString(t *testing.T) {
-	location := CSSLocation{Path: "foo.tcss", Variable: "Widget.CSS"}
+	location := txcsstypes.CSSLocation{Path: "foo.tcss", Variable: "Widget.CSS"}
 	if got := location.String(); got != "('foo.tcss', 'Widget.CSS')" {
 		t.Errorf("CSSLocation.String() = %q", got)
 	}
@@ -3126,26 +3129,26 @@ var cssSubstGolden = []struct {
 // ---------------------------------------------------------------------------
 
 func TestTranslateRegexInsideCharacterClasses(t *testing.T) {
-	digit := NewExpect("digits", ExpectToken{Name: "digits", Regex: `[\d]+`})
+	digit := txcsstokenizer.NewExpect("digits", txcsstokenizer.ExpectToken{Name: "digits", Regex: `[\d]+`})
 	if match := digit.Match("٣٤", 0); match == nil {
 		t.Errorf("[\\d]+ should match Unicode decimal digits")
 	}
 	if digit.Match("ab", 0) != nil {
 		t.Errorf("[\\d]+ matched letters")
 	}
-	word := NewExpect("words", ExpectToken{Name: "words", Regex: `[\w]+`})
+	word := txcsstokenizer.NewExpect("words", txcsstokenizer.ExpectToken{Name: "words", Regex: `[\w]+`})
 	if match := word.Match("中文_1", 0); match == nil {
 		t.Errorf("[\\w]+ should match Unicode word characters")
 	}
 	if word.Match("!!", 0) != nil {
 		t.Errorf("[\\w]+ matched punctuation")
 	}
-	space := NewExpect("spaces", ExpectToken{Name: "spaces", Regex: `[\s]+`})
+	space := txcsstokenizer.NewExpect("spaces", txcsstokenizer.ExpectToken{Name: "spaces", Regex: `[\s]+`})
 	if match := space.Match("\u00a0 ", 0); match == nil {
 		t.Errorf("[\\s]+ should match Unicode whitespace")
 	}
 	// Escaped backslashes are left alone (\\d is a literal backslash then d).
-	literal := NewExpect("literal", ExpectToken{Name: "literal", Regex: `\\d`})
+	literal := txcsstokenizer.NewExpect("literal", txcsstokenizer.ExpectToken{Name: "literal", Regex: `\\d`})
 	if match := literal.Match(`\d`, 0); match == nil {
 		t.Errorf(`\\d should match a literal backslash followed by d`)
 	}
@@ -3153,7 +3156,7 @@ func TestTranslateRegexInsideCharacterClasses(t *testing.T) {
 
 func TestExpectEmptyAndZeroValue(t *testing.T) {
 	// A zero-value Expect has no compiled patterns and never matches.
-	var zero Expect
+	var zero txcsstokenizer.Expect
 	if zero.Match("abc", 0) != nil {
 		t.Errorf("zero Expect.Match should be nil")
 	}
@@ -3162,7 +3165,7 @@ func TestExpectEmptyAndZeroValue(t *testing.T) {
 	}
 
 	// Zero-value ExpectMatch accessors are safe.
-	var match ExpectMatch
+	var match txcsstokenizer.ExpectMatch
 	if match.NumGroups() != 0 {
 		t.Errorf("zero ExpectMatch.NumGroups() = %d", match.NumGroups())
 	}
@@ -3176,11 +3179,11 @@ func TestExpectEmptyAndZeroValue(t *testing.T) {
 		t.Errorf("zero ExpectMatch.Groups() = %v", groups)
 	}
 	// An unmatched outer group reports -1 for Start/End.
-	unmatchedSpan := &ExpectMatch{Line: "abc", Indices: []int{-1, -1, -1, -1}}
+	unmatchedSpan := &txcsstokenizer.ExpectMatch{Line: "abc", Indices: []int{-1, -1, -1, -1}}
 	if unmatchedSpan.Start() != -1 || unmatchedSpan.End() != -1 {
 		t.Errorf("unmatched Start/End = %d/%d", unmatchedSpan.Start(), unmatchedSpan.End())
 	}
-	emptySpan := &ExpectMatch{Line: "", Indices: []int{-1}}
+	emptySpan := &txcsstokenizer.ExpectMatch{Line: "", Indices: []int{-1}}
 	if emptySpan.NumGroups() != 0 || emptySpan.Start() != -1 {
 		t.Errorf("short Indices: NumGroups=%d Start=%d", emptySpan.NumGroups(), emptySpan.Start())
 	}
@@ -3188,8 +3191,8 @@ func TestExpectEmptyAndZeroValue(t *testing.T) {
 
 func TestTokenizerStateNilInitialExpect(t *testing.T) {
 	// A TCSSTokenizerState with a nil Expect defaults to ExpectRootScope.
-	state := &TCSSTokenizerState{StateMap: tcssStateMap()}
-	tokens, err := state.Tokenize(".a { color: red; }", CSSLocation{})
+	state := &txcsstokenizer.TCSSTokenizerState{StateMap: txcsstokenizer.TcssStateMap()}
+	tokens, err := state.Tokenize(".a { color: red; }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatalf("Tokenize error: %v", err)
 	}
@@ -3200,7 +3203,7 @@ func TestTokenizerStateNilInitialExpect(t *testing.T) {
 
 func TestSortedKeysTieBreak(t *testing.T) {
 	set := map[string]struct{}{"b": {}, "A": {}, "a": {}}
-	got := cssSortedKeys(set)
+	got := txcsstokenizer.CssSortedKeys(set)
 	want := []string{"A", "a", "b"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("cssSortedKeys = %v, want %v", got, want)
@@ -3210,17 +3213,17 @@ func TestSortedKeysTieBreak(t *testing.T) {
 func TestSelectorsWithoutWhitespaceAfterComma(t *testing.T) {
 	// With no whitespace after a comma the combinator stays unset and defaults
 	// to DESCENDENT.
-	sets, err := ParseSelectors("A,B")
+	sets, err := txcss.ParseSelectors("A,B")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(sets) != 2 {
 		t.Fatalf("got %d selector sets, want 2", len(sets))
 	}
-	if sets[1].Selectors[0].Combinator != CombinatorDescendent {
+	if sets[1].Selectors[0].Combinator != txcss.CombinatorDescendent {
 		t.Errorf("combinator after comma without whitespace = %v, want DESCENDENT", sets[1].Selectors[0].Combinator)
 	}
-	rules, err := Parse("", ".a,.b { }", CSSLocation{})
+	rules, err := txcss.Parse("", ".a,.b { }", txcsstypes.CSSLocation{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -3233,18 +3236,18 @@ func TestSelectorsWithoutWhitespaceAfterComma(t *testing.T) {
 }
 
 func TestSelectorEmptyPseudoClassesOption(t *testing.T) {
-	selector := NewSelector("x", WithPseudoClasses(nil))
+	selector := txcss.NewSelector("x", txcss.WithPseudoClasses(nil))
 	if selector.PseudoClasses != nil {
 		t.Errorf("WithPseudoClasses(nil) = %v, want nil", selector.PseudoClasses)
 	}
 }
 
 func TestStylesNilReceiver(t *testing.T) {
-	var styles *Styles
+	var styles *txcss.Styles
 	if lines := styles.CSSLines(); lines != nil {
 		t.Errorf("nil Styles.CSSLines() = %v, want nil", lines)
 	}
-	rule := RuleSet{}
+	rule := txcss.RuleSet{}
 	if rule.Styles != nil {
 		t.Fatalf("unexpected styles")
 	}
@@ -3257,16 +3260,16 @@ func TestStylesNilReceiver(t *testing.T) {
 // the order in which the parser and its nested recursive parses call the
 // builder.
 type cssTestOrderBuilder struct {
-	styles Styles
+	styles txcss.Styles
 	log    *[]string
 }
 
-func (b *cssTestOrderBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b *cssTestOrderBuilder) AddDeclaration(declaration txcss.Declaration) *txcsserrors.DeclarationError {
 	*b.log = append(*b.log, declaration.Name)
 	return nil
 }
 
-func (b *cssTestOrderBuilder) Styles() *Styles { return &b.styles }
+func (b *cssTestOrderBuilder) Styles() *txcss.Styles { return &b.styles }
 
 func TestParseDeclarationOrderWithNestedRules(t *testing.T) {
 	// Mirrors the order in which Python's parse_rule_set calls
@@ -3288,8 +3291,8 @@ func TestParseDeclarationOrderWithNestedRules(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		var log []string
-		factory := func() DeclarationBuilder { return &cssTestOrderBuilder{log: &log} }
-		if _, err := Parse("", testCase.css, CSSLocation{}, WithDeclarationBuilder(factory)); err != nil {
+		factory := func() txcss.DeclarationBuilder { return &cssTestOrderBuilder{log: &log} }
+		if _, err := txcss.Parse("", testCase.css, txcsstypes.CSSLocation{}, txcss.WithDeclarationBuilder(factory)); err != nil {
 			t.Fatalf("Parse(%q) error: %v", testCase.css, err)
 		}
 		// The inner separator entries are the empty initial declarations of

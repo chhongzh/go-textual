@@ -8,7 +8,21 @@ import (
 	"sync"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpanel "github.com/chhongzh/go-rich/panel"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -35,13 +49,13 @@ type wtApp struct {
 	running       bool
 	exit          bool
 	screen        any
-	size          Size
+	size          txgeom.Size
 	handled       []error
 	notifies      []wtNotify
 	actions       []string
 	brokered      []string
 	captured      any
-	mousePosition Offset
+	mousePosition txgeom.Offset
 	mouseOver     any
 	animator      *Animator
 	autoRun       bool
@@ -70,7 +84,7 @@ type wtInlineDriver struct {
 func (d *wtInlineDriver) IsInline() bool { return true }
 
 func newWTApp() *wtApp {
-	app := &wtApp{running: true, size: Size{Width: 80, Height: 24}}
+	app := &wtApp{running: true, size: txgeom.Size{Width: 80, Height: 24}}
 	app.Init(app, nil)
 	app.SetDOMRoot(true)
 	return app
@@ -89,10 +103,10 @@ func (a *wtApp) HandleException(err error) {
 	a.handled = append(a.handled, err)
 	a.mu.Unlock()
 }
-func (a *wtApp) Screen() any            { return a.screen }
-func (a *wtApp) Console() *rich.Console { return rich.NewConsole() }
-func (a *wtApp) Size() Size             { return a.size }
-func (a *wtApp) MousePosition() Offset {
+func (a *wtApp) Screen() any                   { return a.screen }
+func (a *wtApp) Console() *richconsole.Console { return richconsole.NewConsole() }
+func (a *wtApp) Size() txgeom.Size             { return a.size }
+func (a *wtApp) MousePosition() txgeom.Offset {
 	return a.mousePosition
 }
 func (a *wtApp) MouseOver() any { return a.mouseOver }
@@ -222,11 +236,11 @@ type wtScreen struct {
 	Widget
 
 	mu             sync.Mutex
-	size           Size
-	regions        map[any]Region
+	size           txgeom.Size
+	regions        map[any]txgeom.Region
 	widgetsAt      map[[2]int]any
-	stylesAt       map[[2]int]rich.Style
-	widgetsAtPos   map[Offset][]any
+	stylesAt       map[[2]int]richstyle.Style
+	widgetsAtPos   map[txgeom.Offset][]any
 	allowSelect    bool
 	active         bool
 	focusCalls     []any
@@ -242,13 +256,13 @@ type wtScreen struct {
 	Compositor     any
 }
 
-func newWTScreen(size Size) *wtScreen {
+func newWTScreen(size txgeom.Size) *wtScreen {
 	screen := &wtScreen{
 		size:         size,
-		regions:      map[any]Region{},
+		regions:      map[any]txgeom.Region{},
 		widgetsAt:    map[[2]int]any{},
-		stylesAt:     map[[2]int]rich.Style{},
-		widgetsAtPos: map[Offset][]any{},
+		stylesAt:     map[[2]int]richstyle.Style{},
+		widgetsAtPos: map[txgeom.Offset][]any{},
 		allowSelect:  true,
 		active:       true,
 	}
@@ -259,12 +273,12 @@ func newWTScreen(size Size) *wtScreen {
 func (s *wtScreen) IsScreen() bool                  { return true }
 func (s *wtScreen) FocusedWidget() any              { return s.Focused }
 func (s *wtScreen) MaximizedWidget() any            { return s.Maximized }
-func (s *wtScreen) Size() Size                      { return s.size }
+func (s *wtScreen) Size() txgeom.Size               { return s.size }
 func (s *wtScreen) AllowSelect() bool               { return s.allowSelect }
 func (s *wtScreen) IsActive() bool                  { return s.active }
 func (s *wtScreen) GetLoadingWidget(widget any) any { return s.loadingWidget }
 
-func (s *wtScreen) FindWidget(widget any) (Region, error) {
+func (s *wtScreen) FindWidget(widget any) (txgeom.Region, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if region, ok := s.regions[widget]; ok {
@@ -275,22 +289,22 @@ func (s *wtScreen) FindWidget(widget any) (Region, error) {
 			return region, nil
 		}
 	}
-	return Region{}, NewNoMatches("No widget found")
+	return txgeom.Region{}, NewNoMatches("No widget found")
 }
 
-func (s *wtScreen) GetWidgetAt(x, y int) (any, Region, error) {
+func (s *wtScreen) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if widget, ok := s.widgetsAt[[2]int{x, y}]; ok {
 		if region, ok := s.regions[widget]; ok {
 			return widget, region, nil
 		}
-		return widget, Region{X: x, Y: y, Width: 1, Height: 1}, nil
+		return widget, txgeom.Region{X: x, Y: y, Width: 1, Height: 1}, nil
 	}
-	return nil, Region{}, NewNoMatches("No widget at point")
+	return nil, txgeom.Region{}, NewNoMatches("No widget at point")
 }
 
-func (s *wtScreen) GetStyleAt(x, y int) rich.Style {
+func (s *wtScreen) GetStyleAt(x, y int) richstyle.Style {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.stylesAt[[2]int{x, y}]
@@ -299,7 +313,7 @@ func (s *wtScreen) GetStyleAt(x, y int) rich.Style {
 func (s *wtScreen) GetWidgetsAt(x, y int) []any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]any(nil), s.widgetsAtPos[Offset{X: x, Y: y}]...)
+	return append([]any(nil), s.widgetsAtPos[txgeom.Offset{X: x, Y: y}]...)
 }
 
 func (s *wtScreen) SetFocus(widget any, flags ...bool) {
@@ -340,7 +354,7 @@ func (s *wtScreen) ScrollToWidget(widget any, options ...any) bool {
 
 // wtAttach creates an app -> screen -> widget hierarchy and returns the
 // three objects.
-func wtAttach(t *testing.T, size Size, options ...WidgetOption) (*wtApp, *wtScreen, *Widget) {
+func wtAttach(t *testing.T, size txgeom.Size, options ...WidgetOption) (*wtApp, *wtScreen, *Widget) {
 	t.Helper()
 	app := newWTApp()
 	screen := newWTScreen(size)
@@ -357,7 +371,7 @@ func wtAttach(t *testing.T, size Size, options ...WidgetOption) (*wtApp, *wtScre
 
 // wtAttachWidget attaches an existing widget to a fresh app and screen and
 // returns the screen.
-func wtAttachWidget(t *testing.T, widget any, size Size) *wtScreen {
+func wtAttachWidget(t *testing.T, widget any, size txgeom.Size) *wtScreen {
 	t.Helper()
 	app := newWTApp()
 	screen := newWTScreen(size)
@@ -607,7 +621,7 @@ func TestWidgetDefaults(t *testing.T) {
 	if w.ScrollX() != 0 || w.ScrollY() != 0 || w.ScrollTargetX() != 0 || w.ScrollTargetY() != 0 {
 		t.Errorf("scroll reactives should default to 0")
 	}
-	if w.VirtualSize() != (Size{}) {
+	if w.VirtualSize() != (txgeom.Size{}) {
 		t.Errorf("VirtualSize = %v, want zero", w.VirtualSize())
 	}
 	if w.MaxScrollX() != 0 || w.MaxScrollY() != 0 {
@@ -616,7 +630,7 @@ func TestWidgetDefaults(t *testing.T) {
 	if w.Opacity() != 1.0 {
 		t.Errorf("Opacity = %v, want 1", w.Opacity())
 	}
-	if w.Offset() != (Offset{}) {
+	if w.Offset() != (txgeom.Offset{}) {
 		t.Errorf("Offset = %v, want zero", w.Offset())
 	}
 	if w.Layer() != "default" {
@@ -791,8 +805,8 @@ func TestWidgetClassConfiguration(t *testing.T) {
 
 func TestWidgetScrollValidationAndLimits(t *testing.T) {
 	w := NewWidget()
-	w.containerSize = Size{Width: 10, Height: 5}
-	_ = w.SetVirtualSize(Size{Width: 20, Height: 15})
+	w.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = w.SetVirtualSize(txgeom.Size{Width: 20, Height: 15})
 
 	if got := w.MaxScrollX(); got != 10 {
 		t.Errorf("MaxScrollX (no scrollbars) = %d, want 10", got)
@@ -821,7 +835,7 @@ func TestWidgetScrollValidationAndLimits(t *testing.T) {
 	if got := w.ScrollbarSizeHorizontal(); got != 1 {
 		t.Errorf("ScrollbarSizeHorizontal = %d, want 1", got)
 	}
-	if gutter := w.ScrollbarGutter(); gutter != (Spacing{Top: 0, Right: 2, Bottom: 1, Left: 0}) {
+	if gutter := w.ScrollbarGutter(); gutter != (txgeom.Spacing{Top: 0, Right: 2, Bottom: 1, Left: 0}) {
 		t.Errorf("ScrollbarGutter = %+v", gutter)
 	}
 	if gutter := w.ScrollbarGutterSpacing(); gutter != w.ScrollbarGutter() {
@@ -896,8 +910,8 @@ func wtFloatPtr(value float64) *float64 { return &value }
 
 func TestWidgetScrollWatchers(t *testing.T) {
 	w := NewWidget()
-	w.containerSize = Size{Width: 10, Height: 5}
-	_ = w.SetVirtualSize(Size{Width: 20, Height: 20})
+	w.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = w.SetVirtualSize(txgeom.Size{Width: 20, Height: 20})
 	_ = w.SetShowHorizontalScrollbar(true)
 	_ = w.SetShowVerticalScrollbar(true)
 
@@ -970,7 +984,7 @@ func TestWidgetScrollWatchers(t *testing.T) {
 
 func TestWidgetHoverStyleWatcher(t *testing.T) {
 	app := newWTApp()
-	screen := newWTScreen(Size{Width: 10, Height: 5})
+	screen := newWTScreen(txgeom.Size{Width: 10, Height: 5})
 	app.screen = screen
 	if err := app.AddChild(screen); err != nil {
 		t.Fatal(err)
@@ -979,7 +993,7 @@ func TestWidgetHoverStyleWatcher(t *testing.T) {
 	if err := screen.AddChild(w); err != nil {
 		t.Fatal(err)
 	}
-	link := rich.Style{Link: wtStringPtr("#click")}
+	link := richstyle.Style{Link: wtStringPtr("#click")}
 	if err := w.SetHoverStyle(link); err != nil {
 		t.Fatal(err)
 	}
@@ -989,7 +1003,7 @@ func TestWidgetHoverStyleWatcher(t *testing.T) {
 	}
 	// Captured mouse suppresses link highlighting.
 	app.CaptureMouse(w)
-	if err := w.SetHoverStyle(rich.Style{Link: wtStringPtr("#other")}); err != nil {
+	if err := w.SetHoverStyle(richstyle.Style{Link: wtStringPtr("#other")}); err != nil {
 		t.Fatal(err)
 	}
 	if got := w.HighlightLinkID(); got != wantLinkID {
@@ -1064,7 +1078,7 @@ func TestWidgetHasFocusWithinChild(t *testing.T) {
 	if err := parent.AddChild(child); err != nil {
 		t.Fatal(err)
 	}
-	screen := wtAttachWidget(t, parent, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, parent, txgeom.Size{Width: 20, Height: 10})
 	if parent.HasFocusWithin() {
 		t.Errorf("HasFocusWithin initially false")
 	}
@@ -1089,7 +1103,7 @@ func TestWidgetHasFocusWithinChild(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestWidgetCSSAndComponentStyles(t *testing.T) {
-	app, screen, w := wtAttach(t, Size{Width: 40, Height: 12}, WithID("myid"), WithClasses("foo bar"))
+	app, screen, w := wtAttach(t, txgeom.Size{Width: 40, Height: 12}, WithID("myid"), WithClasses("foo bar"))
 	_ = app
 	_ = screen
 	wtApplyCSS(t, `
@@ -1107,10 +1121,10 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 	`, w)
 
 	styles := w.Styles()
-	if got := styles.Background(); got != NewColor(255, 0, 0) {
+	if got := styles.Background(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("Background = %+v, want red", got)
 	}
-	if got := styles.Color(); got != NewColor(0, 255, 0) {
+	if got := styles.Color(); got != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("Color = %+v, want green", got)
 	}
 	textStyle := styles.TextStyle()
@@ -1120,22 +1134,22 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 	if textStyle.Italic == nil || !*textStyle.Italic {
 		t.Errorf("text-style italic not applied: %+v", textStyle)
 	}
-	if got := styles.Padding(); got != (Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}) {
+	if got := styles.Padding(); got != (txgeom.Spacing{Top: 1, Right: 2, Bottom: 1, Left: 2}) {
 		t.Errorf("Padding = %+v", got)
 	}
-	if got := styles.Border().Spacing(); got != (Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
+	if got := styles.Border().Spacing(); got != (txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
 		t.Errorf("Border spacing = %+v", got)
 	}
-	if styles.Width() == nil || styles.Width().Value != 10 || styles.Width().Unit != UnitCells {
+	if styles.Width() == nil || styles.Width().Value != 10 || styles.Width().Unit != txcssscalar.UnitCells {
 		t.Errorf("Width = %+v, want 10 cells", styles.Width())
 	}
-	if styles.Height() == nil || styles.Height().Value != 6 || styles.Height().Unit != UnitCells {
+	if styles.Height() == nil || styles.Height().Value != 6 || styles.Height().Unit != txcssscalar.UnitCells {
 		t.Errorf("Height = %+v, want 6 cells", styles.Height())
 	}
 
 	// Inline styles override CSS rules.
 	wtSetInlineStyles(t, w, "color: #00ffff;")
-	if got := w.Styles().Color(); got != NewColor(0, 255, 255) {
+	if got := w.Styles().Color(); got != txcolor.NewColor(0, 255, 255) {
 		t.Errorf("Color after inline = %+v, want cyan", got)
 	}
 	wtSetInlineStyles(t, w, "color: #00ff00;")
@@ -1151,14 +1165,14 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 	if err := focusSheet.Apply(wf); err != nil {
 		t.Fatal(err)
 	}
-	if got := wf.Styles().Color(); got != NewColor(0, 255, 0) {
+	if got := wf.Styles().Color(); got != txcolor.NewColor(0, 255, 0) {
 		t.Fatalf("pre-focus Color = %+v, want green", got)
 	}
 	_ = wf.SetHasFocus(true)
 	if err := focusSheet.Apply(wf); err != nil {
 		t.Fatal(err)
 	}
-	if got := wf.Styles().Color(); got != NewColor(255, 255, 0) {
+	if got := wf.Styles().Color(); got != txcolor.NewColor(255, 255, 0) {
 		t.Errorf("focused Color = %+v, want yellow", got)
 	}
 	_ = wf.SetHasFocus(false)
@@ -1174,10 +1188,10 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 		#child { color: #00ff00; text-style: underline; }
 	`, parent, child)
 	visual := child.VisualStyle()
-	if visual.Background == nil || *visual.Background != NewColor(16, 32, 48) {
+	if visual.Background == nil || *visual.Background != txcolor.NewColor(16, 32, 48) {
 		t.Errorf("VisualStyle background = %v, want #102030", visual.Background)
 	}
-	if visual.Foreground == nil || *visual.Foreground != NewColor(0, 255, 0) {
+	if visual.Foreground == nil || *visual.Foreground != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("VisualStyle foreground = %v, want green", visual.Foreground)
 	}
 	if visual.Underline == nil || !*visual.Underline {
@@ -1186,7 +1200,7 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 
 	// Partial visual style only includes this widget's own styles.
 	partial := child.GetVisualStylePartial()
-	if partial.Foreground == nil || *partial.Foreground != NewColor(0, 255, 0) {
+	if partial.Foreground == nil || *partial.Foreground != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("partial foreground = %v, want green", partial.Foreground)
 	}
 	if partial.Background == nil || partial.Background.A != 0 {
@@ -1195,13 +1209,13 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 
 	// Component classes.
 	comp := newWTCompWidget(WithID("comp"))
-	_ = wtAttachWidget(t, comp, Size{Width: 20, Height: 5})
+	_ = wtAttachWidget(t, comp, txgeom.Size{Width: 20, Height: 5})
 	wtApplyCSS(t, `.wt--label { color: #ff0000; background: #0000ff; }`, comp)
 	componentStyles, err := comp.GetComponentStyles("wt--label")
 	if err != nil {
 		t.Fatalf("GetComponentStyles: %v", err)
 	}
-	if got := componentStyles.Color(); got != NewColor(255, 0, 0) {
+	if got := componentStyles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("component Color = %+v, want red", got)
 	}
 	richStyle := comp.GetComponentRichStyle("wt--label")
@@ -1218,7 +1232,7 @@ func TestWidgetCSSAndComponentStyles(t *testing.T) {
 	if got, err := comp.GetComponentRichStyleNames([]string{"wt--label"}, false); err != nil || got.Color == nil {
 		t.Errorf("GetComponentRichStyleNames = (%v, %v)", got, err)
 	}
-	if got := comp.GetComponentRichStyle("missing", rich.NullStyle()); !got.IsNull() {
+	if got := comp.GetComponentRichStyle("missing", richstyle.NullStyle()); !got.IsNull() {
 		t.Errorf("missing component default style = %v, want null", got)
 	}
 	func() {
@@ -1269,13 +1283,13 @@ func TestWidgetStyleDerivedProperties(t *testing.T) {
 	}
 	// SetOffset/Offset.
 	wtSetInlineStyles(t, child, "offset: 2 3;")
-	if got := child.Offset(); got != (Offset{X: 2, Y: 3}) {
+	if got := child.Offset(); got != (txgeom.Offset{X: 2, Y: 3}) {
 		t.Errorf("Offset = %v, want (2,3)", got)
 	}
-	if err := child.SetOffset(Offset{X: 1, Y: 2}); err != nil {
+	if err := child.SetOffset(txgeom.Offset{X: 1, Y: 2}); err != nil {
 		t.Fatalf("SetOffset: %v", err)
 	}
-	if got := child.Offset(); got != (Offset{X: 1, Y: 2}) {
+	if got := child.Offset(); got != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("Offset after SetOffset = %v, want (1,2)", got)
 	}
 }
@@ -1287,7 +1301,7 @@ func TestWidgetStyleDerivedProperties(t *testing.T) {
 func TestWidgetBoxModelAndExtrema(t *testing.T) {
 	w := NewWidget(WithID("box"))
 	wtSetInlineStyles(t, w, "width: 10; height: 6; padding: 1; border: solid #ffffff; margin: 1;")
-	model, err := w.GetBoxModel(Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}, nil, nil, true)
+	model, err := w.GetBoxModel(txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24}, nil, nil, true)
 	if err != nil {
 		t.Fatalf("GetBoxModel: %v", err)
 	}
@@ -1297,13 +1311,13 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 	if got := wtRat(model.Height); got != 6 {
 		t.Errorf("box height = %v, want 6 (border-box content 2 + 4 gutter)", got)
 	}
-	if model.Margin != (Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
+	if model.Margin != (txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
 		t.Errorf("box margin = %+v", model.Margin)
 	}
 	// content-box sizing doesn't subtract gutter.
 	w2 := NewWidget()
 	wtSetInlineStyles(t, w2, "box-sizing: content-box; width: 10; height: 6; padding: 1; border: solid #ffffff;")
-	model2, err := w2.GetBoxModel(Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}, nil, nil, true)
+	model2, err := w2.GetBoxModel(txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24}, nil, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1316,7 +1330,7 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 	// Constrain width caps at container minus gutter.
 	w3 := NewWidget()
 	wtSetInlineStyles(t, w3, "width: 50; height: 2;")
-	model3, err := w3.GetBoxModelConstrain(Size{Width: 20, Height: 5}, Size{Width: 80, Height: 24}, nil, nil, true, true)
+	model3, err := w3.GetBoxModelConstrain(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{Width: 80, Height: 24}, nil, nil, true, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1327,7 +1341,7 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 	// Extrema.
 	we := NewWidget()
 	wtSetInlineStyles(t, we, "min-width: 5; max-width: 8; min-height: 2; max-height: 4; width: 10; height: 3;")
-	extrema := we.ResolveExtrema(Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}, nil, nil)
+	extrema := we.ResolveExtrema(txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24}, nil, nil)
 	if extrema.MinWidth == nil || wtRat(extrema.MinWidth) != 5 {
 		t.Errorf("MinWidth = %v, want 5", extrema.MinWidth)
 	}
@@ -1341,7 +1355,7 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 		t.Errorf("MaxHeight = %v, want 4", extrema.MaxHeight)
 	}
 	// GetBoxModel applies extrema: content width clamped to max 8, height to max 4.
-	me, err := we.GetBoxModel(Size{Width: 40, Height: 20}, Size{Width: 80, Height: 24}, nil, nil, true)
+	me, err := we.GetBoxModel(txgeom.Size{Width: 40, Height: 20}, txgeom.Size{Width: 80, Height: 24}, nil, nil, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1355,39 +1369,39 @@ func TestWidgetBoxModelAndExtrema(t *testing.T) {
 
 func TestWidgetContentDimensions(t *testing.T) {
 	w := newWTRenderWidget("hello world", WithID("txt"))
-	_ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
-	if got := w.GetContentWidth(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}); got != 11 {
+	_ = wtAttachWidget(t, w, txgeom.Size{Width: 20, Height: 10})
+	if got := w.GetContentWidth(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}); got != 11 {
 		t.Errorf("GetContentWidth(container 20) = %d, want 11", got)
 	}
-	if got := w.GetContentWidth(Size{Width: 5, Height: 10}, Size{Width: 20, Height: 10}); got != 5 {
+	if got := w.GetContentWidth(txgeom.Size{Width: 5, Height: 10}, txgeom.Size{Width: 20, Height: 10}); got != 5 {
 		t.Errorf("GetContentWidth(container 5, shrink) = %d, want 5", got)
 	}
 	_ = w.SetShrink(false)
 	w.ClearCachedDimensions()
-	if got := w.GetContentWidth(Size{Width: 5, Height: 10}, Size{Width: 20, Height: 10}); got != 11 {
+	if got := w.GetContentWidth(txgeom.Size{Width: 5, Height: 10}, txgeom.Size{Width: 20, Height: 10}); got != 11 {
 		t.Errorf("GetContentWidth(container 5, no shrink) = %d, want 11", got)
 	}
 	_ = w.SetShrink(true)
 	_ = w.SetExpand(true)
 	w.ClearCachedDimensions()
-	if got := w.GetContentWidth(Size{Width: 30, Height: 10}, Size{Width: 20, Height: 10}); got != 30 {
+	if got := w.GetContentWidth(txgeom.Size{Width: 30, Height: 10}, txgeom.Size{Width: 20, Height: 10}); got != 30 {
 		t.Errorf("GetContentWidth(container 30, expand) = %d, want 30", got)
 	}
-	if got := w.GetContentHeight(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}, 20); got != 1 {
+	if got := w.GetContentHeight(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}, 20); got != 1 {
 		t.Errorf("GetContentHeight(width 20) = %d, want 1", got)
 	}
-	if got := w.GetContentHeight(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}, 5); got != 2 {
+	if got := w.GetContentHeight(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}, 5); got != 2 {
 		t.Errorf("GetContentHeight(width 5) = %d, want 2", got)
 	}
-	if got := w.GetContentHeight(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}, 0); got != 0 {
+	if got := w.GetContentHeight(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}, 0); got != 0 {
 		t.Errorf("GetContentHeight(width 0) = %d, want 0", got)
 	}
 	// Multi-line content.
 	w2 := newWTRenderWidget("one\ntwo\nthree")
-	if got := w2.GetContentHeight(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}, 20); got != 3 {
+	if got := w2.GetContentHeight(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}, 20); got != 3 {
 		t.Errorf("multi-line height = %d, want 3", got)
 	}
-	if got := w2.GetContentWidth(Size{Width: 20, Height: 10}, Size{Width: 20, Height: 10}); got != 5 {
+	if got := w2.GetContentWidth(txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 20, Height: 10}); got != 5 {
 		t.Errorf("multi-line optimal width = %d, want 5", got)
 	}
 }
@@ -1395,59 +1409,59 @@ func TestWidgetContentDimensions(t *testing.T) {
 func TestWidgetRegionsAndScrollbarSpace(t *testing.T) {
 	w := NewWidget(WithID("reg"))
 	wtSetInlineStyles(t, w, "padding: 1; border: solid #ffffff; margin: 1;")
-	screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
-	screen.regions[w] = Region{X: 2, Y: 3, Width: 10, Height: 6}
-	w.size = Size{Width: 10, Height: 6}
+	screen := wtAttachWidget(t, w, txgeom.Size{Width: 20, Height: 10})
+	screen.regions[w] = txgeom.Region{X: 2, Y: 3, Width: 10, Height: 6}
+	w.size = txgeom.Size{Width: 10, Height: 6}
 
-	if got := w.Region(); got != (Region{X: 2, Y: 3, Width: 10, Height: 6}) {
+	if got := w.Region(); got != (txgeom.Region{X: 2, Y: 3, Width: 10, Height: 6}) {
 		t.Errorf("Region = %+v", got)
 	}
-	if got := w.Size(); got != (Size{Width: 6, Height: 2}) {
+	if got := w.Size(); got != (txgeom.Size{Width: 6, Height: 2}) {
 		t.Errorf("Size = %+v, want 6x2", got)
 	}
-	if got := w.OuterSize(); got != (Size{Width: 10, Height: 6}) {
+	if got := w.OuterSize(); got != (txgeom.Size{Width: 10, Height: 6}) {
 		t.Errorf("OuterSize = %+v", got)
 	}
-	if got := w.ContentRegion(); got != (Region{X: 4, Y: 5, Width: 6, Height: 2}) {
+	if got := w.ContentRegion(); got != (txgeom.Region{X: 4, Y: 5, Width: 6, Height: 2}) {
 		t.Errorf("ContentRegion = %+v", got)
 	}
-	if got := w.ContentSize(); got != (Size{Width: 6, Height: 2}) {
+	if got := w.ContentSize(); got != (txgeom.Size{Width: 6, Height: 2}) {
 		t.Errorf("ContentSize = %+v", got)
 	}
-	if got := w.ContentOffset(); got != (Offset{X: 2, Y: 2}) {
+	if got := w.ContentOffset(); got != (txgeom.Offset{X: 2, Y: 2}) {
 		t.Errorf("ContentOffset = %+v", got)
 	}
-	if got := w.Gutter(); got != (Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
+	if got := w.Gutter(); got != (txgeom.Spacing{Top: 2, Right: 2, Bottom: 2, Left: 2}) {
 		t.Errorf("Gutter = %+v", got)
 	}
 	_ = w.SetShowVerticalScrollbar(true)
 	_ = w.SetShowHorizontalScrollbar(true)
-	if got := w.ScrollableContentRegion(); got != (Region{X: 4, Y: 5, Width: 4, Height: 1}) {
+	if got := w.ScrollableContentRegion(); got != (txgeom.Region{X: 4, Y: 5, Width: 4, Height: 1}) {
 		t.Errorf("ScrollableContentRegion = %+v", got)
 	}
-	if got := w.ScrollableSize(); got != (Size{Width: 4, Height: 1}) {
+	if got := w.ScrollableSize(); got != (txgeom.Size{Width: 4, Height: 1}) {
 		t.Errorf("ScrollableSize = %+v", got)
 	}
-	if got := w.ScrollbarGutter(); got != (Spacing{Top: 0, Right: 2, Bottom: 1, Left: 0}) {
+	if got := w.ScrollbarGutter(); got != (txgeom.Spacing{Top: 0, Right: 2, Bottom: 1, Left: 0}) {
 		t.Errorf("ScrollbarGutter = %+v", got)
 	}
-	if got := w.Gutter(); got != (Spacing{Top: 2, Right: 4, Bottom: 3, Left: 2}) {
+	if got := w.Gutter(); got != (txgeom.Spacing{Top: 2, Right: 4, Bottom: 3, Left: 2}) {
 		t.Errorf("Gutter with scrollbars = %+v", got)
 	}
 	w.SetScroll(wtFloatPtr(1), wtFloatPtr(2))
-	if got := w.WindowRegion(); got != (Region{X: 1, Y: 2, Width: 10, Height: 6}) {
+	if got := w.WindowRegion(); got != (txgeom.Region{X: 1, Y: 2, Width: 10, Height: 6}) {
 		t.Errorf("WindowRegion = %+v, want Region(1,2,10,6)", got)
 	}
-	if got := w.VirtualRegion(); got != (Region{X: 2, Y: 3, Width: 10, Height: 6}) {
+	if got := w.VirtualRegion(); got != (txgeom.Region{X: 2, Y: 3, Width: 10, Height: 6}) {
 		t.Errorf("VirtualRegion = %+v", got)
 	}
-	if got := w.VirtualRegionWithMargin(); got != (Region{X: 1, Y: 2, Width: 12, Height: 8}) {
+	if got := w.VirtualRegionWithMargin(); got != (txgeom.Region{X: 1, Y: 2, Width: 12, Height: 8}) {
 		t.Errorf("VirtualRegionWithMargin = %+v", got)
 	}
-	if got := w.DockGutter(); got != (Spacing{}) {
+	if got := w.DockGutter(); got != (txgeom.Spacing{}) {
 		t.Errorf("DockGutter = %+v, want zero", got)
 	}
-	if got := w.ContainerSize(); got != (Size{}) {
+	if got := w.ContainerSize(); got != (txgeom.Size{}) {
 		t.Errorf("ContainerSize = %+v, want zero before layout", got)
 	}
 	if got := w.SelectionOrder(); got != [2]int{3, 2} {
@@ -1494,9 +1508,9 @@ func TestWidgetRelativeChildren(t *testing.T) {
 
 func TestWidgetRenderLineBasics(t *testing.T) {
 	w := newWTRenderWidget("hello", WithID("hello"))
-	screen := wtAttachWidget(t, w, Size{Width: 10, Height: 3})
-	screen.regions[w] = Region{X: 0, Y: 0, Width: 10, Height: 3}
-	w.size = Size{Width: 10, Height: 3}
+	screen := wtAttachWidget(t, w, txgeom.Size{Width: 10, Height: 3})
+	screen.regions[w] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3}
+	w.size = txgeom.Size{Width: 10, Height: 3}
 
 	w.SetDirty()
 	line := w.RenderLine(0)
@@ -1532,7 +1546,7 @@ func TestWidgetRenderLineBasics(t *testing.T) {
 
 	// RenderLines returns strips for the crop.
 	w.SetDirty()
-	strips := w.RenderLines(Region{X: 0, Y: 0, Width: 10, Height: 3})
+	strips := w.RenderLines(txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3})
 	if len(strips) != 3 {
 		t.Fatalf("RenderLines height = %d, want 3", len(strips))
 	}
@@ -1542,19 +1556,19 @@ func TestWidgetRenderLineBasics(t *testing.T) {
 
 	// Blank widgets skip rendering.
 	blank := newWTClassWidget()
-	blank.regionForTest(Region{X: 0, Y: 0, Width: 7, Height: 2})
+	blank.regionForTest(txgeom.Region{X: 0, Y: 0, Width: 7, Height: 2})
 	blank.SetDirty()
 	if got := blank.RenderLine(0); got.CellLength() != 7 || strings.TrimSpace(got.Text()) != "" {
 		t.Errorf("blank widget RenderLine = %q (len %d), want 7 spaces", got.Text(), got.CellLength())
 	}
-	if strips := blank.RenderLines(Region{X: 0, Y: 0, Width: 7, Height: 2}); len(strips) != 2 || strips[0].CellLength() != 7 {
+	if strips := blank.RenderLines(txgeom.Region{X: 0, Y: 0, Width: 7, Height: 2}); len(strips) != 2 || strips[0].CellLength() != 7 {
 		t.Errorf("blank widget RenderLines = %v", strips)
 	}
 
 	// Multi-line content.
 	multi := newWTRenderWidget("ab\ncd")
-	multi.regionForTest(Region{X: 0, Y: 0, Width: 5, Height: 2})
-	multi.size = Size{Width: 5, Height: 2}
+	multi.regionForTest(txgeom.Region{X: 0, Y: 0, Width: 5, Height: 2})
+	multi.size = txgeom.Size{Width: 5, Height: 2}
 	multi.SetDirty()
 	if got := multi.RenderLine(1).Text(); !strings.HasPrefix(got, "cd") {
 		t.Errorf("multi RenderLine(1) = %q, want prefix cd", got)
@@ -1562,8 +1576,8 @@ func TestWidgetRenderLineBasics(t *testing.T) {
 }
 
 // regionForTest attaches w to a fake screen and assigns its region and size.
-func (w *Widget) regionForTest(region Region) {
-	screen := newWTScreen(Size{Width: region.Right(), Height: region.Bottom()})
+func (w *Widget) regionForTest(region txgeom.Region) {
+	screen := newWTScreen(txgeom.Size{Width: region.Right(), Height: region.Bottom()})
 	app := newWTApp()
 	app.screen = screen
 	_ = app.AddChild(screen)
@@ -1575,11 +1589,11 @@ func (w *Widget) regionForTest(region Region) {
 
 func TestWidgetGetStyleAt(t *testing.T) {
 	w := newWTRenderWidget("hello", WithID("styled"))
-	screen := wtAttachWidget(t, w, Size{Width: 10, Height: 5})
-	screen.regions[w] = Region{X: 2, Y: 1, Width: 6, Height: 3}
-	w.size = Size{Width: 6, Height: 3}
+	screen := wtAttachWidget(t, w, txgeom.Size{Width: 10, Height: 5})
+	screen.regions[w] = txgeom.Region{X: 2, Y: 1, Width: 6, Height: 3}
+	w.size = txgeom.Size{Width: 6, Height: 3}
 
-	want := rich.Style{Bold: boolPtr(true)}
+	want := richstyle.Style{Bold: boolPtr(true)}
 	screen.widgetsAt[[2]int{3, 2}] = w
 	screen.stylesAt[[2]int{3, 2}] = want
 	if got := w.GetStyleAt(1, 1); !got.Equal(want) {
@@ -1597,7 +1611,7 @@ func TestWidgetGetStyleAt(t *testing.T) {
 		t.Errorf("GetStyleAt(other widget) = %+v, want null", got)
 	}
 	// Textual Style returned by screen.
-	textualStyle := Style{Foreground: colorPtr(NewColor(1, 2, 3))}
+	textualStyle := Style{Foreground: colorPtr(txcolor.NewColor(1, 2, 3))}
 	screen.widgetsAt[[2]int{5, 2}] = w
 	screen.stylesAt[[2]int{5, 2}] = textualStyle.RichStyle()
 	if got := w.GetStyleAt(3, 1); got.IsNull() {
@@ -1617,15 +1631,15 @@ func wtRat(value *big.Rat) float64 {
 	return result
 }
 
-func boolPtr(value bool) *bool    { return &value }
-func colorPtr(value Color) *Color { return &value }
+func boolPtr(value bool) *bool                    { return &value }
+func colorPtr(value txcolor.Color) *txcolor.Color { return &value }
 
 func TestWidgetGetSelectionAndJustify(t *testing.T) {
 	w := newWTRenderWidget("hello\nworld", WithID("sel"))
-	_ = wtAttachWidget(t, w, Size{Width: 10, Height: 5})
-	selection := Selection{
-		Start: &Offset{X: 1, Y: 0},
-		End:   &Offset{X: 3, Y: 1},
+	_ = wtAttachWidget(t, w, txgeom.Size{Width: 10, Height: 5})
+	selection := txselection.Selection{
+		Start: &txgeom.Offset{X: 1, Y: 0},
+		End:   &txgeom.Offset{X: 3, Y: 1},
 	}
 	text, ending, ok := w.GetSelection(selection)
 	if !ok {
@@ -1653,15 +1667,15 @@ func TestWidgetGetSelectionAndJustify(t *testing.T) {
 	// Justify method mapping.
 	tests := []struct {
 		css  string
-		want *rich.JustifyMethod
+		want *richgeometry.JustifyMethod
 	}{
 		{"", nil},
-		{"text-align: left;", justifyPtr(rich.JustifyLeft)},
-		{"text-align: start;", justifyPtr(rich.JustifyLeft)},
-		{"text-align: center;", justifyPtr(rich.JustifyCenter)},
-		{"text-align: right;", justifyPtr(rich.JustifyRight)},
-		{"text-align: end;", justifyPtr(rich.JustifyRight)},
-		{"text-align: justify;", justifyPtr(rich.JustifyFull)},
+		{"text-align: left;", justifyPtr(richgeometry.JustifyLeft)},
+		{"text-align: start;", justifyPtr(richgeometry.JustifyLeft)},
+		{"text-align: center;", justifyPtr(richgeometry.JustifyCenter)},
+		{"text-align: right;", justifyPtr(richgeometry.JustifyRight)},
+		{"text-align: end;", justifyPtr(richgeometry.JustifyRight)},
+		{"text-align: justify;", justifyPtr(richgeometry.JustifyFull)},
 	}
 	for _, test := range tests {
 		ww := NewWidget()
@@ -1681,19 +1695,17 @@ func TestWidgetGetSelectionAndJustify(t *testing.T) {
 	}
 }
 
-func justifyPtr(method rich.JustifyMethod) *rich.JustifyMethod { return &method }
+func justifyPtr(method richgeometry.JustifyMethod) *richgeometry.JustifyMethod { return &method }
 
 func TestWidgetPostRender(t *testing.T) {
 	w := NewWidget()
 	w.SetAutoLinks(false)
-	rendered := w.PostRender("hello [bold]world[/]", rich.NullStyle())
-	styled, ok := rendered.(interface {
-		Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment
-	})
+	rendered := w.PostRender("hello [bold]world[/]", richstyle.NullStyle())
+	styled, ok := rendered.(richcore.Renderable)
 	if !ok {
 		t.Fatalf("PostRender returned %T", rendered)
 	}
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 	segments := styled.Render(console, console.Options())
 	var text strings.Builder
 	for _, segment := range segments {
@@ -1706,29 +1718,29 @@ func TestWidgetPostRender(t *testing.T) {
 	// Justification is applied to strings and Text objects.
 	wj := NewWidget()
 	wtSetInlineStyles(t, wj, "text-align: center;")
-	rendered = wj.PostRender("hello", rich.NullStyle())
+	rendered = wj.PostRender("hello", richstyle.NullStyle())
 	textObj, ok := rendered.(*styledRenderable)
 	if !ok {
 		t.Fatalf("PostRender returned %T, want *styledRenderable", rendered)
 	}
-	if text, ok := textObj.renderable.(*rich.Text); ok {
+	if text, ok := textObj.renderable.(*richcore.Text); ok {
 		justify := text.Justify()
-		if justify == nil || *justify != rich.JustifyCenter {
+		if justify == nil || *justify != richgeometry.JustifyCenter {
 			t.Errorf("PostRender text justify = %v, want center", justify)
 		}
 	} else {
 		t.Errorf("PostRender inner renderable = %T, want *rich.Text", textObj.renderable)
 	}
 	// Existing Text object with a different justification is copied.
-	original := rich.NewText("hello")
-	original.SetJustify(justifyPtr(rich.JustifyLeft))
-	rendered = wj.PostRender(original, rich.NullStyle())
+	original := richcore.NewText("hello")
+	original.SetJustify(justifyPtr(richgeometry.JustifyLeft))
+	rendered = wj.PostRender(original, richstyle.NullStyle())
 	textObj = rendered.(*styledRenderable)
-	if copied, ok := textObj.renderable.(*rich.Text); ok {
+	if copied, ok := textObj.renderable.(*richcore.Text); ok {
 		if copied == original {
 			t.Errorf("PostRender should copy Text when changing justification")
 		}
-		if justify := copied.Justify(); justify == nil || *justify != rich.JustifyCenter {
+		if justify := copied.Justify(); justify == nil || *justify != richgeometry.JustifyCenter {
 			t.Errorf("copied justify = %v, want center", justify)
 		}
 	} else {
@@ -1742,10 +1754,10 @@ func TestWidgetPostRender(t *testing.T) {
 
 // newWTScrollable creates a scrollable widget attached to a fake screen with
 // the given region, container and virtual sizes, and overflow: auto auto.
-func newWTScrollable(t *testing.T, region Region, container, virtual Size) (*wtScreen, *wtScrollWidget) {
+func newWTScrollable(t *testing.T, region txgeom.Region, container, virtual txgeom.Size) (*wtScreen, *wtScrollWidget) {
 	t.Helper()
 	ws := newWTScrollWidget(WithID("scroll"))
-	screen := wtAttachWidget(t, ws, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, ws, txgeom.Size{Width: 20, Height: 10})
 	screen.regions[ws] = region
 	ws.size = region.Size()
 	ws.containerSize = container
@@ -1756,7 +1768,7 @@ func newWTScrollable(t *testing.T, region Region, container, virtual Size) (*wtS
 
 func TestWidgetRefreshScrollbars(t *testing.T) {
 	// Both scrollbars required.
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	if !ws.ShowVerticalScrollbar() || !ws.ShowHorizontalScrollbar() {
 		t.Errorf("show scrollbars = (%v,%v), want (true,true)", ws.ShowVerticalScrollbar(), ws.ShowHorizontalScrollbar())
@@ -1789,7 +1801,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// Stabilization: a horizontal scrollbar that only appears because of the
 	// vertical scrollbar toggles off on the next refresh and back on after.
-	_, ws2 := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 10, Height: 20})
+	_, ws2 := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 20})
 	ws2.RefreshScrollbars()
 	if !ws2.ShowHorizontalScrollbar() || !ws2.ShowVerticalScrollbar() {
 		t.Fatalf("first refresh show = (%v,%v), want (true,true)", ws2.ShowHorizontalScrollbar(), ws2.ShowVerticalScrollbar())
@@ -1809,9 +1821,9 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// overflow: hidden hidden hides scrollbars.
 	hidden := newWTScrollWidget()
-	_ = wtAttachWidget(t, hidden, Size{Width: 10, Height: 5})
-	hidden.containerSize = Size{Width: 10, Height: 5}
-	_ = hidden.SetVirtualSize(Size{Width: 50, Height: 50})
+	_ = wtAttachWidget(t, hidden, txgeom.Size{Width: 10, Height: 5})
+	hidden.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = hidden.SetVirtualSize(txgeom.Size{Width: 50, Height: 50})
 	wtApplyCSS(t, `#scroll { overflow: hidden hidden; }`, hidden)
 	hidden.RefreshScrollbars()
 	if hidden.ShowVerticalScrollbar() || hidden.ShowHorizontalScrollbar() {
@@ -1820,9 +1832,9 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// overflow: scroll always shows scrollbars.
 	scrolled := newWTScrollWidget(WithID("scroll"))
-	_ = wtAttachWidget(t, scrolled, Size{Width: 10, Height: 5})
-	scrolled.containerSize = Size{Width: 10, Height: 5}
-	_ = scrolled.SetVirtualSize(Size{Width: 2, Height: 2})
+	_ = wtAttachWidget(t, scrolled, txgeom.Size{Width: 10, Height: 5})
+	scrolled.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = scrolled.SetVirtualSize(txgeom.Size{Width: 2, Height: 2})
 	wtApplyCSS(t, `#scroll { overflow: scroll scroll; }`, scrolled)
 	scrolled.RefreshScrollbars()
 	if !scrolled.ShowVerticalScrollbar() || !scrolled.ShowHorizontalScrollbar() {
@@ -1831,9 +1843,9 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 
 	// Non-scrollable widgets ignore RefreshScrollbars.
 	plain := NewWidget()
-	_ = wtAttachWidget(t, plain, Size{Width: 10, Height: 5})
-	plain.containerSize = Size{Width: 10, Height: 5}
-	_ = plain.SetVirtualSize(Size{Width: 50, Height: 50})
+	_ = wtAttachWidget(t, plain, txgeom.Size{Width: 10, Height: 5})
+	plain.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = plain.SetVirtualSize(txgeom.Size{Width: 50, Height: 50})
 	plain.RefreshScrollbars()
 	if plain.ShowVerticalScrollbar() || plain.ShowHorizontalScrollbar() {
 		t.Errorf("plain widget should not show scrollbars")
@@ -1844,7 +1856,7 @@ func TestWidgetRefreshScrollbars(t *testing.T) {
 }
 
 func TestWidgetScrollToAndRelative(t *testing.T) {
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Immediate, non-animated scroll_to.
@@ -1976,7 +1988,7 @@ func TestWidgetScrollToAndRelative(t *testing.T) {
 }
 
 func TestWidgetScrollPointerEvents(t *testing.T) {
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Wheel down scrolls by scroll_sensitivity_y (default 2).
@@ -2069,41 +2081,41 @@ func TestWidgetScrollPointerEvents(t *testing.T) {
 }
 
 func TestWidgetScrollToRegion(t *testing.T) {
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	// Region already visible: no scroll.
-	delta := ws.ScrollToRegion(Region{X: 1, Y: 1, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
-	if delta != (Offset{}) {
+	delta := ws.ScrollToRegion(txgeom.Region{X: 1, Y: 1, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
+	if delta != (txgeom.Offset{}) {
 		t.Errorf("visible region delta = %v, want zero", delta)
 	}
 	if ws.ScrollX() != 0 || ws.ScrollY() != 0 {
 		t.Errorf("visible region scrolled to (%v,%v)", ws.ScrollX(), ws.ScrollY())
 	}
 	// Region below and to the right: scrolls by the smallest amount.
-	delta = ws.ScrollToRegion(Region{X: 15, Y: 10, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
-	if delta != (Offset{X: 9, Y: 7}) {
+	delta = ws.ScrollToRegion(txgeom.Region{X: 15, Y: 10, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
+	if delta != (txgeom.Offset{X: 9, Y: 7}) {
 		t.Errorf("delta = %v, want (9,7)", delta)
 	}
 	if ws.ScrollX() != 9 || ws.ScrollY() != 7 {
 		t.Errorf("scroll after ScrollToRegion = (%v,%v), want (9,7)", ws.ScrollX(), ws.ScrollY())
 	}
 	// Now the region is visible.
-	delta = ws.ScrollToRegion(Region{X: 15, Y: 10, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
-	if delta != (Offset{}) {
+	delta = ws.ScrollToRegion(txgeom.Region{X: 15, Y: 10, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
+	if delta != (txgeom.Offset{}) {
 		t.Errorf("repeated delta = %v, want zero", delta)
 	}
 	// Region above and to the left: scrolls back.
-	delta = ws.ScrollToRegion(Region{X: 0, Y: 0, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
-	if delta != (Offset{X: -9, Y: -7}) {
+	delta = ws.ScrollToRegion(txgeom.Region{X: 0, Y: 0, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true))
+	if delta != (txgeom.Offset{X: -9, Y: -7}) {
 		t.Errorf("negative delta = %v, want (-9,-7)", delta)
 	}
 	if ws.ScrollX() != 0 || ws.ScrollY() != 0 {
 		t.Errorf("scroll after negative = (%v,%v), want (0,0)", ws.ScrollX(), ws.ScrollY())
 	}
 	// Top alignment.
-	delta = ws.ScrollToRegion(Region{X: 1, Y: 2, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollTop(true))
-	if delta != (Offset{X: 0, Y: 2}) {
+	delta = ws.ScrollToRegion(txgeom.Region{X: 1, Y: 2, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollTop(true))
+	if delta != (txgeom.Offset{X: 0, Y: 2}) {
 		t.Errorf("top delta = %v, want (0,2)", delta)
 	}
 	if ws.ScrollY() != 2 {
@@ -2111,9 +2123,9 @@ func TestWidgetScrollToRegion(t *testing.T) {
 	}
 	// Center alignment.
 	ws.ScrollTo(wtFloatPtr(0), wtFloatPtr(0), WithScrollAnimate(false), WithScrollImmediate(true))
-	delta = ws.ScrollToRegion(Region{X: 10, Y: 6, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollCenter(true))
+	delta = ws.ScrollToRegion(txgeom.Region{X: 10, Y: 6, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollCenter(true))
 	// window center is (4,2), region center is (11,6.5); delta = (7, 4.5 -> 5).
-	if delta != (Offset{X: 7, Y: 5}) {
+	if delta != (txgeom.Offset{X: 7, Y: 5}) {
 		t.Errorf("center delta = %v, want (7,5)", delta)
 	}
 	if ws.ScrollX() != 7 || ws.ScrollY() != 5 {
@@ -2121,15 +2133,15 @@ func TestWidgetScrollToRegion(t *testing.T) {
 	}
 	// Spacing shrinks the window: a region touching the edge is scrolled.
 	ws.ScrollTo(wtFloatPtr(0), wtFloatPtr(0), WithScrollAnimate(false), WithScrollImmediate(true))
-	delta = ws.ScrollToRegion(Region{X: 6, Y: 3, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollSpacing(Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}))
-	if delta != (Offset{}) {
+	delta = ws.ScrollToRegion(txgeom.Region{X: 6, Y: 3, Width: 2, Height: 1}, WithScrollAnimate(false), WithScrollImmediate(true), WithScrollSpacing(txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}))
+	if delta != (txgeom.Offset{}) {
 		// region at (6,3)-(8,4) inside 8x4 window shrunk by 1 -> window (1,1,6,2); needs scrolling
 		t.Logf("spacing delta = %v", delta)
 	}
 }
 
 func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
-	screen, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	screen, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 
 	child := NewWidget(WithID("child"))
@@ -2137,8 +2149,8 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Place the child below the visible window.
-	screen.regions[ws] = Region{X: 0, Y: 0, Width: 10, Height: 5}
-	screen.regions[child] = Region{X: 2, Y: 10, Width: 3, Height: 1}
+	screen.regions[ws] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
+	screen.regions[child] = txgeom.Region{X: 2, Y: 10, Width: 3, Height: 1}
 
 	scrolled := ws.ScrollToWidget(child, WithScrollAnimate(false), WithScrollImmediate(true))
 	if !scrolled {
@@ -2153,7 +2165,7 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 		t.Errorf("ScrollToWidget on visible child should not scroll")
 	}
 	// Child already visible from the start.
-	screen.regions[child] = Region{X: 2, Y: 1, Width: 3, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 2, Y: 1, Width: 3, Height: 1}
 	ws.ScrollTo(wtFloatPtr(0), wtFloatPtr(0), WithScrollAnimate(false), WithScrollImmediate(true))
 	if ws.ScrollToWidget(child, WithScrollAnimate(false), WithScrollImmediate(true)) {
 		t.Errorf("ScrollToWidget visible child reported scrolling")
@@ -2163,15 +2175,15 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 		t.Errorf("ScrollToWidget(nil) should return false")
 	}
 	// ScrollToCenter sets center and scrolls.
-	screen.regions[child] = Region{X: 10, Y: 6, Width: 2, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 10, Y: 6, Width: 2, Height: 1}
 	ws.ScrollToCenter(child, WithScrollAnimate(false), WithScrollImmediate(true))
 	if ws.ScrollX() != 7 || ws.ScrollY() != 5 {
 		t.Errorf("ScrollToCenter = (%v,%v), want (7,5)", ws.ScrollX(), ws.ScrollY())
 	}
 
 	// ScrollVisible delegates to the screen's scroll_to_widget.
-	screen.regions[child] = Region{X: 2, Y: 1, Width: 3, Height: 1}
-	child.size = Size{Width: 3, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 2, Y: 1, Width: 3, Height: 1}
+	child.size = txgeom.Size{Width: 3, Height: 1}
 	child.ScrollVisible()
 	if len(screen.scrollToCalls) != 1 || !widgetSame(screen.scrollToCalls[0], child) {
 		t.Errorf("ScrollVisible screen calls = %v", screen.scrollToCalls)
@@ -2185,18 +2197,18 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 
 	// CanViewEntire / CanViewPartial.
 	ws.ScrollTo(wtFloatPtr(0), wtFloatPtr(0), WithScrollAnimate(false), WithScrollImmediate(true))
-	screen.regions[child] = Region{X: 1, Y: 1, Width: 2, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 1, Y: 1, Width: 2, Height: 1}
 	if !ws.CanViewEntire(child) {
 		t.Errorf("CanViewEntire visible child = false")
 	}
-	screen.regions[child] = Region{X: 7, Y: 1, Width: 2, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 7, Y: 1, Width: 2, Height: 1}
 	if ws.CanViewEntire(child) {
 		t.Errorf("CanViewEntire partially visible child = true")
 	}
 	if !ws.CanViewPartial(child) {
 		t.Errorf("CanViewPartial partially visible child = false")
 	}
-	screen.regions[child] = Region{X: 20, Y: 20, Width: 2, Height: 1}
+	screen.regions[child] = txgeom.Region{X: 20, Y: 20, Width: 2, Height: 1}
 	if ws.CanViewEntire(child) || ws.CanViewPartial(child) {
 		t.Errorf("CanView* off-screen child should be false")
 	}
@@ -2209,7 +2221,7 @@ func TestWidgetScrollToWidgetAndVisibility(t *testing.T) {
 }
 
 func TestWidgetScrollActions(t *testing.T) {
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	// Actions schedule scrolling after refresh (no immediate option); verify
 	// they are accepted (no SkipAction) and return nil.
@@ -2243,7 +2255,7 @@ func TestWidgetScrollActions(t *testing.T) {
 	}
 	for index, fn := range plainActions {
 		err := fn()
-		if _, ok := errors.AsType[*SkipAction](err); !ok {
+		if _, ok := errors.AsType[*txbinding.SkipAction](err); !ok {
 			t.Errorf("plain action %d error = %v, want *SkipAction", index, err)
 		}
 	}
@@ -2343,7 +2355,7 @@ func TestComposeWidgetsValidationAndFlattening(t *testing.T) {
 }
 
 func TestWidgetComposeInternalAndMountCompose(t *testing.T) {
-	app, _, parent := wtAttach(t, Size{Width: 30, Height: 10})
+	app, _, parent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 	child1 := NewWidget(WithID("one"))
 	child2 := NewWidget(WithID("two"))
 	composer := newWTComposeWidget(ComposeResult{child1, child2}, WithID("composer"))
@@ -2408,7 +2420,7 @@ func TestWidgetComposeInternalAndMountCompose(t *testing.T) {
 }
 
 func TestWidgetMount(t *testing.T) {
-	_, _, parent := wtAttach(t, Size{Width: 30, Height: 10})
+	_, _, parent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 
 	// Mount unattached widget errors.
 	unattached := NewWidget()
@@ -2620,7 +2632,7 @@ func TestWidgetMoveChild(t *testing.T) {
 }
 
 func TestWidgetRecompose(t *testing.T) {
-	_, screen, parent := wtAttach(t, Size{Width: 30, Height: 10})
+	_, screen, parent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 	_ = screen
 	composer := newWTComposeWidget(ComposeResult{NewWidget(WithID("first"))}, WithID("composer"))
 	if err := parent.AddChild(composer); err != nil {
@@ -2672,7 +2684,7 @@ func TestWidgetRecompose(t *testing.T) {
 }
 
 func TestWidgetRemoveAndRemoveChildren(t *testing.T) {
-	app, _, parent := wtAttach(t, Size{Width: 30, Height: 10})
+	app, _, parent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 	a := NewWidget(WithID("a"))
 	b := NewWidget(WithID("b"), WithClasses("remove-me"))
 	c := NewWidget(WithID("c"))
@@ -2734,9 +2746,9 @@ func TestWidgetRemoveAndRemoveChildren(t *testing.T) {
 
 func TestWidgetAwaitMountAndVirtualDOM(t *testing.T) {
 	w := newWTScrollWidget(WithID("virtual"))
-	_ = wtAttachWidget(t, w, Size{Width: 20, Height: 10})
-	w.containerSize = Size{Width: 10, Height: 5}
-	_ = w.SetVirtualSize(Size{Width: 20, Height: 12})
+	_ = wtAttachWidget(t, w, txgeom.Size{Width: 20, Height: 10})
+	w.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = w.SetVirtualSize(txgeom.Size{Width: 20, Height: 12})
 	wtApplyCSS(t, `#virtual { overflow: auto auto; }`, w)
 	w.RefreshScrollbars()
 	virtual := w.VirtualDOM()
@@ -2773,7 +2785,7 @@ func TestWidgetAwaitMountAndVirtualDOM(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestWidgetEnterLeaveFocusBlur(t *testing.T) {
-	_, _, parent := wtAttach(t, Size{Width: 20, Height: 10})
+	_, _, parent := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	child := NewWidget(WithID("child"))
 	if err := parent.AddChild(child); err != nil {
 		t.Fatal(err)
@@ -2784,7 +2796,7 @@ func TestWidgetEnterLeaveFocusBlur(t *testing.T) {
 	if !child.MouseHover() {
 		t.Errorf("OnEnter should set MouseHover")
 	}
-	_ = child.SetHoverStyle(rich.Style{Link: wtStringPtr("#x")})
+	_ = child.SetHoverStyle(richstyle.Style{Link: wtStringPtr("#x")})
 	child.OnLeave(NewLeave(child))
 	if child.MouseHover() {
 		t.Errorf("OnLeave should clear MouseHover")
@@ -2842,7 +2854,7 @@ func TestWidgetEnterLeaveFocusBlur(t *testing.T) {
 }
 
 func TestWidgetMouseBrokerAndClickSelection(t *testing.T) {
-	app, screen, parent := wtAttach(t, Size{Width: 20, Height: 10})
+	app, screen, parent := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	down := NewMouseDown(parent, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil)
 	parent.OnMouseDown(down)
 	if len(app.brokered) != 1 || app.brokered[0] != "mouse.down" {
@@ -2864,8 +2876,8 @@ func TestWidgetMouseBrokerAndClickSelection(t *testing.T) {
 	if err := ws.AddChild(child); err != nil {
 		t.Fatal(err)
 	}
-	screen.regions[ws] = Region{X: 0, Y: 0, Width: 10, Height: 5}
-	screen.regions[child] = Region{X: 1, Y: 1, Width: 3, Height: 1}
+	screen.regions[ws] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
+	screen.regions[child] = txgeom.Region{X: 1, Y: 1, Width: 3, Height: 1}
 
 	child.OnClick(NewClick(child, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil, 1))
 	if len(screen.selectAllCalls) != 0 {
@@ -2900,7 +2912,7 @@ func TestWidgetMouseBrokerAndClickSelection(t *testing.T) {
 }
 
 func TestWidgetKeyHandling(t *testing.T) {
-	_, screen, _ := wtAttach(t, Size{Width: 20, Height: 10})
+	_, screen, _ := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	keyWidget := newWTKeyWidget()
 	if err := screen.AddChild(keyWidget); err != nil {
 		t.Fatal(err)
@@ -2961,7 +2973,7 @@ func TestWidgetKeyHandling(t *testing.T) {
 }
 
 func TestWidgetCheckMessageEnabled(t *testing.T) {
-	_, _, w := wtAttach(t, Size{Width: 20, Height: 10})
+	_, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	down := NewMouseDown(w, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil)
 	scroll := NewMouseScrollDown(w, 0, 0, 0, 0, 0, false, false, false, nil, nil, nil)
 	enter := NewEnter(w)
@@ -3018,7 +3030,7 @@ func TestWidgetCheckMessageEnabled(t *testing.T) {
 }
 
 func TestWidgetNotify(t *testing.T) {
-	app, _, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	w.Notify("hello")
 	note, ok := app.lastNotify()
 	if !ok {
@@ -3063,7 +3075,7 @@ func TestWidgetNotify(t *testing.T) {
 }
 
 func TestWidgetFocusBlurAndMouseCapture(t *testing.T) {
-	app, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	app.autoRun = true
 	w.Focus()
 	if len(screen.focusCalls) != 1 || !widgetSame(screen.focusCalls[0], w) {
@@ -3135,7 +3147,7 @@ func TestWidgetFocusBlurAndMouseCapture(t *testing.T) {
 }
 
 func TestWidgetTooltipAndBorderTitles(t *testing.T) {
-	_, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
+	_, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	if w.Tooltip() != nil {
 		t.Errorf("initial Tooltip = %v, want nil", w.Tooltip())
 	}
@@ -3177,7 +3189,7 @@ func TestWidgetTooltipAndBorderTitles(t *testing.T) {
 		t.Errorf("tab BorderTitle = %q, want %q", got, "a   b")
 	}
 	// rich.Text input.
-	text := rich.NewText("Rich Title")
+	text := richcore.NewText("Rich Title")
 	text.SetStyle("bold")
 	w.SetBorderTitle(text)
 	if got := w.BorderTitle().Plain(); got != "Rich Title" {
@@ -3206,7 +3218,7 @@ func TestWidgetTooltipAndBorderTitles(t *testing.T) {
 }
 
 func TestWidgetPostMessageAndForwardEvent(t *testing.T) {
-	_, _, w := wtAttach(t, Size{Width: 20, Height: 10})
+	_, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	wtDrainMessages(&w.MessagePump)
 	update := NewUpdate(w)
 	if !w.PostMessage(update) {
@@ -3247,7 +3259,7 @@ func TestWidgetPostMessageAndForwardEvent(t *testing.T) {
 
 func TestWidgetOnMountShowHide(t *testing.T) {
 	w := newWTScrollWidget(WithID("mount"))
-	screen := wtAttachWidget(t, w, Size{Width: 20, Height: 10})
+	screen := wtAttachWidget(t, w, txgeom.Size{Width: 20, Height: 10})
 	wtApplyCSS(t, `#mount { overflow-y: scroll; overflow-x: scroll; }`, w)
 	w.OnMount(NewMount())
 	if !w.ShowVerticalScrollbar() || !w.ShowHorizontalScrollbar() {
@@ -3285,7 +3297,7 @@ func TestWidgetOnMountShowHide(t *testing.T) {
 	}
 	// OnMount with hidden overflow does not show scrollbars.
 	hidden := newWTScrollWidget()
-	_ = wtAttachWidget(t, hidden, Size{Width: 20, Height: 10})
+	_ = wtAttachWidget(t, hidden, txgeom.Size{Width: 20, Height: 10})
 	wtApplyCSS(t, `Widget { overflow: hidden hidden; }`, hidden)
 	hidden.OnMount(NewMount())
 	if hidden.ShowVerticalScrollbar() || hidden.ShowHorizontalScrollbar() {
@@ -3294,15 +3306,15 @@ func TestWidgetOnMountShowHide(t *testing.T) {
 }
 
 func TestWidgetRefreshAndDirtyRegions(t *testing.T) {
-	_, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
-	screen.regions[w] = Region{X: 2, Y: 1, Width: 6, Height: 4}
-	w.size = Size{Width: 6, Height: 4}
+	_, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
+	screen.regions[w] = txgeom.Region{X: 2, Y: 1, Width: 6, Height: 4}
+	w.size = txgeom.Size{Width: 6, Height: 4}
 	wtSetInlineStyles(t, w, "padding: 1;")
 	w.setMounted()
 
 	// Refresh with a region translates by the content offset and marks dirty.
-	w.RefreshRegions([]Region{{X: 1, Y: 1, Width: 2, Height: 1}})
-	wantRegion := Region{X: 2, Y: 2, Width: 2, Height: 1}
+	w.RefreshRegions([]txgeom.Region{{X: 1, Y: 1, Width: 2, Height: 1}})
+	wantRegion := txgeom.Region{X: 2, Y: 2, Width: 2, Height: 1}
 	if _, ok := w.dirtyRegions[wantRegion]; !ok {
 		t.Errorf("dirtyRegions = %v, want %+v", w.dirtyRegions, wantRegion)
 	}
@@ -3322,7 +3334,7 @@ func TestWidgetRefreshAndDirtyRegions(t *testing.T) {
 
 	// Refresh without regions marks the outer size region dirty.
 	w.Refresh()
-	outerRegion := Size{Width: 6, Height: 4}.Region()
+	outerRegion := txgeom.Size{Width: 6, Height: 4}.Region()
 	if _, ok := w.dirtyRegions[outerRegion]; !ok {
 		t.Errorf("dirtyRegions after Refresh = %v, want outer region %+v", w.dirtyRegions, outerRegion)
 	}
@@ -3381,7 +3393,7 @@ func TestWidgetRefreshAndDirtyRegions(t *testing.T) {
 }
 
 func TestWidgetCheckRefreshPostsMessages(t *testing.T) {
-	_, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
+	_, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	wtDrainMessages(&screen.MessagePump)
 	wtDrainMessages(&w.MessagePump)
 	w.setMounted()
@@ -3458,7 +3470,7 @@ func TestWidgetCheckRefreshPostsMessages(t *testing.T) {
 }
 
 func TestWidgetMessageLoopExit(t *testing.T) {
-	_, screen, parent := wtAttach(t, Size{Width: 20, Height: 10})
+	_, screen, parent := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	child := NewWidget(WithID("child"))
 	if err := parent.AddChild(child); err != nil {
 		t.Fatal(err)
@@ -3499,23 +3511,23 @@ func TestWidgetMessageLoopExit(t *testing.T) {
 }
 
 func TestWidgetScrollableRegionAndArrangeScrollbars(t *testing.T) {
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
-	region := Region{X: 0, Y: 0, Width: 10, Height: 5}
-	if got := ws.GetScrollableRegion(region); got != (Region{X: 0, Y: 0, Width: 8, Height: 4}) {
+	region := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
+	if got := ws.GetScrollableRegion(region); got != (txgeom.Region{X: 0, Y: 0, Width: 8, Height: 4}) {
 		t.Errorf("GetScrollableRegion both = %+v, want 8x4", got)
 	}
 	placements := ws.ArrangeScrollbars(region)
 	if len(placements) != 3 {
 		t.Fatalf("ArrangeScrollbars both len = %d, want 3", len(placements))
 	}
-	if placements[0].Region != (Region{X: 8, Y: 4, Width: 2, Height: 1}) {
+	if placements[0].Region != (txgeom.Region{X: 8, Y: 4, Width: 2, Height: 1}) {
 		t.Errorf("corner placement = %+v", placements[0])
 	}
-	if placements[1].Region != (Region{X: 8, Y: 0, Width: 2, Height: 4}) {
+	if placements[1].Region != (txgeom.Region{X: 8, Y: 0, Width: 2, Height: 4}) {
 		t.Errorf("vertical placement = %+v", placements[1])
 	}
-	if placements[2].Region != (Region{X: 0, Y: 4, Width: 8, Height: 1}) {
+	if placements[2].Region != (txgeom.Region{X: 0, Y: 4, Width: 8, Height: 1}) {
 		t.Errorf("horizontal placement = %+v", placements[2])
 	}
 	vsb := placements[1].Widget.(*ScrollBar)
@@ -3529,21 +3541,21 @@ func TestWidgetScrollableRegionAndArrangeScrollbars(t *testing.T) {
 
 	// Only vertical scrollbar.
 	_ = ws.SetShowHorizontalScrollbar(false)
-	if got := ws.GetScrollableRegion(region); got != (Region{X: 0, Y: 0, Width: 8, Height: 5}) {
+	if got := ws.GetScrollableRegion(region); got != (txgeom.Region{X: 0, Y: 0, Width: 8, Height: 5}) {
 		t.Errorf("GetScrollableRegion vertical = %+v, want 8x5", got)
 	}
 	placements = ws.ArrangeScrollbars(region)
-	if len(placements) != 1 || placements[0].Region != (Region{X: 8, Y: 0, Width: 2, Height: 5}) {
+	if len(placements) != 1 || placements[0].Region != (txgeom.Region{X: 8, Y: 0, Width: 2, Height: 5}) {
 		t.Errorf("vertical placements = %+v", placements)
 	}
 	// Only horizontal scrollbar.
 	_ = ws.SetShowVerticalScrollbar(false)
 	_ = ws.SetShowHorizontalScrollbar(true)
-	if got := ws.GetScrollableRegion(region); got != (Region{X: 0, Y: 0, Width: 10, Height: 4}) {
+	if got := ws.GetScrollableRegion(region); got != (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 4}) {
 		t.Errorf("GetScrollableRegion horizontal = %+v, want 10x4", got)
 	}
 	placements = ws.ArrangeScrollbars(region)
-	if len(placements) != 1 || placements[0].Region != (Region{X: 0, Y: 4, Width: 10, Height: 1}) {
+	if len(placements) != 1 || placements[0].Region != (txgeom.Region{X: 0, Y: 4, Width: 10, Height: 1}) {
 		t.Errorf("horizontal placements = %+v", placements)
 	}
 	// No scrollbars.
@@ -3556,36 +3568,36 @@ func TestWidgetScrollableRegionAndArrangeScrollbars(t *testing.T) {
 	}
 	// Stable scrollbar gutter reserves space even when hidden.
 	stable := newWTScrollWidget(WithID("stable"))
-	_ = wtAttachWidget(t, stable, Size{Width: 10, Height: 5})
-	stable.containerSize = Size{Width: 10, Height: 5}
-	_ = stable.SetVirtualSize(Size{Width: 5, Height: 5})
+	_ = wtAttachWidget(t, stable, txgeom.Size{Width: 10, Height: 5})
+	stable.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = stable.SetVirtualSize(txgeom.Size{Width: 5, Height: 5})
 	wtApplyCSS(t, `#stable { overflow: auto auto; scrollbar-gutter: stable; }`, stable)
 	stable.RefreshScrollbars()
 	if stable.ShowVerticalScrollbar() || stable.ShowHorizontalScrollbar() {
 		t.Errorf("stable gutter with small content should hide scrollbars")
 	}
-	if got := stable.GetScrollableRegion(region); got != (Region{X: 0, Y: 0, Width: 8, Height: 5}) {
+	if got := stable.GetScrollableRegion(region); got != (txgeom.Region{X: 0, Y: 0, Width: 8, Height: 5}) {
 		t.Errorf("stable GetScrollableRegion = %+v, want 8x5", got)
 	}
 }
 
 func TestWidgetIsMouseOverAndMaximized(t *testing.T) {
-	app, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	if w.IsMouseOver() {
 		t.Errorf("IsMouseOver default = true")
 	}
-	app.mousePosition = Offset{X: 3, Y: 4}
-	screen.widgetsAtPos[Offset{X: 3, Y: 4}] = []any{w}
+	app.mousePosition = txgeom.Offset{X: 3, Y: 4}
+	screen.widgetsAtPos[txgeom.Offset{X: 3, Y: 4}] = []any{w}
 	if !w.IsMouseOver() {
 		t.Errorf("IsMouseOver with widget under mouse = false")
 	}
 	other := NewWidget()
-	screen.widgetsAtPos[Offset{X: 3, Y: 4}] = []any{other}
+	screen.widgetsAtPos[txgeom.Offset{X: 3, Y: 4}] = []any{other}
 	if w.IsMouseOver() {
 		t.Errorf("IsMouseOver with other widget under mouse = true")
 	}
 	screen.active = false
-	screen.widgetsAtPos[Offset{X: 3, Y: 4}] = []any{w}
+	screen.widgetsAtPos[txgeom.Offset{X: 3, Y: 4}] = []any{w}
 	if w.IsMouseOver() {
 		t.Errorf("IsMouseOver on inactive screen = true")
 	}
@@ -3626,7 +3638,7 @@ func TestWidgetIsMouseOverAndMaximized(t *testing.T) {
 }
 
 func TestWidgetCoverAndCommonAncestor(t *testing.T) {
-	app, _, parent := wtAttach(t, Size{Width: 20, Height: 10})
+	app, _, parent := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	cover := NewWidget(WithID("cover"))
 	parent.Cover(cover)
 	if !widgetSame(parent.RenderWidget(), cover) || !widgetSame(parent.CoverWidget(), cover) {
@@ -3671,7 +3683,7 @@ func TestWidgetCoverAndCommonAncestor(t *testing.T) {
 }
 
 func TestWidgetRunActionAndBrokerEvent(t *testing.T) {
-	app, _, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	if err := w.RunAction("scroll_down"); err != nil {
 		t.Errorf("RunAction: %v", err)
 	}
@@ -3699,8 +3711,8 @@ func TestWidgetRunActionAndBrokerEvent(t *testing.T) {
 }
 
 func TestWidgetVisualStyleNotifyAndAppSize(t *testing.T) {
-	app, _, w := wtAttach(t, Size{Width: 20, Height: 10})
-	if got := w.AppSize(); got != (Size{Width: 80, Height: 24}) {
+	app, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
+	if got := w.AppSize(); got != (txgeom.Size{Width: 80, Height: 24}) {
 		t.Errorf("AppSize = %+v, want app size 80x24", got)
 	}
 	_ = app
@@ -3709,7 +3721,7 @@ func TestWidgetVisualStyleNotifyAndAppSize(t *testing.T) {
 	}
 	// NotifyStyleUpdate clears cached styles and visual style.
 	w.visualStyle = &Style{}
-	w.richStyleCache["x"] = [2]rich.Style{}
+	w.richStyleCache["x"] = [2]richstyle.Style{}
 	w.NotifyStyleUpdate()
 	if w.visualStyle != nil {
 		t.Errorf("NotifyStyleUpdate should clear visualStyle")
@@ -3796,83 +3808,83 @@ func TestContainerDefaultsAndCSS(t *testing.T) {
 		factory    func() any
 		cssName    string
 		layout     string
-		width      Unit
-		height     Unit
-		overflowX  Overflow
-		overflowY  Overflow
-		alignH     AlignHorizontal
-		alignV     AlignVertical
+		width      txcssscalar.Unit
+		height     txcssscalar.Unit
+		overflowX  txcsstypes.Overflow
+		overflowY  txcsstypes.Overflow
+		alignH     txcsstypes.AlignHorizontal
+		alignV     txcsstypes.AlignVertical
 		scrollable bool
 	}{
 		{
 			name: "Container", factory: func() any { return NewContainer() }, cssName: "Container",
-			layout: "vertical", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "ScrollableContainer", factory: func() any { return NewScrollableContainer() }, cssName: "ScrollableContainer",
-			layout: "vertical", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowAuto, overflowY: OverflowAuto, scrollable: true,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowAuto, overflowY: txcsstypes.OverflowAuto, scrollable: true,
 		},
 		{
 			name: "Vertical", factory: func() any { return NewVertical() }, cssName: "Vertical",
-			layout: "vertical", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "VerticalGroup", factory: func() any { return NewVerticalGroup() }, cssName: "VerticalGroup",
-			layout: "vertical", width: UnitFraction, height: UnitAuto,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitAuto,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "VerticalScroll", factory: func() any { return NewVerticalScroll() }, cssName: "VerticalScroll",
-			layout: "vertical", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowAuto, scrollable: true,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowAuto, scrollable: true,
 		},
 		{
 			name: "Horizontal", factory: func() any { return NewHorizontal() }, cssName: "Horizontal",
-			layout: "horizontal", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "horizontal", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "HorizontalGroup", factory: func() any { return NewHorizontalGroup() }, cssName: "HorizontalGroup",
-			layout: "horizontal", width: UnitFraction, height: UnitAuto,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "horizontal", width: txcssscalar.UnitFraction, height: txcssscalar.UnitAuto,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "HorizontalScroll", factory: func() any { return NewHorizontalScroll() }, cssName: "HorizontalScroll",
-			layout: "horizontal", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowAuto, overflowY: OverflowHidden, scrollable: true,
+			layout: "horizontal", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowAuto, overflowY: txcsstypes.OverflowHidden, scrollable: true,
 		},
 		{
 			name: "Center", factory: func() any { return NewCenter() }, cssName: "Center",
-			layout: "vertical", width: UnitFraction, height: UnitAuto,
-			overflowX: OverflowHidden, overflowY: OverflowHidden, alignH: AlignHorizontalCenter,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitAuto,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden, alignH: txcsstypes.AlignHorizontalCenter,
 		},
 		{
 			name: "Right", factory: func() any { return NewRight() }, cssName: "Right",
-			layout: "vertical", width: UnitFraction, height: UnitAuto,
-			overflowX: OverflowHidden, overflowY: OverflowHidden, alignH: AlignHorizontalRight,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitAuto,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden, alignH: txcsstypes.AlignHorizontalRight,
 		},
 		{
 			name: "Middle", factory: func() any { return NewMiddle() }, cssName: "Middle",
-			layout: "vertical", width: UnitAuto, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden, alignV: AlignVerticalMiddle,
+			layout: "vertical", width: txcssscalar.UnitAuto, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden, alignV: txcsstypes.AlignVerticalMiddle,
 		},
 		{
 			name: "CenterMiddle", factory: func() any { return NewCenterMiddle() }, cssName: "CenterMiddle",
-			layout: "vertical", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden, alignH: AlignHorizontalCenter, alignV: AlignVerticalMiddle,
+			layout: "vertical", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden, alignH: txcsstypes.AlignHorizontalCenter, alignV: txcsstypes.AlignVerticalMiddle,
 		},
 		{
 			name: "Grid", factory: func() any { return NewGrid() }, cssName: "Grid",
-			layout: "grid", width: UnitFraction, height: UnitFraction,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "grid", width: txcssscalar.UnitFraction, height: txcssscalar.UnitFraction,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 		{
 			name: "ItemGrid", factory: func() any { return NewItemGrid() }, cssName: "ItemGrid",
-			layout: "grid", width: UnitFraction, height: UnitAuto,
-			overflowX: OverflowHidden, overflowY: OverflowHidden,
+			layout: "grid", width: txcssscalar.UnitFraction, height: txcssscalar.UnitAuto,
+			overflowX: txcsstypes.OverflowHidden, overflowY: txcsstypes.OverflowHidden,
 		},
 	}
 
@@ -3928,13 +3940,13 @@ func TestContainerDefaultsAndCSS(t *testing.T) {
 			width := styles.Width()
 			if width == nil || width.Unit != test.width {
 				t.Errorf("width = %+v, want unit %q", width, test.width)
-			} else if test.width == UnitFraction && width.Value != 1 {
+			} else if test.width == txcssscalar.UnitFraction && width.Value != 1 {
 				t.Errorf("width value = %v, want 1", width.Value)
 			}
 			height := styles.Height()
 			if height == nil || height.Unit != test.height {
 				t.Errorf("height = %+v, want unit %q", height, test.height)
-			} else if test.height == UnitFraction && height.Value != 1 {
+			} else if test.height == txcssscalar.UnitFraction && height.Value != 1 {
 				t.Errorf("height value = %v, want 1", height.Value)
 			}
 			if test.alignH != "" {
@@ -4168,7 +4180,7 @@ func TestScrollViewDefaultsAndCSS(t *testing.T) {
 	}
 	wtApplyDefaultCSS(t, view)
 	styles := view.Styles()
-	if styles.OverflowY() != OverflowAuto || styles.OverflowX() != OverflowAuto {
+	if styles.OverflowY() != txcsstypes.OverflowAuto || styles.OverflowX() != txcsstypes.OverflowAuto {
 		t.Errorf("ScrollView overflow = (%q,%q), want auto/auto", styles.OverflowX(), styles.OverflowY())
 	}
 	if got := view.Layout().LayoutName(); got != "vertical" {
@@ -4183,65 +4195,65 @@ func TestScrollViewDefaultsAndCSS(t *testing.T) {
 
 func TestScrollViewContentSizeAndSizeUpdated(t *testing.T) {
 	view := NewScrollView(WithID("view"))
-	screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
-	screen.regions[view] = Region{X: 0, Y: 0, Width: 10, Height: 5}
+	screen := wtAttachWidget(t, view, txgeom.Size{Width: 20, Height: 10})
+	screen.regions[view] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, view)
-	_ = view.SetVirtualSize(Size{Width: 20, Height: 12})
-	if got := view.GetContentWidth(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 10}); got != 20 {
+	_ = view.SetVirtualSize(txgeom.Size{Width: 20, Height: 12})
+	if got := view.GetContentWidth(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 10}); got != 20 {
 		t.Errorf("ScrollView.GetContentWidth = %d, want 20", got)
 	}
-	if got := view.GetContentHeight(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 10}, 10); got != 12 {
+	if got := view.GetContentHeight(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 10}, 10); got != 12 {
 		t.Errorf("ScrollView.GetContentHeight = %d, want 12", got)
 	}
 
 	// SizeUpdated updates sizes, scrollbars and returns whether a resize
 	// event is required.
-	changed := view.SizeUpdated(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12}, Size{Width: 8, Height: 4})
+	changed := view.SizeUpdated(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12}, txgeom.Size{Width: 8, Height: 4})
 	if !changed {
 		t.Errorf("first SizeUpdated = false, want true")
 	}
-	if view.OuterSize() != (Size{Width: 10, Height: 5}) {
+	if view.OuterSize() != (txgeom.Size{Width: 10, Height: 5}) {
 		t.Errorf("OuterSize = %+v, want 10x5", view.OuterSize())
 	}
-	if view.ContainerSize() != (Size{Width: 10, Height: 5}) {
+	if view.ContainerSize() != (txgeom.Size{Width: 10, Height: 5}) {
 		t.Errorf("ContainerSize = %+v, want 10x5", view.ContainerSize())
 	}
 	if !view.ShowVerticalScrollbar() || !view.ShowHorizontalScrollbar() {
 		t.Errorf("SizeUpdated should refresh scrollbars: (%v,%v)", view.ShowVerticalScrollbar(), view.ShowHorizontalScrollbar())
 	}
 	// Repeated identical update returns false.
-	if changed := view.SizeUpdated(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12}, Size{Width: 10, Height: 5}); changed {
+	if changed := view.SizeUpdated(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12}, txgeom.Size{Width: 10, Height: 5}); changed {
 		t.Errorf("unchanged SizeUpdated = true, want false")
 	}
 	// Changing size returns true and updates scrollbar space.
-	if changed := view.SizeUpdated(Size{Width: 12, Height: 6}, Size{Width: 20, Height: 12}, Size{Width: 12, Height: 6}); !changed {
+	if changed := view.SizeUpdated(txgeom.Size{Width: 12, Height: 6}, txgeom.Size{Width: 20, Height: 12}, txgeom.Size{Width: 12, Height: 6}); !changed {
 		t.Errorf("changed SizeUpdated = false, want true")
 	}
-	if view.OuterSize() != (Size{Width: 12, Height: 6}) {
+	if view.OuterSize() != (txgeom.Size{Width: 12, Height: 6}) {
 		t.Errorf("OuterSize after change = %+v, want 12x6", view.OuterSize())
 	}
 
 	// Padding is subtracted from the container size.
 	padded := NewScrollView(WithID("padded"))
-	screen2 := wtAttachWidget(t, padded, Size{Width: 20, Height: 10})
-	screen2.regions[padded] = Region{X: 0, Y: 0, Width: 10, Height: 5}
+	screen2 := wtAttachWidget(t, padded, txgeom.Size{Width: 20, Height: 10})
+	screen2.regions[padded] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, padded)
 	wtSetInlineStyles(t, &padded.Widget, "padding: 1;")
-	_ = padded.SetVirtualSize(Size{Width: 20, Height: 12})
-	padded.SizeUpdated(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12}, Size{Width: 8, Height: 3})
-	if got := padded.ContainerSize(); got != (Size{Width: 8, Height: 3}) {
+	_ = padded.SetVirtualSize(txgeom.Size{Width: 20, Height: 12})
+	padded.SizeUpdated(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12}, txgeom.Size{Width: 8, Height: 3})
+	if got := padded.ContainerSize(); got != (txgeom.Size{Width: 8, Height: 3}) {
 		t.Errorf("padded ContainerSize = %+v, want 8x3", got)
 	}
 }
 
 func TestScrollViewScrollbarsAndScrolling(t *testing.T) {
 	view := NewScrollView(WithID("view"))
-	screen := wtAttachWidget(t, view, Size{Width: 20, Height: 10})
-	screen.regions[view] = Region{X: 0, Y: 0, Width: 10, Height: 5}
+	screen := wtAttachWidget(t, view, txgeom.Size{Width: 20, Height: 10})
+	screen.regions[view] = txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}
 	wtApplyDefaultCSS(t, view)
-	view.size = Size{Width: 10, Height: 5}
-	view.containerSize = Size{Width: 10, Height: 5}
-	_ = view.SetVirtualSize(Size{Width: 20, Height: 12})
+	view.size = txgeom.Size{Width: 10, Height: 5}
+	view.containerSize = txgeom.Size{Width: 10, Height: 5}
+	_ = view.SetVirtualSize(txgeom.Size{Width: 20, Height: 12})
 
 	// OnMount refreshes scrollbars.
 	view.OnMount(NewMount())
@@ -4281,7 +4293,7 @@ func TestScrollViewScrollbarsAndScrolling(t *testing.T) {
 	// Render returns a panel with the offset and vertical scrollbar state.
 	view.SetScroll(wtFloatPtr(1), wtFloatPtr(2))
 	rendered := view.Render()
-	panel, ok := rendered.(*rich.Panel)
+	panel, ok := rendered.(*richpanel.Panel)
 	if !ok {
 		t.Fatalf("ScrollView.Render = %T, want *rich.Panel", rendered)
 	}
@@ -4327,14 +4339,14 @@ func TestScrollViewScrollbarsAndScrolling(t *testing.T) {
 	view.SetDirty()
 	clear(view.dirtyRegions)
 	view.RefreshLine(3)
-	wantLine := Region{X: 0, Y: 1, Width: 20, Height: 1}
+	wantLine := txgeom.Region{X: 0, Y: 1, Width: 20, Height: 1}
 	if _, ok := view.dirtyRegions[wantLine]; !ok {
 		t.Errorf("RefreshLine dirtyRegions = %v, want %+v", view.dirtyRegions, wantLine)
 	}
 	view.SetDirty()
 	clear(view.dirtyRegions)
 	view.RefreshLines(5, 3)
-	wantLines := Region{X: 0, Y: 3, Width: 20, Height: 3}
+	wantLines := txgeom.Region{X: 0, Y: 3, Width: 20, Height: 3}
 	if _, ok := view.dirtyRegions[wantLines]; !ok {
 		t.Errorf("RefreshLines dirtyRegions = %v, want %+v", view.dirtyRegions, wantLines)
 	}
@@ -4342,22 +4354,22 @@ func TestScrollViewScrollbarsAndScrolling(t *testing.T) {
 	view.SetDirty()
 	clear(view.dirtyRegions)
 	view.RefreshLines(4)
-	wantDefault := Region{X: 0, Y: 2, Width: 20, Height: 1}
+	wantDefault := txgeom.Region{X: 0, Y: 2, Width: 20, Height: 1}
 	if _, ok := view.dirtyRegions[wantDefault]; !ok {
 		t.Errorf("RefreshLines default dirtyRegions = %v, want %+v", view.dirtyRegions, wantDefault)
 	}
 	// When the widget is wider than the virtual width, the widget width is used.
-	_ = view.SetVirtualSize(Size{Width: 4, Height: 12})
+	_ = view.SetVirtualSize(txgeom.Size{Width: 4, Height: 12})
 	view.SetDirty()
 	clear(view.dirtyRegions)
 	view.RefreshLine(2)
-	if want := (Region{X: 0, Y: 0, Width: 10, Height: 1}); func() bool { _, ok := view.dirtyRegions[want]; return !ok }() {
+	if want := (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 1}); func() bool { _, ok := view.dirtyRegions[want]; return !ok }() {
 		t.Errorf("RefreshLine narrow content dirtyRegions = %v, want %+v", view.dirtyRegions, want)
 	}
 	view.SetDirty()
 	clear(view.dirtyRegions)
 	view.RefreshLines(2, 2)
-	if want := (Region{X: 0, Y: 0, Width: 10, Height: 2}); func() bool { _, ok := view.dirtyRegions[want]; return !ok }() {
+	if want := (txgeom.Region{X: 0, Y: 0, Width: 10, Height: 2}); func() bool { _, ok := view.dirtyRegions[want]; return !ok }() {
 		t.Errorf("RefreshLines narrow content dirtyRegions = %v, want %+v", view.dirtyRegions, want)
 	}
 }
@@ -4459,14 +4471,14 @@ func (w *wtOverrideWidget) HasRelativeChildrenWidth() bool {
 func (w *wtOverrideWidget) HasRelativeChildrenHeight() bool {
 	return w.hasRelH
 }
-func (w *wtOverrideWidget) GetContentWidth(container Size, viewport Size) int {
+func (w *wtOverrideWidget) GetContentWidth(container txgeom.Size, viewport txgeom.Size) int {
 	return w.contentWidth
 }
-func (w *wtOverrideWidget) GetContentHeight(container Size, viewport Size, width int) int {
+func (w *wtOverrideWidget) GetContentHeight(container txgeom.Size, viewport txgeom.Size, width int) int {
 	return w.contentHeight
 }
 func (w *wtOverrideWidget) GetLoadingWidget() any { return w.loadingWidget }
-func (w *wtOverrideWidget) WatchHoverStyle(previous, current rich.Style) {
+func (w *wtOverrideWidget) WatchHoverStyle(previous, current richstyle.Style) {
 	w.hoverWatched = true
 }
 func (w *wtOverrideWidget) WatchScrollX(oldValue, newValue float64) { w.scrollXWatched = true }
@@ -4579,7 +4591,7 @@ func TestWidgetReflectionAndClassHelpers(t *testing.T) {
 	if base.widgetApp() != nil || base.widgetScreen() != nil {
 		t.Errorf("standalone widgetApp/widgetScreen should be nil")
 	}
-	app, screen, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, screen, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	if !widgetSame(w.widgetApp(), app) || !widgetSame(w.widgetScreen(), screen) {
 		t.Errorf("attached widgetApp/widgetScreen mismatch")
 	}
@@ -4625,7 +4637,7 @@ func TestWidgetReflectionAndClassHelpers(t *testing.T) {
 	}
 
 	// Pseudo class predicates.
-	_, _, pw := wtAttach(t, Size{Width: 20, Height: 10}, WithCanFocus(true))
+	_, _, pw := wtAttach(t, txgeom.Size{Width: 20, Height: 10}, WithCanFocus(true))
 	checks := widgetPseudoClasses()
 	plainNode := NewDOMNode()
 	for name, fn := range checks {
@@ -4725,24 +4737,24 @@ func TestWidgetReflectionAndClassHelpers(t *testing.T) {
 		t.Errorf("empty = %v, want %v", got, pw.IsEmpty())
 	}
 
-	if got := widgetColorFromRich(nil); got != Transparent {
+	if got := widgetColorFromRich(nil); got != txcolor.Transparent {
 		t.Errorf("widgetColorFromRich(nil) = %+v, want Transparent", got)
 	}
-	std := rich.ColorFromANSI(1)
+	std := richcolor.ColorFromANSI(1)
 	if got := widgetColorFromRich(&std); !got.ANSI.Set || got.ANSI.Index != 1 {
 		t.Errorf("widgetColorFromRich(standard) = %+v", got)
 	}
-	def := rich.Color{Type: rich.ColorTypeDefault, Number: -1}
+	def := richcolor.Color{Type: richcolor.ColorTypeDefault, Number: -1}
 	if got := widgetColorFromRich(&def); !got.ANSI.Set || got.ANSI.Index != -1 {
 		t.Errorf("widgetColorFromRich(default) = %+v", got)
 	}
-	rgb := rich.ColorFromRGB(255, 0, 0)
-	if got := widgetColorFromRich(&rgb); got != NewColor(255, 0, 0) {
+	rgb := richcolor.ColorFromRGB(255, 0, 0)
+	if got := widgetColorFromRich(&rgb); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("widgetColorFromRich(rgb) = %+v, want red", got)
 	}
-	eightBit := rich.ColorFromAnsi(100)
+	eightBit := richcolor.ColorFromAnsi(100)
 	triplet := eightBit.GetTruecolor(nil, true)
-	wantEight := NewColor(int(triplet.Red), int(triplet.Green), int(triplet.Blue))
+	wantEight := txcolor.NewColor(int(triplet.Red), int(triplet.Green), int(triplet.Blue))
 	if got := widgetColorFromRich(&eightBit); got != wantEight {
 		t.Errorf("widgetColorFromRich(8bit) = %+v, want %+v", got, wantEight)
 	}
@@ -4818,12 +4830,12 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	b.SetDisplay(true)
 
 	solo := NewWidget()
-	if got := solo.ContainerViewport(); got != (Region{}) {
+	if got := solo.ContainerViewport(); got != (txgeom.Region{}) {
 		t.Errorf("standalone ContainerViewport = %+v, want zero region", got)
 	}
-	screen := wtAttachWidget(t, parent, Size{Width: 40, Height: 20})
-	screen.regions[parent] = Region{X: 1, Y: 2, Width: 10, Height: 6}
-	if got := a.ContainerViewport(); got != (Region{X: 1, Y: 2, Width: 10, Height: 6}) {
+	screen := wtAttachWidget(t, parent, txgeom.Size{Width: 40, Height: 20})
+	screen.regions[parent] = txgeom.Region{X: 1, Y: 2, Width: 10, Height: 6}
+	if got := a.ContainerViewport(); got != (txgeom.Region{X: 1, Y: 2, Width: 10, Height: 6}) {
 		t.Errorf("child ContainerViewport = %+v, want parent region", got)
 	}
 
@@ -4833,19 +4845,19 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 		t.Fatal(err)
 	}
 	scrollParent.SetScroll(wtFloatPtr(3), wtFloatPtr(4))
-	if got := child.ContainerScrollOffset(); got != (Offset{X: 3, Y: 4}) {
+	if got := child.ContainerScrollOffset(); got != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("ContainerScrollOffset = %+v, want (3,4)", got)
 	}
-	if got := solo.ContainerScrollOffset(); got != (Offset{}) {
+	if got := solo.ContainerScrollOffset(); got != (txgeom.Offset{}) {
 		t.Errorf("standalone ContainerScrollOffset = %+v, want zero", got)
 	}
 
 	onScreen := NewWidget()
-	onScreenWidget := wtAttachWidget(t, onScreen, Size{Width: 20, Height: 10})
+	onScreenWidget := wtAttachWidget(t, onScreen, txgeom.Size{Width: 20, Height: 10})
 	if onScreen.IsOnScreen() {
 		t.Errorf("IsOnScreen should be false before region exists")
 	}
-	onScreenWidget.regions[onScreen] = Region{X: 0, Y: 0, Width: 5, Height: 5}
+	onScreenWidget.regions[onScreen] = txgeom.Region{X: 0, Y: 0, Width: 5, Height: 5}
 	if !onScreen.IsOnScreen() {
 		t.Errorf("IsOnScreen should be true once region exists")
 	}
@@ -4858,8 +4870,8 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	if err := scrollingParent.AddChild(scrollingChild); err != nil {
 		t.Fatal(err)
 	}
-	scrollingParent.containerSize = Size{Width: 10, Height: 10}
-	_ = scrollingParent.SetVirtualSize(Size{Width: 30, Height: 30})
+	scrollingParent.containerSize = txgeom.Size{Width: 10, Height: 10}
+	_ = scrollingParent.SetVirtualSize(txgeom.Size{Width: 30, Height: 30})
 	scrollingParent.SetScroll(wtFloatPtr(0), wtFloatPtr(0))
 	_ = scrollingParent.SetScrollTargetX(2)
 	if !scrollingChild.IsScrolling() {
@@ -4880,7 +4892,7 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 	GetTime = originalGetTime
 
 	// Scrollbar refresh and grab helpers.
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	ws.RefreshVerticalScrollbar()
 	ws.RefreshHorizontalScrollbar()
@@ -4890,13 +4902,13 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 		t.Errorf("fresh scrollbars should not be grabbed")
 	}
 	if vsb, ok := ws.VerticalScrollbar().(*ScrollBar); ok && vsb != nil {
-		_ = vsb.SetGrabbed(&Offset{X: 0, Y: 1})
+		_ = vsb.SetGrabbed(&txgeom.Offset{X: 0, Y: 1})
 		if !ws.IsVerticalScrollbarGrabbed() {
 			t.Errorf("vertical scrollbar should report grabbed")
 		}
 	}
 	if hsb, ok := ws.HorizontalScrollbar().(*ScrollBar); ok && hsb != nil {
-		_ = hsb.SetGrabbed(&Offset{X: 1, Y: 0})
+		_ = hsb.SetGrabbed(&txgeom.Offset{X: 1, Y: 0})
 		if !ws.IsHorizontalScrollbarGrabbed() {
 			t.Errorf("horizontal scrollbar should report grabbed")
 		}
@@ -4921,13 +4933,13 @@ func TestWidgetSiblingsViewportAndScrollingHelpers(t *testing.T) {
 
 func TestWidgetVisualStyleStyleAndChildren(t *testing.T) {
 	w := NewWidget(WithID("vs"))
-	wtAttachWidget(t, w, Size{Width: 30, Height: 10})
+	wtAttachWidget(t, w, txgeom.Size{Width: 30, Height: 10})
 	wtApplyCSS(t, `#vs { background: #102030; color: #00ff00; text-style: bold; }`, w)
 	visual := w.GetVisualStyle()
-	if visual.Background == nil || *visual.Background != NewColor(16, 32, 48) {
+	if visual.Background == nil || *visual.Background != txcolor.NewColor(16, 32, 48) {
 		t.Errorf("GetVisualStyle background = %v, want #102030", visual.Background)
 	}
-	if visual.Foreground == nil || *visual.Foreground != NewColor(0, 255, 0) {
+	if visual.Foreground == nil || *visual.Foreground != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("GetVisualStyle foreground = %v, want green", visual.Foreground)
 	}
 	if visual.Bold == nil || !*visual.Bold {
@@ -4954,20 +4966,20 @@ func TestWidgetVisualStyleStyleAndChildren(t *testing.T) {
 	}
 
 	comp := newWTCompWidget(WithID("comp"))
-	wtAttachWidget(t, comp, Size{Width: 30, Height: 10})
+	wtAttachWidget(t, comp, txgeom.Size{Width: 30, Height: 10})
 	wtApplyCSS(t, `.wt--label { color: #ff0000; background: #0000ff; }`, comp)
 	compVisual := comp.GetVisualStyle("wt--label")
-	if compVisual.Foreground == nil || *compVisual.Foreground != NewColor(255, 0, 0) {
+	if compVisual.Foreground == nil || *compVisual.Foreground != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("component foreground = %v, want red", compVisual.Foreground)
 	}
-	if compVisual.Background == nil || *compVisual.Background != NewColor(0, 0, 255) {
+	if compVisual.Background == nil || *compVisual.Background != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("component background = %v, want blue", compVisual.Background)
 	}
 	partial := comp.GetVisualStylePartial("wt--label")
-	if partial.Foreground == nil || *partial.Foreground != NewColor(255, 0, 0) {
+	if partial.Foreground == nil || *partial.Foreground != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("component partial foreground = %v, want red", partial.Foreground)
 	}
-	if got := comp.GetStyle(".wt--label"); got.Foreground == nil || *got.Foreground != NewColor(255, 0, 0) {
+	if got := comp.GetStyle(".wt--label"); got.Foreground == nil || *got.Foreground != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("GetStyle(.wt--label) = %+v, want red foreground", got)
 	}
 	wtExpectPanic(t, "GetStyle(missing component)", func() {
@@ -5092,10 +5104,10 @@ func TestWidgetOverrideDispatchAndBaseDefaults(t *testing.T) {
 	if got := ow.callHasRelativeChildrenHeight(); got != true {
 		t.Errorf("override HasRelativeChildrenHeight = %v, want true", got)
 	}
-	if got := ow.callGetContentWidth(Size{Width: 20, Height: 5}, Size{Width: 20, Height: 5}); got != 12 {
+	if got := ow.callGetContentWidth(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{Width: 20, Height: 5}); got != 12 {
 		t.Errorf("override GetContentWidth = %d, want 12", got)
 	}
-	if got := ow.callGetContentHeight(Size{Width: 20, Height: 5}, Size{Width: 20, Height: 5}, 10); got != 7 {
+	if got := ow.callGetContentHeight(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{Width: 20, Height: 5}, 10); got != 7 {
 		t.Errorf("override GetContentHeight = %d, want 7", got)
 	}
 	ow.callPreRender()
@@ -5116,7 +5128,7 @@ func TestWidgetOverrideDispatchAndBaseDefaults(t *testing.T) {
 	}
 
 	// Watcher and validator dispatch through subclass overrides.
-	ow.dispatchWatchHoverStyle(rich.NullStyle(), rich.NullStyle())
+	ow.dispatchWatchHoverStyle(richstyle.NullStyle(), richstyle.NullStyle())
 	ow.dispatchWatchScrollX(0, 1)
 	ow.dispatchWatchScrollY(0, 1)
 	ow.dispatchWatchHasFocus(true)
@@ -5180,7 +5192,7 @@ func TestWidgetOverrideDispatchAndBaseDefaults(t *testing.T) {
 	if got := base.callGetLoadingWidget(); got != nil {
 		t.Errorf("base callGetLoadingWidget = %v, want nil", got)
 	}
-	base.dispatchWatchHoverStyle(rich.NullStyle(), rich.NullStyle())
+	base.dispatchWatchHoverStyle(richstyle.NullStyle(), richstyle.NullStyle())
 	base.dispatchWatchScrollX(0, 0)
 	base.dispatchWatchScrollY(0, 0)
 	base.dispatchWatchHasFocus(true)
@@ -5199,11 +5211,11 @@ func TestWidgetOverrideDispatchAndBaseDefaults(t *testing.T) {
 	}
 
 	rw := newWTRenderWidget("hello")
-	wtAttachWidget(t, rw, Size{Width: 20, Height: 5})
-	if got := rw.callGetContentWidth(Size{Width: 20, Height: 5}, Size{Width: 20, Height: 5}); got != 5 {
+	wtAttachWidget(t, rw, txgeom.Size{Width: 20, Height: 5})
+	if got := rw.callGetContentWidth(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{Width: 20, Height: 5}); got != 5 {
 		t.Errorf("fallback callGetContentWidth = %d, want 5", got)
 	}
-	if got := rw.callGetContentHeight(Size{Width: 20, Height: 5}, Size{Width: 20, Height: 5}, 20); got != 1 {
+	if got := rw.callGetContentHeight(txgeom.Size{Width: 20, Height: 5}, txgeom.Size{Width: 20, Height: 5}, 20); got != 1 {
 		t.Errorf("fallback callGetContentHeight = %d, want 1", got)
 	}
 }
@@ -5211,15 +5223,15 @@ func TestWidgetOverrideDispatchAndBaseDefaults(t *testing.T) {
 func TestWidgetBaseRenderSizeUpdatedAndArrange(t *testing.T) {
 	base := NewWidget(WithID("base"))
 	rendered := base.Render()
-	if _, ok := rendered.(*rich.Text); !ok {
+	if _, ok := rendered.(*richcore.Text); !ok {
 		t.Errorf("base Render = %T, want *rich.Text", rendered)
 	}
-	srAny := base.PostRender("hello", rich.NullStyle())
+	srAny := base.PostRender("hello", richstyle.NullStyle())
 	sr, ok := srAny.(*styledRenderable)
 	if !ok {
 		t.Fatalf("PostRender = %T, want *styledRenderable", srAny)
 	}
-	console := rich.NewConsole()
+	console := richconsole.NewConsole()
 	measurement := sr.Measure(console, console.Options())
 	if measurement.Minimum <= 0 || measurement.Maximum < measurement.Minimum {
 		t.Errorf("styledRenderable.Measure = %+v", measurement)
@@ -5235,7 +5247,7 @@ func TestWidgetBaseRenderSizeUpdatedAndArrange(t *testing.T) {
 	if got := base.RenderStr(*content); got == nil || got.Plain() != content.Plain() {
 		t.Errorf("RenderStr(Content) = %v", got)
 	}
-	if got := base.RenderStr(rich.NewText("rich")); got == nil || got.Plain() != "rich" {
+	if got := base.RenderStr(richcore.NewText("rich")); got == nil || got.Plain() != "rich" {
 		t.Errorf("RenderStr(*rich.Text) = %v", got)
 	}
 	if got := base.RenderStr("[bold]markup[/]"); got == nil || got.Plain() != "markup" {
@@ -5253,54 +5265,54 @@ func TestWidgetBaseRenderSizeUpdatedAndArrange(t *testing.T) {
 		t.Errorf("container Render = %T, want *Blank", got)
 	}
 	keyline := NewVertical(WithID("keyline"))
-	wtAttachWidget(t, keyline, Size{Width: 20, Height: 10})
+	wtAttachWidget(t, keyline, txgeom.Size{Width: 20, Height: 10})
 	wtApplyCSS(t, `#keyline { layout: vertical; keyline: thin red; width: 10; height: 5; }`, keyline)
-	keyline.size = Size{Width: 10, Height: 5}
+	keyline.size = txgeom.Size{Width: 10, Height: 5}
 	if got := keyline.Render(); got == nil {
 		t.Errorf("keyline Render = nil")
-	} else if _, ok := got.(*StripRenderable); !ok {
+	} else if _, ok := got.(*txrender.StripRenderable); !ok {
 		t.Errorf("keyline Render = %T, want *StripRenderable", got)
 	}
 
 	su := NewWidget()
-	if !su.SizeUpdated(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 10}, Size{Width: 10, Height: 5}) {
+	if !su.SizeUpdated(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 10, Height: 5}) {
 		t.Errorf("SizeUpdated first call should report change")
 	}
-	if su.OuterSize() != (Size{Width: 10, Height: 5}) || su.VirtualSize() != (Size{Width: 20, Height: 10}) || su.ContainerSize() != (Size{Width: 10, Height: 5}) {
+	if su.OuterSize() != (txgeom.Size{Width: 10, Height: 5}) || su.VirtualSize() != (txgeom.Size{Width: 20, Height: 10}) || su.ContainerSize() != (txgeom.Size{Width: 10, Height: 5}) {
 		t.Errorf("SizeUpdated state = outer %+v virtual %+v container %+v", su.OuterSize(), su.VirtualSize(), su.ContainerSize())
 	}
-	if su.SizeUpdated(Size{Width: 10, Height: 5}, Size{Width: 20, Height: 10}, Size{Width: 10, Height: 5}) {
+	if su.SizeUpdated(txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 10}, txgeom.Size{Width: 10, Height: 5}) {
 		t.Errorf("SizeUpdated same values should report no change")
 	}
-	if !su.SizeUpdated(Size{Width: 11, Height: 5}, Size{Width: 25, Height: 12}, Size{Width: 11, Height: 5}, false) {
+	if !su.SizeUpdated(txgeom.Size{Width: 11, Height: 5}, txgeom.Size{Width: 25, Height: 12}, txgeom.Size{Width: 11, Height: 5}, false) {
 		t.Errorf("SizeUpdated layout=false should report change")
 	}
-	if su.VirtualSize() != (Size{Width: 25, Height: 12}) {
+	if su.VirtualSize() != (txgeom.Size{Width: 25, Height: 12}) {
 		t.Errorf("SizeUpdated layout=false virtualSize = %+v", su.VirtualSize())
 	}
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
-	if !ws.SizeUpdated(Size{Width: 12, Height: 6}, Size{Width: 22, Height: 14}, Size{Width: 12, Height: 6}) {
+	if !ws.SizeUpdated(txgeom.Size{Width: 12, Height: 6}, txgeom.Size{Width: 22, Height: 14}, txgeom.Size{Width: 12, Height: 6}) {
 		t.Errorf("scrollable SizeUpdated should report change")
 	}
 
 	arrangeParent := NewVertical(WithID("arrange"))
-	wtAttachWidget(t, arrangeParent, Size{Width: 30, Height: 10})
+	wtAttachWidget(t, arrangeParent, txgeom.Size{Width: 30, Height: 10})
 	wtApplyDefaultCSS(t, arrangeParent)
 	child := NewWidget(WithID("achild"))
 	if err := arrangeParent.AddChild(child); err != nil {
 		t.Fatal(err)
 	}
-	arrangeParent.size = Size{Width: 30, Height: 10}
-	arrangeParent.containerSize = Size{Width: 30, Height: 10}
-	first := arrangeParent.Arrange(Size{Width: 30, Height: 10}, true)
-	second := arrangeParent.Arrange(Size{Width: 30, Height: 10}, true)
+	arrangeParent.size = txgeom.Size{Width: 30, Height: 10}
+	arrangeParent.containerSize = txgeom.Size{Width: 30, Height: 10}
+	first := arrangeParent.Arrange(txgeom.Size{Width: 30, Height: 10}, true)
+	second := arrangeParent.Arrange(txgeom.Size{Width: 30, Height: 10}, true)
 	if len(first.Placements) != len(second.Placements) {
 		t.Errorf("cached Arrange mismatch: %d vs %d", len(first.Placements), len(second.Placements))
 	}
 	arrangeParent.ClearArrangementCache()
-	_ = arrangeParent.Arrange(Size{Width: 30, Height: 10}, false)
-	if got := (&Widget{}).Arrange(Size{Width: 1, Height: 1}, true); len(got.Placements) != 0 {
+	_ = arrangeParent.Arrange(txgeom.Size{Width: 30, Height: 10}, false)
+	if got := (&Widget{}).Arrange(txgeom.Size{Width: 1, Height: 1}, true); len(got.Placements) != 0 {
 		t.Errorf("uninitialized Widget.Arrange = %+v, want empty", got)
 	}
 
@@ -5316,7 +5328,7 @@ func TestWidgetBaseRenderSizeUpdatedAndArrange(t *testing.T) {
 
 func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	completed := false
-	spacing := Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}
+	spacing := txgeom.Spacing{Top: 1, Right: 2, Bottom: 3, Left: 4}
 	config := applyScrollOptions([]ScrollOption{
 		WithScrollAnimate(false),
 		WithScrollSpeed(10),
@@ -5324,7 +5336,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 		WithScrollEasing("linear"),
 		WithScrollForce(true),
 		WithScrollOnComplete(func() { completed = true }),
-		WithScrollLevel(AnimationLevelFull),
+		WithScrollLevel(txcontracts.AnimationLevelFull),
 		WithScrollImmediate(true),
 		WithScrollReleaseAnchor(false),
 		WithScrollXAxis(false),
@@ -5338,7 +5350,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	if config.animate || config.speed == nil || *config.speed != 10 || config.duration == nil || *config.duration != 0.5 {
 		t.Errorf("scroll config basic = %+v", config)
 	}
-	if config.easing != "linear" || !config.force || config.onComplete == nil || config.level != AnimationLevelFull {
+	if config.easing != "linear" || !config.force || config.onComplete == nil || config.level != txcontracts.AnimationLevelFull {
 		t.Errorf("scroll config options = %+v", config)
 	}
 	if !config.immediate || config.releaseAnchor || config.xAxis || config.yAxis || !config.center || !config.top || config.originVisible {
@@ -5358,7 +5370,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	if err := plain.StopAnimation("scroll_x"); err != nil {
 		t.Errorf("StopAnimation without app = %v", err)
 	}
-	app, _, w := wtAttach(t, Size{Width: 20, Height: 10})
+	app, _, w := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	app.animator = nil
 	w.Animate("scroll_x", 5.0)
 	if err := w.StopAnimation("scroll_x"); err != nil {
@@ -5375,7 +5387,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	if got := w.animatorBinding(animator); got == nil {
 		t.Errorf("animatorBinding(animator) second call = nil")
 	}
-	w.Animate("scroll_x", 5.0, WithAnimateDuration(0.5))
+	w.Animate("scroll_x", 5.0, txcss.WithAnimateDuration(0.5))
 	if !animator.IsBeingAnimated(w, "scroll_x") {
 		t.Errorf("Animate did not start animation")
 	}
@@ -5395,7 +5407,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	animator.Stop()
 
 	// Animated scroll through scrollToInternal with immediate=true.
-	_, ws := newWTScrollable(t, Region{X: 0, Y: 0, Width: 10, Height: 5}, Size{Width: 10, Height: 5}, Size{Width: 20, Height: 12})
+	_, ws := newWTScrollable(t, txgeom.Region{X: 0, Y: 0, Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 20, Height: 12})
 	ws.RefreshScrollbars()
 	wsApp := ws.App()
 	if appImpl, ok := wsApp.(*wtApp); ok {
@@ -5453,8 +5465,8 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	}
 	plain.OnScrollTo(nil)
 	ws.OnScrollTo(nil)
-	ws.OnScrollToRegion(NewScrollToRegion(Region{X: 0, Y: 0, Width: 3, Height: 2}))
-	plain.OnScrollToRegion(NewScrollToRegion(Region{X: 0, Y: 0, Width: 3, Height: 2}))
+	ws.OnScrollToRegion(NewScrollToRegion(txgeom.Region{X: 0, Y: 0, Width: 3, Height: 2}))
+	plain.OnScrollToRegion(NewScrollToRegion(txgeom.Region{X: 0, Y: 0, Width: 3, Height: 2}))
 	ws.OnScrollToRegion(nil)
 	pruned := NewWidget()
 	pruned.OnPrune(NewPrune())
@@ -5471,7 +5483,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	wtDrainMessages(&ws.MessagePump)
 
 	// WatchDisabled with hover/focus, nil app mouseOver, and unrelated focus.
-	dApp, dScreen, dw := wtAttach(t, Size{Width: 20, Height: 10})
+	dApp, dScreen, dw := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	dApp.mouseOver = NewWidget()
 	_ = dw.SetMouseHover(true)
 	dScreen.Focused = dw
@@ -5491,7 +5503,7 @@ func TestWidgetScrollOptionsAnimationAndMessages(t *testing.T) {
 	}
 	_ = dw.SetDisabled(false)
 
-	app2, screen2, dw2 := wtAttach(t, Size{Width: 20, Height: 10})
+	app2, screen2, dw2 := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	app2.mouseOver = nil
 	_ = dw2.SetMouseHover(true)
 	screen2.Focused = NewWidget()
@@ -5641,7 +5653,7 @@ func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 		NewWidget().handleException(errors.New("boom"))
 	})
 	Debug = originalDebug
-	hApp, _, hw := wtAttach(t, Size{Width: 20, Height: 10})
+	hApp, _, hw := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	hw.handleException(errors.New("handled"))
 	foundHandled := false
 	for _, handled := range hApp.handledErrors() {
@@ -5654,7 +5666,7 @@ func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 	}
 
 	NewWidget().PostRegister(nil)
-	pApp, _, pw := wtAttach(t, Size{Width: 20, Height: 10})
+	pApp, _, pw := wtAttach(t, txgeom.Size{Width: 20, Height: 10})
 	pApp.Stylesheet = NewStylesheet()
 	pw.PostRegister(pApp)
 	pApp.Stylesheet = "not a stylesheet"
@@ -5665,7 +5677,7 @@ func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 	Debug = originalDebug
 
 	comp := newWTCompWidget(WithID("comp"))
-	wtAttachWidget(t, comp, Size{Width: 30, Height: 10})
+	wtAttachWidget(t, comp, txgeom.Size{Width: 30, Height: 10})
 	wtApplyCSS(t, `.wt--label { color: #ff0000; background: #0000ff; text-opacity: 0.5; }`, comp)
 	full := comp.GetComponentRichStyle("wt--label")
 	if full.Bgcolor == nil {
@@ -5681,10 +5693,10 @@ func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 	if got, err := comp.GetComponentRichStyleNames([]string{"missing"}, false); err == nil || !got.IsNull() {
 		t.Errorf("GetComponentRichStyleNames missing = (%+v,%v)", got, err)
 	}
-	if got, err := comp.GetComponentRichStyleNames([]string{"missing"}, false, rich.NullStyle()); err != nil || !got.IsNull() {
+	if got, err := comp.GetComponentRichStyleNames([]string{"missing"}, false, richstyle.NullStyle()); err != nil || !got.IsNull() {
 		t.Errorf("GetComponentRichStyleNames missing default = (%+v,%v)", got, err)
 	}
-	if got := comp.GetComponentRichStylePartial("missing", rich.NullStyle()); !got.IsNull() {
+	if got := comp.GetComponentRichStylePartial("missing", richstyle.NullStyle()); !got.IsNull() {
 		t.Errorf("GetComponentRichStylePartial missing default = %+v", got)
 	}
 	wtExpectPanic(t, "GetComponentRichStylePartial missing panic", func() {
@@ -5693,7 +5705,7 @@ func TestWidgetNewCheckedInitAndMiscHooks(t *testing.T) {
 }
 
 func TestWidgetMountPositionalAndRemovalSelectors(t *testing.T) {
-	_, _, parent := wtAttach(t, Size{Width: 30, Height: 10})
+	_, _, parent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 	parent.SetClosing(true)
 	if await, err := parent.Mount([]any{NewWidget(WithID("closed"))}); err != nil || await == nil || len(await.Widgets) != 0 {
 		t.Errorf("Mount on closing = (%v,%v)", await, err)
@@ -5739,7 +5751,7 @@ func TestWidgetMountPositionalAndRemovalSelectors(t *testing.T) {
 		t.Errorf("MountCompose invalid result should error")
 	}
 
-	_, _, selParent := wtAttach(t, Size{Width: 30, Height: 10})
+	_, _, selParent := wtAttach(t, txgeom.Size{Width: 30, Height: 10})
 	c1 := NewWidget()
 	c2 := newWTScrollWidget()
 	c3 := NewWidget()
@@ -5775,17 +5787,17 @@ func TestWidgetSelectionLookup(t *testing.T) {
 	if got := w.TextSelection(); got != nil {
 		t.Errorf("TextSelection with nil Selections = %v, want nil", got)
 	}
-	selection := Selection{Start: &Offset{X: 1, Y: 2}, End: &Offset{X: 3, Y: 4}}
-	screen.Selections = map[any]Selection{w: selection}
-	if got := w.TextSelection(); got == nil || got.Start == nil || *got.Start != (Offset{X: 1, Y: 2}) {
+	selection := txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 2}, End: &txgeom.Offset{X: 3, Y: 4}}
+	screen.Selections = map[any]txselection.Selection{w: selection}
+	if got := w.TextSelection(); got == nil || got.Start == nil || *got.Start != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("TextSelection widget key = %+v", got)
 	}
 	// Lookup via the DOM node key.
-	screen.Selections = map[any]Selection{&w.DOMNode: selection}
+	screen.Selections = map[any]txselection.Selection{&w.DOMNode: selection}
 	if got := w.TextSelection(); got == nil || got.Start == nil {
 		t.Errorf("TextSelection DOMNode key = %+v", got)
 	}
-	screen.Selections = map[any]Selection{}
+	screen.Selections = map[any]txselection.Selection{}
 	if got := w.TextSelection(); got != nil {
 		t.Errorf("TextSelection empty map = %v, want nil", got)
 	}

@@ -3,23 +3,26 @@ package css
 // This file is a faithful Go port of textual/css/_help_renderables.py.
 //
 // Python's renderables implement rich's __rich_console__ protocol. The Go
-// equivalents implement rich.Renderable (Render(console, options) []Segment).
+// equivalents implement richcore.Renderable (Render(console, options) []Segment).
 // rich's Tree, Panel and Syntax widgets are not part of go-rich yet, so
 // HelpText renders a small tree-like layout directly (see HelpText.Render).
 
 import (
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 )
 
 // helpHighlighter highlights repr-like content in help text (Python's
 // _highlighter = ReprHighlighter()).
-var helpHighlighter = rich.NewReprHighlighter()
+var helpHighlighter = richcore.NewReprHighlighter()
 
 // helpGuideStyle is the dim style used for tree guides.
-var helpGuideStyle = func() *rich.Style {
-	style, err := rich.ParseStyle("dim")
+var helpGuideStyle = func() *richstyle.Style {
+	style, err := richstyle.ParseStyle("dim")
 	if err != nil {
 		return nil
 	}
@@ -27,13 +30,13 @@ var helpGuideStyle = func() *rich.Style {
 }()
 
 // helpDefaultConsole is used when a renderable is rendered without a console.
-var helpDefaultConsole = rich.NewConsole(
-	rich.WithWidth(80),
-	rich.WithNoColor(true),
+var helpDefaultConsole = richconsole.NewConsole(
+	richconsole.WithWidth(80),
+	richconsole.WithNoColor(true),
 )
 
 // helpConsole returns console, or a default 80-column console when nil.
-func HelpConsole(console *rich.Console) *rich.Console {
+func HelpConsole(console richcore.Console) richcore.Console {
 	if console == nil {
 		return helpDefaultConsole
 	}
@@ -41,7 +44,7 @@ func HelpConsole(console *rich.Console) *rich.Console {
 }
 
 // helpNormalizeOptions fills in a sensible width for zero-value options.
-func HelpNormalizeOptions(console *rich.Console, options rich.ConsoleOptions) rich.ConsoleOptions {
+func HelpNormalizeOptions(console richcore.Console, options richgeometry.ConsoleOptions) richgeometry.ConsoleOptions {
 	if options.MaxWidth <= 0 {
 		options.MaxWidth = console.Width()
 		if options.MaxWidth <= 0 {
@@ -59,19 +62,19 @@ func HelpNormalizeOptions(console *rich.Console, options rich.ConsoleOptions) ri
 
 // helpMarkupAndHighlight highlights and renders markup in a string of text,
 // returning a styled Text object (Python's _markup_and_highlight).
-func HelpMarkupAndHighlight(text string) *rich.Text {
-	rendered, err := rich.RenderMarkup(text, "", true, "")
+func HelpMarkupAndHighlight(text string) *richcore.Text {
+	rendered, err := richcore.RenderMarkup(text, "", true, "")
 	if err != nil {
 		// Internal help markup is always valid; fall back to plain text rather
 		// than panicking like Python's rich would.
-		return rich.NewText(text)
+		return richcore.NewText(text)
 	}
 	helpHighlighter.Highlight(rendered)
 	return rendered
 }
 
 // helpRenderText renders a rich Text to segments using console and options.
-func helpRenderText(console *rich.Console, options rich.ConsoleOptions, text *rich.Text) []rich.Segment {
+func helpRenderText(console richcore.Console, options richgeometry.ConsoleOptions, text *richcore.Text) []richcore.Segment {
 	console = HelpConsole(console)
 	options = HelpNormalizeOptions(console, options)
 	return console.Render(text, &options)
@@ -79,14 +82,14 @@ func helpRenderText(console *rich.Console, options rich.ConsoleOptions, text *ri
 
 // helpRenderLines renders a rich Text into lines, wrapped to width (Python's
 // Console.render_lines). Each line ends with a newline segment.
-func helpRenderLines(console *rich.Console, options rich.ConsoleOptions, text *rich.Text) [][]rich.Segment {
+func helpRenderLines(console richcore.Console, options richgeometry.ConsoleOptions, text *richcore.Text) [][]richcore.Segment {
 	console = HelpConsole(console)
 	options = HelpNormalizeOptions(console, options)
 	return console.RenderLines(
 		text,
 		&options,
-		rich.WithRenderLinesPad(false),
-		rich.WithRenderLinesNewLines(true),
+		richcore.WithRenderLinesPad(false),
+		richcore.WithRenderLinesNewLines(true),
 	)
 }
 
@@ -102,8 +105,8 @@ func NewExample(markup string) *Example {
 	return &Example{Markup: markup}
 }
 
-// Render implements rich.Renderable (Python's Example.__rich_console__).
-func (e Example) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's Example.__rich_console__).
+func (e Example) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	text := HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + e.Markup + "[/]")
 	return helpRenderText(console, options, text)
 }
@@ -126,8 +129,8 @@ func NewBullet(markup string, examples ...Example) *Bullet {
 	return &Bullet{Markup: markup, Examples: examples}
 }
 
-// Render implements rich.Renderable (Python's Bullet.__rich_console__).
-func (b Bullet) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's Bullet.__rich_console__).
+func (b Bullet) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	segments := helpRenderText(console, options, HelpMarkupAndHighlight(b.Markup))
 	for _, example := range b.Examples {
 		segments = append(segments, example.Render(console, options)...)
@@ -163,22 +166,22 @@ func (h *HelpText) String() string {
 	return h.Summary
 }
 
-// Render implements rich.Renderable (Python's HelpText.__rich_console__).
+// Render implements richcore.Renderable (Python's HelpText.__rich_console__).
 //
 // Python builds a rich.tree.Tree with the summary as a "[b blue]" label and
 // the bullets as children, using a dim guide style. go-rich does not yet
 // provide Tree, so this method produces the equivalent tree layout directly:
 // the summary line, then each bullet prefixed with a "├── " / "└── " guide and
 // its examples on continuation lines.
-func (h *HelpText) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (h *HelpText) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	if h == nil {
 		return nil
 	}
 	console = HelpConsole(console)
 	options = HelpNormalizeOptions(console, options)
 
-	var segments []rich.Segment
-	appendLines := func(lines [][]rich.Segment, firstPrefix, restPrefix []rich.Segment) {
+	var segments []richcore.Segment
+	appendLines := func(lines [][]richcore.Segment, firstPrefix, restPrefix []richcore.Segment) {
 		for index, line := range lines {
 			if index == 0 {
 				segments = append(segments, firstPrefix...)
@@ -206,8 +209,8 @@ func (h *HelpText) Render(console *rich.Console, options rich.ConsoleOptions) []
 		if last {
 			guideText, continuationText = "└── ", "    "
 		}
-		guide := []rich.Segment{{Text: guideText, Style: helpGuideStyle}}
-		continuation := []rich.Segment{{Text: continuationText, Style: helpGuideStyle}}
+		guide := []richcore.Segment{{Text: guideText, Style: helpGuideStyle}}
+		continuation := []richcore.Segment{{Text: continuationText, Style: helpGuideStyle}}
 
 		bulletLines := helpRenderLines(console, childOptions, HelpMarkupAndHighlight(bullet.Markup))
 		appendLines(bulletLines, guide, continuation)

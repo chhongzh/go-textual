@@ -7,7 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
@@ -27,7 +28,7 @@ import (
 //	string            enum-like properties (display, visibility, position, ...)
 //	bool              boolean properties (auto_color, auto_link_color, ...)
 //	Color             color properties
-//	rich.Style        text_style, link_style, border_title_style, ...
+//	richstyle.Style        text_style, link_style, border_title_style, ...
 //	float64           opacity, text_opacity
 //	Spacing           padding, margin
 //	ScalarOffset      offset
@@ -976,7 +977,7 @@ func (s *StylesBase) BackgroundTint() txcolor.Color { return propBackgroundTint.
 func (s *StylesBase) SetBackgroundTint(value any) error { return propBackgroundTint.Set(s, value) }
 
 // TextStyle returns the Rich text style flags.
-func (s *StylesBase) TextStyle() rich.Style { return propTextStyle.Get(s) }
+func (s *StylesBase) TextStyle() richstyle.Style { return propTextStyle.Get(s) }
 
 // SetTextStyle sets the text style flags.
 func (s *StylesBase) SetTextStyle(value any) error { return propTextStyle.Set(s, value) }
@@ -1436,7 +1437,7 @@ func (s *StylesBase) LinkBackground() txcolor.Color { return propLinkBackground.
 func (s *StylesBase) SetLinkBackground(value any) error { return propLinkBackground.Set(s, value) }
 
 // LinkStyle returns the link style flags.
-func (s *StylesBase) LinkStyle() rich.Style { return propLinkStyle.Get(s) }
+func (s *StylesBase) LinkStyle() richstyle.Style { return propLinkStyle.Get(s) }
 
 // SetLinkStyle sets the link style flags.
 func (s *StylesBase) SetLinkStyle(value any) error { return propLinkStyle.Set(s, value) }
@@ -1465,7 +1466,7 @@ func (s *StylesBase) SetLinkBackgroundHover(value any) error {
 }
 
 // LinkStyleHover returns the hovered link style flags.
-func (s *StylesBase) LinkStyleHover() rich.Style { return propLinkStyleHover.Get(s) }
+func (s *StylesBase) LinkStyleHover() richstyle.Style { return propLinkStyleHover.Get(s) }
 
 // SetLinkStyleHover sets the hovered link style flags.
 func (s *StylesBase) SetLinkStyleHover(value any) error {
@@ -1502,7 +1503,7 @@ func (s *StylesBase) SetBorderTitleBackground(value any) error {
 }
 
 // BorderTitleStyle returns the border title style flags.
-func (s *StylesBase) BorderTitleStyle() rich.Style { return propBorderTitleStyle.Get(s) }
+func (s *StylesBase) BorderTitleStyle() richstyle.Style { return propBorderTitleStyle.Get(s) }
 
 // SetBorderTitleStyle sets the border title style flags.
 func (s *StylesBase) SetBorderTitleStyle(value any) error {
@@ -1539,7 +1540,7 @@ func (s *StylesBase) SetBorderSubtitleBackground(value any) error {
 }
 
 // BorderSubtitleStyle returns the border subtitle style flags.
-func (s *StylesBase) BorderSubtitleStyle() rich.Style {
+func (s *StylesBase) BorderSubtitleStyle() richstyle.Style {
 	return propBorderSubtitleStyle.Get(s)
 }
 
@@ -1731,24 +1732,24 @@ func (s *StylesBase) AlignSize(child, parent txgeom.Size) txgeom.Offset {
 
 // styleRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func StyleRichColor(color txcolor.Color) *rich.Color {
-	var parsed rich.Color
+func StyleRichColor(color txcolor.Color) *richcolor.Color {
+	var parsed richcolor.Color
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
-			parsed, _ = rich.ParseColor("default")
+			parsed, _ = richcolor.ParseColor("default")
 		} else {
-			parsed = rich.ColorFromAnsi(color.ANSI.Index)
+			parsed = richcolor.ColorFromAnsi(color.ANSI.Index)
 		}
 	} else {
-		parsed, _ = rich.ParseColor(color.Hex6())
+		parsed, _ = richcolor.ParseColor(color.Hex6())
 	}
 	return &parsed
 }
 
 // PartialRichStyle returns the Rich style properties associated with these
 // styles only (Python's StylesBase.partial_rich_style).
-func (s *StylesBase) PartialRichStyle() rich.Style {
-	var style rich.Style
+func (s *StylesBase) PartialRichStyle() richstyle.Style {
+	var style richstyle.Style
 	if s.HasRule(cssColor) {
 		color := s.Color()
 		if color.A > 0 {
@@ -1876,9 +1877,9 @@ func styleAsStringValue(value any) (string, bool) {
 
 func StyleStyleStringValue(value any) string {
 	switch style := value.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return style.String()
-	case *rich.Style:
+	case *richstyle.Style:
 		if style != nil {
 			return style.String()
 		}
@@ -2433,14 +2434,14 @@ func (r *RenderStyles) CacheKey() int {
 
 // RichStyle returns the Rich style for the node (Python's
 // RenderStyles.rich_style).
-func (r *RenderStyles) RichStyle() rich.Style {
+func (r *RenderStyles) RichStyle() richstyle.Style {
 	if r.Node == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	if node, ok := r.Node.(StylesRichNode); ok {
 		return node.RichStyle()
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // Gutter returns the space around the widget, padding plus border spacing,
@@ -2599,14 +2600,14 @@ func StyleRuleValuesEqual(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
-	if styleA, ok := a.(rich.Style); ok {
-		if styleB, ok := b.(rich.Style); ok {
+	if styleA, ok := a.(richstyle.Style); ok {
+		if styleB, ok := b.(richstyle.Style); ok {
 			return styleA.Equal(styleB)
 		}
 		return false
 	}
-	if styleA, ok := a.(*rich.Style); ok {
-		if styleB, ok := b.(*rich.Style); ok {
+	if styleA, ok := a.(*richstyle.Style); ok {
+		if styleB, ok := b.(*richstyle.Style); ok {
 			if styleA == nil || styleB == nil {
 				return styleA == styleB
 			}

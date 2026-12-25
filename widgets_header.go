@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
@@ -269,7 +269,7 @@ func (c *HeaderClock) OnMount(_ *Mount) {
 // Render renders the current time formatted with TimeFormat (Python's
 // HeaderClock.render).
 func (c *HeaderClock) Render() any {
-	return rich.NewText(txpycompat.PyStrftime(time.Now(), c.TimeFormat()))
+	return richcore.NewText(txpycompat.PyStrftime(time.Now(), c.TimeFormat()))
 }
 
 // ---------------------------------------------------------------------------

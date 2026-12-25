@@ -1,7 +1,10 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpretty "github.com/chhongzh/go-rich/pretty"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -169,7 +172,7 @@ type RichLog struct {
 	ScrollView
 
 	// Highlighter is the Rich highlighter used when Highlight is true.
-	Highlighter rich.Highlighter
+	Highlighter richcore.Highlighter
 
 	maxLinesReactive   *txreactive.Reactive[widgetOptInt]
 	minWidthReactive   *txreactive.Reactive[int]
@@ -229,7 +232,7 @@ func (r *RichLog) initRichLog(owner any, options ...any) {
 	r.lines = []*txrender.Strip{}
 	r.lineCache = txpycompat.NewLRUCache[richLogLineCacheKey, *txrender.Strip](1024)
 	r.deferredRenders = []DeferredRender{}
-	r.Highlighter = rich.NewReprHighlighter()
+	r.Highlighter = richcore.NewReprHighlighter()
 
 	r.maxLinesReactive = txreactive.NewVar(widgetOptInt{})
 	r.minWidthReactive = txreactive.NewVar(78)
@@ -458,11 +461,11 @@ func (r *RichLog) LineCount() int {
 
 // MakeRenderable makes content renderable (Python's _make_renderable).
 func (r *RichLog) MakeRenderable(content any) any {
-	if !rich.IsRenderable(content) {
-		return rich.NewPretty(content)
+	if !richcore.IsRenderable(content) {
+		return richpretty.NewPretty(content)
 	}
 	renderable := r.richLogRenderableFrom(content)
-	if text, ok := renderable.(*rich.Text); ok && text != nil {
+	if text, ok := renderable.(*richcore.Text); ok && text != nil {
 		text.ExpandTabs()
 	}
 	return renderable
@@ -477,16 +480,16 @@ func (r *RichLog) richLogRenderableFrom(content any) any {
 	}
 	var renderable any
 	if r.Markup() {
-		parsed, err := rich.TextFromMarkup(text)
+		parsed, err := richcore.TextFromMarkup(text)
 		if err != nil {
 			panic(err)
 		}
 		renderable = parsed
 	} else {
-		renderable = rich.NewText(text)
+		renderable = richcore.NewText(text)
 	}
 	if r.Highlight() && r.Highlighter != nil {
-		if highlighted, err := rich.Highlight(r.Highlighter, renderable); err == nil && highlighted != nil {
+		if highlighted, err := richcore.Highlight(r.Highlighter, renderable); err == nil && highlighted != nil {
 			renderable = highlighted
 		}
 	}
@@ -511,7 +514,7 @@ func (r *RichLog) Write(content any, options ...RichLogWriteOption) *RichLog {
 	}
 	if !r.sizeKnown {
 		// The size isn't known yet, so defer all writes to preserve order.
-		if text, ok := content.(*rich.Text); ok && text != nil {
+		if text, ok := content.(*richcore.Text); ok && text != nil {
 			content = text.Copy()
 		}
 		r.deferredRenders = append(r.deferredRenders, DeferredRender{
@@ -537,19 +540,19 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 	console := r.Console()
 	if console == nil {
 		logFallbackConsoleOnce.Do(func() {
-			logFallbackConsole = rich.NewConsole()
+			logFallbackConsole = richconsole.NewConsole()
 			logFallbackConsole.SetWidth(80)
 		})
 		console = logFallbackConsole
 	}
 	renderOptions := console.Options()
 
-	if _, isText := renderable.(*rich.Text); isText && !r.Wrap() {
-		overflow := rich.OverflowIgnore
+	if _, isText := renderable.(*richcore.Text); isText && !r.Wrap() {
+		overflow := richgeometry.OverflowIgnore
 		noWrap := true
 		renderOptions = renderOptions.Update(
-			rich.WithOptionsOverflow(&overflow),
-			rich.WithOptionsNoWrap(&noWrap),
+			richgeometry.WithOptionsOverflow(&overflow),
+			richgeometry.WithOptionsNoWrap(&noWrap),
 		)
 	}
 
@@ -559,7 +562,7 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 
 	// Render into (possibly) wrapped lines.
 	segments := console.Render(renderable, &renderOptions)
-	lines := rich.SplitLines(segments)
+	lines := richcore.SplitLines(segments)
 
 	if len(lines) == 0 {
 		if renderWidth > r.widestLineWidth {
@@ -581,13 +584,13 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 
 // richLogRenderWidth computes the width to render at from the write options
 // and the available content region (Python's width handling in RichLog.write).
-func (r *RichLog) richLogRenderWidth(config richLogWriteConfig, renderable any, console *rich.Console, renderOptions rich.ConsoleOptions) int {
+func (r *RichLog) richLogRenderWidth(config richLogWriteConfig, renderable any, console richcore.Console, renderOptions richgeometry.ConsoleOptions) int {
 	if config.width != nil {
 		// Use the width specified by the caller.
 		return *config.width
 	}
 	// Compute the width based on available information.
-	renderWidth := rich.MeasureRenderables(console, renderOptions, renderable).Maximum
+	renderWidth := richcore.MeasureRenderables(console, renderOptions, renderable).Maximum
 	scrollableContentWidth := r.ScrollableContentRegion().Width
 	if (config.expand && renderWidth < scrollableContentWidth) ||
 		(config.shrink && renderWidth > scrollableContentWidth) {
@@ -601,7 +604,7 @@ func (r *RichLog) richLogRenderWidth(config richLogWriteConfig, renderable any, 
 
 // appendRenderedLines appends rendered lines to the log, trimming to max lines
 // and updating the widest line width.
-func (r *RichLog) appendRenderedLines(lines [][]rich.Segment, renderWidth int) {
+func (r *RichLog) appendRenderedLines(lines [][]richcore.Segment, renderWidth int) {
 	strips := txrender.StripsFromLines(lines)
 	for index, strip := range strips {
 		strips[index] = strip.AdjustCellLength(renderWidth)

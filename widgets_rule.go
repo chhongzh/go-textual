@@ -1,7 +1,9 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -143,23 +145,23 @@ type HorizontalRuleRenderable struct {
 	// Character is the character used to draw the rule.
 	Character string
 	// Style is the Rich style of the rule.
-	Style rich.Style
+	Style richstyle.Style
 	// Width is the width of the rule in cells.
 	Width int
 }
 
 // NewHorizontalRuleRenderable creates a HorizontalRuleRenderable.
-func NewHorizontalRuleRenderable(character string, style rich.Style, width int) *HorizontalRuleRenderable {
+func NewHorizontalRuleRenderable(character string, style richstyle.Style, width int) *HorizontalRuleRenderable {
 	return &HorizontalRuleRenderable{Character: character, Style: style, Width: width}
 }
 
-// Render implements rich.Renderable (Python's __rich_console__).
-func (h *HorizontalRuleRenderable) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's __rich_console__).
+func (h *HorizontalRuleRenderable) Render(_ richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	if h == nil {
 		return nil
 	}
 	style := h.Style
-	return []rich.Segment{{Text: renderablesRepeat(h.Character, h.Width), Style: &style}}
+	return []richcore.Segment{{Text: renderablesRepeat(h.Character, h.Width), Style: &style}}
 }
 
 // VerticalRuleRenderable renders a vertical rule (Python's
@@ -168,28 +170,28 @@ type VerticalRuleRenderable struct {
 	// Character is the character used to draw the rule.
 	Character string
 	// Style is the Rich style of the rule.
-	Style rich.Style
+	Style richstyle.Style
 	// Height is the height of the rule in cells.
 	Height int
 }
 
 // NewVerticalRuleRenderable creates a VerticalRuleRenderable.
-func NewVerticalRuleRenderable(character string, style rich.Style, height int) *VerticalRuleRenderable {
+func NewVerticalRuleRenderable(character string, style richstyle.Style, height int) *VerticalRuleRenderable {
 	return &VerticalRuleRenderable{Character: character, Style: style, Height: height}
 }
 
-// Render implements rich.Renderable (Python's __rich_console__).
+// Render implements richcore.Renderable (Python's __rich_console__).
 //
 // Python yields [segment, new_line] * height with the final new line removed;
 // an empty height yields no segments.
-func (v *VerticalRuleRenderable) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+func (v *VerticalRuleRenderable) Render(_ richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	if v == nil || v.Height <= 0 {
 		return nil
 	}
 	style := v.Style
-	segment := rich.Segment{Text: v.Character, Style: &style}
-	newLine := rich.SegmentLine()
-	segments := make([]rich.Segment, 0, v.Height*2-1)
+	segment := richcore.Segment{Text: v.Character, Style: &style}
+	newLine := richcore.SegmentLine()
+	segments := make([]richcore.Segment, 0, v.Height*2-1)
 	for index := 0; index < v.Height; index++ {
 		if index > 0 {
 			segments = append(segments, newLine)

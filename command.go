@@ -11,7 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richcore "github.com/chhongzh/go-rich/core"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
@@ -405,12 +406,12 @@ func commandDisplayText(display VisualType) string {
 		return value.Plain()
 	case Content:
 		return value.Plain()
-	case *rich.Text:
+	case *richcore.Text:
 		if value == nil {
 			return commandNoneLiteral
 		}
 		return value.Plain()
-	case rich.Text:
+	case richcore.Text:
 		copied := value
 		return copied.Plain()
 	case fmt.Stringer:
@@ -2856,7 +2857,7 @@ func (p *CommandPalette) showNoMatches(searchValue string) {
 		if err != nil {
 			return
 		}
-		prompt := rich.NewAlignCenter(rich.NewText("No matches found", rich.WithTextStyle("not bold")))
+		prompt := richalign.NewAlignCenter(richcore.NewText("No matches found", richcore.WithTextStyle("not bold")))
 		option := NewCommand(
 			prompt,
 			nil,
@@ -3232,13 +3233,13 @@ func (p *CommandPalette) buildPrompt(hit CommandHit) *Content {
 	parts := make([]any, 0, 2)
 	prompt := hit.HitPrompt()
 	switch value := prompt.(type) {
-	case *rich.Text:
+	case *richcore.Text:
 		if content, err := ContentFromRichText(value); err == nil && content != nil {
 			parts = append(parts, content)
 		} else {
 			parts = append(parts, NewContent(commandDisplayText(prompt)))
 		}
-	case rich.Text:
+	case richcore.Text:
 		copied := value
 		if content, err := ContentFromRichText(&copied); err == nil && content != nil {
 			parts = append(parts, content)

@@ -1,10 +1,12 @@
 // Package textual is a Go port of Python textual (Textualize/textual).
 //
 // The root package hosts the runtime core (App, Screen, DOMNode, Widget,
-// MessagePump, layout, compositor, stylesheet and built-in widgets) and a
-// compatibility facade (compat_*.go) that re-exports the public API of the
-// extracted subpackages. New code may import those subpackages directly;
-// existing code can keep using textual.*. See PACKAGES.md for the layout.
+// MessagePump, layout, compositor, stylesheet and built-in widgets). The
+// remaining APIs live in dedicated subpackages (ansi, binding, cells, color,
+// css, geometry, keys, reactive, render, ...) that root code imports directly;
+// there is no compatibility facade at the root. Panics and errors are
+// reported with Go-native rich tracebacks (see package texterrors and
+// go-rich/traceback). See PACKAGES.md for the package layout.
 package textual
 
 import (
@@ -16,7 +18,8 @@ import (
 	"strconv"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 )
@@ -156,11 +159,9 @@ func TakeSVGScreenshot(app any, appPath string, options ...ScreenshotOption) (st
 		return "", fmt.Errorf("take_svg_screenshot requires an app")
 	}
 
-	title := ""
+	title := screenshotAppTitle(app)
 	if config.Title != nil {
 		title = *config.Title
-	} else {
-		title = screenshotAppTitle(app)
 	}
 
 	if appPath != "" && config.RunBefore == nil {
@@ -426,15 +427,15 @@ func Rich(renderable any, attrs map[string]string) string {
 			columns = parsed
 		}
 	}
-	console := rich.NewConsole(
-		rich.WithRecord(true),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem(rich.ColorSystemTruecolor),
-		rich.WithWidth(columns),
-		rich.WithHeight(rows),
+	console := richconsole.NewConsole(
+		richconsole.WithRecord(true),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem(richcolor.ColorSystemTruecolor),
+		richconsole.WithWidth(columns),
+		richconsole.WithHeight(rows),
 	)
 	if renderable != nil {
 		console.Print(renderable)
 	}
-	return console.ExportSVG(rich.WithExportSVGTitle(title))
+	return console.ExportSVG(richconsole.WithExportSVGTitle(title))
 }

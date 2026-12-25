@@ -6,7 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txselection "github.com/chhongzh/go-textualize/selection"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -114,18 +119,18 @@ func (w *screenTestSortedWidget) FocusSortKey() (int, int) {
 // screenTestBindingWidget declares bindings and a check_action implementation.
 type screenTestBindingWidget struct {
 	Widget
-	bindings []BindingType
+	bindings []txbinding.BindingType
 	states   map[string]*bool
 }
 
-func newScreenTestBindingWidget(id string, bindings ...BindingType) *screenTestBindingWidget {
+func newScreenTestBindingWidget(id string, bindings ...txbinding.BindingType) *screenTestBindingWidget {
 	widget := &screenTestBindingWidget{bindings: bindings, states: map[string]*bool{}}
 	widget.Init(widget, WithID(id))
 	widget.CanFocus = true
 	return widget
 }
 
-func (w *screenTestBindingWidget) DOMBindings() []BindingType { return w.bindings }
+func (w *screenTestBindingWidget) DOMBindings() []txbinding.BindingType { return w.bindings }
 
 func (w *screenTestBindingWidget) CheckAction(action string, parameters ...any) *bool {
 	if state, ok := w.states[action]; ok {
@@ -140,7 +145,7 @@ type screenTestSelectionWidget struct {
 	Widget
 	text     string
 	ending   string
-	updates  []*Selection
+	updates  []*txselection.Selection
 	attached bool
 }
 
@@ -152,20 +157,20 @@ func newScreenTestSelectionWidget(id, text, ending string) *screenTestSelectionW
 
 func (w *screenTestSelectionWidget) IsAttached() bool { return w.attached }
 
-func (w *screenTestSelectionWidget) GetSelection(selection Selection) (string, string) {
+func (w *screenTestSelectionWidget) GetSelection(selection txselection.Selection) (string, string) {
 	return w.text, w.ending
 }
 
-func (w *screenTestSelectionWidget) SelectionUpdated(selection *Selection) {
+func (w *screenTestSelectionWidget) SelectionUpdated(selection *txselection.Selection) {
 	w.updates = append(w.updates, selection)
 }
 
 // screenTestRegionTarget implements Region() for pilotMouseMessageArguments.
 type screenTestRegionTarget struct {
-	region Region
+	region txgeom.Region
 }
 
-func (t screenTestRegionTarget) Region() Region { return t.region }
+func (t screenTestRegionTarget) Region() txgeom.Region { return t.region }
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -294,7 +299,7 @@ func TestScreenConstructionDefaults(t *testing.T) {
 	if screen.Selections == nil || len(screen.Selections) != 0 {
 		t.Errorf("Selections = %v, want empty non-nil map", screen.Selections)
 	}
-	if screen.PointerShape != PointerShapeDefault {
+	if screen.PointerShape != txcsstypes.PointerShapeDefault {
 		t.Errorf("PointerShape = %q, want default", screen.PointerShape)
 	}
 	if screen.ScreenLayoutRefreshSignal == nil || screen.BindingsUpdatedSignal == nil || screen.TextSelectionStartedSignal == nil {
@@ -326,7 +331,7 @@ func TestScreenConstructionDefaults(t *testing.T) {
 		{"ctrl+c,super+c", "screen.copy_text", "Copy selected text", false},
 	}
 	for index, expected := range expectedBindings {
-		binding, ok := bindings[index].(Binding)
+		binding, ok := bindings[index].(txbinding.Binding)
 		if !ok {
 			t.Fatalf("binding %d is %T, want Binding", index, bindings[index])
 		}
@@ -472,13 +477,13 @@ func TestScreenBreakpointClasses(t *testing.T) {
 func TestScreenOnResizeBreakpoints(t *testing.T) {
 	cases := []struct {
 		name      string
-		size      Size
+		size      txgeom.Size
 		wantClass []string
 		denyClass []string
 	}{
-		{"wide-and-tall", Size{Width: 100, Height: 40}, []string{"wide", "tall"}, []string{"narrow"}},
-		{"wide-only", Size{Width: 90, Height: 20}, []string{"wide"}, []string{"tall", "narrow"}},
-		{"narrow-only", Size{Width: 50, Height: 10}, []string{"narrow"}, []string{"wide", "tall"}},
+		{"wide-and-tall", txgeom.Size{Width: 100, Height: 40}, []string{"wide", "tall"}, []string{"narrow"}},
+		{"wide-only", txgeom.Size{Width: 90, Height: 20}, []string{"wide"}, []string{"tall", "narrow"}},
+		{"narrow-only", txgeom.Size{Width: 50, Height: 10}, []string{"narrow"}, []string{"wide", "tall"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -503,11 +508,11 @@ func TestScreenOnResizeBreakpoints(t *testing.T) {
 
 	// Resize event previously applied classes are removed when no longer matching.
 	screen := newScreenTestConfiguredScreen()
-	screen.OnResize(NewResize(Size{Width: 100, Height: 40}, Size{Width: 100, Height: 40}, nil, nil))
+	screen.OnResize(NewResize(txgeom.Size{Width: 100, Height: 40}, txgeom.Size{Width: 100, Height: 40}, nil, nil))
 	if !screen.HasClass("wide", "tall") {
 		t.Fatalf("expected wide+tall, classes=%v", screen.Classes())
 	}
-	screen.OnResize(NewResize(Size{Width: 30, Height: 10}, Size{Width: 30, Height: 10}, nil, nil))
+	screen.OnResize(NewResize(txgeom.Size{Width: 30, Height: 10}, txgeom.Size{Width: 30, Height: 10}, nil, nil))
 	if screen.HasClass("wide") || screen.HasClass("tall") {
 		t.Errorf("stale breakpoint classes remain: %v", screen.Classes())
 	}
@@ -892,7 +897,7 @@ func TestScreenActiveBindingsAndChains(t *testing.T) {
 
 	// Focused widget bindings appear first; the chain is the focused widget
 	// and its ancestors (the screen), without the app namespace.
-	widget := newScreenTestBindingWidget("widget", NewBinding("x", "do_x", WithBindingDescription("Do X")))
+	widget := newScreenTestBindingWidget("widget", txbinding.NewBinding("x", "do_x", txbinding.WithBindingDescription("Do X")))
 	screenTestAddChildren(t, screen, widget)
 	screen.SetFocus(widget)
 	chain = screen.BindingChain()
@@ -944,7 +949,7 @@ func TestScreenActiveBindingsAndChains(t *testing.T) {
 
 func TestScreenModalBindingChain(t *testing.T) {
 	modal := NewModalScreen()
-	widget := newScreenTestBindingWidget("w", NewBinding("x", "do_x"))
+	widget := newScreenTestBindingWidget("w", txbinding.NewBinding("x", "do_x"))
 	screenTestAddChildren(t, modal, widget)
 	modal.SetFocus(widget)
 
@@ -1027,10 +1032,10 @@ func TestScreenQueryAndGeometryLookups(t *testing.T) {
 	if _, err := screen.FindWidget(a); err == nil {
 		t.Error("FindWidget with empty compositor should return an error")
 	}
-	if got := screen.GetOffset(a); got != (Offset{}) {
+	if got := screen.GetOffset(a); got != (txgeom.Offset{}) {
 		t.Errorf("GetOffset = %v, want zero", got)
 	}
-	if got := screen.GetStyleAt(0, 0); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := screen.GetStyleAt(0, 0); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Errorf("GetStyleAt = %v, want null style", got)
 	}
 	if screen.CanViewEntire(a) {
@@ -1059,7 +1064,7 @@ func TestScreenSelection(t *testing.T) {
 	if err := screen.ActionCopyText(); err == nil {
 		t.Error("ActionCopyText with no selection expected SkipAction")
 	} else {
-		var skip *SkipAction
+		var skip *txbinding.SkipAction
 		if !errors.As(err, &skip) {
 			t.Errorf("ActionCopyText error = %T, want *SkipAction", err)
 		}
@@ -1102,7 +1107,7 @@ func TestScreenSelection(t *testing.T) {
 	first.attached = true
 
 	// SetSelections replaces the selection and notifies removed widgets.
-	screen.SetSelections(map[any]Selection{second: SelectAll})
+	screen.SetSelections(map[any]txselection.Selection{second: txselection.SelectAll})
 	if len(screen.Selections) != 1 {
 		t.Errorf("Selections after SetSelections = %v", screen.Selections)
 	}
@@ -1430,7 +1435,7 @@ func TestScreenForwardEvent(t *testing.T) {
 	sx, sy := float64(3), float64(4)
 	mouseDown := NewMouseDown(child, 3, 4, 0, 0, 1, false, false, false, &sx, &sy, nil)
 	screen.ForwardEvent(mouseDown)
-	if screen.MouseDownOffset == nil || *screen.MouseDownOffset != (Offset{X: 3, Y: 4}) {
+	if screen.MouseDownOffset == nil || *screen.MouseDownOffset != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("MouseDownOffset = %v, want {3,4}", screen.MouseDownOffset)
 	}
 	if screen.SelectState != nil {
@@ -1476,12 +1481,12 @@ func TestScreenKeyEscapeAndPointerShape(t *testing.T) {
 	}
 
 	screen.UpdatePointerShape()
-	if screen.PointerShape != PointerShapeDefault {
+	if screen.PointerShape != txcsstypes.PointerShapeDefault {
 		t.Errorf("PointerShape = %q, want default", screen.PointerShape)
 	}
 	screen.Selecting = true
 	screen.UpdatePointerShape()
-	if screen.PointerShape != PointerShapeText {
+	if screen.PointerShape != txcsstypes.PointerShapeText {
 		t.Errorf("PointerShape while selecting = %q, want text", screen.PointerShape)
 	}
 
@@ -1490,7 +1495,7 @@ func TestScreenKeyEscapeAndPointerShape(t *testing.T) {
 		t.Errorf("KeyEscape should clear selections: %v", screen.Selections)
 	}
 	screen.UpdatePointerShape()
-	if screen.PointerShape != PointerShapeDefault {
+	if screen.PointerShape != txcsstypes.PointerShapeDefault {
 		t.Errorf("PointerShape after key escape = %q, want default", screen.PointerShape)
 	}
 }
@@ -1511,10 +1516,10 @@ func TestScreenMiscProperties(t *testing.T) {
 	if widget := screen.GetLoadingWidget(); widget != nil {
 		t.Errorf("GetLoadingWidget() = %v, want nil", widget)
 	}
-	if got := screen.Size(); got != (Size{}) {
+	if got := screen.Size(); got != (txgeom.Size{}) {
 		t.Errorf("Size() without app = %v, want zero", got)
 	}
-	if height := screen.GetInlineHeight(Size{Width: 80, Height: 24}); height != 0 {
+	if height := screen.GetInlineHeight(txgeom.Size{Width: 80, Height: 24}); height != 0 {
 		t.Errorf("GetInlineHeight without app = %d, want 0", height)
 	}
 	if screen.Render() == nil {
@@ -1557,7 +1562,7 @@ func TestScreenPopUntilActiveWithoutAppIsNoop(t *testing.T) {
 
 func TestScreenPointerShapeConstants(t *testing.T) {
 	// Sanity check the pointer shape constants used by Screen.
-	if PointerShapeDefault == PointerShapeText || PointerShapeText == PointerShapeWait {
+	if txcsstypes.PointerShapeDefault == txcsstypes.PointerShapeText || txcsstypes.PointerShapeText == txcsstypes.PointerShapeWait {
 		t.Error("pointer shape constants should be distinct")
 	}
 }
@@ -1622,7 +1627,7 @@ type screenTestSelTwo struct {
 	ending string
 }
 
-func (w *screenTestSelTwo) GetSelection(Selection) (string, string) {
+func (w *screenTestSelTwo) GetSelection(txselection.Selection) (string, string) {
 	return w.text, w.ending
 }
 
@@ -1633,16 +1638,16 @@ type screenTestSelThree struct {
 	ok     bool
 }
 
-func (w *screenTestSelThree) GetSelection(Selection) (string, string, bool) {
+func (w *screenTestSelThree) GetSelection(txselection.Selection) (string, string, bool) {
 	return w.text, w.ending, w.ok
 }
 
 type screenTestSelValueUpdated struct {
 	Widget
-	updates []Selection
+	updates []txselection.Selection
 }
 
-func (w *screenTestSelValueUpdated) SelectionUpdated(selection Selection) {
+func (w *screenTestSelValueUpdated) SelectionUpdated(selection txselection.Selection) {
 	w.updates = append(w.updates, selection)
 }
 
@@ -1708,17 +1713,17 @@ type screenTestBindingsScreen struct {
 	Screen
 }
 
-func (s *screenTestBindingsScreen) DOMBindings() []BindingType {
+func (s *screenTestBindingsScreen) DOMBindings() []txbinding.BindingType {
 	bindings := s.Screen.DOMBindings()
-	return append(bindings, NewBinding("a", "screen.do_a"))
+	return append(bindings, txbinding.NewBinding("a", "screen.do_a"))
 }
 
 type screenTestConsumeWidget struct {
 	Widget
 }
 
-func (w *screenTestConsumeWidget) DOMBindings() []BindingType {
-	return []BindingType{NewBinding("a", "widget.do_a"), NewBinding("b", "widget.do_b")}
+func (w *screenTestConsumeWidget) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{txbinding.NewBinding("a", "widget.do_a"), txbinding.NewBinding("b", "widget.do_b")}
 }
 
 func (w *screenTestConsumeWidget) CheckConsumeKey(key string, character *string) bool {
@@ -1740,13 +1745,13 @@ func (t *screenTestTooltipWidget) Update(content any) {
 // Auto-scroll helper type.
 type screenTestScrollWidget struct {
 	Widget
-	contentRegion Region
+	contentRegion txgeom.Region
 	maxScrollY    float64
 }
 
-func (w *screenTestScrollWidget) AllowVerticalScroll() bool { return true }
-func (w *screenTestScrollWidget) ContentRegion() Region     { return w.contentRegion }
-func (w *screenTestScrollWidget) MaxScrollY() float64       { return w.maxScrollY }
+func (w *screenTestScrollWidget) AllowVerticalScroll() bool    { return true }
+func (w *screenTestScrollWidget) ContentRegion() txgeom.Region { return w.contentRegion }
+func (w *screenTestScrollWidget) MaxScrollY() float64          { return w.maxScrollY }
 
 // Forward event helper.
 type screenTestForwardWidget struct {
@@ -1767,18 +1772,18 @@ func (n *screenTestDisplaySetter) Display() bool         { return n.display }
 func (n *screenTestDisplaySetter) SetDisplay(value bool) { n.display = value }
 
 type screenTestOffsetSetter struct {
-	offset *Offset
+	offset *txgeom.Offset
 }
 
-func (n *screenTestOffsetSetter) SetAbsoluteOffset(offset *Offset) { n.offset = offset }
+func (n *screenTestOffsetSetter) SetAbsoluteOffset(offset *txgeom.Offset) { n.offset = offset }
 
 type screenTestHoverNode struct {
-	style rich.Style
+	style richstyle.Style
 	has   bool
 }
 
-func (n *screenTestHoverNode) SetHoverStyle(style rich.Style) { n.style = style; n.has = true }
-func (n *screenTestHoverNode) HasHoverStyle() bool            { return n.has }
+func (n *screenTestHoverNode) SetHoverStyle(style richstyle.Style) { n.style = style; n.has = true }
+func (n *screenTestHoverNode) HasHoverStyle() bool                 { return n.has }
 
 type screenTestHoverStyleNode struct {
 	style Style
@@ -1828,10 +1833,10 @@ func (w *screenTestSortKeyPair) FocusSortKey() [2]int { return w.key }
 
 type screenTestSortKeyOffset struct {
 	Widget
-	key Offset
+	key txgeom.Offset
 }
 
-func (w *screenTestSortKeyOffset) FocusSortKey() Offset { return w.key }
+func (w *screenTestSortKeyOffset) FocusSortKey() txgeom.Offset { return w.key }
 
 // screenTestHostApp is a fake AppHost exposing every attribute used by the
 // reflective screenApp* helpers.
@@ -1839,23 +1844,23 @@ type screenTestHostApp struct {
 	screen     any
 	exceptions []error
 
-	bindings     *BindingsMap
-	keymap       Keymap
+	bindings     *txbinding.BindingsMap
+	keymap       txbinding.Keymap
 	actionStates map[string]*bool
-	clashes      []Binding
+	clashes      []txbinding.Binding
 	clashNodes   []any
 
 	mouseOver     any
 	hoverOver     any
 	mouseCaptured any
-	mousePosition Offset
-	pointerShape  PointerShape
+	mousePosition txgeom.Offset
+	pointerShape  txcsstypes.PointerShape
 	copied        []string
 	messages      []any
 	notifications int
 
 	inlineHeight           int
-	size                   Size
+	size                   txgeom.Size
 	previousInlineHeight   *int
 	appFocus               bool
 	allowSelect            bool
@@ -1888,28 +1893,28 @@ func (a *screenTestHostApp) Features() map[string]bool { return map[string]bool{
 func (a *screenTestHostApp) HandleException(err error) { a.exceptions = append(a.exceptions, err) }
 func (a *screenTestHostApp) Screen() any               { return a.screen }
 
-func (a *screenTestHostApp) Bindings() *BindingsMap { return a.bindings }
-func (a *screenTestHostApp) Keymap() Keymap         { return a.keymap }
+func (a *screenTestHostApp) Bindings() *txbinding.BindingsMap { return a.bindings }
+func (a *screenTestHostApp) Keymap() txbinding.Keymap         { return a.keymap }
 func (a *screenTestHostApp) CheckActionState(action string, namespace any) *bool {
 	if state, ok := a.actionStates[action]; ok {
 		return state
 	}
 	return nil
 }
-func (a *screenTestHostApp) HandleBindingsClash(clashed []Binding, node any) {
+func (a *screenTestHostApp) HandleBindingsClash(clashed []txbinding.Binding, node any) {
 	a.clashes = append(a.clashes, clashed...)
 	a.clashNodes = append(a.clashNodes, node)
 }
 
-func (a *screenTestHostApp) MouseOver() any        { return a.mouseOver }
-func (a *screenTestHostApp) MouseCaptured() any    { return a.mouseCaptured }
-func (a *screenTestHostApp) MousePosition() Offset { return a.mousePosition }
+func (a *screenTestHostApp) MouseOver() any               { return a.mouseOver }
+func (a *screenTestHostApp) MouseCaptured() any           { return a.mouseCaptured }
+func (a *screenTestHostApp) MousePosition() txgeom.Offset { return a.mousePosition }
 func (a *screenTestHostApp) SetMouseOver(widget any, hover any) {
 	a.mouseOver = widget
 	a.hoverOver = hover
 }
-func (a *screenTestHostApp) SetPointerShape(shape PointerShape) { a.pointerShape = shape }
-func (a *screenTestHostApp) CopyToClipboard(text string)        { a.copied = append(a.copied, text) }
+func (a *screenTestHostApp) SetPointerShape(shape txcsstypes.PointerShape) { a.pointerShape = shape }
+func (a *screenTestHostApp) CopyToClipboard(text string)                   { a.copied = append(a.copied, text) }
 func (a *screenTestHostApp) PostMessage(message any) bool {
 	a.messages = append(a.messages, message)
 	return true
@@ -1917,7 +1922,7 @@ func (a *screenTestHostApp) PostMessage(message any) bool {
 func (a *screenTestHostApp) RefreshNotifications() { a.notifications++ }
 
 func (a *screenTestHostApp) GetInlineHeight() int         { return a.inlineHeight }
-func (a *screenTestHostApp) Size() Size                   { return a.size }
+func (a *screenTestHostApp) Size() txgeom.Size            { return a.size }
 func (a *screenTestHostApp) AppFocus() bool               { return a.appFocus }
 func (a *screenTestHostApp) AllowSelect() bool            { return a.allowSelect }
 func (a *screenTestHostApp) DisableNotifications() bool   { return a.disableNotifications }
@@ -1963,17 +1968,17 @@ func (a *screenTestHostApp) UpdateMouseOver(screen any) { a.updateMouseOverScree
 // the namespace check_action fallback is exercised.
 type screenTestMinimalHost struct {
 	screen   any
-	bindings *BindingsMap
+	bindings *txbinding.BindingsMap
 }
 
-func (a *screenTestMinimalHost) IsRunning() bool           { return true }
-func (a *screenTestMinimalHost) IsClosing() bool           { return false }
-func (a *screenTestMinimalHost) IsClosed() bool            { return false }
-func (a *screenTestMinimalHost) IsExit() bool              { return false }
-func (a *screenTestMinimalHost) Features() map[string]bool { return nil }
-func (a *screenTestMinimalHost) HandleException(error)     {}
-func (a *screenTestMinimalHost) Screen() any               { return a.screen }
-func (a *screenTestMinimalHost) Bindings() *BindingsMap    { return a.bindings }
+func (a *screenTestMinimalHost) IsRunning() bool                  { return true }
+func (a *screenTestMinimalHost) IsClosing() bool                  { return false }
+func (a *screenTestMinimalHost) IsClosed() bool                   { return false }
+func (a *screenTestMinimalHost) IsExit() bool                     { return false }
+func (a *screenTestMinimalHost) Features() map[string]bool        { return nil }
+func (a *screenTestMinimalHost) HandleException(error)            {}
+func (a *screenTestMinimalHost) Screen() any                      { return a.screen }
+func (a *screenTestMinimalHost) Bindings() *txbinding.BindingsMap { return a.bindings }
 
 // ---------------------------------------------------------------------------
 // Additional helper coverage
@@ -1995,8 +2000,8 @@ func TestScreenHoverWidgetsHelpers(t *testing.T) {
 	}
 
 	full := HoverWidgets{
-		MouseOver: WidgetRegion{Widget: first, Region: Region{X: 1, Y: 2, Width: 3, Height: 4}},
-		HoverOver: &WidgetRegion{Widget: second, Region: Region{X: 5, Y: 6, Width: 7, Height: 8}},
+		MouseOver: WidgetRegion{Widget: first, Region: txgeom.Region{X: 1, Y: 2, Width: 3, Height: 4}},
+		HoverOver: &WidgetRegion{Widget: second, Region: txgeom.Region{X: 5, Y: 6, Width: 7, Height: 8}},
 	}
 	mouse, hover := full.Widgets()
 	if !screenSameWidget(mouse, first) || !screenSameWidget(hover, second) {
@@ -2124,7 +2129,7 @@ func TestScreenRegisterClassConfig(t *testing.T) {
 		AllowInMaximizedView:  &allow,
 		EscapeToMinimize:      &escape,
 		DefaultCSS:            &defaultCSS,
-		Bindings:              []BindingType{NewBinding("z", "do_z")},
+		Bindings:              []txbinding.BindingType{txbinding.NewBinding("z", "do_z")},
 		Modal:                 &modal,
 		InheritCSS:            &inheritCSS,
 	}
@@ -2212,7 +2217,7 @@ func TestScreenRegisterClassConfig(t *testing.T) {
 	RegisterScreenClass((*screenTestRegistryMergeScreen)(nil), ScreenClassConfig{
 		DefaultCSS: &newCSS,
 		InheritCSS: &inheritCSS,
-		Bindings:   []BindingType{NewBinding("m", "do_m")},
+		Bindings:   []txbinding.BindingType{txbinding.NewBinding("m", "do_m")},
 	})
 	merge := &screenTestRegistryMergeScreen{}
 	merge.Init(merge)
@@ -2314,7 +2319,7 @@ func TestScreenNilClassOverrides(t *testing.T) {
 }
 
 func TestScreenSelectionHelpers(t *testing.T) {
-	selection := Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 2, Y: 0}}
+	selection := txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}, End: &txgeom.Offset{X: 2, Y: 0}}
 
 	selectionCases := []struct {
 		name       string
@@ -2351,7 +2356,7 @@ func TestScreenSelectionHelpers(t *testing.T) {
 		t.Errorf("value SelectionUpdated updates = %v", valueWidget.updates)
 	}
 	screenSelectionUpdated(valueWidget, nil)
-	if len(valueWidget.updates) != 2 || valueWidget.updates[1] != (Selection{}) {
+	if len(valueWidget.updates) != 2 || valueWidget.updates[1] != (txselection.Selection{}) {
 		t.Errorf("nil SelectionUpdated updates = %v", valueWidget.updates)
 	}
 
@@ -2411,10 +2416,10 @@ func TestScreenHostAppHelpers(t *testing.T) {
 
 	host := &screenTestHostApp{
 		screen:                 screen,
-		bindings:               NewBindingsMapFromBindings(NewBinding("x", "app.x")),
-		keymap:                 Keymap{"app.x": "y"},
+		bindings:               txbinding.NewBindingsMapFromBindings(txbinding.NewBinding("x", "app.x")),
+		keymap:                 txbinding.Keymap{"app.x": "y"},
 		inlineHeight:           12,
-		size:                   Size{Width: 90, Height: 30},
+		size:                   txgeom.Size{Width: 90, Height: 30},
 		appFocus:               true,
 		allowSelect:            true,
 		disableNotifications:   true,
@@ -2430,7 +2435,7 @@ func TestScreenHostAppHelpers(t *testing.T) {
 		isInline:               true,
 		stylesheet:             NewStylesheet(),
 		horizontalBreakpoints:  []ScreenBreakpoint{{Dimension: 100, ClassName: "wide"}},
-		mousePosition:          Offset{X: 4, Y: 5},
+		mousePosition:          txgeom.Offset{X: 4, Y: 5},
 		mouseCaptured:          widget,
 	}
 	screen.SetApp(host)
@@ -2469,7 +2474,7 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if got := screenAppGetInlineHeight(host); got != 12 {
 		t.Errorf("screenAppGetInlineHeight = %d, want 12", got)
 	}
-	if got := screenAppSize(host); got != (Size{Width: 90, Height: 30}) {
+	if got := screenAppSize(host); got != (txgeom.Size{Width: 90, Height: 30}) {
 		t.Errorf("screenAppSize = %v", got)
 	}
 	if value, ok := screenAppPreviousInlineHeight(host); value != 0 || ok {
@@ -2489,11 +2494,11 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if got := screenAppMouseOver(host); !screenSameWidget(got, widget) {
 		t.Errorf("screenAppMouseOver = %v, want widget", got)
 	}
-	screenAppSetPointerShape(host, PointerShapeText)
-	if host.pointerShape != PointerShapeText {
+	screenAppSetPointerShape(host, txcsstypes.PointerShapeText)
+	if host.pointerShape != txcsstypes.PointerShapeText {
 		t.Errorf("pointer shape = %q, want text", host.pointerShape)
 	}
-	if got := screenAppMousePosition(host); got != (Offset{X: 4, Y: 5}) {
+	if got := screenAppMousePosition(host); got != (txgeom.Offset{X: 4, Y: 5}) {
 		t.Errorf("screenAppMousePosition = %v", got)
 	}
 	if got := screenAppTooltipDelay(host); got != 0.25 {
@@ -2528,8 +2533,8 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if keys := screenAppBindings(host).Keys(); !reflect.DeepEqual(keys, []string{"x"}) {
 		t.Errorf("screenAppBindings keys = %v, want [x]", keys)
 	}
-	clashBinding := NewBinding("c", "do_c")
-	screenAppHandleBindingsClash(host, []Binding{clashBinding}, screen)
+	clashBinding := txbinding.NewBinding("c", "do_c")
+	screenAppHandleBindingsClash(host, []txbinding.Binding{clashBinding}, screen)
 	if len(host.clashes) != 1 || host.clashes[0] != clashBinding || len(host.clashNodes) != 1 || host.clashNodes[0] != screen {
 		t.Errorf("clash handling = %v / %v", host.clashes, host.clashNodes)
 	}
@@ -2570,7 +2575,7 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if screenAppBatchCount(nil) != 0 || screenAppDOMReady(nil) {
 		t.Error("nil app batch/DOMReady defaults should be zero")
 	}
-	if screenAppGetInlineHeight(nil) != 0 || screenAppSize(nil) != (Size{}) {
+	if screenAppGetInlineHeight(nil) != 0 || screenAppSize(nil) != (txgeom.Size{}) {
 		t.Error("nil app size helpers should be zero")
 	}
 	if value, ok := screenAppPreviousInlineHeight(nil); value != 0 || ok {
@@ -2583,7 +2588,7 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if !screenAppEnableSelectAutoScroll(nil) || screenAppSelectAutoScrollLines(nil) != 3 || !screenAppAllowSelect(nil) {
 		t.Error("nil app auto scroll/allow select defaults wrong")
 	}
-	if screenAppMouseCaptured(nil) != nil || screenAppMouseOver(nil) != nil || screenAppMousePosition(nil) != (Offset{}) {
+	if screenAppMouseCaptured(nil) != nil || screenAppMouseOver(nil) != nil || screenAppMousePosition(nil) != (txgeom.Offset{}) {
 		t.Error("nil app mouse helpers should be zero")
 	}
 	if screenAppStylesheet(nil) != nil || screenAppKeymap(nil) != nil {
@@ -2595,11 +2600,11 @@ func TestScreenHostAppHelpers(t *testing.T) {
 	if screenAppHorizontalBreakpoints(nil) != nil {
 		t.Error("screenAppBreakpoints(nil) should be nil")
 	}
-	screenAppHandleBindingsClash(nil, []Binding{clashBinding}, nil)
+	screenAppHandleBindingsClash(nil, []txbinding.Binding{clashBinding}, nil)
 	screenAppDisplay(nil, nil, nil)
 	screenAppUpdateMouseOver(nil, nil)
 	screenAppSetMouseOver(nil, nil, nil)
-	screenAppSetPointerShape(nil, PointerShapeText)
+	screenAppSetPointerShape(nil, txcsstypes.PointerShapeText)
 	screenAppRefreshNotifications(nil)
 	screenAppCopyToClipboard(nil, "x")
 	screenAppHandleException(nil, errors.New("ignored"))
@@ -2624,7 +2629,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 	enabled := true
 	disabled := false
 	host := &screenTestHostApp{
-		bindings: NewBindingsMapFromBindings(NewBinding("x", "app.x")),
+		bindings: txbinding.NewBindingsMapFromBindings(txbinding.NewBinding("x", "app.x")),
 		actionStates: map[string]*bool{
 			"app.focus_next":     &enabled,
 			"app.focus_previous": &disabled,
@@ -2656,7 +2661,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 
 	// A priority app binding replaces the screen binding for the same key.
 	priorityHost := &screenTestHostApp{
-		bindings:     NewBindingsMapFromBindings(NewBinding("tab", "app.custom_tab", WithBindingPriority(true))),
+		bindings:     txbinding.NewBindingsMapFromBindings(txbinding.NewBinding("tab", "app.custom_tab", txbinding.WithBindingPriority(true))),
 		actionStates: map[string]*bool{"app.custom_tab": &enabled, "app.focus_next": &enabled},
 	}
 	priorityScreen := newScreenTestScreen()
@@ -2669,7 +2674,7 @@ func TestScreenHostActiveBindings(t *testing.T) {
 
 	// A non-priority app binding does not replace the screen binding.
 	nonPriorityHost := &screenTestHostApp{
-		bindings:     NewBindingsMapFromBindings(NewBinding("tab", "app.other_tab")),
+		bindings:     txbinding.NewBindingsMapFromBindings(txbinding.NewBinding("tab", "app.other_tab")),
 		actionStates: map[string]*bool{"app.other_tab": &enabled, "app.focus_next": &enabled},
 	}
 	nonPriorityScreen := newScreenTestScreen()
@@ -2682,11 +2687,11 @@ func TestScreenHostActiveBindings(t *testing.T) {
 
 	// Keymap application and clash reporting.
 	clashHost := &screenTestHostApp{
-		bindings: NewBindingsMapFromBindings(
-			NewBinding("x", "app.x", WithBindingID("app.x")),
-			NewBinding("z", "app.z"),
+		bindings: txbinding.NewBindingsMapFromBindings(
+			txbinding.NewBinding("x", "app.x", txbinding.WithBindingID("app.x")),
+			txbinding.NewBinding("z", "app.z"),
 		),
-		keymap:       Keymap{"app.x": "z"},
+		keymap:       txbinding.Keymap{"app.x": "z"},
 		actionStates: map[string]*bool{},
 	}
 	clashScreen := newScreenTestScreen()
@@ -2714,11 +2719,11 @@ func TestScreenHostActiveBindings(t *testing.T) {
 	}
 
 	// Namespace check_action fallback when the app has no CheckActionState.
-	minimal := &screenTestMinimalHost{bindings: NewBindingsMapFromBindings(NewBinding("q", "app.q"))}
+	minimal := &screenTestMinimalHost{bindings: txbinding.NewBindingsMapFromBindings(txbinding.NewBinding("q", "app.q"))}
 	fallbackScreen := newScreenTestScreen()
 	fallbackScreen.SetApp(minimal)
 	minimal.screen = fallbackScreen
-	widget := newScreenTestBindingWidget("widget", NewBinding("x", "do_x"), NewBinding("y", "do_y"))
+	widget := newScreenTestBindingWidget("widget", txbinding.NewBinding("x", "do_x"), txbinding.NewBinding("y", "do_y"))
 	fallbackScreen.SetApp(minimal)
 	screenTestAddChildren(t, fallbackScreen, widget)
 	fallbackScreen.SetFocus(widget)
@@ -2822,16 +2827,16 @@ func TestScreenTooltipLifecycle(t *testing.T) {
 	if len(tooltip.updates) != 1 || tooltip.Content != "hello" {
 		t.Errorf("tooltip updates = %v, content = %v", tooltip.updates, tooltip.Content)
 	}
-	if tooltip.AbsoluteOffset == nil || *tooltip.AbsoluteOffset != (Offset{}) {
+	if tooltip.AbsoluteOffset == nil || *tooltip.AbsoluteOffset != (txgeom.Offset{}) {
 		t.Errorf("tooltip AbsoluteOffset = %v", tooltip.AbsoluteOffset)
 	}
 
 	// The app mouse position is used as the absolute offset.
-	host := &screenTestHostApp{mousePosition: Offset{X: 5, Y: 6}}
+	host := &screenTestHostApp{mousePosition: txgeom.Offset{X: 5, Y: 6}}
 	screen.SetApp(host)
 	host.screen = screen
 	screen.handleTooltipTimer(target)
-	if tooltip.AbsoluteOffset == nil || *tooltip.AbsoluteOffset != (Offset{X: 5, Y: 6}) {
+	if tooltip.AbsoluteOffset == nil || *tooltip.AbsoluteOffset != (txgeom.Offset{X: 5, Y: 6}) {
 		t.Errorf("tooltip AbsoluteOffset with app = %v", tooltip.AbsoluteOffset)
 	}
 
@@ -2877,10 +2882,10 @@ func TestScreenTooltipLifecycle(t *testing.T) {
 func TestScreenAutoScrollHelpers(t *testing.T) {
 	screen := newScreenTestScreen()
 	plain := screenTestFocusWidget("plain", true)
-	scroll := &screenTestScrollWidget{contentRegion: Region{X: 0, Y: 0, Width: 10, Height: 10}, maxScrollY: 10}
+	scroll := &screenTestScrollWidget{contentRegion: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10}, maxScrollY: 10}
 	scroll.Init(scroll, WithID("scroll"))
-	scroll.SetVirtualSize(Size{Width: 10, Height: 20})
-	scroll.containerSize = Size{Width: 10, Height: 5}
+	scroll.SetVirtualSize(txgeom.Size{Width: 10, Height: 20})
+	scroll.containerSize = txgeom.Size{Width: 10, Height: 5}
 	if err := scroll.SetScrollY(5); err != nil {
 		t.Fatalf("SetScrollY: %v", err)
 	}
@@ -2911,8 +2916,8 @@ func TestScreenAutoScrollHelpers(t *testing.T) {
 		t.Errorf("screenScrollYAndMax(scroll) = %v, %v; want 5, 10", scrollY, maxScrollY)
 	}
 	plainWidget := NewWidget()
-	plainWidget.SetVirtualSize(Size{Width: 10, Height: 20})
-	plainWidget.containerSize = Size{Width: 10, Height: 5}
+	plainWidget.SetVirtualSize(txgeom.Size{Width: 10, Height: 20})
+	plainWidget.containerSize = txgeom.Size{Width: 10, Height: 5}
 	if scrollY, maxScrollY := screenScrollYAndMax(plainWidget); scrollY != 0 || maxScrollY != 15 {
 		t.Errorf("screenScrollYAndMax(plain) = %v, %v; want 0, 15", scrollY, maxScrollY)
 	}
@@ -2951,7 +2956,7 @@ func TestScreenAutoScrollHelpers(t *testing.T) {
 	screen.stopAutoScroll()
 
 	// With a SelectState the callback updates the selection state.
-	state := NewSelectState(Offset{X: 1, Y: 1}, SelectStart{}, nil)
+	state := txselection.NewSelectState(txgeom.Offset{X: 1, Y: 1}, txselection.SelectStart{}, nil)
 	screen.SelectState = &state
 	screen.startAutoScroll(scroll, 1, 1)
 	if !screen.Selecting {
@@ -3221,19 +3226,19 @@ func TestScreenNodeHelpers(t *testing.T) {
 	screenSetDisplay(nil, true)
 
 	// AbsoluteOffset helpers.
-	screenSetAbsoluteOffset(widget, Offset{X: 3, Y: 4})
-	if widget.AbsoluteOffset == nil || *widget.AbsoluteOffset != (Offset{X: 3, Y: 4}) {
+	screenSetAbsoluteOffset(widget, txgeom.Offset{X: 3, Y: 4})
+	if widget.AbsoluteOffset == nil || *widget.AbsoluteOffset != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("widget AbsoluteOffset = %v", widget.AbsoluteOffset)
 	}
 	offsetSetter := &screenTestOffsetSetter{}
-	screenSetAbsoluteOffset(offsetSetter, Offset{X: 7, Y: 8})
-	if offsetSetter.offset == nil || *offsetSetter.offset != (Offset{X: 7, Y: 8}) {
+	screenSetAbsoluteOffset(offsetSetter, txgeom.Offset{X: 7, Y: 8})
+	if offsetSetter.offset == nil || *offsetSetter.offset != (txgeom.Offset{X: 7, Y: 8}) {
 		t.Errorf("method AbsoluteOffset = %v", offsetSetter.offset)
 	}
-	screenSetAbsoluteOffset(nil, Offset{})
+	screenSetAbsoluteOffset(nil, txgeom.Offset{})
 
 	// Hover style helpers.
-	style := rich.NewStyle(rich.WithBold(true))
+	style := richstyle.NewStyle(richstyle.WithBold(true))
 	screenSetHoverStyle(widget, style, nil)
 	if !reflect.DeepEqual(widget.HoverStyle(), style) {
 		t.Errorf("widget HoverStyle = %#v, want %#v", widget.HoverStyle(), style)
@@ -3325,7 +3330,7 @@ func TestScreenWatchSelectState(t *testing.T) {
 	}
 
 	// End == nil: selection has started but the pointer has not moved.
-	state := NewSelectState(Offset{X: 1, Y: 1}, SelectStart{}, nil)
+	state := txselection.NewSelectState(txgeom.Offset{X: 1, Y: 1}, txselection.SelectStart{}, nil)
 	screen.SelectState = &state
 	screen.watchSelectState(&state)
 	if !screen.Selecting {
@@ -3336,8 +3341,8 @@ func TestScreenWatchSelectState(t *testing.T) {
 	}
 
 	// End present but widgets not attached: state is cleared.
-	end := SelectEnd{}
-	unattached := NewSelectState(Offset{X: 2, Y: 2}, SelectStart{}, &end)
+	end := txselection.SelectEnd{}
+	unattached := txselection.NewSelectState(txgeom.Offset{X: 2, Y: 2}, txselection.SelectStart{}, &end)
 	screen.SelectState = &unattached
 	screen.watchSelectState(&unattached)
 	if screen.SelectState != nil {
@@ -3350,12 +3355,12 @@ func TestScreenWatchSelectState(t *testing.T) {
 	// Single content widget selection.
 	widget := newScreenTestSelectionWidget("sel", "hello", "\n")
 	screenTestAddChildren(t, screen, widget)
-	startOffset := Offset{X: 0, Y: 0}
-	endOffset := Offset{X: 2, Y: 0}
-	single := NewSelectState(
-		Offset{X: 2, Y: 0},
-		SelectStart{Container: widget, ContentWidget: widget, ContentOffset: &startOffset},
-		&SelectEnd{Container: widget, ContentWidget: widget, ContentOffset: &endOffset},
+	startOffset := txgeom.Offset{X: 0, Y: 0}
+	endOffset := txgeom.Offset{X: 2, Y: 0}
+	single := txselection.NewSelectState(
+		txgeom.Offset{X: 2, Y: 0},
+		txselection.SelectStart{Container: widget, ContentWidget: widget, ContentOffset: &startOffset},
+		&txselection.SelectEnd{Container: widget, ContentWidget: widget, ContentOffset: &endOffset},
 	)
 	screen.SelectState = &single
 	screen.watchSelectState(&single)
@@ -3369,7 +3374,7 @@ func TestScreenWatchSelectState(t *testing.T) {
 	if selection.Start == nil || selection.End == nil {
 		t.Fatalf("single selection = %+v", selection)
 	}
-	if *selection.Start != (Offset{X: 0, Y: 0}) || *selection.End != (Offset{X: 3, Y: 0}) {
+	if *selection.Start != (txgeom.Offset{X: 0, Y: 0}) || *selection.End != (txgeom.Offset{X: 3, Y: 0}) {
 		t.Errorf("single selection offsets = %v..%v, want {0,0}..{3,0}", *selection.Start, *selection.End)
 	}
 	if len(widget.updates) != 1 {
@@ -3378,10 +3383,10 @@ func TestScreenWatchSelectState(t *testing.T) {
 
 	// Multi-widget branch: no content widget on the start, so nothing is
 	// selected but the state is still processed.
-	multi := NewSelectState(
-		Offset{X: 3, Y: 1},
-		SelectStart{Container: widget},
-		&SelectEnd{Container: widget},
+	multi := txselection.NewSelectState(
+		txgeom.Offset{X: 3, Y: 1},
+		txselection.SelectStart{Container: widget},
+		&txselection.SelectEnd{Container: widget},
 	)
 	screen.SelectState = &multi
 	screen.watchSelectState(&multi)
@@ -3400,7 +3405,7 @@ func TestScreenFocusHelpers(t *testing.T) {
 	if y, x := screenFocusSortKey(pair); y != 3 || x != 4 {
 		t.Errorf("screenFocusSortKey(pair) = %d, %d; want 3, 4", y, x)
 	}
-	offset := &screenTestSortKeyOffset{key: Offset{X: 5, Y: 6}}
+	offset := &screenTestSortKeyOffset{key: txgeom.Offset{X: 5, Y: 6}}
 	offset.Init(offset)
 	if y, x := screenFocusSortKey(offset); y != 6 || x != 5 {
 		t.Errorf("screenFocusSortKey(offset) = %d, %d; want 6, 5", y, x)
@@ -3608,18 +3613,18 @@ func TestScreenFocusHelpers(t *testing.T) {
 
 type screenTestRegionWidget struct {
 	Widget
-	region Region
+	region txgeom.Region
 }
 
-func (w *screenTestRegionWidget) Region() Region                  { return w.region }
-func (w *screenTestRegionWidget) ScrollableContentRegion() Region { return w.region }
+func (w *screenTestRegionWidget) Region() txgeom.Region                  { return w.region }
+func (w *screenTestRegionWidget) ScrollableContentRegion() txgeom.Region { return w.region }
 
 type screenTestRefreshRegionsWidget struct {
 	Widget
-	regions []Region
+	regions []txgeom.Region
 }
 
-func (w *screenTestRefreshRegionsWidget) RefreshRegions(regions []Region) {
+func (w *screenTestRefreshRegionsWidget) RefreshRegions(regions []txgeom.Region) {
 	w.regions = regions
 }
 
@@ -3632,7 +3637,7 @@ func TestScreenArrangeAndMaximizeWidgets(t *testing.T) {
 	_ = system.AddClass("-textual-system")
 	screenTestAddChildren(t, screen, plain, focusable, footer, system)
 
-	result, err := screen.Arrange(Size{Width: 20, Height: 10}, false)
+	result, err := screen.Arrange(txgeom.Size{Width: 20, Height: 10}, false)
 	if err != nil {
 		t.Fatalf("Arrange error = %v", err)
 	}
@@ -3641,14 +3646,14 @@ func TestScreenArrangeAndMaximizeWidgets(t *testing.T) {
 	}
 
 	// The second call hits the arrangement cache.
-	if cached, arrErr := screen.Arrange(Size{Width: 20, Height: 10}, false); arrErr != nil || len(cached.Widgets) != 4 {
+	if cached, arrErr := screen.Arrange(txgeom.Size{Width: 20, Height: 10}, false); arrErr != nil || len(cached.Widgets) != 4 {
 		t.Errorf("cached Arrange = %d widgets, %v", len(cached.Widgets), arrErr)
 	}
 
 	screen.Maximize(focusable)
 	selector := "#footer"
 	screen.AllowInMaximizedView = &selector
-	result, err = screen.Arrange(Size{Width: 20, Height: 10}, false)
+	result, err = screen.Arrange(txgeom.Size{Width: 20, Height: 10}, false)
 	if err != nil {
 		t.Fatalf("maximized Arrange error = %v", err)
 	}
@@ -3683,9 +3688,9 @@ func TestScreenCanViewPartialHelpers(t *testing.T) {
 	}
 
 	// Without a screen in the ancestor chain the containment loop runs.
-	parent := &screenTestRegionWidget{region: Region{X: 0, Y: 0, Width: 10, Height: 10}}
+	parent := &screenTestRegionWidget{region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10}}
 	parent.Init(parent, WithID("parent"))
-	visibleChild := &screenTestRegionWidget{region: Region{X: 1, Y: 1, Width: 2, Height: 2}}
+	visibleChild := &screenTestRegionWidget{region: txgeom.Region{X: 1, Y: 1, Width: 2, Height: 2}}
 	visibleChild.Init(visibleChild, WithID("visible"))
 	screenTestAddChildren(t, parent, visibleChild)
 	if !screenWidgetCanViewEntire(parent, visibleChild, nil) {
@@ -3704,7 +3709,7 @@ func TestScreenCanViewPartialHelpers(t *testing.T) {
 }
 
 func TestScreenRefreshRegionsHelper(t *testing.T) {
-	regions := []Region{{X: 1, Y: 2, Width: 3, Height: 4}}
+	regions := []txgeom.Region{{X: 1, Y: 2, Width: 3, Height: 4}}
 	widget := &screenTestRefreshRegionsWidget{}
 	widget.Init(widget, WithID("refresh"))
 	screenRefreshRegions(widget, regions)
@@ -3730,18 +3735,18 @@ func TestScreenRefreshRegionsHelper(t *testing.T) {
 
 type screenTestResizedScreen struct {
 	Screen
-	resized []Size
+	resized []txgeom.Size
 }
 
-func (s *screenTestResizedScreen) ScreenResized(size Size) {
+func (s *screenTestResizedScreen) ScreenResized(size txgeom.Size) {
 	s.resized = append(s.resized, size)
 }
 
 type screenTestKeymapApp struct {
-	keymap Keymap
+	keymap txbinding.Keymap
 }
 
-func (a *screenTestKeymapApp) Keymap() Keymap { return a.keymap }
+func (a *screenTestKeymapApp) Keymap() txbinding.Keymap { return a.keymap }
 
 type screenTestPopHost struct {
 	await *AwaitComplete
@@ -3773,12 +3778,12 @@ type screenTestDriverInlineApp struct {
 func (a *screenTestDriverInlineApp) Driver() any { return a.driver }
 
 type screenTestSizeUpdatedNode struct {
-	size          Size
-	virtualSize   Size
-	containerSize Size
+	size          txgeom.Size
+	virtualSize   txgeom.Size
+	containerSize txgeom.Size
 }
 
-func (n *screenTestSizeUpdatedNode) SizeUpdated(size, virtualSize, containerSize Size) bool {
+func (n *screenTestSizeUpdatedNode) SizeUpdated(size, virtualSize, containerSize txgeom.Size) bool {
 	n.size = size
 	n.virtualSize = virtualSize
 	n.containerSize = containerSize
@@ -3793,10 +3798,10 @@ func (a *screenTestPreviousInlineHost) PreviousInlineHeight() int          { ret
 func (a *screenTestPreviousInlineHost) SetPreviousInlineHeight(height int) { a.previous = height }
 
 type screenTestVirtualRegionNode struct {
-	region Region
+	region txgeom.Region
 }
 
-func (n *screenTestVirtualRegionNode) VirtualRegion() Region { return n.region }
+func (n *screenTestVirtualRegionNode) VirtualRegion() txgeom.Region { return n.region }
 
 type screenTestSortKeySingle struct {
 	Widget
@@ -3864,8 +3869,8 @@ func TestScreenCompositorRefreshAndBackgroundResize(t *testing.T) {
 	if !ok {
 		t.Fatalf("compositor type = %T, want *screenCompositorAdapter", screen.compositor)
 	}
-	region := Region{X: 0, Y: 0, Width: 2, Height: 1}
-	adapter.dirtyRegions = map[Region]struct{}{region: {}}
+	region := txgeom.Region{X: 0, Y: 0, Width: 2, Height: 1}
+	adapter.dirtyRegions = map[txgeom.Region]struct{}{region: {}}
 	screen.compositorRefresh()
 	if _, dirty := adapter.dirtyRegions[region]; dirty {
 		t.Error("inline background refresh should clear compositor dirty regions")
@@ -3876,7 +3881,7 @@ func TestScreenCompositorRefreshAndBackgroundResize(t *testing.T) {
 
 	// Background screen refresh (non-inline).
 	host.isInline = false
-	adapter.dirtyRegions = map[Region]struct{}{region: {}}
+	adapter.dirtyRegions = map[txgeom.Region]struct{}{region: {}}
 	screen.compositorRefresh()
 	if _, dirty := screen.dirtyRegions[region]; !dirty {
 		t.Errorf("non-inline background dirtyRegions = %v, want %v", screen.dirtyRegions, region)
@@ -3901,24 +3906,24 @@ func TestScreenBackgroundResizeAndBreakpoints(t *testing.T) {
 	screen.SetApp(host)
 	host.screen = screen
 
-	event := NewResize(Size{Width: 60, Height: 20}, Size{Width: 60, Height: 20}, nil, nil)
+	event := NewResize(txgeom.Size{Width: 60, Height: 20}, txgeom.Size{Width: 60, Height: 20}, nil, nil)
 	screen.OnResize(event)
 	if !event.Stopped() {
 		t.Error("Resize event should be stopped")
 	}
-	if len(background.resized) != 1 || background.resized[0] != (Size{Width: 60, Height: 20}) {
+	if len(background.resized) != 1 || background.resized[0] != (txgeom.Size{Width: 60, Height: 20}) {
 		t.Errorf("background resized = %v", background.resized)
 	}
 	if !screen.HasClass("small") {
 		t.Errorf("screen missing app breakpoint class small: %v", screen.Classes())
 	}
 
-	screenCallScreenResized(nil, Size{})
-	screenCallScreenResized(newScreenTestScreen(), Size{Width: 10, Height: 5})
+	screenCallScreenResized(nil, txgeom.Size{})
+	screenCallScreenResized(newScreenTestScreen(), txgeom.Size{Width: 10, Height: 5})
 }
 
 func TestScreenAppKeymapAndPopHelpers(t *testing.T) {
-	if got := screenAppKeymap(&screenTestKeymapApp{keymap: Keymap{"a": "b"}}); !reflect.DeepEqual(got, Keymap{"a": "b"}) {
+	if got := screenAppKeymap(&screenTestKeymapApp{keymap: txbinding.Keymap{"a": "b"}}); !reflect.DeepEqual(got, txbinding.Keymap{"a": "b"}) {
 		t.Errorf("screenAppKeymap(map) = %v", got)
 	}
 	if got := screenAppKeymap(&screenTestKeymapApp{}); got != nil {
@@ -3965,23 +3970,23 @@ func TestScreenAppKeymapAndPopHelpers(t *testing.T) {
 
 func TestScreenSizeUpdatedAndPreviousInline(t *testing.T) {
 	widget := NewWidget()
-	if !screenSizeUpdated(widget, Size{Width: 10, Height: 5}, Size{Width: 10, Height: 20}, Size{Width: 10, Height: 5}, true) {
+	if !screenSizeUpdated(widget, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 20}, txgeom.Size{Width: 10, Height: 5}, true) {
 		t.Error("first screenSizeUpdated(widget) = false, want true")
 	}
-	if screenSizeUpdated(widget, Size{Width: 10, Height: 5}, Size{Width: 10, Height: 20}, Size{Width: 10, Height: 5}, true) {
+	if screenSizeUpdated(widget, txgeom.Size{Width: 10, Height: 5}, txgeom.Size{Width: 10, Height: 20}, txgeom.Size{Width: 10, Height: 5}, true) {
 		t.Error("unchanged screenSizeUpdated(widget) = true, want false")
 	}
 	custom := &screenTestSizeUpdatedNode{}
-	if !screenSizeUpdated(custom, Size{Width: 4, Height: 3}, Size{Width: 4, Height: 9}, Size{Width: 4, Height: 3}, false) {
+	if !screenSizeUpdated(custom, txgeom.Size{Width: 4, Height: 3}, txgeom.Size{Width: 4, Height: 9}, txgeom.Size{Width: 4, Height: 3}, false) {
 		t.Error("screenSizeUpdated(3-arg node) = false, want true")
 	}
-	if custom.size != (Size{Width: 4, Height: 3}) || custom.virtualSize != (Size{Width: 4, Height: 9}) || custom.containerSize != (Size{Width: 4, Height: 3}) {
+	if custom.size != (txgeom.Size{Width: 4, Height: 3}) || custom.virtualSize != (txgeom.Size{Width: 4, Height: 9}) || custom.containerSize != (txgeom.Size{Width: 4, Height: 3}) {
 		t.Errorf("size updated node = %+v", custom)
 	}
-	if screenSizeUpdated(struct{}{}, Size{}, Size{}, Size{}, true) {
+	if screenSizeUpdated(struct{}{}, txgeom.Size{}, txgeom.Size{}, txgeom.Size{}, true) {
 		t.Error("screenSizeUpdated(struct) = true, want false")
 	}
-	if screenSizeUpdated(nil, Size{}, Size{}, Size{}, true) {
+	if screenSizeUpdated(nil, txgeom.Size{}, txgeom.Size{}, txgeom.Size{}, true) {
 		t.Error("screenSizeUpdated(nil) = true, want false")
 	}
 
@@ -4009,7 +4014,7 @@ func TestScreenSizeUpdatedAndPreviousInline(t *testing.T) {
 }
 
 func TestScreenFocusSortKeyFallbacksAndVisibleSiblings(t *testing.T) {
-	virtual := &screenTestVirtualRegionNode{region: Region{X: 3, Y: 4, Width: 1, Height: 1}}
+	virtual := &screenTestVirtualRegionNode{region: txgeom.Region{X: 3, Y: 4, Width: 1, Height: 1}}
 	if y, x := screenFocusSortKey(virtual); y != 4 || x != 3 {
 		t.Errorf("screenFocusSortKey(virtual region) = %d, %d; want 4, 3", y, x)
 	}
@@ -4045,16 +4050,16 @@ func TestScreenFocusSortKeyFallbacksAndVisibleSiblings(t *testing.T) {
 
 func TestScreenRefreshLayout(t *testing.T) {
 	screen := newScreenTestScreen()
-	screen.RefreshLayout(Size{Width: 20, Height: 10})
-	screen.RefreshLayoutScroll(Size{Width: 20, Height: 10}, false)
-	screen.RefreshLayoutScroll(Size{Width: 20, Height: 10}, true)
+	screen.RefreshLayout(txgeom.Size{Width: 20, Height: 10})
+	screen.RefreshLayoutScroll(txgeom.Size{Width: 20, Height: 10}, false)
+	screen.RefreshLayoutScroll(txgeom.Size{Width: 20, Height: 10}, true)
 	if screen.updateTimer != nil {
 		screen.updateTimer.Stop()
 		screen.updateTimer = nil
 	}
 
 	zero := newScreenTestScreen()
-	zero.RefreshLayout(Size{})
+	zero.RefreshLayout(txgeom.Size{})
 	if zero.updateTimer != nil {
 		t.Error("zero-size RefreshLayout should not create an update timer")
 	}
@@ -4066,15 +4071,15 @@ type screenTestCompositor struct {
 	layers []screenLayer
 
 	widgetAt  map[[2]int]any
-	regionAt  map[[2]int]Region
+	regionAt  map[[2]int]txgeom.Region
 	widgetsAt map[[2]int][]WidgetRegion
-	styleAt   map[[2]int]rich.Style
-	offsetAt  map[[2]int]*Offset
-	offsets   map[any]Offset
-	find      map[any]MapGeometry
+	styleAt   map[[2]int]richstyle.Style
+	offsetAt  map[[2]int]*txgeom.Offset
+	offsets   map[any]txgeom.Offset
+	find      map[any]txgeom.MapGeometry
 	findErr   error
 	visible   map[any]struct{}
-	dirty     []Region
+	dirty     []txgeom.Region
 
 	reflowResult     screenReflowResult
 	reflowErr        error
@@ -4083,7 +4088,7 @@ type screenTestCompositor struct {
 
 	renderUpdate any
 	renderInline any
-	inlineSize   Size
+	inlineSize   txgeom.Size
 	inlineStack  []any
 	inlineClear  bool
 	updateCalled map[any]struct{}
@@ -4098,38 +4103,38 @@ func (c *screenTestCompositor) Clear() { c.cleared = true }
 
 func (c *screenTestCompositor) UpdateWidgets(widgets map[any]struct{}) { c.updateCalled = widgets }
 
-func (c *screenTestCompositor) Reflow(parent any, size Size) (screenReflowResult, error) {
+func (c *screenTestCompositor) Reflow(parent any, size txgeom.Size) (screenReflowResult, error) {
 	return c.reflowResult, c.reflowErr
 }
 
-func (c *screenTestCompositor) ReflowVisible(parent any, size Size) (map[any]struct{}, error) {
+func (c *screenTestCompositor) ReflowVisible(parent any, size txgeom.Size) (map[any]struct{}, error) {
 	return c.reflowVisible, c.reflowVisibleErr
 }
 
 func (c *screenTestCompositor) Layers() []screenLayer { return c.layers }
 
-func (c *screenTestCompositor) GetOffset(widget any) Offset { return c.offsets[widget] }
+func (c *screenTestCompositor) GetOffset(widget any) txgeom.Offset { return c.offsets[widget] }
 
-func (c *screenTestCompositor) GetWidgetAt(x, y int) (any, Region, error) {
+func (c *screenTestCompositor) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	key := [2]int{x, y}
 	if widget, ok := c.widgetAt[key]; ok {
 		return widget, c.regionAt[key], nil
 	}
-	return nil, Region{}, NewNoWidget("fake: no widget")
+	return nil, txgeom.Region{}, txtexterrors.NewNoWidget("fake: no widget")
 }
 
 func (c *screenTestCompositor) GetWidgetsAt(x, y int) []WidgetRegion {
 	return c.widgetsAt[[2]int{x, y}]
 }
 
-func (c *screenTestCompositor) GetStyleAt(x, y int) rich.Style {
+func (c *screenTestCompositor) GetStyleAt(x, y int) richstyle.Style {
 	if style, ok := c.styleAt[[2]int{x, y}]; ok {
 		return style
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
-func (c *screenTestCompositor) GetWidgetAndOffsetAt(x, y int) (any, *Offset) {
+func (c *screenTestCompositor) GetWidgetAndOffsetAt(x, y int) (any, *txgeom.Offset) {
 	key := [2]int{x, y}
 	widget, ok := c.widgetAt[key]
 	if !ok {
@@ -4138,14 +4143,14 @@ func (c *screenTestCompositor) GetWidgetAndOffsetAt(x, y int) (any, *Offset) {
 	return widget, c.offsetAt[key]
 }
 
-func (c *screenTestCompositor) FindWidget(widget any) (MapGeometry, error) {
+func (c *screenTestCompositor) FindWidget(widget any) (txgeom.MapGeometry, error) {
 	if c.findErr != nil {
-		return MapGeometry{}, c.findErr
+		return txgeom.MapGeometry{}, c.findErr
 	}
 	if geometry, ok := c.find[widget]; ok {
 		return geometry, nil
 	}
-	return MapGeometry{}, NewNoWidget("fake: widget not found")
+	return txgeom.MapGeometry{}, txtexterrors.NewNoWidget("fake: widget not found")
 }
 
 func (c *screenTestCompositor) Contains(widget any) bool {
@@ -4155,13 +4160,13 @@ func (c *screenTestCompositor) Contains(widget any) bool {
 
 func (c *screenTestCompositor) VisibleWidgets() map[any]struct{} { return c.visible }
 
-func (c *screenTestCompositor) DirtyRegions() []Region { return c.dirty }
+func (c *screenTestCompositor) DirtyRegions() []txgeom.Region { return c.dirty }
 
 func (c *screenTestCompositor) ClearDirtyRegions() { c.dirty = nil }
 
 func (c *screenTestCompositor) RenderUpdate(screenStack []any) any { return c.renderUpdate }
 
-func (c *screenTestCompositor) RenderInline(size Size, screenStack []any, clearScreen bool) any {
+func (c *screenTestCompositor) RenderInline(size txgeom.Size, screenStack []any, clearScreen bool) any {
 	c.inlineSize = size
 	c.inlineStack = screenStack
 	c.inlineClear = clearScreen
@@ -4182,29 +4187,29 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	loading.SetLoading(true)
 	screenTestAddChildren(t, screen, widget, other, noFocus, system, loading)
 
-	region := Region{X: 1, Y: 2, Width: 5, Height: 6}
+	region := txgeom.Region{X: 1, Y: 2, Width: 5, Height: 6}
 	fake.widgetAt = map[[2]int]any{
 		{1, 2}: widget,
 		{3, 4}: noFocus,
 		{5, 6}: system,
 		{7, 8}: loading,
 	}
-	fake.regionAt = map[[2]int]Region{{1, 2}: region}
-	style := rich.NewStyle(rich.WithBold(true))
-	fake.styleAt = map[[2]int]rich.Style{{1, 2}: style}
-	offset := Offset{X: 2, Y: 1}
-	fake.offsetAt = map[[2]int]*Offset{{1, 2}: &offset}
-	fake.offsets = map[any]Offset{widget: {X: 7, Y: 8}}
-	fake.find = map[any]MapGeometry{
+	fake.regionAt = map[[2]int]txgeom.Region{{1, 2}: region}
+	style := richstyle.NewStyle(richstyle.WithBold(true))
+	fake.styleAt = map[[2]int]richstyle.Style{{1, 2}: style}
+	offset := txgeom.Offset{X: 2, Y: 1}
+	fake.offsetAt = map[[2]int]*txgeom.Offset{{1, 2}: &offset}
+	fake.offsets = map[any]txgeom.Offset{widget: {X: 7, Y: 8}}
+	fake.find = map[any]txgeom.MapGeometry{
 		widget: {Region: region},
-		screen: {Region: Region{X: 0, Y: 0, Width: 20, Height: 10}},
+		screen: {Region: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 10}},
 	}
 	fake.visible = map[any]struct{}{widget: {}}
 
-	if got := screen.GetOffset(widget); got != (Offset{X: 7, Y: 8}) {
+	if got := screen.GetOffset(widget); got != (txgeom.Offset{X: 7, Y: 8}) {
 		t.Errorf("GetOffset(widget) = %v", got)
 	}
-	if got := screen.GetOffset(other); got != (Offset{}) {
+	if got := screen.GetOffset(other); got != (txgeom.Offset{}) {
 		t.Errorf("GetOffset(other) = %v, want zero", got)
 	}
 	gotWidget, gotRegion, err := screen.GetWidgetAt(1, 2)
@@ -4217,7 +4222,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 	if got := screen.GetStyleAt(1, 2); !reflect.DeepEqual(got, style) {
 		t.Errorf("GetStyleAt = %#v, want %#v", got, style)
 	}
-	if got := screen.GetStyleAt(9, 9); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := screen.GetStyleAt(9, 9); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Errorf("GetStyleAt missing = %#v, want null style", got)
 	}
 	gotWidget, gotOffset := screen.GetWidgetAndOffsetAt(1, 2)
@@ -4248,7 +4253,7 @@ func TestScreenFakeCompositorGeometry(t *testing.T) {
 
 	// GetWidgetsAt and GetHoverWidgetsAt.
 	widgetsRegion := WidgetRegion{Widget: widget, Region: region}
-	otherRegion := WidgetRegion{Widget: other, Region: Region{X: 3, Y: 4, Width: 2, Height: 2}}
+	otherRegion := WidgetRegion{Widget: other, Region: txgeom.Region{X: 3, Y: 4, Width: 2, Height: 2}}
 	fake.widgetsAt = map[[2]int][]WidgetRegion{
 		{1, 2}: {widgetsRegion, otherRegion},
 		{3, 4}: {widgetsRegion, {Widget: noFocus, Region: region}},
@@ -4316,23 +4321,23 @@ func TestScreenForwardEventMouseWithCompositor(t *testing.T) {
 	other := screenTestFocusWidget("other", true)
 	screenTestAddChildren(t, screen, widget, other)
 
-	region := Region{X: 2, Y: 3, Width: 5, Height: 5}
-	otherRegion := Region{X: 4, Y: 5, Width: 2, Height: 2}
+	region := txgeom.Region{X: 2, Y: 3, Width: 5, Height: 5}
+	otherRegion := txgeom.Region{X: 4, Y: 5, Width: 2, Height: 2}
 	fake.widgetAt = map[[2]int]any{{2, 3}: widget, {4, 5}: other}
-	fake.regionAt = map[[2]int]Region{{2, 3}: region, {4, 5}: otherRegion}
-	offset := Offset{X: 1, Y: 1}
-	otherOffset := Offset{X: 0, Y: 0}
-	fake.offsetAt = map[[2]int]*Offset{{2, 3}: &offset, {4, 5}: &otherOffset}
-	fake.find = map[any]MapGeometry{
+	fake.regionAt = map[[2]int]txgeom.Region{{2, 3}: region, {4, 5}: otherRegion}
+	offset := txgeom.Offset{X: 1, Y: 1}
+	otherOffset := txgeom.Offset{X: 0, Y: 0}
+	fake.offsetAt = map[[2]int]*txgeom.Offset{{2, 3}: &offset, {4, 5}: &otherOffset}
+	fake.find = map[any]txgeom.MapGeometry{
 		widget: {Region: region},
 		other:  {Region: otherRegion},
-		screen: {Region: Region{X: 0, Y: 0, Width: 20, Height: 10}},
+		screen: {Region: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 10}},
 	}
-	style := rich.NewStyle(rich.WithBold(true))
-	fake.styleAt = map[[2]int]rich.Style{{2, 3}: style}
+	style := richstyle.NewStyle(richstyle.WithBold(true))
+	fake.styleAt = map[[2]int]richstyle.Style{{2, 3}: style}
 	fake.widgetsAt = map[[2]int][]WidgetRegion{
 		{4, 5}: {{Widget: other, Region: otherRegion}},
-		{6, 7}: {{Widget: screen, Region: Region{X: 0, Y: 0, Width: 20, Height: 10}}},
+		{6, 7}: {{Widget: screen, Region: txgeom.Region{X: 0, Y: 0, Width: 20, Height: 10}}},
 	}
 
 	sx, sy := float64(2), float64(3)
@@ -4342,7 +4347,7 @@ func TestScreenForwardEventMouseWithCompositor(t *testing.T) {
 	if !mouseDown.IsForwarded() {
 		t.Error("MouseDown should be marked forwarded")
 	}
-	if screen.MouseDownOffset == nil || *screen.MouseDownOffset != (Offset{X: 2, Y: 3}) {
+	if screen.MouseDownOffset == nil || *screen.MouseDownOffset != (txgeom.Offset{X: 2, Y: 3}) {
 		t.Errorf("MouseDownOffset = %v", screen.MouseDownOffset)
 	}
 	if screen.SelectState == nil {
@@ -4376,7 +4381,7 @@ func TestScreenForwardEventMouseWithCompositor(t *testing.T) {
 	if !screenSameWidget(host.mouseOver, other) {
 		t.Errorf("host.mouseOver = %v, want other", host.mouseOver)
 	}
-	if host.pointerShape != PointerShapeText {
+	if host.pointerShape != txcsstypes.PointerShapeText {
 		t.Errorf("pointer shape while selecting = %q, want text", host.pointerShape)
 	}
 	if other.MessageQueueSize() <= otherBefore {
@@ -4473,10 +4478,10 @@ func TestScreenHandleMouseMoveTooltipBranches(t *testing.T) {
 	screen.SetApp(host)
 	host.screen = screen
 
-	region := Region{X: 1, Y: 2, Width: 3, Height: 3}
+	region := txgeom.Region{X: 1, Y: 2, Width: 3, Height: 3}
 	fake.widgetAt = map[[2]int]any{{1, 2}: widget}
-	fake.regionAt = map[[2]int]Region{{1, 2}: region}
-	fake.find = map[any]MapGeometry{widget: {Region: region}, other: {Region: region}}
+	fake.regionAt = map[[2]int]txgeom.Region{{1, 2}: region}
+	fake.find = map[any]txgeom.MapGeometry{widget: {Region: region}, other: {Region: region}}
 	fake.widgetsAt = map[[2]int][]WidgetRegion{
 		{1, 2}: {{Widget: widget, Region: region}},
 	}
@@ -4578,22 +4583,22 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 	screenTestAddChildren(t, screen, hidden, shown, resized, plain)
 	screen.addDirtyWidget(plain)
 
-	region := Region{X: 0, Y: 0, Width: 10, Height: 4}
+	region := txgeom.Region{X: 0, Y: 0, Width: 10, Height: 4}
 	fake.reflowResult = screenReflowResult{
 		Hidden:  map[any]struct{}{hidden: {}},
 		Shown:   map[any]struct{}{shown: {}},
 		Resized: map[any]struct{}{resized: {}},
 	}
 	fake.layers = []screenLayer{
-		{Widget: hidden, Region: region, VirtualSize: Size{Width: 10, Height: 4}, ContainerSize: Size{Width: 10, Height: 4}},
-		{Widget: shown, Region: region, VirtualSize: Size{Width: 10, Height: 8}, ContainerSize: Size{Width: 10, Height: 4}},
-		{Widget: resized, Region: region, VirtualSize: Size{Width: 10, Height: 4}, ContainerSize: Size{Width: 10, Height: 4}},
-		{Widget: plain, Region: region, VirtualSize: Size{Width: 10, Height: 4}, ContainerSize: Size{Width: 10, Height: 4}},
+		{Widget: hidden, Region: region, VirtualSize: txgeom.Size{Width: 10, Height: 4}, ContainerSize: txgeom.Size{Width: 10, Height: 4}},
+		{Widget: shown, Region: region, VirtualSize: txgeom.Size{Width: 10, Height: 8}, ContainerSize: txgeom.Size{Width: 10, Height: 4}},
+		{Widget: resized, Region: region, VirtualSize: txgeom.Size{Width: 10, Height: 4}, ContainerSize: txgeom.Size{Width: 10, Height: 4}},
+		{Widget: plain, Region: region, VirtualSize: txgeom.Size{Width: 10, Height: 4}, ContainerSize: txgeom.Size{Width: 10, Height: 4}},
 	}
 	hiddenBefore := hidden.MessageQueueSize()
 	shownBefore := shown.MessageQueueSize()
 	resizedBefore := resized.MessageQueueSize()
-	screen.RefreshLayout(Size{Width: 10, Height: 4})
+	screen.RefreshLayout(txgeom.Size{Width: 10, Height: 4})
 	if screen.updateTimer == nil {
 		t.Fatal("RefreshLayout should create the update timer")
 	}
@@ -4619,12 +4624,12 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 	exposed := screenTestFocusWidget("exposed", true)
 	screenTestAddChildren(t, screen, exposed)
 	fake.layers = []screenLayer{
-		{Widget: exposed, Region: region, VirtualSize: Size{Width: 10, Height: 9}, ContainerSize: Size{Width: 10, Height: 4}},
+		{Widget: exposed, Region: region, VirtualSize: txgeom.Size{Width: 10, Height: 9}, ContainerSize: txgeom.Size{Width: 10, Height: 4}},
 	}
 	fake.reflowVisible = map[any]struct{}{exposed: {}}
 	screen.LayoutWidgets = map[any]map[any]struct{}{}
 	exposedBefore := exposed.MessageQueueSize()
-	screen.RefreshLayoutScroll(Size{Width: 10, Height: 4}, true)
+	screen.RefreshLayoutScroll(txgeom.Size{Width: 10, Height: 4}, true)
 	if screen.updateTimer != nil {
 		screen.updateTimer.Stop()
 		screen.updateTimer = nil
@@ -4638,14 +4643,14 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 	screen.SetApp(host)
 	host.screen = screen
 	fake.reflowErr = errors.New("reflow failed")
-	screen.RefreshLayout(Size{Width: 10, Height: 4})
+	screen.RefreshLayout(txgeom.Size{Width: 10, Height: 4})
 	if len(host.exceptions) != 1 {
 		t.Errorf("reflow error exceptions = %v, want 1", host.exceptions)
 	}
 	fake.reflowErr = nil
 	fake.reflowVisibleErr = errors.New("reflow visible failed")
 	screen.LayoutWidgets = map[any]map[any]struct{}{}
-	screen.RefreshLayoutScroll(Size{Width: 10, Height: 4}, true)
+	screen.RefreshLayoutScroll(txgeom.Size{Width: 10, Height: 4}, true)
 	if len(host.exceptions) != 2 {
 		t.Errorf("reflow visible error exceptions = %v, want 2", host.exceptions)
 	}
@@ -4655,7 +4660,7 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 	host.batchCount = 1
 	fake.reflowResult = screenReflowResult{}
 	queueBefore := screen.MessageQueueSize()
-	screen.RefreshLayout(Size{Width: 10, Height: 4})
+	screen.RefreshLayout(txgeom.Size{Width: 10, Height: 4})
 	if screen.MessageQueueSize() <= queueBefore {
 		t.Error("batch count should schedule compositorRefresh with CallLater")
 	}
@@ -4664,7 +4669,7 @@ func TestScreenRefreshLayoutWithCompositor(t *testing.T) {
 	// DOMReady skips posting Ready.
 	host.domReady = true
 	queueBefore = screen.MessageQueueSize()
-	screen.RefreshLayout(Size{Width: 10, Height: 4})
+	screen.RefreshLayout(txgeom.Size{Width: 10, Height: 4})
 	if screen.MessageQueueSize() > queueBefore {
 		t.Error("DOMReady refresh should not post Ready")
 	}
@@ -4713,28 +4718,30 @@ type screenTestStringPointerApp struct {
 	shape string
 }
 
-func (a *screenTestStringPointerApp) SetPointerShape(shape PointerShape) { a.shape = string(shape) }
+func (a *screenTestStringPointerApp) SetPointerShape(shape txcsstypes.PointerShape) {
+	a.shape = string(shape)
+}
 
 type screenTestNilKeymapApp struct{}
 
-func (a *screenTestNilKeymapApp) Keymap() Keymap { return nil }
+func (a *screenTestNilKeymapApp) Keymap() txbinding.Keymap { return nil }
 
 func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 	screen := newScreenTestScreen()
 	saved := screen.compositor
 	screen.compositor = nil
 	widget := NewWidget()
-	if got := screen.GetOffset(widget); got != (Offset{}) {
+	if got := screen.GetOffset(widget); got != (txgeom.Offset{}) {
 		t.Errorf("GetOffset with nil compositor = %v", got)
 	}
-	if got, region, err := screen.GetWidgetAt(1, 2); got != nil || region != (Region{}) || err == nil ||
+	if got, region, err := screen.GetWidgetAt(1, 2); got != nil || region != (txgeom.Region{}) || err == nil ||
 		err.Error() != "No widget under screen coordinate (1, 2)" {
 		t.Errorf("GetWidgetAt with nil compositor = %v, %v, %v", got, region, err)
 	}
 	if got := screen.GetWidgetsAt(1, 2); got != nil {
 		t.Errorf("GetWidgetsAt with nil compositor = %v, want nil", got)
 	}
-	if got := screen.GetStyleAt(1, 2); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := screen.GetStyleAt(1, 2); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Errorf("GetStyleAt with nil compositor = %v, want null style", got)
 	}
 	if got, offset := screen.GetWidgetAndOffsetAt(1, 2); got != nil || offset != nil {
@@ -4746,7 +4753,7 @@ func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 	if screen.CanViewEntire(widget) || screen.CanViewPartial(widget) {
 		t.Error("CanView* with nil compositor should be false")
 	}
-	screen.RefreshLayout(Size{Width: 10, Height: 4})
+	screen.RefreshLayout(txgeom.Size{Width: 10, Height: 4})
 	screen.handleMouseMove(nil)
 	screen.compositor = saved
 
@@ -4764,13 +4771,13 @@ func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 	if got := screen.Compositor(); got != adapter.Compositor {
 		t.Errorf("Compositor() = %v, want underlying *Compositor", got)
 	}
-	if got := adapter.GetOffset(NewWidget()); got != (Offset{}) {
+	if got := adapter.GetOffset(NewWidget()); got != (txgeom.Offset{}) {
 		t.Errorf("adapter.GetOffset unknown = %v", got)
 	}
 	if got := adapter.RenderUpdate(nil); got != nil {
 		t.Errorf("adapter.RenderUpdate with no dirty regions = %v, want nil", got)
 	}
-	regions := []Region{
+	regions := []txgeom.Region{
 		{X: 1, Y: 2, Width: 3, Height: 4},
 		{X: 1, Y: 1, Width: 2, Height: 5},
 		{X: 0, Y: 1, Width: 2, Height: 5},
@@ -4778,11 +4785,11 @@ func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 		{X: 1, Y: 1, Width: 1, Height: 2},
 		{X: 0, Y: 1, Width: 1, Height: 5},
 	}
-	adapter.dirtyRegions = map[Region]struct{}{}
+	adapter.dirtyRegions = map[txgeom.Region]struct{}{}
 	for _, region := range regions {
 		adapter.dirtyRegions[region] = struct{}{}
 	}
-	want := []Region{
+	want := []txgeom.Region{
 		{X: 0, Y: 1, Width: 1, Height: 5},
 		{X: 0, Y: 1, Width: 2, Height: 5},
 		{X: 1, Y: 1, Width: 1, Height: 2},
@@ -4797,11 +4804,11 @@ func TestScreenNilCompositorAndAdapterHelpers(t *testing.T) {
 	if got := adapter.DirtyRegions(); len(got) != 0 {
 		t.Errorf("adapter.DirtyRegions after clear = %v, want empty", got)
 	}
-	_ = adapter.RenderInline(Size{Width: 1, Height: 1}, nil, true)
+	_ = adapter.RenderInline(txgeom.Size{Width: 1, Height: 1}, nil, true)
 }
 
 func TestScreenRefreshRegionsAndSizeUpdatedVariants(t *testing.T) {
-	regions := []Region{{X: 1, Y: 2, Width: 3, Height: 4}}
+	regions := []txgeom.Region{{X: 1, Y: 2, Width: 3, Height: 4}}
 	refreshOnly := &screenTestRefreshOnlyWidget{}
 	screenRefreshRegions(refreshOnly, regions)
 	if !refreshOnly.refreshed {
@@ -4817,12 +4824,12 @@ func TestScreenRefreshRegionsAndSizeUpdatedVariants(t *testing.T) {
 		t.Error("fallback refresh should set repaintRequired")
 	}
 
-	if screenSizeUpdated(nil, Size{Width: 1, Height: 1}, Size{}, Size{}, false) {
+	if screenSizeUpdated(nil, txgeom.Size{Width: 1, Height: 1}, txgeom.Size{}, txgeom.Size{}, false) {
 		t.Error("screenSizeUpdated(nil) = true")
 	}
-	size := Size{Width: 10, Height: 4}
-	virtualSize := Size{Width: 10, Height: 8}
-	containerSize := Size{Width: 10, Height: 4}
+	size := txgeom.Size{Width: 10, Height: 4}
+	virtualSize := txgeom.Size{Width: 10, Height: 8}
+	containerSize := txgeom.Size{Width: 10, Height: 4}
 	if !screenSizeUpdated(base, size, virtualSize, containerSize, false) {
 		t.Error("screenSizeUpdated fallback changed = false")
 	}
@@ -4911,9 +4918,9 @@ func TestScreenAppHelperVariants(t *testing.T) {
 	}
 
 	pointer := &screenTestStringPointerApp{}
-	screenAppSetPointerShape(pointer, PointerShapeText)
-	if pointer.shape != string(PointerShapeText) {
-		t.Errorf("pointer shape = %q, want %q", pointer.shape, PointerShapeText)
+	screenAppSetPointerShape(pointer, txcsstypes.PointerShapeText)
+	if pointer.shape != string(txcsstypes.PointerShapeText) {
+		t.Errorf("pointer shape = %q, want %q", pointer.shape, txcsstypes.PointerShapeText)
 	}
 
 	if got := screenAppKeymap(&screenTestNilKeymapApp{}); got != nil {

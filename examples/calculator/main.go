@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	textual "github.com/chhongzh/go-textualize"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 //go:embed calculator.tcss
@@ -32,9 +33,9 @@ var calculatorNameMap = map[string]string{
 type CalculatorApp struct {
 	textual.App
 
-	numbers *textual.Reactive[string]
-	showAC  *textual.Reactive[bool]
-	value   *textual.Reactive[string]
+	numbers *txreactive.Reactive[string]
+	showAC  *txreactive.Reactive[bool]
+	value   *txreactive.Reactive[string]
 
 	left     decimal
 	right    decimal
@@ -50,18 +51,18 @@ func NewCalculatorApp() *CalculatorApp {
 	app.right = decimalZero
 	app.operator = "plus"
 
-	app.numbers = textual.NewVar("0")
+	app.numbers = txreactive.NewVar("0")
 	if err := app.numbers.Bind(app, "numbers"); err != nil {
 		panic(err)
 	}
 	_ = app.numbers.Watch(func(value string) { app.watchNumbers(value) })
 
-	app.value = textual.NewVar("")
+	app.value = txreactive.NewVar("")
 	if err := app.value.Bind(app, "value"); err != nil {
 		panic(err)
 	}
 
-	app.showAC = textual.NewVar(true)
+	app.showAC = txreactive.NewVar(true)
 	if err := app.showAC.Compute(func() bool { return app.computeShowAC() }); err != nil {
 		panic(err)
 	}

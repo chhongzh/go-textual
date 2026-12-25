@@ -9,7 +9,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -33,9 +37,9 @@ type ReflowResult struct {
 type CompositorUpdate interface {
 	// RenderSegments renders the update to raw data, suitable for writing to
 	// terminal.
-	RenderSegments(console *rich.Console) string
-	// Render implements rich.Renderable (Python's __rich_console__).
-	Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment
+	RenderSegments(console *richconsole.Console) string
+	// Render implements richcore.Renderable (Python's __rich_console__).
+	Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment
 }
 
 // LayoutUpdate is a renderable containing the result of a render for a given
@@ -47,40 +51,52 @@ type LayoutUpdate struct {
 	Region txgeom.Region
 }
 
-// Render implements rich.Renderable (Python's LayoutUpdate.__rich_console__).
-func (u *LayoutUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's LayoutUpdate.__rich_console__).
+func (u *LayoutUpdate) Render(_ richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	if u == nil {
 		return nil
 	}
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	for index, line := range u.Strips {
 		y := u.Region.Y + index
-		segments = append(segments, rich.ControlMoveTo(u.Region.X, y).Segment)
+		segments = append(segments, richcore.ControlMoveTo(u.Region.X, y).Segment)
 		for _, strip := range line {
 			if strip != nil {
 				segments = append(segments, strip.Segments...)
 			}
 		}
 		if index < len(u.Strips)-1 {
-			segments = append(segments, rich.SegmentLine())
+			segments = append(segments, richcore.SegmentLine())
 		}
 	}
 	return segments
 }
 
+// renderConsole adapts the optional concrete console passed to RenderSegments
+// to the richcore.Console interface. A nil *richconsole.Console must stay a
+// nil interface so Strip.Render falls back to truecolor instead of calling
+// ColorSystem on a nil pointer.
+func renderConsole(console *richconsole.Console) richcore.Console {
+	if console == nil {
+		return nil
+	}
+	return console
+}
+
 // RenderSegments renders the update to raw data, suitable for writing to
 // terminal (Python's LayoutUpdate.render_segments).
-func (u *LayoutUpdate) RenderSegments(console *rich.Console) string {
+func (u *LayoutUpdate) RenderSegments(console *richconsole.Console) string {
 	if u == nil {
 		return ""
 	}
+	richConsole := renderConsole(console)
 	var builder strings.Builder
 	for index, line := range u.Strips {
 		y := u.Region.Y + index
-		builder.WriteString(rich.ControlMoveTo(u.Region.X, y).Segment.Text)
+		builder.WriteString(richcore.ControlMoveTo(u.Region.X, y).Segment.Text)
 		for _, strip := range line {
 			if strip != nil {
-				builder.WriteString(strip.Render(console))
+				builder.WriteString(strip.Render(richConsole))
 			}
 		}
 		if index < len(u.Strips)-1 {
@@ -107,18 +123,18 @@ type InlineUpdate struct {
 	Clear bool
 }
 
-// Render implements rich.Renderable (Python's InlineUpdate.__rich_console__).
-func (u *InlineUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's InlineUpdate.__rich_console__).
+func (u *InlineUpdate) Render(_ richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	if u == nil {
 		return nil
 	}
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	for index, strip := range u.Strips {
 		if strip != nil {
 			segments = append(segments, strip.Segments...)
 		}
 		if index < len(u.Strips)-1 {
-			segments = append(segments, rich.SegmentLine())
+			segments = append(segments, richcore.SegmentLine())
 		}
 	}
 	return segments
@@ -126,14 +142,15 @@ func (u *InlineUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Seg
 
 // RenderSegments renders the update to raw data, suitable for writing to
 // terminal (Python's InlineUpdate.render_segments).
-func (u *InlineUpdate) RenderSegments(console *rich.Console) string {
+func (u *InlineUpdate) RenderSegments(console *richconsole.Console) string {
 	if u == nil {
 		return ""
 	}
+	richConsole := renderConsole(console)
 	var builder strings.Builder
 	for index, strip := range u.Strips {
 		if strip != nil {
-			builder.WriteString(strip.Render(console))
+			builder.WriteString(strip.Render(richConsole))
 		}
 		if index < len(u.Strips)-1 {
 			builder.WriteString("\n")
@@ -239,12 +256,12 @@ type ChopsUpdate struct {
 	ChopEnds [][]int
 }
 
-// Render implements rich.Renderable (Python's ChopsUpdate.__rich_console__).
-func (u *ChopsUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's ChopsUpdate.__rich_console__).
+func (u *ChopsUpdate) Render(_ richcore.Console, _ richgeometry.ConsoleOptions) []richcore.Segment {
 	if u == nil || len(u.Spans) == 0 {
 		return nil
 	}
-	var segments []rich.Segment
+	var segments []richcore.Segment
 	lastY := u.Spans[len(u.Spans)-1].Y
 	for _, span := range u.Spans {
 		segments = u.appendSpanSegments(segments, span, lastY)
@@ -253,7 +270,7 @@ func (u *ChopsUpdate) Render(_ *rich.Console, _ rich.ConsoleOptions) []rich.Segm
 }
 
 // appendSpanSegments appends the segments for one horizontal update span.
-func (u *ChopsUpdate) appendSpanSegments(segments []rich.Segment, span CompositorSpan, lastY int) []rich.Segment {
+func (u *ChopsUpdate) appendSpanSegments(segments []richcore.Segment, span CompositorSpan, lastY int) []richcore.Segment {
 	y, x1, x2 := span.Y, span.X1, span.X2
 	if y < 0 || y >= len(u.Chops) || y >= len(u.ChopEnds) {
 		return segments
@@ -264,13 +281,13 @@ func (u *ChopsUpdate) appendSpanSegments(segments []rich.Segment, span Composito
 		segments = appendChopSegments(segments, line.Items[index], y, x1, x2, ends[index])
 	}
 	if y != lastY {
-		segments = append(segments, rich.SegmentLine())
+		segments = append(segments, richcore.SegmentLine())
 	}
 	return segments
 }
 
 // appendChopSegments appends the visible part of one chop to segments.
-func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) []rich.Segment {
+func appendChopSegments(segments []richcore.Segment, item Chop, y, x1, x2, end int) []richcore.Segment {
 	strip := item.Strip
 	if strip == nil {
 		return segments
@@ -280,7 +297,7 @@ func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) 
 		return segments
 	}
 	if x2 > x && x >= x1 && end <= x2 {
-		segments = append(segments, rich.ControlMoveTo(x, y).Segment)
+		segments = append(segments, richcore.ControlMoveTo(x, y).Segment)
 		return append(segments, strip.Segments...)
 	}
 	iterSegments := strip.Segments
@@ -288,9 +305,9 @@ func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) 
 	if x < x1 {
 		for ; segmentIndex < len(iterSegments); segmentIndex++ {
 			segment := iterSegments[segmentIndex]
-			nextX := x + rich.CellLen(segment.Text)
+			nextX := x + richcells.CellLen(segment.Text)
 			if nextX > x1 {
-				segments = append(segments, rich.ControlMoveTo(x, y).Segment)
+				segments = append(segments, richcore.ControlMoveTo(x, y).Segment)
 				segments = append(segments, segment)
 				segmentIndex++
 				break
@@ -298,7 +315,7 @@ func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) 
 			x = nextX
 		}
 	} else {
-		segments = append(segments, rich.ControlMoveTo(x, y).Segment)
+		segments = append(segments, richcore.ControlMoveTo(x, y).Segment)
 	}
 	if end <= x2 {
 		return append(segments, iterSegments[segmentIndex:]...)
@@ -308,17 +325,18 @@ func appendChopSegments(segments []rich.Segment, item Chop, y, x1, x2, end int) 
 			break
 		}
 		segments = append(segments, iterSegments[segmentIndex])
-		x += rich.CellLen(iterSegments[segmentIndex].Text)
+		x += richcells.CellLen(iterSegments[segmentIndex].Text)
 	}
 	return segments
 }
 
 // RenderSegments renders the update to raw data, suitable for writing to
 // terminal (Python's ChopsUpdate.render_segments).
-func (u *ChopsUpdate) RenderSegments(console *rich.Console) string {
+func (u *ChopsUpdate) RenderSegments(console *richconsole.Console) string {
 	if u == nil || len(u.Spans) == 0 {
 		return ""
 	}
+	richConsole := renderConsole(console)
 	var builder strings.Builder
 	lastY := u.Spans[len(u.Spans)-1].Y
 	for _, span := range u.Spans {
@@ -339,8 +357,8 @@ func (u *ChopsUpdate) RenderSegments(console *rich.Console) string {
 				continue
 			}
 			if x2 > x && x >= x1 && end <= x2 {
-				builder.WriteString(rich.ControlMoveTo(x, y).Segment.Text)
-				builder.WriteString(strip.Render(console))
+				builder.WriteString(richcore.ControlMoveTo(x, y).Segment.Text)
+				builder.WriteString(strip.Render(richConsole))
 				continue
 			}
 			cropEnd := end
@@ -348,8 +366,8 @@ func (u *ChopsUpdate) RenderSegments(console *rich.Console) string {
 				cropEnd = x2
 			}
 			strip = strip.Crop(0, cropEnd-x)
-			builder.WriteString(rich.ControlMoveTo(x, y).Segment.Text)
-			builder.WriteString(strip.Render(console))
+			builder.WriteString(richcore.ControlMoveTo(x, y).Segment.Text)
+			builder.WriteString(strip.Render(richConsole))
 		}
 		if y != lastY {
 			builder.WriteString("\n")
@@ -1374,19 +1392,19 @@ func (c *Compositor) GetWidgetsAt(x int, y int) iter.Seq[WidgetRegion] {
 
 // GetStyleAt gets the Style at the given cell or Style.null() (Python's
 // Compositor.get_style_at).
-func (c *Compositor) GetStyleAt(x int, y int) rich.Style {
+func (c *Compositor) GetStyleAt(x int, y int) richstyle.Style {
 	widget, region, err := c.GetWidgetAt(x, y)
 	if err != nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	if !c.VisibleWidgets().Has(widget) {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	x -= region.X
 	y -= region.Y
 	lines, err := layoutWidgetRenderLines(widget, txgeom.Region{X: 0, Y: y, Width: region.Width, Height: 1})
 	if err != nil || len(lines) == 0 {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	end := 0
 	for _, segment := range lines[0].Segments {
@@ -1395,10 +1413,10 @@ func (c *Compositor) GetStyleAt(x int, y int) rich.Style {
 			if segment.Style != nil {
 				return *segment.Style
 			}
-			return rich.NullStyle()
+			return richstyle.NullStyle()
 		}
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // GetWidgetAndOffsetAt gets the Style at the given cell, and the offset within
@@ -1465,7 +1483,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 					if segmentCellLength >= cellCut {
 						break
 					}
-					segmentCellLength += rich.GetCharacterCellSize(character)
+					segmentCellLength += richcells.GetCharacterCellSize(character)
 					segmentOffset++
 				}
 				offset := txgeom.Offset{X: segOffsetX + segmentOffset, Y: offsetY}
@@ -1485,7 +1503,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 
 // compositorSegmentMetaOffset returns the offset meta value of a segment, if
 // present.
-func compositorSegmentMetaOffset(segment rich.Segment) (any, bool) {
+func compositorSegmentMetaOffset(segment richcore.Segment) (any, bool) {
 	if segment.Style == nil || segment.Style.Meta == nil {
 		return nil, false
 	}
@@ -1927,8 +1945,8 @@ func applyRenderChops(render compositorRender, cuts [][]int, chops []*ChopLine, 
 	}
 }
 
-// Render implements rich.Renderable (Python's Compositor.__rich__).
-func (c *Compositor) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's Compositor.__rich__).
+func (c *Compositor) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	strips, err := c.RenderStrips(nil)
 	if err != nil {
 		return nil

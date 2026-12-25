@@ -7,6 +7,8 @@ import (
 	"os"
 
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 const sidebarText = `I must not fear.
@@ -78,7 +80,7 @@ type SidebarApp struct {
 	textual.App
 
 	// ShowSidebar mirrors Python's `show_sidebar = reactive(False)`.
-	ShowSidebar *textual.Reactive[bool]
+	ShowSidebar *txreactive.Reactive[bool]
 }
 
 // NewSidebarApp creates a SidebarApp.
@@ -86,7 +88,7 @@ func NewSidebarApp() *SidebarApp {
 	app := &SidebarApp{}
 	app.Init(app)
 
-	app.ShowSidebar = textual.NewReactive(false)
+	app.ShowSidebar = txreactive.NewReactive(false)
 	if err := app.ShowSidebar.Bind(app, "show_sidebar"); err != nil {
 		panic(err)
 	}
@@ -107,9 +109,9 @@ func NewSidebarApp() *SidebarApp {
 func (a *SidebarApp) DOMDefaultCSS() string { return sidebarAppDefaultCSS }
 
 // DOMBindings returns the app's key bindings (Python: BINDINGS).
-func (a *SidebarApp) DOMBindings() []textual.BindingType {
-	return []textual.BindingType{
-		textual.BindingTuple3{"s", "toggle_sidebar", "Toggle Sidebar"},
+func (a *SidebarApp) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.BindingTuple3{"s", "toggle_sidebar", "Toggle Sidebar"},
 	}
 }
 

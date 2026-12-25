@@ -8,7 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
@@ -179,8 +180,8 @@ func StyleFromMeta(meta map[string]any) Style {
 // StyleFromRichStyle builds a Style from a Rich Style (Python's
 // Style.from_rich_style). theme is an optional terminal theme used when
 // converting ANSI colors to RGB; pass nil to use Rich's default theme.
-func StyleFromRichStyle(richStyle rich.Style, theme ...*rich.TerminalTheme) Style {
-	var terminalTheme *rich.TerminalTheme
+func StyleFromRichStyle(richStyle richstyle.Style, theme ...*richcolor.TerminalTheme) Style {
+	var terminalTheme *richcolor.TerminalTheme
 	if len(theme) > 0 {
 		terminalTheme = theme[0]
 	}
@@ -813,17 +814,17 @@ func (Style) Combine(styles []Style) Style { return CombineStyles(styles) }
 
 // RichStyle converts this Style into a Rich style (Python's
 // Style.rich_style).
-func (s Style) RichStyle() rich.Style {
+func (s Style) RichStyle() richstyle.Style {
 	return s.richStyle(false, 0, 0)
 }
 
 // RichStyleWithOffset gets a Rich style with the given offset included in
 // meta. This is used in text selection (Python's Style.rich_style_with_offset).
-func (s Style) RichStyleWithOffset(x, y int) rich.Style {
+func (s Style) RichStyleWithOffset(x, y int) richstyle.Style {
 	return s.richStyle(true, x, y)
 }
 
-func (s Style) richStyle(withOffset bool, x, y int) rich.Style {
+func (s Style) richStyle(withOffset bool, x, y int) richstyle.Style {
 	var color *txcolor.Color
 	if s.Foreground != nil {
 		if s.Background != nil {
@@ -844,7 +845,7 @@ func (s Style) richStyle(withOffset bool, x, y int) rich.Style {
 	} else if s.Meta != nil {
 		meta = styleCloneMeta(s.Meta)
 	}
-	return rich.Style{
+	return richstyle.Style{
 		Color:      styleColorToRich(color),
 		Bgcolor:    styleColorToRich(s.Background),
 		Bold:       styleCloneBool(s.Bold),
@@ -907,26 +908,26 @@ func (s Style) MetaMap() map[string]any {
 
 // styleColorToRich converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
-func styleColorToRich(color *txcolor.Color) *rich.Color {
+func styleColorToRich(color *txcolor.Color) *richcolor.Color {
 	if color == nil {
 		return nil
 	}
-	var parsed rich.Color
+	var parsed richcolor.Color
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
-			parsed, _ = rich.ParseColor("default")
+			parsed, _ = richcolor.ParseColor("default")
 		} else {
-			parsed = rich.ColorFromAnsi(color.ANSI.Index)
+			parsed = richcolor.ColorFromAnsi(color.ANSI.Index)
 		}
 	} else {
-		parsed, _ = rich.ParseColor(color.Hex6())
+		parsed, _ = richcolor.ParseColor(color.Hex6())
 	}
 	return &parsed
 }
 
 // styleColorFromRich converts a go-rich Color to a textual Color, mirroring
 // Python's Color.from_rich_color (with ansi=True).
-func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foreground bool) *txcolor.Color {
+func styleColorFromRich(richColor *richcolor.Color, theme *richcolor.TerminalTheme, foreground bool) *txcolor.Color {
 	if richColor == nil {
 		return nil
 	}
@@ -935,11 +936,11 @@ func styleColorFromRich(richColor *rich.Color, theme *rich.TerminalTheme, foregr
 		r, g, b = int(richColor.Triplet.Red), int(richColor.Triplet.Green), int(richColor.Triplet.Blue)
 	}
 	switch richColor.Type {
-	case rich.ColorTypeDefault:
+	case richcolor.ColorTypeDefault:
 		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
-	case rich.ColorTypeStandard:
+	case richcolor.ColorTypeStandard:
 		return &txcolor.Color{R: r, G: g, B: b, A: 1.0, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
-	case rich.ColorTypeEightBit, rich.ColorTypeTruecolor, rich.ColorTypeWindows:
+	case richcolor.ColorTypeEightBit, richcolor.ColorTypeTruecolor, richcolor.ColorTypeWindows:
 		// Eight-bit, truecolor and Windows colors are resolved from the
 		// truecolor triplet below.
 	default:

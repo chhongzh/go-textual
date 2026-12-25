@@ -23,7 +23,11 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txansi "github.com/chhongzh/go-textualize/ansi"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcolor "github.com/chhongzh/go-textualize/color"
@@ -502,8 +506,8 @@ type App struct {
 	noColor              bool
 
 	// Console.
-	console      *rich.Console
-	errorConsole *rich.Console
+	console      *richconsole.Console
+	errorConsole *richconsole.Console
 
 	// Driver.
 	driver DriverInterface
@@ -570,8 +574,8 @@ type App struct {
 	subTitleReactive       *txreactive.Reactive[string]
 	appFocusReactive       *txreactive.Reactive[bool]
 	themeReactive          *txreactive.Reactive[string]
-	ansiThemeDarkReactive  *txreactive.Reactive[*rich.TerminalTheme]
-	ansiThemeLightReactive *txreactive.Reactive[*rich.TerminalTheme]
+	ansiThemeDarkReactive  *txreactive.Reactive[*richcolor.TerminalTheme]
+	ansiThemeLightReactive *txreactive.Reactive[*richcolor.TerminalTheme]
 	ansiColorReactive      *txreactive.Reactive[*bool]
 
 	// Signals.
@@ -835,22 +839,22 @@ func (a *App) initFilters() {
 
 // initConsoles builds the app's main and error consoles.
 func (a *App) initConsoles(environ map[string]string) {
-	a.console = rich.NewConsole(
-		rich.WithColorSystem(ColorSystem),
-		rich.WithFile(appNullFile{}),
-		rich.WithMarkup(true),
-		rich.WithHighlight(false),
-		rich.WithEmoji(false),
-		rich.WithLegacyWindows(false),
-		rich.WithEnviron(environ),
-		rich.WithForceTerminal(true),
-		rich.WithSafeBox(false),
-		rich.WithSoftWrap(false),
+	a.console = richconsole.NewConsole(
+		richconsole.WithColorSystem(ColorSystem),
+		richconsole.WithFile(appNullFile{}),
+		richconsole.WithMarkup(true),
+		richconsole.WithHighlight(false),
+		richconsole.WithEmoji(false),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithEnviron(environ),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithSafeBox(false),
+		richconsole.WithSoftWrap(false),
 	)
-	a.errorConsole = rich.NewConsole(
-		rich.WithMarkup(false),
-		rich.WithHighlight(false),
-		rich.WithStderr(true),
+	a.errorConsole = richconsole.NewConsole(
+		richconsole.WithMarkup(false),
+		richconsole.WithHighlight(false),
+		richconsole.WithStderr(true),
 	)
 }
 
@@ -1188,11 +1192,11 @@ func (a *App) bindReactives(owner any) {
 	bind(a.themeReactive, "theme")
 
 	a.ansiThemeDarkReactive = txreactive.NewReactiveDescriptor(txansi.Monokai)
-	_ = a.ansiThemeDarkReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeDark(theme) })
+	_ = a.ansiThemeDarkReactive.PrivateWatch(func(theme *richcolor.TerminalTheme) { a.watchAnsiThemeDark(theme) })
 	bind(a.ansiThemeDarkReactive, "ansi_theme_dark")
 
 	a.ansiThemeLightReactive = txreactive.NewReactiveDescriptor(txansi.Alabaster)
-	_ = a.ansiThemeLightReactive.PrivateWatch(func(theme *rich.TerminalTheme) { a.watchAnsiThemeLight(theme) })
+	_ = a.ansiThemeLightReactive.PrivateWatch(func(theme *richcolor.TerminalTheme) { a.watchAnsiThemeLight(theme) })
 	bind(a.ansiThemeLightReactive, "ansi_theme_light")
 
 	a.ansiColorReactive = txreactive.NewReactiveDescriptor[*bool](nil)
@@ -1300,7 +1304,7 @@ func (a *App) SetTheme(name string) error {
 func (a *App) ThemeReactive() *txreactive.Reactive[string] { return a.themeReactive }
 
 // AnsiThemeDark returns the dark ANSI terminal theme reactive.
-func (a *App) AnsiThemeDark() *rich.TerminalTheme {
+func (a *App) AnsiThemeDark() *richcolor.TerminalTheme {
 	if a == nil || a.ansiThemeDarkReactive == nil {
 		return txansi.Monokai
 	}
@@ -1311,7 +1315,7 @@ func (a *App) AnsiThemeDark() *rich.TerminalTheme {
 }
 
 // SetAnsiThemeDark sets the dark ANSI terminal theme.
-func (a *App) SetAnsiThemeDark(theme *rich.TerminalTheme) error {
+func (a *App) SetAnsiThemeDark(theme *richcolor.TerminalTheme) error {
 	if a == nil || a.ansiThemeDarkReactive == nil {
 		return txreactive.NewReactiveError("app is not initialized")
 	}
@@ -1319,7 +1323,7 @@ func (a *App) SetAnsiThemeDark(theme *rich.TerminalTheme) error {
 }
 
 // AnsiThemeLight returns the light ANSI terminal theme reactive.
-func (a *App) AnsiThemeLight() *rich.TerminalTheme {
+func (a *App) AnsiThemeLight() *richcolor.TerminalTheme {
 	if a == nil || a.ansiThemeLightReactive == nil {
 		return txansi.Alabaster
 	}
@@ -1330,7 +1334,7 @@ func (a *App) AnsiThemeLight() *rich.TerminalTheme {
 }
 
 // SetAnsiThemeLight sets the light ANSI terminal theme.
-func (a *App) SetAnsiThemeLight(theme *rich.TerminalTheme) error {
+func (a *App) SetAnsiThemeLight(theme *richcolor.TerminalTheme) error {
 	if a == nil || a.ansiThemeLightReactive == nil {
 		return txreactive.NewReactiveError("app is not initialized")
 	}
@@ -1495,7 +1499,7 @@ func (a *App) invalidateCSS() {
 	a.mu.Unlock()
 }
 
-func (a *App) watchAnsiThemeDark(theme *rich.TerminalTheme) {
+func (a *App) watchAnsiThemeDark(theme *richcolor.TerminalTheme) {
 	if a.CurrentTheme().Dark {
 		a.refreshTruecolorFilter(theme)
 		a.invalidateCSS()
@@ -1503,7 +1507,7 @@ func (a *App) watchAnsiThemeDark(theme *rich.TerminalTheme) {
 	}
 }
 
-func (a *App) watchAnsiThemeLight(theme *rich.TerminalTheme) {
+func (a *App) watchAnsiThemeLight(theme *richcolor.TerminalTheme) {
 	if !a.CurrentTheme().Dark {
 		a.refreshTruecolorFilter(theme)
 		a.invalidateCSS()
@@ -1513,7 +1517,7 @@ func (a *App) watchAnsiThemeLight(theme *rich.TerminalTheme) {
 
 // ANSITheme returns the ANSI TerminalTheme currently being used (Python's
 // ansi_theme).
-func (a *App) ANSITheme() *rich.TerminalTheme {
+func (a *App) ANSITheme() *richcolor.TerminalTheme {
 	if a.CurrentTheme().Dark {
 		return a.AnsiThemeDark()
 	}
@@ -1584,7 +1588,7 @@ func (a *App) SetNoColor(value bool) {
 
 // refreshTruecolorFilter updates the ANSI to Truecolor filter with a new theme
 // mapping (Python's _refresh_truecolor_filter).
-func (a *App) refreshTruecolorFilter(theme *rich.TerminalTheme) {
+func (a *App) refreshTruecolorFilter(theme *richcolor.TerminalTheme) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ansiColor := a.NativeANSIColor()
@@ -1802,7 +1806,7 @@ func WithRunTestMessageHook(hook func(any)) RunOption { return WithRunMessageHoo
 // ---------------------------------------------------------------------------
 
 // Console returns the app's console (logical console used for rendering).
-func (a *App) Console() *rich.Console {
+func (a *App) Console() *richconsole.Console {
 	if a == nil {
 		return nil
 	}
@@ -1810,7 +1814,7 @@ func (a *App) Console() *rich.Console {
 }
 
 // ErrorConsole returns the console used to print error renderables.
-func (a *App) ErrorConsole() *rich.Console {
+func (a *App) ErrorConsole() *richconsole.Console {
 	if a == nil {
 		return nil
 	}
@@ -1819,10 +1823,10 @@ func (a *App) ErrorConsole() *rich.Console {
 
 // ConsoleOptions returns the options for the Rich console (Python's
 // console_options).
-func (a *App) ConsoleOptions() rich.ConsoleOptions {
+func (a *App) ConsoleOptions() richgeometry.ConsoleOptions {
 	size := a.Size()
-	dimensions := rich.Size{Width: size.Width, Height: size.Height}
-	var console *rich.Console
+	dimensions := richgeometry.Size{Width: size.Width, Height: size.Height}
+	var console *richconsole.Console
 	if a != nil {
 		console = a.console
 	}
@@ -1834,7 +1838,7 @@ func (a *App) ConsoleOptions() rich.ConsoleOptions {
 		encoding = console.Encoding()
 		isTerminal = console.IsTerminal()
 	}
-	return rich.ConsoleOptions{
+	return richgeometry.ConsoleOptions{
 		Size:          dimensions,
 		LegacyWindows: legacyWindows,
 		MinWidth:      1,
@@ -2006,7 +2010,7 @@ func (a *App) CurrentMode() string {
 // mode if mode is empty). It returns an error if there is no such mode.
 func (a *App) GetScreenStack(mode ...string) ([]any, error) {
 	if a == nil {
-		return nil, NewDOMKeyError("No mode called ''")
+		return nil, txtexterrors.NewDOMKeyError("No mode called ''")
 	}
 	var current string
 	a.mu.Lock()
@@ -2018,7 +2022,7 @@ func (a *App) GetScreenStack(mode ...string) ([]any, error) {
 	stack, ok := a.screenStacks[current]
 	a.mu.Unlock()
 	if !ok {
-		return nil, NewDOMKeyError("No mode called " + txpycompat.StrRepr(current))
+		return nil, txtexterrors.NewDOMKeyError("No mode called " + txpycompat.StrRepr(current))
 	}
 	return append([]any(nil), stack...), nil
 }
@@ -2055,7 +2059,7 @@ func (a *App) ScreenNode() (any, error) {
 	if screen := a.Screen(); screen != nil {
 		return screen, nil
 	}
-	return nil, NewNoScreen("No screens on stack")
+	return nil, txtexterrors.NewNoScreen("No screens on stack")
 }
 
 // BackgroundScreens returns screens that may be visible due to background
@@ -2298,7 +2302,7 @@ func (a *App) CopyToClipboard(text string) {
 //
 // It returns an error when the app is not running, when called from the loop
 // goroutine itself, or when fn panics (the panic is returned as a
-// *rich.PanicError).
+// *richtraceback.PanicError).
 func (a *App) CallFromThread(fn func()) error {
 	_, err := callFromThread(a, func() (struct{}, error) {
 		if fn != nil {
@@ -4141,7 +4145,7 @@ func (a *App) appNamedScreen(name string) (any, error) {
 	candidate, exists := a.installedScreens[name]
 	a.mu.Unlock()
 	if !exists {
-		return nil, NewDOMKeyError("No screen called " + txpycompat.StrRepr(name) + " installed")
+		return nil, txtexterrors.NewDOMKeyError("No screen called " + txpycompat.StrRepr(name) + " installed")
 	}
 	if reflect.ValueOf(candidate).Kind() != reflect.Func {
 		return candidate, nil
@@ -4178,7 +4182,7 @@ func (a *App) GetScreen(screen any, screenClass ...reflect.Type) (any, error) {
 		nextScreen = resolved
 	}
 	if len(screenClass) > 0 && screenClass[0] != nil && !domNodeIsInstance(nextScreen, screenClass[0]) {
-		return nil, NewDOMTypeError(fmt.Sprintf("Expected a screen of type %s, got %T", domTypeName(screenClass[0]), nextScreen))
+		return nil, txtexterrors.NewDOMTypeError(fmt.Sprintf("Expected a screen of type %s, got %T", domTypeName(screenClass[0]), nextScreen))
 	}
 	return nextScreen, nil
 }
@@ -4194,7 +4198,7 @@ func (a *App) getScreenInternal(screen any) (any, *AwaitMount, error) {
 	}
 	dn := domNodeOf(nextScreen)
 	if dn == nil {
-		return nil, nil, NewDOMTypeError(fmt.Sprintf("Expected a Screen, got %T", nextScreen))
+		return nil, nil, txtexterrors.NewDOMTypeError(fmt.Sprintf("Expected a Screen, got %T", nextScreen))
 	}
 	parentWidget := appWidgetBase(nextScreen)
 	if !dn.IsRunning() {
@@ -4257,7 +4261,7 @@ func (a *App) loadScreenCSS(screen any) error {
 // resolveModeScreen resolves the screen configured for a MODES entry.
 func (a *App) resolveModeScreen(mode string, modeValue any) (any, *AwaitMount, error) {
 	if appIsScreenValue(modeValue) {
-		return nil, nil, NewDOMTypeError(fmt.Sprintf(
+		return nil, nil, txtexterrors.NewDOMTypeError(fmt.Sprintf(
 			"MODES cannot contain instances, use a type instead (got instance for %s)", txpycompat.StrRepr(mode)),
 		)
 	}
@@ -4402,7 +4406,7 @@ func (a *App) AddMode(mode string, baseScreen any) error {
 		return NewInvalidModeError(fmt.Sprintf("Duplicated mode name %s.", txpycompat.StrRepr(mode)))
 	}
 	if appIsScreenValue(baseScreen) {
-		return NewDOMTypeError(fmt.Sprintf(
+		return txtexterrors.NewDOMTypeError(fmt.Sprintf(
 			"add_mode() must be called with a Screen type, not an instance (got instance of %s)",
 			domClassName(reflect.TypeOf(baseScreen)),
 		))
@@ -4498,7 +4502,7 @@ func (a *App) pushScreenInternal(screen any, callback func(any), mode string, wa
 	defer a.endDeferredStarts()
 	if !appIsScreenValue(screen) {
 		if _, ok := screen.(string); !ok {
-			return nil, nil, NewDOMTypeError(fmt.Sprintf("push_screen requires a Screen instance or str; not %v", screen))
+			return nil, nil, txtexterrors.NewDOMTypeError(fmt.Sprintf("push_screen requires a Screen instance or str; not %v", screen))
 		}
 	}
 	if mode == "" {
@@ -4599,7 +4603,7 @@ func (a *App) SwitchScreen(screen any) (*AwaitComplete, error) {
 	defer a.endDeferredStarts()
 	if !appIsScreenValue(screen) {
 		if _, ok := screen.(string); !ok {
-			return nil, NewDOMTypeError(fmt.Sprintf("switch_screen requires a Screen instance or str; not %v", screen))
+			return nil, txtexterrors.NewDOMTypeError(fmt.Sprintf("switch_screen requires a Screen instance or str; not %v", screen))
 		}
 	}
 	nextScreen, awaitMount, err := a.getScreenInternal(screen)
@@ -5533,7 +5537,7 @@ func (a *App) OnDeliveryFailed(event *DeliveryFailed) {
 func (a *App) GetWidgetAt(x, y int) (any, txgeom.Region, error) {
 	screen := a.Screen()
 	if screen == nil {
-		return nil, txgeom.Region{}, NewNoScreen("No screens on stack")
+		return nil, txgeom.Region{}, txtexterrors.NewNoScreen("No screens on stack")
 	}
 	return appScreenGetWidgetAt(screen, x, y)
 }
@@ -5612,12 +5616,12 @@ func (a *App) Display(screen any, update any) {
 				cursorPosition = base.outerSize().ClampOffset(cursorPosition)
 			}
 			if driver.IsInline() {
-				terminalSequence = rich.ControlMove(-previousCursorPosition.X, -previousCursorPosition.Y).String()
+				terminalSequence = richcore.ControlMove(-previousCursorPosition.X, -previousCursorPosition.Y).String()
 				terminalSequence += compositorUpdate.RenderSegments(console)
-				terminalSequence += rich.ControlMove(cursorPosition.X, cursorPosition.Y).String()
+				terminalSequence += richcore.ControlMove(cursorPosition.X, cursorPosition.Y).String()
 			} else {
 				terminalSequence = compositorUpdate.RenderSegments(console)
-				terminalSequence += rich.ControlMoveTo(cursorPosition.X, cursorPosition.Y).String()
+				terminalSequence += richcore.ControlMoveTo(cursorPosition.X, cursorPosition.Y).String()
 			}
 			a.mu.Lock()
 			a.previousCursorPosition = cursorPosition
@@ -5670,9 +5674,9 @@ func (a *App) PostDisplayHook() {}
 // Errors
 // ---------------------------------------------------------------------------
 
-// HandleException handles an unhandled exception (Python's _handle_exception).
+// HandleException handles an unhandled error.
 // Errors that render themselves are displayed as-is; other errors, including
-// recovered panics wrapped by textualPanicError, are rendered as a rich
+// recovered panics wrapped by TextualPanicError, are rendered as a Go
 // traceback with their frames and source lines.
 func (a *App) HandleException(err error) {
 	if err == nil {
@@ -5695,7 +5699,7 @@ func (a *App) HandleException(err error) {
 	a.Panic(err)
 }
 
-// Panic exits the app and displays error renderables (Python's panic).
+// Panic exits the app and displays error renderables.
 func (a *App) Panic(renderables ...any) {
 	for _, renderable := range renderables {
 		if renderable == nil {
@@ -5708,9 +5712,9 @@ func (a *App) Panic(renderables ...any) {
 	a.CloseMessagesNoWait()
 }
 
-// FatalError exits the app after an unhandled exception (Python's
-// _fatal_error). When an exception was recorded with HandleException it is
-// rendered as a rich traceback; otherwise a generic error message is shown.
+// FatalError exits the app after an unhandled error. When an error was
+// recorded with HandleException it is rendered as a Go traceback; otherwise a
+// generic error message is shown.
 func (a *App) FatalError() {
 	a.Bell()
 	a.mu.Lock()
@@ -5725,8 +5729,7 @@ func (a *App) FatalError() {
 	a.Panic("An unrecoverable error occurred")
 }
 
-// PrintErrorRenderables prints and clears exit renderables (Python's
-// _print_error_renderables).
+// PrintErrorRenderables prints and clears exit renderables.
 func (a *App) PrintErrorRenderables() {
 	a.exitRenderablesMu.Lock()
 	renderables := append([]any(nil), a.exitRenderables...)
@@ -6315,21 +6318,21 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 	return false
 }
 
-func appEventStyle(event any) (rich.Style, bool) {
+func appEventStyle(event any) (richstyle.Style, bool) {
 	if mouse := appMouseEventOf(event); mouse != nil {
 		return mouse.Style, true
 	}
 	value := reflect.ValueOf(event)
 	for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
 		if value.IsNil() {
-			return rich.Style{}, false
+			return richstyle.Style{}, false
 		}
 		value = value.Elem()
 	}
 	if value.Kind() == reflect.Struct {
 		field := value.FieldByName("Style")
 		if field.IsValid() && field.CanInterface() {
-			if style, ok := field.Interface().(rich.Style); ok {
+			if style, ok := field.Interface().(richstyle.Style); ok {
 				return style, true
 			}
 		}
@@ -6337,12 +6340,12 @@ func appEventStyle(event any) (rich.Style, bool) {
 	if method := value.MethodByName("Style"); method.IsValid() && method.Type().NumIn() == 0 {
 		results := method.Call(nil)
 		if len(results) > 0 && results[0].CanInterface() {
-			if style, ok := results[0].Interface().(rich.Style); ok {
+			if style, ok := results[0].Interface().(richstyle.Style); ok {
 				return style, true
 			}
 		}
 	}
-	return rich.Style{}, false
+	return richstyle.Style{}, false
 }
 
 // ---------------------------------------------------------------------------
@@ -7463,15 +7466,15 @@ func (a *App) exportScreenshotNow(title string, simplify bool, screen any) strin
 		height = 24
 	}
 	buffer := &bytes.Buffer{}
-	console := rich.NewConsole(
-		rich.WithWidth(width),
-		rich.WithHeight(height),
-		rich.WithFile(buffer),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem("truecolor"),
-		rich.WithRecord(true),
-		rich.WithLegacyWindows(false),
-		rich.WithSafeBox(false),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(width),
+		richconsole.WithHeight(height),
+		richconsole.WithFile(buffer),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithRecord(true),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithSafeBox(false),
 	)
 	if renderable := a.screenshotRenderable(screen, simplify); renderable != nil {
 		console.Print(renderable)
@@ -7480,7 +7483,7 @@ func (a *App) exportScreenshotNow(title string, simplify bool, screen any) strin
 	if titleText == "" {
 		titleText = a.Title()
 	}
-	return console.ExportSVG(rich.WithExportSVGTitle(titleText))
+	return console.ExportSVG(richconsole.WithExportSVGTitle(titleText))
 }
 
 // ExportText exports the current screen as plain text.
@@ -7507,15 +7510,15 @@ func (a *App) exportTextNow(clearOutput ...bool) string {
 	if height <= 0 {
 		height = 24
 	}
-	console := rich.NewConsole(
-		rich.WithWidth(width),
-		rich.WithHeight(height),
-		rich.WithFile(&bytes.Buffer{}),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem("truecolor"),
-		rich.WithRecord(true),
-		rich.WithLegacyWindows(false),
-		rich.WithSafeBox(false),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(width),
+		richconsole.WithHeight(height),
+		richconsole.WithFile(&bytes.Buffer{}),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithRecord(true),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithSafeBox(false),
 	)
 	if renderable := a.screenshotRenderable(screen, false); renderable != nil {
 		console.Print(renderable)
@@ -7524,7 +7527,7 @@ func (a *App) exportTextNow(clearOutput ...bool) string {
 	if len(clearOutput) > 0 {
 		clearValue = clearOutput[0]
 	}
-	return console.ExportText(rich.WithExportTextClear(clearValue), rich.WithExportTextStyles(false))
+	return console.ExportText(richconsole.WithExportTextClear(clearValue), richconsole.WithExportTextStyles(false))
 }
 
 func appExpandUser(path string) string {

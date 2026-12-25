@@ -4,21 +4,23 @@ package ansi
 //
 // It defines the terminal themes used when converting ANSI colors to RGB.
 
-import rich "github.com/chhongzh/go-rich"
+import (
+	richcolor "github.com/chhongzh/go-rich/color"
+)
 
 // RGB defines an RGB color.
 //
 // This exists mainly so that a VSCode extension can render the colors inline.
 // It mirrors the rgb function in textual/_ansi_theme.py.
-func RGB(red, green, blue int) rich.ColorTriplet {
-	return rich.ColorTriplet{Red: uint8(red & 0xff), Green: uint8(green & 0xff), Blue: uint8(blue & 0xff)}
+func RGB(red, green, blue int) richcolor.ColorTriplet {
+	return richcolor.ColorTriplet{Red: uint8(red & 0xff), Green: uint8(green & 0xff), Blue: uint8(blue & 0xff)}
 }
 
 // Monokai is the Monokai terminal theme (Python's _ansi_theme.MONOKAI).
-var Monokai = rich.NewTerminalTheme(
+var Monokai = richcolor.NewTerminalTheme(
 	RGB(12, 12, 12),
 	RGB(217, 217, 217),
-	[]rich.ColorTriplet{
+	[]richcolor.ColorTriplet{
 		RGB(26, 26, 26),
 		RGB(244, 0, 95),
 		RGB(152, 224, 36),
@@ -29,7 +31,7 @@ var Monokai = rich.NewTerminalTheme(
 		RGB(196, 197, 181),
 		RGB(98, 94, 76),
 	},
-	[]rich.ColorTriplet{
+	[]richcolor.ColorTriplet{
 		RGB(244, 0, 95),
 		RGB(152, 224, 36),
 		RGB(224, 213, 97),
@@ -41,10 +43,10 @@ var Monokai = rich.NewTerminalTheme(
 )
 
 // Alabaster is the Alabaster terminal theme (Python's _ansi_theme.ALABASTER).
-var Alabaster = rich.NewTerminalTheme(
+var Alabaster = richcolor.NewTerminalTheme(
 	RGB(247, 247, 247),
 	RGB(0, 0, 0),
-	[]rich.ColorTriplet{
+	[]richcolor.ColorTriplet{
 		RGB(0, 0, 0),
 		RGB(170, 55, 49),
 		RGB(68, 140, 39),
@@ -55,7 +57,7 @@ var Alabaster = rich.NewTerminalTheme(
 		RGB(247, 247, 247),
 		RGB(119, 119, 119),
 	},
-	[]rich.ColorTriplet{
+	[]richcolor.ColorTriplet{
 		RGB(240, 80, 80),
 		RGB(96, 203, 0),
 		RGB(255, 188, 93),

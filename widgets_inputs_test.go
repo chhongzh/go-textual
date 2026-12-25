@@ -7,7 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
 // ---------------------------------------------------------------------------
@@ -16,16 +22,16 @@ import (
 
 func testInputPtr(value string) *string { return &value }
 
-func testStripTrimmedText(strip *Strip) string {
+func testStripTrimmedText(strip *txrender.Strip) string {
 	if strip == nil {
 		return ""
 	}
 	return strings.TrimRight(strip.Text(), " ")
 }
 
-func testRichStyleFromSegment(segment rich.Segment) rich.Style {
+func testRichStyleFromSegment(segment richcore.Segment) richstyle.Style {
 	if segment.Style == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	return *segment.Style
 }
@@ -243,7 +249,7 @@ func TestInputOptions(t *testing.T) {
 	if len(input.Validators) != 1 {
 		t.Errorf("integer input should get a default Integer validator, got %d", len(input.Validators))
 	}
-	if _, ok := input.Validators[0].(*Integer); !ok {
+	if _, ok := input.Validators[0].(*txvalidation.Integer); !ok {
 		t.Errorf("default validator = %T, want *Integer", input.Validators[0])
 	}
 }
@@ -253,7 +259,7 @@ func TestInputOptionConstructorsAndReactiveAccessors(t *testing.T) {
 	input, err := NewInputChecked(
 		WithInputRestrictPattern(&pattern),
 		WithInputValidator(nil),
-		WithInputValidator(NewLength(WithLengthMinimum(2))),
+		WithInputValidator(txvalidation.NewLength(txvalidation.WithLengthMinimum(2))),
 		WithInputTooltip("tip"),
 		WithInputCompact(true),
 	)
@@ -360,7 +366,7 @@ func TestInputOptionConstructorsAndReactiveAccessors(t *testing.T) {
 		t.Errorf("Value after Clear = %q, want empty", input.Value())
 	}
 	input.selecting = true
-	input.OnMouseRelease(NewMouseRelease(Offset{}))
+	input.OnMouseRelease(NewMouseRelease(txgeom.Offset{}))
 	if input.selecting {
 		t.Error("OnMouseRelease should clear selecting")
 	}
@@ -769,7 +775,7 @@ func TestInputReplaceRestrictions(t *testing.T) {
 }
 
 func TestInputValidation(t *testing.T) {
-	input := NewInput(WithInputValidators(NewLength(WithLengthMinimum(3))), WithInputValidateOn(InputValidationOnChanged))
+	input := NewInput(WithInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(3))), WithInputValidateOn(InputValidationOnChanged))
 
 	// Empty value fails unless valid_empty is set.
 	result := input.Validate("")
@@ -861,12 +867,12 @@ type inputHookOverrideInput struct {
 	validateCalls          int
 }
 
-func (h *inputHookOverrideInput) ValueText() *rich.Text {
+func (h *inputHookOverrideInput) ValueText() *richcore.Text {
 	h.valueTextCalls++
-	return rich.NewText(strings.ToUpper(h.Value()),
-		rich.WithTextNoWrap(true),
-		rich.WithTextOverflow(rich.OverflowIgnore),
-		rich.WithTextEnd(""),
+	return richcore.NewText(strings.ToUpper(h.Value()),
+		richcore.WithTextNoWrap(true),
+		richcore.WithTextOverflow(richgeometry.OverflowIgnore),
+		richcore.WithTextEnd(""),
 	)
 }
 
@@ -879,12 +885,12 @@ func (h *inputHookOverrideInput) InsertTextAtCursor(text string) {
 	h.insertCalls = append(h.insertCalls, text)
 }
 
-func (h *inputHookOverrideInput) Validate(value string) *ValidationResult {
+func (h *inputHookOverrideInput) Validate(value string) *txvalidation.ValidationResult {
 	h.validateCalls++
-	result := FailureValidationResult(NewFailure(
+	result := txvalidation.FailureValidationResult(txvalidation.NewFailure(
 		nil,
-		WithFailureValue(value),
-		WithFailureDescription("override"),
+		txvalidation.WithFailureValue(value),
+		txvalidation.WithFailureDescription("override"),
 	))
 	return &result
 }
@@ -944,7 +950,7 @@ func TestInputSubclassOverrides(t *testing.T) {
 
 func TestInputChangedMessagesAndValidation(t *testing.T) {
 	input := NewInput(
-		WithInputValidators(NewLength(WithLengthMinimum(3))),
+		WithInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(3))),
 		WithInputValidateOn(InputValidationOnChanged, InputValidationOnSubmitted),
 	)
 	app := newTestInputApp(input)
@@ -1030,7 +1036,7 @@ func TestInputChangedMessagesAndValidation(t *testing.T) {
 func TestInputValidateOnControls(t *testing.T) {
 	t.Run("blur only", func(t *testing.T) {
 		input := NewInput(
-			WithInputValidators(NewLength(WithLengthMinimum(2))),
+			WithInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(2))),
 			WithInputValidateOn(InputValidationOnBlur),
 		)
 		app := newTestInputApp(input)
@@ -1089,7 +1095,7 @@ func TestInputValidateOnControls(t *testing.T) {
 
 	t.Run("none", func(t *testing.T) {
 		input := NewInput(
-			WithInputValidators(NewLength(WithLengthMinimum(2))),
+			WithInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(2))),
 			WithInputValidateOn(),
 		)
 		app := newTestInputApp(input)
@@ -1392,7 +1398,7 @@ func TestInputClipboardActions(t *testing.T) {
 		}
 		if err := input.ActionCopy(); err == nil {
 			return errors.New("ActionCopy with empty selection should return SkipAction")
-		} else if _, ok := errors.AsType[*SkipAction](err); !ok {
+		} else if _, ok := errors.AsType[*txbinding.SkipAction](err); !ok {
 			return fmt.Errorf("ActionCopy error = %T, want *SkipAction", err)
 		}
 		return nil
@@ -1404,11 +1410,11 @@ func TestInputClipboardActions(t *testing.T) {
 
 func TestInputTextTypesAndSuggestions(t *testing.T) {
 	// Percent-encoded highlighter highlights 'x' with bold; verify ValueText.
-	highlighter := rich.HighlighterFunc(func(text *rich.Text) {
+	highlighter := richcore.HighlighterFunc(func(text *richcore.Text) {
 		plain := []rune(text.Plain())
 		for index, r := range plain {
 			if r == 'x' {
-				text.Stylize(rich.NewStyle(rich.WithBold(true)), index, index+1)
+				text.Stylize(richstyle.NewStyle(richstyle.WithBold(true)), index, index+1)
 			}
 		}
 	})
@@ -1726,10 +1732,10 @@ func TestInputRenderWithAppLayout(t *testing.T) {
 			return fmt.Errorf("laid out render = %q", got)
 		}
 		// The widget should have a content width based on its value.
-		if width := input.GetContentWidth(Size{Width: 40, Height: 3}, Size{Width: 40, Height: 3}); width != 7 {
+		if width := input.GetContentWidth(txgeom.Size{Width: 40, Height: 3}, txgeom.Size{Width: 40, Height: 3}); width != 7 {
 			return fmt.Errorf("GetContentWidth = %d, want 7", width)
 		}
-		if height := input.GetContentHeight(Size{Width: 40, Height: 3}, Size{Width: 40, Height: 3}, 7); height != 1 {
+		if height := input.GetContentHeight(txgeom.Size{Width: 40, Height: 3}, txgeom.Size{Width: 40, Height: 3}, 7); height != 1 {
 			return fmt.Errorf("GetContentHeight = %d, want 1", height)
 		}
 		// ExportText should contain the value.
@@ -2310,7 +2316,7 @@ func TestMaskedInputValidationAndChangeMessages(t *testing.T) {
 	t.Run("merges input validators", func(t *testing.T) {
 		input := NewMaskedInput(
 			"0000",
-			WithMaskedInputValidators(NewLength(WithLengthMinimum(3))),
+			WithMaskedInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(3))),
 			WithMaskedInputSelectOnFocus(false),
 		)
 		if err := input.SetValue("12"); err != nil {
@@ -2396,7 +2402,7 @@ func TestMaskedInputOptionsEmbeddedInitAndNextSeparator(t *testing.T) {
 	input, err := NewMaskedInputChecked(
 		"99-99",
 		WithMaskedInputPlaceholder("00"),
-		WithMaskedInputValidators(NewLength(WithLengthMinimum(5))),
+		WithMaskedInputValidators(txvalidation.NewLength(txvalidation.WithLengthMinimum(5))),
 		WithMaskedInputValidateOn(InputValidationOnBlur),
 		WithMaskedInputValidEmpty(true),
 		WithMaskedInputSelectOnFocus(false),
@@ -2900,7 +2906,7 @@ func TestSelectionListSelectionPromptConversion(t *testing.T) {
 		t.Errorf("markup prompt plain=%q spans=%d, want Hello with spans", markedContent.Plain(), len(markedContent.Spans()))
 	}
 
-	richPrompt := rich.NewText("alpha\nbeta")
+	richPrompt := richcore.NewText("alpha\nbeta")
 	fromText := NewSelectionListSelection(richPrompt, 3)
 	textContent, ok := fromText.Prompt.(*Content)
 	if !ok {
@@ -3426,7 +3432,7 @@ func TestSelectionListMessages(t *testing.T) {
 // SelectionList: rendering, layout and mouse interaction
 // ---------------------------------------------------------------------------
 
-func selectionListExpectedUnderlying(list *SelectionList, y int) rich.Style {
+func selectionListExpectedUnderlying(list *SelectionList, y int) richstyle.Style {
 	underlying := list.RichStyle()
 	base := list.selectionListOptionRenderLine(y)
 	if base != nil && len(base.Segments) > 0 && base.Segments[0].Style != nil {
@@ -3486,13 +3492,13 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 		}
 		// Selected + highlighted button style for line 0.
 		component := list.GetComponentRichStyle(SelectionListButtonSelectedHighlightedComponent)
-		meta := rich.StyleFromMeta(map[string]any{"option": 0})
+		meta := richstyle.StyleFromMeta(map[string]any{"option": 0})
 		expectedButton := component.Add(&meta)
 		if got := testRichStyleFromSegment(line0.Segments[1]).Hash(); got != expectedButton.Hash() {
 			return fmt.Errorf("line0 button style hash = %d, want %d (%v vs %v)", got, expectedButton.Hash(), testRichStyleFromSegment(line0.Segments[1]), expectedButton)
 		}
 		underlying0 := selectionListExpectedUnderlying(list, 0)
-		expectedSide := rich.StyleFromColor(component.Bgcolor, underlying0.Bgcolor).Add(&meta)
+		expectedSide := richstyle.StyleFromColor(component.Bgcolor, underlying0.Bgcolor).Add(&meta)
 		for _, index := range []int{0, 2} {
 			if got := testRichStyleFromSegment(line0.Segments[index]).Hash(); got != expectedSide.Hash() {
 				return fmt.Errorf("line0 side segment %d style = %v, want %v", index, testRichStyleFromSegment(line0.Segments[index]), expectedSide)
@@ -3508,7 +3514,7 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 			return fmt.Errorf("line1 text = %q", got)
 		}
 		highlightedComp := list.GetComponentRichStyle(SelectionListButtonHighlightedComponent)
-		meta1 := rich.StyleFromMeta(map[string]any{"option": 1})
+		meta1 := richstyle.StyleFromMeta(map[string]any{"option": 1})
 		expectedHighlighted := highlightedComp.Add(&meta1)
 		if got := testRichStyleFromSegment(line1.Segments[1]).Hash(); got != expectedHighlighted.Hash() {
 			return fmt.Errorf("line1 button style = %v, want highlighted %v", testRichStyleFromSegment(line1.Segments[1]), expectedHighlighted)
@@ -3517,7 +3523,7 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 		// Line 2 is selected but not highlighted.
 		line2 := list.RenderLine(2)
 		selectedComp := list.GetComponentRichStyle(SelectionListButtonSelectedComponent)
-		meta2 := rich.StyleFromMeta(map[string]any{"option": 2})
+		meta2 := richstyle.StyleFromMeta(map[string]any{"option": 2})
 		expectedSelected := selectedComp.Add(&meta2)
 		if got := testRichStyleFromSegment(line2.Segments[1]).Hash(); got != expectedSelected.Hash() {
 			return fmt.Errorf("line2 button style = %v, want selected %v", testRichStyleFromSegment(line2.Segments[1]), expectedSelected)
@@ -3530,7 +3536,7 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 		}
 		// RenderLines returns the requested crop height (the direct widget
 		// render includes the border, so scan for the content line).
-		lines := list.RenderLines(Region{X: 0, Y: 0, Width: region.Width, Height: region.Height})
+		lines := list.RenderLines(txgeom.Region{X: 0, Y: 0, Width: region.Width, Height: region.Height})
 		if len(lines) == 0 {
 			return errors.New("RenderLines returned no lines")
 		}
@@ -3584,7 +3590,7 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 			return err
 		}
 		line1 = list.RenderLine(1)
-		meta1 = rich.StyleFromMeta(map[string]any{"option": 1})
+		meta1 = richstyle.StyleFromMeta(map[string]any{"option": 1})
 		expectedSelectedHighlighted1 := list.GetComponentRichStyle(SelectionListButtonSelectedHighlightedComponent).Add(&meta1)
 		if got := testRichStyleFromSegment(line1.Segments[1]).Hash(); got != expectedSelectedHighlighted1.Hash() {
 			return fmt.Errorf("line1 after toggle style = %v, want selected-highlighted %v", testRichStyleFromSegment(line1.Segments[1]), expectedSelectedHighlighted1)
@@ -3598,7 +3604,7 @@ func TestSelectionListRenderGutterAndStyles(t *testing.T) {
 
 func TestSelectionListContentMeasureAndOverWide(t *testing.T) {
 	list := NewSelectionList([]any{"a", "a"}, []any{"bb", "bb"}, []any{"ccc", "ccc"})
-	container := Size{Width: 80, Height: 24}
+	container := txgeom.Size{Width: 80, Height: 24}
 	width := list.GetContentWidth(container, container)
 	expected := list.OptionList.GetContentWidth(container, container) + selectionListGutterWidth
 	if width != expected {
@@ -3659,7 +3665,7 @@ func TestSelectionListMouseClickToggles(t *testing.T) {
 			if err := pilot.Pause(); err != nil {
 				return err
 			}
-			if _, err := pilot.Click(list, WithMouseOffset(Offset{X: 3, Y: 1})); err != nil {
+			if _, err := pilot.Click(list, WithMouseOffset(txgeom.Offset{X: 3, Y: 1})); err != nil {
 				return err
 			}
 			if err := pilot.Pause(); err != nil {
@@ -3690,7 +3696,7 @@ func TestSelectionListMouseClickToggles(t *testing.T) {
 			if err := pilot.Pause(); err != nil {
 				return err
 			}
-			if _, err := pilot.Click(list, WithMouseOffset(Offset{X: 5, Y: 1})); err != nil {
+			if _, err := pilot.Click(list, WithMouseOffset(txgeom.Offset{X: 5, Y: 1})); err != nil {
 				return err
 			}
 			if err := pilot.Pause(); err != nil {
@@ -3713,7 +3719,7 @@ func TestSelectionListMouseClickToggles(t *testing.T) {
 			if err := pilot.Pause(); err != nil {
 				return err
 			}
-			if _, err := pilot.Click(list, WithMouseOffset(Offset{X: 3, Y: 2})); err != nil {
+			if _, err := pilot.Click(list, WithMouseOffset(txgeom.Offset{X: 3, Y: 2})); err != nil {
 				return err
 			}
 			if err := pilot.Pause(); err != nil {

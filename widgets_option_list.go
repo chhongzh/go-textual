@@ -6,7 +6,7 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
@@ -187,12 +187,12 @@ func optionPromptRepr(prompt VisualType) string {
 		return optionListNoneRepr
 	case string:
 		return txpycompat.StrRepr(value)
-	case *rich.Text:
+	case *richcore.Text:
 		if value == nil {
 			return optionListNoneRepr
 		}
 		return fmt.Sprintf("Text(%s)", txpycompat.StrRepr(value.Plain()))
-	case rich.Text:
+	case richcore.Text:
 		return fmt.Sprintf("Text(%s)", txpycompat.StrRepr(value.Plain()))
 	default:
 		return fmt.Sprintf("%v", prompt)
@@ -1329,7 +1329,7 @@ func (l *OptionList) getOptionRender(option *Option, style Style) []*txrender.St
 	if divider {
 		separatorStyle := l.GetVisualStyle(OptionListSeparatorComponent)
 		richSeparator := separatorStyle.RichStyle()
-		ruleSegments := []rich.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
+		ruleSegments := []richcore.Segment{{Text: strings.Repeat("─", max(0, width)), Style: &richSeparator}}
 		strips = append(strips, txrender.NewStrip(ruleSegments, width))
 	}
 	l.optionRenderCache.Set(cacheKey, strips)

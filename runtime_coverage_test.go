@@ -9,6 +9,10 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -41,7 +45,7 @@ func TestRuntimeAppOptionsAndAccessors(t *testing.T) {
 		WithAppBindingGroupTitle("Group"),
 		WithAppSuspendedScreenClass("suspended"),
 		WithAppClickChainTimeThreshold(0.75),
-		WithAppAnimationLevel(AnimationLevelBasic),
+		WithAppAnimationLevel(txcontracts.AnimationLevelBasic),
 		WithAppBreakpoints(
 			[]appBreakpoint{{Minimum: 100, Class: "wide"}},
 			[]appBreakpoint{{Minimum: 10, Class: "short"}},
@@ -85,7 +89,7 @@ func TestRuntimeAppOptionsAndAccessors(t *testing.T) {
 	if got := app.NotificationTimeout(); got != 2.5 {
 		t.Errorf("NotificationTimeout = %v, want 2.5", got)
 	}
-	if got := app.AnimationLevel(); got != AnimationLevelBasic {
+	if got := app.AnimationLevel(); got != txcontracts.AnimationLevelBasic {
 		t.Errorf("AnimationLevel = %v, want basic", got)
 	}
 	if got := app.InlineCSS(); got != "Screen { background: red; }" {
@@ -176,10 +180,10 @@ func TestRuntimeAppOptionsAndAccessors(t *testing.T) {
 	if app.AnsiThemeDark() == nil || app.AnsiThemeLight() == nil || app.ANSITheme() == nil {
 		t.Error("ANSI theme accessors returned nil")
 	}
-	if err := app.SetAnsiThemeDark(Monokai); err != nil {
+	if err := app.SetAnsiThemeDark(txansi.Monokai); err != nil {
 		t.Errorf("SetAnsiThemeDark: %v", err)
 	}
-	if err := app.SetAnsiThemeLight(Alabaster); err != nil {
+	if err := app.SetAnsiThemeLight(txansi.Alabaster); err != nil {
 		t.Errorf("SetAnsiThemeLight: %v", err)
 	}
 	ansi := true
@@ -188,8 +192,8 @@ func TestRuntimeAppOptionsAndAccessors(t *testing.T) {
 	}
 	app.watchAnsiColor(&ansi)
 	app.watchAnsiColor(nil)
-	app.watchAnsiThemeDark(Monokai)
-	app.watchAnsiThemeLight(Alabaster)
+	app.watchAnsiThemeDark(txansi.Monokai)
+	app.watchAnsiThemeLight(txansi.Alabaster)
 	if !app.NativeANSIColor() {
 		t.Error("NativeANSIColor should be true after SetAnsiColor(true)")
 	}
@@ -248,7 +252,7 @@ func TestRuntimeAppOptionsAndAccessors(t *testing.T) {
 func TestRuntimeBaseDriverHelpers(t *testing.T) {
 	app := &App{}
 	app.Init(app)
-	size := Size{Width: 80, Height: 24}
+	size := txgeom.Size{Width: 80, Height: 24}
 	driver := NewDriver(app,
 		WithDriverDebug(true),
 		WithDriverMouse(false),
@@ -263,7 +267,7 @@ func TestRuntimeBaseDriverHelpers(t *testing.T) {
 	if got := driver.Size(); got == nil || *got != size {
 		t.Errorf("Size = %v, want %v", got, size)
 	}
-	newSize := Size{Width: 40, Height: 10}
+	newSize := txgeom.Size{Width: 40, Height: 10}
 	driver.SetSize(&newSize)
 	newSize.Width = 1
 	if got := driver.Size(); got == nil || got.Width != 40 || got.Height != 10 {
@@ -276,10 +280,10 @@ func TestRuntimeBaseDriverHelpers(t *testing.T) {
 	if driver.CursorOrigin() != nil {
 		t.Error("CursorOrigin initially non-nil")
 	}
-	origin := Offset{X: 2, Y: 3}
+	origin := txgeom.Offset{X: 2, Y: 3}
 	driver.SetCursorOrigin(&origin)
 	origin.X = 99
-	if got := driver.CursorOrigin(); got == nil || *got != (Offset{X: 2, Y: 3}) {
+	if got := driver.CursorOrigin(); got == nil || *got != (txgeom.Offset{X: 2, Y: 3}) {
 		t.Errorf("CursorOrigin = %v", got)
 	}
 	driver.SetCursorOrigin(nil)
@@ -340,7 +344,7 @@ func TestRuntimeBaseDriverHelpers(t *testing.T) {
 		t.Errorf("DefaultDriverConfig = %+v", cfg)
 	}
 	withSize := NewDriver(app, WithDriverSize(30, 12))
-	if got := withSize.Size(); got == nil || *got != (Size{Width: 30, Height: 12}) {
+	if got := withSize.Size(); got == nil || *got != (txgeom.Size{Width: 30, Height: 12}) {
 		t.Errorf("WithDriverSize = %v", got)
 	}
 	signal := NewDriverSignalResume()
@@ -375,10 +379,10 @@ func TestRuntimeDriverSharedHelpers(t *testing.T) {
 
 	t.Setenv("COLUMNS", "120")
 	t.Setenv("LINES", "40")
-	if size := detectTerminalSize(-1); size != (Size{Width: 120, Height: 40}) {
+	if size := detectTerminalSize(-1); size != (txgeom.Size{Width: 120, Height: 40}) {
 		t.Errorf("detectTerminalSize env = %v", size)
 	}
-	if size := driverTerminalSize(-1); size != (Size{Width: 120, Height: 40}) {
+	if size := driverTerminalSize(-1); size != (txgeom.Size{Width: 120, Height: 40}) {
 		t.Errorf("driverTerminalSize env = %v", size)
 	}
 	t.Setenv("COLUMNS", "bad")

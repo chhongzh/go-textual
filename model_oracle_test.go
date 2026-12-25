@@ -18,6 +18,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------
@@ -129,7 +135,7 @@ func TestOracleStylesDeclarations(t *testing.T) {
 		t.Fatalf("oracle returned %d results, want %d", len(want), len(inputs))
 	}
 	for index, css := range inputs {
-		styles, err := ParseDeclarations(css, CSSLocation{Path: "test.tcss"})
+		styles, err := txcss.ParseDeclarations(css, txcsstypes.CSSLocation{Path: "test.tcss"})
 		expected := want[index]
 		if err != nil {
 			if expected.OK {
@@ -263,8 +269,8 @@ func (n *oracleSelectorNode) HasPseudoClasses(pseudoClasses map[string]struct{})
 	return true
 }
 
-func (n *oracleSelectorNode) CSSPathNodes() []SelectorNode {
-	var chain []SelectorNode
+func (n *oracleSelectorNode) CSSPathNodes() []txcss.SelectorNode {
+	var chain []txcss.SelectorNode
 	for current := n; current != nil; current = current.parent {
 		chain = append(chain, current)
 	}
@@ -383,10 +389,10 @@ func TestOracleSelectorMatching(t *testing.T) {
 		t.Fatalf("oracle returned %d results, want %d", len(want), len(cases))
 	}
 
-	parsed := make(map[string][]SelectorSet, len(selectors))
+	parsed := make(map[string][]txcss.SelectorSet, len(selectors))
 	parseErrors := make(map[string]bool, len(selectors))
 	for _, selector := range selectors {
-		sets, err := ParseSelectors(selector)
+		sets, err := txcss.ParseSelectors(selector)
 		if err != nil {
 			parseErrors[selector] = true
 			continue
@@ -407,13 +413,13 @@ func TestOracleSelectorMatching(t *testing.T) {
 			t.Errorf("ParseSelectors(%q) succeeded; Python failed with %s", testCase.Selector, expected.Error)
 			continue
 		}
-		got := Match(sets, byName[testCase.Node])
+		got := txcss.Match(sets, byName[testCase.Node])
 		if got != expected.Match {
 			t.Errorf("Match(%q, %s) = %v, want %v", testCase.Selector, testCase.Node, got, expected.Match)
 		}
 		gotPath := false
 		for _, set := range sets {
-			if CheckSelectors(set.Selectors, byName[testCase.Node].CSSPathNodes()) {
+			if txcss.CheckSelectors(set.Selectors, byName[testCase.Node].CSSPathNodes()) {
 				gotPath = true
 				break
 			}
@@ -586,7 +592,7 @@ func TestOracleStylesheetParsingAndApply(t *testing.T) {
 
 	stylesheet := NewStylesheet()
 	for _, source := range sources {
-		options := []AddSourceOption{WithSourceReadFrom(CSSLocation{Path: source.Path})}
+		options := []AddSourceOption{WithSourceReadFrom(txcsstypes.CSSLocation{Path: source.Path})}
 		if source.IsDefault {
 			options = append(options, WithSourceIsDefaultCSS(true))
 		}
@@ -1095,18 +1101,18 @@ type oracleReactiveOp struct {
 }
 
 type oracleReactiveHost struct {
-	ReactiveHostBase
-	state       ReactiveState
+	txreactive.ReactiveHostBase
+	state       txreactive.ReactiveState
 	initialized bool
 	calls       []string
 }
 
-func (h *oracleReactiveHost) ReactiveNodeName() string         { return "host" }
-func (h *oracleReactiveHost) ReactiveInitialized() bool        { return h.initialized }
-func (h *oracleReactiveHost) ReactiveState() *ReactiveState    { return &h.state }
-func (h *oracleReactiveHost) ReactiveRefreshBindings()         { h.calls = append(h.calls, "refresh_bindings") }
-func (h *oracleReactiveHost) ReactiveCallNext(callback func()) {}
-func (h *oracleReactiveHost) ReactiveClosing() bool            { return false }
+func (h *oracleReactiveHost) ReactiveNodeName() string                 { return "host" }
+func (h *oracleReactiveHost) ReactiveInitialized() bool                { return h.initialized }
+func (h *oracleReactiveHost) ReactiveState() *txreactive.ReactiveState { return &h.state }
+func (h *oracleReactiveHost) ReactiveRefreshBindings()                 { h.calls = append(h.calls, "refresh_bindings") }
+func (h *oracleReactiveHost) ReactiveCallNext(callback func())         {}
+func (h *oracleReactiveHost) ReactiveClosing() bool                    { return false }
 
 func (h *oracleReactiveHost) ReactiveSetClass(add bool, classNames ...string) {
 	h.calls = append(h.calls, "set_class:"+pyBoolString(add)+":"+strings.Join(classNames, " "))
@@ -1151,13 +1157,13 @@ func TestOracleReactiveWatchValidate(t *testing.T) {
 
 	host := &oracleReactiveHost{initialized: true}
 
-	valueReactive := NewReactive(0, WithReactiveInit(false), WithReactiveToggleClass("has-value"))
-	otherReactive := NewVar(10)
-	nameReactive := NewReactive("", WithReactiveInit(true), WithReactiveToggleClass("named"))
-	alwaysReactive := NewReactive("x", WithReactiveInit(false), WithReactiveAlwaysUpdate(true), WithReactiveRepaint(false), WithReactiveLayout(true))
-	boundReactive := NewReactive(0, WithReactiveInit(false), WithReactiveBindings(true))
-	computedReactive := NewReactive(0, WithReactiveInit(false), WithReactiveRepaint(false))
-	initializedReactive := NewReactive(0, WithReactiveInit(false))
+	valueReactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveToggleClass("has-value"))
+	otherReactive := txreactive.NewVar(10)
+	nameReactive := txreactive.NewReactive("", txreactive.WithReactiveInit(true), txreactive.WithReactiveToggleClass("named"))
+	alwaysReactive := txreactive.NewReactive("x", txreactive.WithReactiveInit(false), txreactive.WithReactiveAlwaysUpdate(true), txreactive.WithReactiveRepaint(false), txreactive.WithReactiveLayout(true))
+	boundReactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveBindings(true))
+	computedReactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false), txreactive.WithReactiveRepaint(false))
+	initializedReactive := txreactive.NewReactive(0, txreactive.WithReactiveInit(false))
 
 	// Bind in the same order the attributes are declared in the Python class
 	// so initialization visits them in the same order.
@@ -1252,7 +1258,7 @@ func TestOracleReactiveWatchValidate(t *testing.T) {
 	for index, op := range ops {
 		switch op.Op {
 		case "init":
-			InitializeReactives(host)
+			txreactive.InitializeReactives(host)
 		case "set":
 			if err := setAttribute(op.Attr, op.Value); err != nil {
 				t.Fatalf("op %d set %s: %v", index, op.Attr, err)
@@ -1338,40 +1344,40 @@ type oracleMakeBindingsResult struct {
 	Bindings []map[string]any `json:"bindings"`
 }
 
-func oracleBindingFromMap(spec map[string]any) Binding {
+func oracleBindingFromMap(spec map[string]any) txbinding.Binding {
 	key, _ := spec["key"].(string)
 	action, _ := spec["action"].(string)
-	var options []BindingOption
+	var options []txbinding.BindingOption
 	if value, ok := spec["description"].(string); ok {
-		options = append(options, WithBindingDescription(value))
+		options = append(options, txbinding.WithBindingDescription(value))
 	}
 	if value, ok := spec["show"].(bool); ok {
-		options = append(options, WithBindingShow(value))
+		options = append(options, txbinding.WithBindingShow(value))
 	}
 	if value, ok := spec["key_display"].(string); ok {
-		options = append(options, WithBindingKeyDisplay(value))
+		options = append(options, txbinding.WithBindingKeyDisplay(value))
 	}
 	if value, ok := spec["priority"].(bool); ok {
-		options = append(options, WithBindingPriority(value))
+		options = append(options, txbinding.WithBindingPriority(value))
 	}
 	if value, ok := spec["tooltip"].(string); ok {
-		options = append(options, WithBindingTooltip(value))
+		options = append(options, txbinding.WithBindingTooltip(value))
 	}
 	if value, ok := spec["id"].(string); ok {
-		options = append(options, WithBindingID(value))
+		options = append(options, txbinding.WithBindingID(value))
 	}
 	if value, ok := spec["system"].(bool); ok {
-		options = append(options, WithBindingSystem(value))
+		options = append(options, txbinding.WithBindingSystem(value))
 	}
 	if group, ok := spec["group"].(map[string]any); ok {
 		description, _ := group["description"].(string)
 		compact, _ := group["compact"].(bool)
-		options = append(options, WithBindingGroup(NewBindingGroup(description, compact)))
+		options = append(options, txbinding.WithBindingGroup(txbinding.NewBindingGroup(description, compact)))
 	}
-	return NewBinding(key, action, options...)
+	return txbinding.NewBinding(key, action, options...)
 }
 
-func oracleBindingType(entry any) BindingType {
+func oracleBindingType(entry any) txbinding.BindingType {
 	switch value := entry.(type) {
 	case []string:
 		return value
@@ -1382,7 +1388,7 @@ func oracleBindingType(entry any) BindingType {
 	}
 }
 
-func oracleBindingToMap(binding Binding) map[string]any {
+func oracleBindingToMap(binding txbinding.Binding) map[string]any {
 	var keyDisplay any
 	if binding.KeyDisplay != nil {
 		keyDisplay = *binding.KeyDisplay
@@ -1448,14 +1454,14 @@ func TestOracleBindingsMakeBindings(t *testing.T) {
 	}
 	for index, entry := range entries {
 		expected := want[index]
-		bindings, err := MakeBindings([]BindingType{oracleBindingType(entry)})
+		bindings, err := txbinding.MakeBindings([]txbinding.BindingType{oracleBindingType(entry)})
 		if err != nil {
 			if expected.OK {
 				t.Errorf("MakeBindings(%v) failed: %v; Python succeeded", entry, err)
 				continue
 			}
 			errorName := "BindingError"
-			if _, ok := errors.AsType[*InvalidBinding](err); ok {
+			if _, ok := errors.AsType[*txbinding.InvalidBinding](err); ok {
 				errorName = "InvalidBinding"
 			}
 			if errorName != expected.Error {
@@ -1569,7 +1575,7 @@ type oracleBindingsMapResult struct {
 	GetPresent    []string         `json:"get_present"`
 }
 
-func oracleBindingCanonical(binding Binding) string {
+func oracleBindingCanonical(binding txbinding.Binding) string {
 	data, err := json.Marshal(oracleBindingToMap(binding))
 	if err != nil {
 		panic(err)
@@ -1577,7 +1583,7 @@ func oracleBindingCanonical(binding Binding) string {
 	return string(data)
 }
 
-func oracleBindingsMapState(bm *BindingsMap) []string {
+func oracleBindingsMapState(bm *txbinding.BindingsMap) []string {
 	pairs := bm.Iter()
 	state := make([]string, 0, len(pairs))
 	for _, pair := range pairs {
@@ -1651,7 +1657,7 @@ func TestOracleBindingsMap(t *testing.T) {
 
 	// Binding.parse_key / with_key.
 	for index, key := range parseKeys {
-		modifiers, actual := NewBinding(key, "action").ParseKey()
+		modifiers, actual := txbinding.NewBinding(key, "action").ParseKey()
 		if modifiers == nil {
 			modifiers = []string{}
 		}
@@ -1668,9 +1674,9 @@ func TestOracleBindingsMap(t *testing.T) {
 		}
 	}
 	for index, item := range withKeyItems {
-		binding := NewBinding(item["key"].(string), "action")
+		binding := txbinding.NewBinding(item["key"].(string), "action")
 		if keyDisplay, ok := item["key_display"].(string); ok {
-			binding = NewBinding(item["key"].(string), "action", WithBindingKeyDisplay(keyDisplay))
+			binding = txbinding.NewBinding(item["key"].(string), "action", txbinding.WithBindingKeyDisplay(keyDisplay))
 		}
 		var newDisplay *string
 		if value, ok := item["new_key_display"].(string); ok {
@@ -1684,21 +1690,21 @@ func TestOracleBindingsMap(t *testing.T) {
 	}
 
 	// Merge.
-	goMaps := make([]*BindingsMap, 0, len(maps))
+	goMaps := make([]*txbinding.BindingsMap, 0, len(maps))
 	for _, entries := range maps {
-		bm, err := NewBindingsMap(oracleBindingTypes(entries)...)
+		bm, err := txbinding.NewBindingsMap(oracleBindingTypes(entries)...)
 		if err != nil {
 			t.Fatalf("NewBindingsMap: %v", err)
 		}
 		goMaps = append(goMaps, bm)
 	}
-	merged := BindingsMapMerge(goMaps)
+	merged := txbinding.BindingsMapMerge(goMaps)
 	if got := oracleBindingsMapState(merged); !equalStringSlices(got, want.Merged) {
 		t.Errorf("Merge state mismatch:\n  Go: %v\n  Py: %v", got, want.Merged)
 	}
 
 	// ApplyKeymap.
-	bm, err := NewBindingsMap(oracleBindingTypes(bindings)...)
+	bm, err := txbinding.NewBindingsMap(oracleBindingTypes(bindings)...)
 	if err != nil {
 		t.Fatalf("NewBindingsMap: %v", err)
 	}
@@ -1717,10 +1723,10 @@ func TestOracleBindingsMap(t *testing.T) {
 
 	// Bind, ShownKeys, GetBindingsForKey.
 	bm.Bind("f,shift+f", "find",
-		WithBindingDescription("Find"),
-		WithBindingShow(true),
-		WithBindingKeyDisplay("F"),
-		WithBindingPriority(true),
+		txbinding.WithBindingDescription("Find"),
+		txbinding.WithBindingShow(true),
+		txbinding.WithBindingKeyDisplay("F"),
+		txbinding.WithBindingPriority(true),
 	)
 	if got := oracleBindingsMapState(bm); !equalStringSlices(got, want.AfterBind) {
 		t.Errorf("after Bind state mismatch:\n  Go: %v\n  Py: %v", got, want.AfterBind)
@@ -1734,7 +1740,7 @@ func TestOracleBindingsMap(t *testing.T) {
 	}
 	if _, keyErr := bm.GetBindingsForKey("zzz"); keyErr == nil {
 		t.Errorf("GetBindingsForKey(zzz) should fail")
-	} else if _, ok := errors.AsType[*NoBinding](keyErr); !ok {
+	} else if _, ok := errors.AsType[*txbinding.NoBinding](keyErr); !ok {
 		t.Errorf("GetBindingsForKey(zzz) error = %T, want *NoBinding", keyErr)
 	}
 	present, err := bm.GetBindingsForKey("h")
@@ -1750,8 +1756,8 @@ func TestOracleBindingsMap(t *testing.T) {
 	}
 }
 
-func oracleBindingTypes(entries []any) []BindingType {
-	result := make([]BindingType, len(entries))
+func oracleBindingTypes(entries []any) []txbinding.BindingType {
+	result := make([]txbinding.BindingType, len(entries))
 	for index, entry := range entries {
 		result[index] = oracleBindingType(entry)
 	}
@@ -1916,7 +1922,7 @@ func oracleCacheScenarios() []map[string]any {
 
 func oracleRunLRU(scenario map[string]any) oracleCacheState {
 	maxsize := scenario["maxsize"].(int)
-	cache := NewLRUCache[int, string](maxsize)
+	cache := txpycompat.NewLRUCache[int, string](maxsize)
 	state := oracleCacheState{}
 	for _, rawOp := range scenario["ops"].([]any) {
 		op := rawOp.([]any)
@@ -1970,7 +1976,7 @@ func oracleRunLRU(scenario map[string]any) oracleCacheState {
 
 func oracleRunFIFO(scenario map[string]any) oracleCacheState {
 	maxsize := scenario["maxsize"].(int)
-	cache := NewFIFOCache[int, string](maxsize)
+	cache := txpycompat.NewFIFOCache[int, string](maxsize)
 	state := oracleCacheState{}
 	for _, rawOp := range scenario["ops"].([]any) {
 		op := rawOp.([]any)
@@ -2093,18 +2099,18 @@ func TestOracleSlug(t *testing.T) {
 	want := oracleCall[oracleSlugResult](t, oracleSlugScript, input)
 
 	for index, text := range texts {
-		if got := Slug(text); got != want.Slug[index] {
+		if got := txpycompat.Slug(text); got != want.Slug[index] {
 			t.Errorf("Slug(%q) = %q, want %q", text, got, want.Slug[index])
 		}
 	}
-	trackedSlugs := NewTrackedSlugs()
+	trackedSlugs := txpycompat.NewTrackedSlugs()
 	for index, text := range tracked {
 		if got := trackedSlugs.Slug(text); got != want.Tracked[index] {
 			t.Errorf("TrackedSlugs.Slug(%q) = %q, want %q", text, got, want.Tracked[index])
 		}
 	}
 	for index, text := range tcss {
-		if got := SlugForTCSSID(text); got != want.TCSS[index] {
+		if got := txpycompat.SlugForTCSSID(text); got != want.TCSS[index] {
 			t.Errorf("SlugForTCSSID(%q) = %q, want %q", text, got, want.TCSS[index])
 		}
 	}

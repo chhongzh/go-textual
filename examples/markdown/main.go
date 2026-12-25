@@ -11,6 +11,7 @@ import (
 	"strconv"
 
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
 // exampleAssets embeds the documents from ref/textual/examples so relative
@@ -44,25 +45,25 @@ func NewMarkdownAppFS(path string, fsys fs.FS) *MarkdownApp {
 }
 
 // DOMBindings returns the app's key bindings (Python: BINDINGS).
-func (a *MarkdownApp) DOMBindings() []textual.BindingType {
-	return []textual.BindingType{
-		textual.NewBinding(
+func (a *MarkdownApp) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.NewBinding(
 			"t",
 			"toggle_table_of_contents",
-			textual.WithBindingDescription("TOC"),
-			textual.WithBindingTooltip("Toggle the Table of Contents Panel"),
+			txbinding.WithBindingDescription("TOC"),
+			txbinding.WithBindingTooltip("Toggle the Table of Contents Panel"),
 		),
-		textual.NewBinding(
+		txbinding.NewBinding(
 			"b",
 			"back",
-			textual.WithBindingDescription("Back"),
-			textual.WithBindingTooltip("Navigate back"),
+			txbinding.WithBindingDescription("Back"),
+			txbinding.WithBindingTooltip("Navigate back"),
 		),
-		textual.NewBinding(
+		txbinding.NewBinding(
 			"f",
 			"forward",
-			textual.WithBindingDescription("Forward"),
-			textual.WithBindingTooltip("Navigate forward"),
+			txbinding.WithBindingDescription("Forward"),
+			txbinding.WithBindingTooltip("Navigate forward"),
 		),
 	}
 }

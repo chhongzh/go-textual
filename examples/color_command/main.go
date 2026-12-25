@@ -9,6 +9,7 @@ import (
 	"sort"
 
 	textual "github.com/chhongzh/go-textualize"
+	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
 // SwitchColor is a message to tell the app to switch color (Python:
@@ -33,8 +34,8 @@ func newSwitchColor(color string) *SwitchColor {
 // insertion order; the Go map is unordered, so the names are sorted to keep
 // search results deterministic.
 var colorNames = func() []string {
-	names := make([]string, 0, len(textual.ColorNameToRGB))
-	for name := range textual.ColorNameToRGB {
+	names := make([]string, 0, len(txcolor.ColorNameToRGB))
+	for name := range txcolor.ColorNameToRGB {
 		names = append(names, name)
 	}
 	sort.Strings(names)

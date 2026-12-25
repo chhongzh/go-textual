@@ -8,7 +8,10 @@ import (
 	"reflect"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 const borderOracleTablesScript = `
@@ -63,7 +66,7 @@ func TestBorderTablesOracle(t *testing.T) {
 		t.Errorf("len(BorderChars) = %d, want %d", len(BorderChars), len(result.Chars))
 	}
 	for name, wantRows := range result.Chars {
-		gotRows, ok := BorderChars[EdgeType(name)]
+		gotRows, ok := BorderChars[txcsstypes.EdgeType(name)]
 		if !ok {
 			t.Errorf("BorderChars missing %q", name)
 			continue
@@ -81,7 +84,7 @@ func TestBorderTablesOracle(t *testing.T) {
 		t.Errorf("len(BorderLocations) = %d, want %d", len(BorderLocations), len(result.Locations))
 	}
 	for name, wantRows := range result.Locations {
-		gotRows, ok := BorderLocations[EdgeType(name)]
+		gotRows, ok := BorderLocations[txcsstypes.EdgeType(name)]
 		if !ok {
 			t.Errorf("BorderLocations missing %q", name)
 			continue
@@ -113,7 +116,7 @@ func TestBorderTablesOracle(t *testing.T) {
 		t.Errorf("len(BorderLabelLocations) = %d, want %d", len(BorderLabelLocations), len(result.LabelLocations))
 	}
 	for name, wantLoc := range result.LabelLocations {
-		gotLoc, ok := BorderLabelLocations[EdgeType(name)]
+		gotLoc, ok := BorderLabelLocations[txcsstypes.EdgeType(name)]
 		if !ok {
 			t.Errorf("BorderLabelLocations missing %q", name)
 			continue
@@ -127,13 +130,13 @@ func TestBorderTablesOracle(t *testing.T) {
 		t.Errorf("len(InvisibleEdgeTypes) = %d, want %d", len(InvisibleEdgeTypes), len(result.Invisible))
 	}
 	for _, name := range result.Invisible {
-		if _, ok := InvisibleEdgeTypes[EdgeType(name)]; !ok {
+		if _, ok := InvisibleEdgeTypes[txcsstypes.EdgeType(name)]; !ok {
 			t.Errorf("InvisibleEdgeTypes missing %q", name)
 		}
 	}
 
 	for index, edge := range edges {
-		value := NormalizeBorderValue(BorderValue{Edge: EdgeType(edge), Color: NewColor(0x11, 0x22, 0x33)})
+		value := NormalizeBorderValue(BorderValue{Edge: txcsstypes.EdgeType(edge), Color: txcolor.NewColor(0x11, 0x22, 0x33)})
 		wantEdge := result.Normalized[index][0].(string)
 		if string(value.Edge) != wantEdge {
 			t.Errorf("NormalizeBorderValue(%q).Edge = %q, want %q", edge, value.Edge, wantEdge)
@@ -207,8 +210,8 @@ func TestGetBoxOracle(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse style: %v", err)
 		}
-		box := GetBox(EdgeType(c.Name), inner, outer, style)
-		flat := make([]rich.Segment, 0, 9)
+		box := GetBox(txcsstypes.EdgeType(c.Name), inner, outer, style)
+		flat := make([]richcore.Segment, 0, 9)
 		texts := make([]string, 0, 9)
 		for row := 0; row < 3; row++ {
 			for column := 0; column < 3; column++ {
@@ -219,7 +222,7 @@ func TestGetBoxOracle(t *testing.T) {
 		if !reflect.DeepEqual(texts, result[index].Text) {
 			t.Errorf("case %d (%+v): texts = %v, want %v", index, c, texts, result[index].Text)
 		}
-		got := renderablesRender(rich.NewSegments(flat))
+		got := renderablesRender(richcore.NewSegments(flat))
 		if got != result[index].Render {
 			t.Errorf("case %d (%+v):\n  Go: %q\n  Py: %q", index, c, got, result[index].Render)
 		}
@@ -305,17 +308,17 @@ func TestRenderRowOracle(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse style: %v", err)
 		}
-		box := GetBox(EdgeType(c.Name), inner, outer, style)
+		box := GetBox(txcsstypes.EdgeType(c.Name), inner, outer, style)
 		row := box[c.Row]
-		labels := make([]rich.Segment, 0, len(c.Labels))
+		labels := make([]richcore.Segment, 0, len(c.Labels))
 		for _, label := range c.Labels {
-			labelStyle, err := rich.ParseStyle(label.Style)
+			labelStyle, err := richstyle.ParseStyle(label.Style)
 			if err != nil {
 				t.Fatalf("parse label style: %v", err)
 			}
-			labels = append(labels, rich.Segment{Text: label.Text, Style: &labelStyle})
+			labels = append(labels, richcore.Segment{Text: label.Text, Style: &labelStyle})
 		}
-		segments := RenderRow(row, c.Width, c.Left, c.Right, labels, AlignHorizontal(c.Align))
+		segments := RenderRow(row, c.Width, c.Left, c.Right, labels, txcsstypes.AlignHorizontal(c.Align))
 		texts := make([]string, 0, len(segments))
 		for _, segment := range segments {
 			texts = append(texts, segment.Text)
@@ -323,7 +326,7 @@ func TestRenderRowOracle(t *testing.T) {
 		if !reflect.DeepEqual(texts, result[index].Texts) {
 			t.Errorf("case %d: texts = %v, want %v", index, texts, result[index].Texts)
 		}
-		got := renderablesRender(rich.NewSegments(segments))
+		got := renderablesRender(richcore.NewSegments(segments))
 		if got != result[index].Render {
 			t.Errorf("case %d (%+v):\n  Go: %q\n  Py: %q", index, c, got, result[index].Render)
 		}
@@ -336,9 +339,9 @@ func TestRenderRowPanicsOnInvalidAlignment(t *testing.T) {
 			t.Errorf("expected panic for invalid alignment")
 		}
 	}()
-	style := rich.NullStyle()
-	row := [3]rich.Segment{{Text: "┏", Style: &style}, {Text: "━", Style: &style}, {Text: "┓", Style: &style}}
-	RenderRow(row, 5, true, true, []rich.Segment{{Text: "x"}}, AlignHorizontal("diagonal"))
+	style := richstyle.NullStyle()
+	row := [3]richcore.Segment{{Text: "┏", Style: &style}, {Text: "━", Style: &style}, {Text: "┓", Style: &style}}
+	RenderRow(row, 5, true, true, []richcore.Segment{{Text: "x"}}, txcsstypes.AlignHorizontal("diagonal"))
 }
 
 const borderRenderLabelOracleScript = `
@@ -468,7 +471,7 @@ func TestRenderBorderLabelOracle(t *testing.T) {
 		segments := RenderBorderLabel(
 			BorderLabel{Content: content, Style: labelStyle},
 			c.IsTitle,
-			EdgeType(c.Name),
+			txcsstypes.EdgeType(c.Name),
 			c.Width,
 			inner, outer, style,
 			c.Left, c.Right,
@@ -480,7 +483,7 @@ func TestRenderBorderLabelOracle(t *testing.T) {
 		if len(result[index].Texts) != len(texts) || (len(texts) > 0 && !reflect.DeepEqual(texts, result[index].Texts)) {
 			t.Errorf("case %d (%q): texts = %v, want %v", index, c.Markup, texts, result[index].Texts)
 		}
-		got := renderablesRender(rich.NewSegments(segments))
+		got := renderablesRender(richcore.NewSegments(segments))
 		if got != result[index].Render {
 			t.Errorf("case %d (%q):\n  Go: %q\n  Py: %q", index, c.Markup, got, result[index].Render)
 		}
@@ -513,7 +516,7 @@ func TestGetBoxPanicsOnUnknownType(t *testing.T) {
 			t.Errorf("expected panic for unknown border type")
 		}
 	}()
-	GetBox(EdgeType("unknown"), NullStyle, NullStyle, NullStyle)
+	GetBox(txcsstypes.EdgeType("unknown"), NullStyle, NullStyle, NullStyle)
 }
 
 func TestRenderBorderLabelPanicsOnUnknownType(t *testing.T) {
@@ -523,42 +526,42 @@ func TestRenderBorderLabelPanicsOnUnknownType(t *testing.T) {
 		}
 	}()
 	content, _ := ContentFromMarkup("hi")
-	RenderBorderLabel(BorderLabel{Content: content}, true, EdgeType("unknown"), 10, NullStyle, NullStyle, NullStyle, true, true)
+	RenderBorderLabel(BorderLabel{Content: content}, true, txcsstypes.EdgeType("unknown"), 10, NullStyle, NullStyle, NullStyle, true, true)
 }
 
 func TestNormalizeBorderValue(t *testing.T) {
 	cases := []struct {
-		in, want EdgeType
+		in, want txcsstypes.EdgeType
 	}{
-		{EdgeTypeNone, EdgeTypeEmpty},
-		{EdgeTypeHidden, EdgeTypeEmpty},
-		{EdgeTypeRound, EdgeTypeRound},
-		{EdgeTypeEmpty, EdgeTypeEmpty},
-		{EdgeTypeAscii, EdgeTypeAscii},
+		{txcsstypes.EdgeTypeNone, txcsstypes.EdgeTypeEmpty},
+		{txcsstypes.EdgeTypeHidden, txcsstypes.EdgeTypeEmpty},
+		{txcsstypes.EdgeTypeRound, txcsstypes.EdgeTypeRound},
+		{txcsstypes.EdgeTypeEmpty, txcsstypes.EdgeTypeEmpty},
+		{txcsstypes.EdgeTypeAscii, txcsstypes.EdgeTypeAscii},
 	}
 	for _, c := range cases {
-		got := NormalizeBorderValue(BorderValue{Edge: c.in, Color: NewColor(1, 2, 3)})
+		got := NormalizeBorderValue(BorderValue{Edge: c.in, Color: txcolor.NewColor(1, 2, 3)})
 		if got.Edge != c.want {
 			t.Errorf("NormalizeBorderValue(%q).Edge = %q, want %q", c.in, got.Edge, c.want)
 		}
-		if got.Color != (Color{R: 1, G: 2, B: 3, A: 1}) {
+		if got.Color != (txcolor.Color{R: 1, G: 2, B: 3, A: 1}) {
 			t.Errorf("NormalizeBorderValue(%q).Color = %+v", c.in, got.Color)
 		}
 	}
 }
 
 func TestBorderTablesBasic(t *testing.T) {
-	if BorderChars[EdgeTypeRound][0] != [3]string{"╭", "─", "╮"} {
-		t.Errorf("round top chars = %v", BorderChars[EdgeTypeRound][0])
+	if BorderChars[txcsstypes.EdgeTypeRound][0] != [3]string{"╭", "─", "╮"} {
+		t.Errorf("round top chars = %v", BorderChars[txcsstypes.EdgeTypeRound][0])
 	}
-	if BorderChars[EdgeTypeDouble][1] != [3]string{"║", " ", "║"} {
-		t.Errorf("double middle chars = %v", BorderChars[EdgeTypeDouble][1])
+	if BorderChars[txcsstypes.EdgeTypeDouble][1] != [3]string{"║", " ", "║"} {
+		t.Errorf("double middle chars = %v", BorderChars[txcsstypes.EdgeTypeDouble][1])
 	}
-	if BorderLocations[EdgeTypeInner][0] != [3]int{1, 1, 1} {
-		t.Errorf("inner locations = %v", BorderLocations[EdgeTypeInner][0])
+	if BorderLocations[txcsstypes.EdgeTypeInner][0] != [3]int{1, 1, 1} {
+		t.Errorf("inner locations = %v", BorderLocations[txcsstypes.EdgeTypeInner][0])
 	}
-	if BorderLocations[EdgeTypeTab][1] != [3]int{0, 1, 3} {
-		t.Errorf("tab middle locations = %v", BorderLocations[EdgeTypeTab][1])
+	if BorderLocations[txcsstypes.EdgeTypeTab][1] != [3]int{0, 1, 3} {
+		t.Errorf("tab middle locations = %v", BorderLocations[txcsstypes.EdgeTypeTab][1])
 	}
 	if BorderTitleFlip["panel"] != [2]bool{true, false} {
 		t.Errorf("panel title flip = %v", BorderTitleFlip["panel"])
@@ -566,11 +569,11 @@ func TestBorderTablesBasic(t *testing.T) {
 	if BorderTitleFlip["tab"] != [2]bool{true, true} {
 		t.Errorf("tab title flip = %v", BorderTitleFlip["tab"])
 	}
-	if BorderLabelLocations[EdgeTypePanel] != [2]int{0, 0} {
-		t.Errorf("panel label locations = %v", BorderLabelLocations[EdgeTypePanel])
+	if BorderLabelLocations[txcsstypes.EdgeTypePanel] != [2]int{0, 0} {
+		t.Errorf("panel label locations = %v", BorderLabelLocations[txcsstypes.EdgeTypePanel])
 	}
-	if BorderLabelLocations[EdgeTypeTab] != [2]int{1, 1} {
-		t.Errorf("tab label locations = %v", BorderLabelLocations[EdgeTypeTab])
+	if BorderLabelLocations[txcsstypes.EdgeTypeTab] != [2]int{1, 1} {
+		t.Errorf("tab label locations = %v", BorderLabelLocations[txcsstypes.EdgeTypeTab])
 	}
 	if ReverseStyle.Reverse == nil || !*ReverseStyle.Reverse {
 		t.Errorf("ReverseStyle = %+v", ReverseStyle)
@@ -579,7 +582,7 @@ func TestBorderTablesBasic(t *testing.T) {
 
 func TestBorderJSONMarshalHelpers(t *testing.T) {
 	// Sanity check that BorderValue is usable with encoding/json via EdgeStyle.
-	value := BorderValue{Edge: EdgeTypeRound, Color: NewColor(1, 2, 3)}
+	value := BorderValue{Edge: txcsstypes.EdgeTypeRound, Color: txcolor.NewColor(1, 2, 3)}
 	data, err := json.Marshal(value.Edge)
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
@@ -590,7 +593,7 @@ func TestBorderJSONMarshalHelpers(t *testing.T) {
 }
 
 func TestRenderBorderLabelNilContent(t *testing.T) {
-	segments := RenderBorderLabel(BorderLabel{}, true, EdgeTypeRound, 20, NullStyle, NullStyle, NullStyle, true, true)
+	segments := RenderBorderLabel(BorderLabel{}, true, txcsstypes.EdgeTypeRound, 20, NullStyle, NullStyle, NullStyle, true, true)
 	if len(segments) != 0 {
 		t.Errorf("nil content label = %v, want no segments", segments)
 	}

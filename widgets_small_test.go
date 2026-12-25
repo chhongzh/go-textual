@@ -15,7 +15,19 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richbox "github.com/chhongzh/go-rich/box"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richmarkdown "github.com/chhongzh/go-rich/markdown"
+	richtable "github.com/chhongzh/go-rich/table"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -39,11 +51,11 @@ func init() {
 	groupTitle := "Ws Key Widget"
 	RegisterDOMNodeClass(&wsHelpWidget{}, DOMNodeClassConfig{Help: &help})
 	RegisterDOMNodeClass(&wsKeyWidget{}, DOMNodeClassConfig{
-		Bindings: []BindingType{
-			NewBinding("a", "alpha", WithBindingDescription("Alpha action")),
-			NewBinding("b", "alpha", WithBindingDescription("Alpha action"), WithBindingKeyDisplay("B")),
-			NewBinding("c", "beta", WithBindingDescription("[b]Beta[/b]"), WithBindingTooltip("Beta tip")),
-			NewBinding("z", "hidden", WithBindingDescription("Hidden"), WithBindingSystem(true)),
+		Bindings: []txbinding.BindingType{
+			txbinding.NewBinding("a", "alpha", txbinding.WithBindingDescription("Alpha action")),
+			txbinding.NewBinding("b", "alpha", txbinding.WithBindingDescription("Alpha action"), txbinding.WithBindingKeyDisplay("B")),
+			txbinding.NewBinding("c", "beta", txbinding.WithBindingDescription("[b]Beta[/b]"), txbinding.WithBindingTooltip("Beta tip")),
+			txbinding.NewBinding("z", "hidden", txbinding.WithBindingDescription("Hidden"), txbinding.WithBindingSystem(true)),
 		},
 		BindingGroupTitle: &groupTitle,
 	})
@@ -67,10 +79,10 @@ func wsRecover(fn func()) (recovered any) {
 
 // wsRichRender renders a Rich renderable to plain text.
 func wsRichRender(renderable any, width int) string {
-	console := rich.NewConsole(
-		rich.WithWidth(width),
-		rich.WithNoColor(true),
-		rich.WithForceTerminal(true),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(width),
+		richconsole.WithNoColor(true),
+		richconsole.WithForceTerminal(true),
 	)
 	return console.Capture(func() { console.Print(renderable) })
 }
@@ -610,21 +622,21 @@ func TestDigitsWidget(t *testing.T) {
 		t.Errorf("Value() = %q, want 12:34", digits.Value())
 	}
 
-	text, ending, ok := digits.GetSelection(Selection{})
+	text, ending, ok := digits.GetSelection(txselection.Selection{})
 	if text != "12:34" || ending != "\n" || !ok {
 		t.Errorf("GetSelection = (%q, %q, %v), want (12:34, \\n, true)", text, ending, ok)
 	}
 
-	if got := digits.GetContentWidth(Size{}, Size{}); got != DigitsGetWidth("12:34") {
+	if got := digits.GetContentWidth(txgeom.Size{}, txgeom.Size{}); got != DigitsGetWidth("12:34") {
 		t.Errorf("GetContentWidth = %d, want %d", got, DigitsGetWidth("12:34"))
 	}
-	if got := digits.GetContentHeight(Size{}, Size{}, 80); got != 3 {
+	if got := digits.GetContentHeight(txgeom.Size{}, txgeom.Size{}, 80); got != 3 {
 		t.Errorf("GetContentHeight = %d, want 3", got)
 	}
 
-	renderAlign := func() *rich.Align {
+	renderAlign := func() *richalign.Align {
 		t.Helper()
-		aligned, ok := digits.Render().(*rich.Align)
+		aligned, ok := digits.Render().(*richalign.Align)
 		if !ok {
 			t.Fatalf("Render() = %T, want *rich.Align", digits.Render())
 		}
@@ -632,29 +644,29 @@ func TestDigitsWidget(t *testing.T) {
 	}
 
 	aligned := renderAlign()
-	if aligned.Align != rich.AlignLeft {
+	if aligned.Align != richgeometry.AlignLeft {
 		t.Errorf("default align = %q, want left", aligned.Align)
 	}
 	if _, ok := aligned.Renderable.(*Digits); !ok {
 		t.Errorf("aligned renderable = %T, want *Digits", aligned.Renderable)
 	}
 
-	if err := digits.Styles().SetTextAlign(TextAlignCenter); err != nil {
+	if err := digits.Styles().SetTextAlign(txcsstypes.TextAlignCenter); err != nil {
 		t.Fatalf("SetTextAlign(center): %v", err)
 	}
-	if got := renderAlign().Align; got != rich.AlignCenter {
+	if got := renderAlign().Align; got != richgeometry.AlignCenter {
 		t.Errorf("center align = %q, want center", got)
 	}
-	if err := digits.Styles().SetTextAlign(TextAlignRight); err != nil {
+	if err := digits.Styles().SetTextAlign(txcsstypes.TextAlignRight); err != nil {
 		t.Fatalf("SetTextAlign(right): %v", err)
 	}
-	if got := renderAlign().Align; got != rich.AlignRight {
+	if got := renderAlign().Align; got != richgeometry.AlignRight {
 		t.Errorf("right align = %q, want right", got)
 	}
-	if err := digits.Styles().SetTextAlign(TextAlignJustify); err != nil {
+	if err := digits.Styles().SetTextAlign(txcsstypes.TextAlignJustify); err != nil {
 		t.Fatalf("SetTextAlign(justify): %v", err)
 	}
-	if got := renderAlign().Align; got != rich.AlignLeft {
+	if got := renderAlign().Align; got != richgeometry.AlignLeft {
 		t.Errorf("justify align = %q, want left", got)
 	}
 
@@ -725,8 +737,8 @@ func TestSparklineWidget(t *testing.T) {
 		t.Errorf("SummaryFunction after SetSummaryFunction = %v, want 4", got)
 	}
 
-	minColor := NewColor(255, 0, 0)
-	maxColor := NewColor(0, 0, 255)
+	minColor := txcolor.NewColor(255, 0, 0)
+	maxColor := txcolor.NewColor(0, 0, 255)
 	colored := NewSparklineWidget(
 		[]float64{1, 2},
 		WithSparklineWidgetMinColor(minColor),
@@ -753,7 +765,7 @@ func TestSparklineWidget(t *testing.T) {
 	if err := colored.SetMinColor(123); err == nil {
 		t.Error("SetMinColor(123) error = nil, want error")
 	}
-	explicit := Color{R: 1, G: 2, B: 3, A: 1}
+	explicit := txcolor.Color{R: 1, G: 2, B: 3, A: 1}
 	if err := colored.SetMaxColor(explicit); err != nil {
 		t.Fatalf("SetMaxColor(Color): %v", err)
 	}
@@ -861,7 +873,7 @@ func TestLoadingIndicatorUnit(t *testing.T) {
 	// With the default animation level the indicator renders five dots.
 	indicator.SetStartTime(GetTime())
 	render := indicator.Render()
-	text, ok := render.(*rich.Text)
+	text, ok := render.(*richcore.Text)
 	if !ok {
 		t.Fatalf("Render() = %T, want *rich.Text", render)
 	}
@@ -906,7 +918,7 @@ func TestLoadingIndicatorMounted(t *testing.T) {
 		indicator := NewLoadingIndicator(WithID("loading"))
 		app := wsAppWithCompose(
 			func() []any { return []any{indicator} },
-			WithAppAnimationLevel(AnimationLevelNone),
+			WithAppAnimationLevel(txcontracts.AnimationLevelNone),
 		)
 		err := app.RunTest(func(pilot *Pilot) error {
 			if err := pilot.WaitForIdle(); err != nil {
@@ -920,7 +932,7 @@ func TestLoadingIndicatorMounted(t *testing.T) {
 				return fmt.Errorf("AutoRefresh = %v, want 1/16", auto)
 			}
 			render := indicator.Render()
-			text, ok := render.(*rich.Text)
+			text, ok := render.(*richcore.Text)
 			if !ok {
 				return fmt.Errorf("Render() = %T, want *rich.Text", render)
 			}
@@ -938,14 +950,14 @@ func TestLoadingIndicatorMounted(t *testing.T) {
 		indicator := NewLoadingIndicator(WithID("loading"))
 		app := wsAppWithCompose(
 			func() []any { return []any{indicator} },
-			WithAppAnimationLevel(AnimationLevelFull),
+			WithAppAnimationLevel(txcontracts.AnimationLevelFull),
 		)
 		err := app.RunTest(func(pilot *Pilot) error {
 			if err := pilot.WaitForIdle(); err != nil {
 				return err
 			}
 			render := indicator.Render()
-			text, ok := render.(*rich.Text)
+			text, ok := render.(*richcore.Text)
 			if !ok {
 				return fmt.Errorf("Render() = %T, want *rich.Text", render)
 			}
@@ -1030,7 +1042,7 @@ func TestPlaceholderWidgetVariantsAndCycle(t *testing.T) {
 		t.Errorf("initial size Render() = %#v, want empty", got)
 	}
 
-	placeholder.OnResize(&Resize{Size: Size{Width: 12, Height: 7}})
+	placeholder.OnResize(&Resize{Size: txgeom.Size{Width: 12, Height: 7}})
 	if got := placeholder.Render(); got != "[b]12 x 7[/b]" {
 		t.Errorf("size Render() = %#v, want [b]12 x 7[/b]", got)
 	}
@@ -1201,7 +1213,7 @@ func TestPlaceholderWidgetComposeColorsAndResize(t *testing.T) {
 
 	// OnResize updates the size renderable and refreshes only when it is shown.
 	resized := NewPlaceholder("R", WithPlaceholderVariant(PlaceholderVariantDefault))
-	resized.OnResize(&Resize{Size: Size{Width: 30, Height: 10}})
+	resized.OnResize(&Resize{Size: txgeom.Size{Width: 30, Height: 10}})
 	if resized.Variant() != PlaceholderVariantDefault {
 		t.Fatalf("Variant() changed to %q", resized.Variant())
 	}
@@ -2087,7 +2099,7 @@ func TestBindingsTableRendering(t *testing.T) {
 	app := wsAppWithCompose(
 		func() []any { return []any{keyWidget, table} },
 		WithAppBindings(
-			NewBinding("q", "quit", WithBindingDescription("Quit application"), WithBindingTooltip("Exit now")),
+			txbinding.NewBinding("q", "quit", txbinding.WithBindingDescription("Quit application"), txbinding.WithBindingTooltip("Exit now")),
 		),
 		WithAppBindingGroupTitle("App Group"),
 	)
@@ -2102,14 +2114,14 @@ func TestBindingsTableRendering(t *testing.T) {
 		}
 		if table.Render() != rendered {
 			// Render() builds a fresh table each call; just check it is a table.
-			if _, ok := table.Render().(*rich.Table); !ok {
+			if _, ok := table.Render().(*richtable.Table); !ok {
 				return fmt.Errorf("Render() = %T, want *rich.Table", table.Render())
 			}
 		}
 		if len(rendered.Columns) != 2 {
 			return fmt.Errorf("columns = %d, want 2", len(rendered.Columns))
 		}
-		if rendered.Columns[0].Justify != rich.JustifyRight {
+		if rendered.Columns[0].Justify != richgeometry.JustifyRight {
 			return fmt.Errorf("key column justify = %q, want right", rendered.Columns[0].Justify)
 		}
 		if rendered.ShowHeader {
@@ -2204,7 +2216,7 @@ func TestKeyPanelComposeAndMount(t *testing.T) {
 	app := wsAppWithCompose(
 		func() []any { return []any{keyWidget, secondKeyWidget, mounted} },
 		WithAppBindings(
-			NewBinding("q", "quit", WithBindingDescription("Quit application")),
+			txbinding.NewBinding("q", "quit", txbinding.WithBindingDescription("Quit application")),
 		),
 		WithAppBindingGroupTitle("App Group"),
 	)
@@ -2234,7 +2246,7 @@ func TestKeyPanelComposeAndMount(t *testing.T) {
 			return fmt.Errorf("child shrink/expand = %v/%v, want true/false", table.Shrink(), table.Expand())
 		}
 		rendered := table.RenderBindingsTable()
-		if rendered.Box == nil || *rendered.Box != rich.SIMPLE {
+		if rendered.Box == nil || *rendered.Box != richbox.SIMPLE {
 			return fmt.Errorf("table box = %v, want SIMPLE (transparent divider)", rendered.Box)
 		}
 		output := wsRichRender(rendered, 80)
@@ -2362,7 +2374,7 @@ func TestWelcomeWidget(t *testing.T) {
 		if !ok {
 			return fmt.Errorf("#text = %T, want *Static", textChild)
 		}
-		if _, isMarkdown := textStatic.Content().(*rich.Markdown); !isMarkdown {
+		if _, isMarkdown := textStatic.Content().(*richmarkdown.Markdown); !isMarkdown {
 			return fmt.Errorf("#text content = %T, want *rich.Markdown", textStatic.Content())
 		}
 		closeButton, err := mounted.QueryOne("#close")

@@ -1,7 +1,9 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -25,11 +27,11 @@ func NewTint(renderable any, color txcolor.Color) *Tint {
 // ansiTheme defines how to map ANSI colors to hex, and the optional background
 // defaults to transparent. It mirrors Tint.process_segments.
 func TintProcessSegments(
-	segments []rich.Segment,
+	segments []richcore.Segment,
 	color txcolor.Color,
-	ansiTheme *rich.TerminalTheme,
+	ansiTheme *richcolor.TerminalTheme,
 	background ...txcolor.Color,
-) []rich.Segment {
+) []richcore.Segment {
 	bg := txcolor.Transparent
 	if len(background) > 0 {
 		bg = background[0]
@@ -38,19 +40,19 @@ func TintProcessSegments(
 	filter := newRenderablesANSIToTruecolor(ansiTheme)
 	backgroundRichColor := renderablesRichColor(bg)
 	if backgroundRichColor == nil {
-		defaultColor := rich.DefaultColor()
+		defaultColor := richcolor.DefaultColor()
 		backgroundRichColor = &defaultColor
 	}
 
-	nullStyle := rich.NullStyle()
-	result := make([]rich.Segment, 0, len(segments))
+	nullStyle := richstyle.NullStyle()
+	result := make([]richcore.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if len(segment.Control) > 0 {
 			result = append(result, segment)
 			continue
 		}
 
-		var style rich.Style
+		var style richstyle.Style
 		if segment.Style != nil {
 			style = filter.truecolorStyle(*segment.Style, *backgroundRichColor)
 		} else {
@@ -67,9 +69,9 @@ func TintProcessSegments(
 			tinted := renderablesColorFromRich(style.Bgcolor).Add(color)
 			backgroundColor = renderablesRichColor(tinted)
 		}
-		colorStyle := rich.StyleFromColor(foreground, backgroundColor)
+		colorStyle := richstyle.StyleFromColor(foreground, backgroundColor)
 		newStyle := style.Add(&colorStyle)
-		result = append(result, rich.Segment{
+		result = append(result, richcore.Segment{
 			Text:    segment.Text,
 			Style:   &newStyle,
 			Control: segment.Control,
@@ -79,6 +81,6 @@ func TintProcessSegments(
 }
 
 // ProcessSegments applies a tint to segments using the given ANSI theme.
-func (t *Tint) ProcessSegments(segments []rich.Segment, ansiTheme *rich.TerminalTheme, background ...txcolor.Color) []rich.Segment {
+func (t *Tint) ProcessSegments(segments []richcore.Segment, ansiTheme *richcolor.TerminalTheme, background ...txcolor.Color) []richcore.Segment {
 	return TintProcessSegments(segments, t.Color, ansiTheme, background...)
 }

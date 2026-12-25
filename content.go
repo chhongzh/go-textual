@@ -15,7 +15,12 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
@@ -680,7 +685,7 @@ func (c *Content) Spans() []Span {
 // property). The value is calculated on demand.
 func (c *Content) CellLength() int {
 	if c.cellLength == nil {
-		value := rich.CellLen(c.text)
+		value := richcells.CellLen(c.text)
 		c.cellLength = &value
 	}
 	return *c.cellLength
@@ -802,7 +807,7 @@ func ContentFromText(markupContentOrText any, markup ...bool) (*Content, error) 
 			return ContentFromMarkup(value)
 		}
 		return NewContent(value), nil
-	case *rich.Text:
+	case *richcore.Text:
 		return ContentFromRichText(value)
 	}
 	return nil, errors.New("this method expects a str, a Text instance, or a Content instance")
@@ -812,13 +817,13 @@ func ContentFromText(markupContentOrText any, markup ...bool) (*Content, error) 
 type RichTextOption func(*richTextOptions)
 
 type richTextOptions struct {
-	console *rich.Console
+	console *richconsole.Console
 	ctx     context.Context
 }
 
 // WithRichTextConsole supplies the Rich Console used to resolve style names
 // and ANSI themes.
-func WithRichTextConsole(console *rich.Console) RichTextOption {
+func WithRichTextConsole(console *richconsole.Console) RichTextOption {
 	return func(options *richTextOptions) { options.console = console }
 }
 
@@ -867,7 +872,7 @@ func ContentFromMarkup(markup any, variables ...map[string]any) (*Content, error
 // ContentFromRichText creates equivalent Visual Content for str or Rich Text
 // (Python's Content.from_rich_text).
 //
-// text may be a string (parsed as Rich console markup) or a *rich.Text.
+// text may be a string (parsed as Rich console markup) or a *richcore.Text.
 // console is optional; when omitted the active app's console (if available
 // through the context) is used.
 func ContentFromRichText(text any, opts ...RichTextOption) (*Content, error) {
@@ -877,18 +882,18 @@ func ContentFromRichText(text any, opts ...RichTextOption) (*Content, error) {
 			opt(&options)
 		}
 	}
-	var richText *rich.Text
+	var richText *richcore.Text
 	switch value := text.(type) {
 	case string:
-		parsed, err := rich.TextFromMarkup(value)
+		parsed, err := richcore.TextFromMarkup(value)
 		if err != nil {
 			return nil, err
 		}
 		richText = parsed
-	case *rich.Text:
+	case *richcore.Text:
 		richText = value
 	default:
-		return nil, errors.New("ContentFromRichText expects a str or *rich.Text")
+		return nil, errors.New("ContentFromRichText expects a str or *richcore.Text")
 	}
 
 	getStyle := richTextGetStyle(options)
@@ -899,7 +904,7 @@ func ContentFromRichText(text any, opts ...RichTextOption) (*Content, error) {
 
 	content := newContent(richText.Plain(), spans, nil, true)
 	if baseStyle := richText.Style(); richTextStyleTruthy(baseStyle) {
-		var theme *rich.TerminalTheme
+		var theme *richcolor.TerminalTheme
 		if _, isString := baseStyle.(string); !isString {
 			theme = richTextTheme(options.ctx)
 		}
@@ -912,7 +917,7 @@ func ContentFromRichText(text any, opts ...RichTextOption) (*Content, error) {
 
 // richTextGetStyle returns the style lookup used by ContentFromRichText,
 // preferring the explicit console and otherwise the active app's console.
-func richTextGetStyle(options richTextOptions) func(any) rich.Style {
+func richTextGetStyle(options richTextOptions) func(any) richstyle.Style {
 	console := options.console
 	if console == nil {
 		if app := richTextActiveApp(options.ctx); app != nil {
@@ -920,33 +925,33 @@ func richTextGetStyle(options richTextOptions) func(any) rich.Style {
 		}
 	}
 	if console != nil {
-		return func(style any) rich.Style { return console.GetStyle(style) }
+		return func(style any) richstyle.Style { return console.GetStyle(style) }
 	}
 	return richTextDefaultGetStyle
 }
 
 // richTextDefaultGetStyle resolves a Rich style without a console.
-func richTextDefaultGetStyle(style any) rich.Style {
+func richTextDefaultGetStyle(style any) richstyle.Style {
 	switch value := style.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return value
-	case *rich.Style:
+	case *richstyle.Style:
 		if value != nil {
 			return *value
 		}
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	case string:
-		parsed, err := rich.ParseStyle(value)
+		parsed, err := richstyle.ParseStyle(value)
 		if err != nil {
-			return rich.NullStyle()
+			return richstyle.NullStyle()
 		}
 		return parsed
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // richTextTheme returns the ANSI theme for the active app, if any.
-func richTextTheme(ctx context.Context) *rich.TerminalTheme {
+func richTextTheme(ctx context.Context) *richcolor.TerminalTheme {
 	if app := richTextActiveApp(ctx); app != nil {
 		return richTextAppAnsiTheme(app)
 	}
@@ -954,7 +959,7 @@ func richTextTheme(ctx context.Context) *rich.TerminalTheme {
 }
 
 // richTextContentSpans converts Rich Text spans into Content spans.
-func richTextContentSpans(richSpans []rich.Span, getStyle func(any) rich.Style, theme *rich.TerminalTheme) []Span {
+func richTextContentSpans(richSpans []richcore.Span, getStyle func(any) richstyle.Style, theme *richcolor.TerminalTheme) []Span {
 	spans := make([]Span, 0, len(richSpans))
 	for _, richSpan := range richSpans {
 		spans = append(spans, Span{
@@ -967,14 +972,14 @@ func richTextContentSpans(richSpans []rich.Span, getStyle func(any) rich.Style, 
 }
 
 // richTextSpanStyle converts a Rich span style into a Content style.
-func richTextSpanStyle(richStyle any, getStyle func(any) rich.Style, theme *rich.TerminalTheme) Style {
+func richTextSpanStyle(richStyle any, getStyle func(any) richstyle.Style, theme *richcolor.TerminalTheme) Style {
 	if styleName, ok := richStyle.(string); ok {
 		return StyleFromRichStyle(getStyle(styleName), theme)
 	}
 	switch value := richStyle.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return StyleFromRichStyle(value, theme)
-	case *rich.Style:
+	case *richstyle.Style:
 		if value != nil {
 			return StyleFromRichStyle(*value, theme)
 		}
@@ -984,14 +989,14 @@ func richTextSpanStyle(richStyle any, getStyle func(any) rich.Style, theme *rich
 
 // richTextBaseStyle converts a Rich Text base style into a Content style
 // value (Style, *Style or string), returning nil when there is none.
-func richTextBaseStyle(baseStyle any, theme *rich.TerminalTheme) any {
+func richTextBaseStyle(baseStyle any, theme *richcolor.TerminalTheme) any {
 	if styleName, ok := baseStyle.(string); ok {
 		return styleName
 	}
 	switch value := baseStyle.(type) {
-	case rich.Style:
+	case richstyle.Style:
 		return StyleFromRichStyle(value, theme)
-	case *rich.Style:
+	case *richstyle.Style:
 		if value != nil {
 			return StyleFromRichStyle(*value, theme)
 		}
@@ -1000,16 +1005,16 @@ func richTextBaseStyle(baseStyle any, theme *rich.TerminalTheme) any {
 }
 
 // richTextStyleTruthy mirrors Python's `if text.style:` for a Rich Text base
-// style (str | rich.Style | None).
+// style (str | richstyle.Style | nil).
 func richTextStyleTruthy(style any) bool {
 	switch value := style.(type) {
 	case nil:
 		return false
 	case string:
 		return value != ""
-	case rich.Style:
+	case richstyle.Style:
 		return !value.IsNull()
-	case *rich.Style:
+	case *richstyle.Style:
 		return value != nil && !value.IsNull()
 	}
 	return true
@@ -1028,14 +1033,14 @@ func richTextActiveApp(ctx context.Context) any {
 }
 
 // richTextAppConsole extracts the console from an app-like value.
-func richTextAppConsole(app any) *rich.Console {
+func richTextAppConsole(app any) *richconsole.Console {
 	if app == nil {
 		return nil
 	}
 	switch value := app.(type) {
-	case interface{ Console() *rich.Console }:
+	case interface{ Console() *richconsole.Console }:
 		return value.Console()
-	case interface{ GetConsole() *rich.Console }:
+	case interface{ GetConsole() *richconsole.Console }:
 		return value.GetConsole()
 	}
 	return nil
@@ -1043,16 +1048,22 @@ func richTextAppConsole(app any) *rich.Console {
 
 // richTextAppAnsiTheme extracts the ANSI terminal theme from an app-like
 // value.
-func richTextAppAnsiTheme(app any) *rich.TerminalTheme {
+func richTextAppAnsiTheme(app any) *richcolor.TerminalTheme {
 	if app == nil {
 		return nil
 	}
 	switch value := app.(type) {
-	case interface{ AnsiTheme() *rich.TerminalTheme }:
+	case interface {
+		AnsiTheme() *richcolor.TerminalTheme
+	}:
 		return value.AnsiTheme()
-	case interface{ ANSITheme() *rich.TerminalTheme }:
+	case interface {
+		ANSITheme() *richcolor.TerminalTheme
+	}:
 		return value.ANSITheme()
-	case interface{ AnsiTheme() rich.TerminalTheme }:
+	case interface {
+		AnsiTheme() richcolor.TerminalTheme
+	}:
 		theme := value.AnsiTheme()
 		return &theme
 	}
@@ -1303,7 +1314,7 @@ func (c *Content) GetOptimalWidth(rules txcss.RulesMap, _ int) int {
 	var width int
 	if c.optimalWidthCache == nil {
 		for index, line := range strings.Split(c.Plain(), "\n") {
-			lineLength := rich.CellLen(line)
+			lineLength := richcells.CellLen(line)
 			if index == 0 || lineLength > width {
 				width = lineLength
 			}
@@ -1330,7 +1341,7 @@ func (c *Content) GetMinimalWidth(rules txcss.RulesMap) int {
 				if contentTrimWhitespace(word) == "" {
 					continue
 				}
-				wordLength := rich.CellLen(word)
+				wordLength := richcells.CellLen(word)
 				if first || wordLength > width {
 					width = wordLength
 					first = false
@@ -1558,11 +1569,11 @@ func contentFormatNoWrap(line *Content, y int, config contentWrapConfig) []*form
 // Content.wrapAndFormat).
 func contentFormatWrapped(line *Content, y int, config contentWrapConfig) []*formattedLine {
 	contentLine := newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)
-	offsets := rich.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
+	offsets := richcells.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
 	dividedLines := contentLine.content.Divide(offsets)
 	ellipsis := config.overflow == txcsstypes.TextOverflowEllipsis
 	truncatedLines := make([]*Content, len(dividedLines))
-	for index, item := range rich.LoopLast(dividedLines) {
+	for index, item := range richcells.LoopLast(dividedLines) {
 		if item.Last {
 			truncatedLines[index] = item.Value.Truncate(config.width, WithTruncateEllipsis(ellipsis))
 		} else {
@@ -1628,7 +1639,7 @@ func (c *Content) RenderStrips(width int, height *int, style Style, options Rend
 
 // toStrip renders the formatted line into segments and a cell length
 // (Python's _FormattedLine.to_strip).
-func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
+func (line *formattedLine) toStrip(style Style) ([]richcore.Segment, int) {
 	align := line.align
 	width := line.width
 	padLeft, padRight := 0, 0
@@ -1653,7 +1664,7 @@ func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
 		words := content.Split(" ", WithSplitIncludeSeparator(false))
 		wordsSize := 0
 		for _, word := range words {
-			wordsSize += rich.CellLen(strings.TrimRight(word.Plain(), " "))
+			wordsSize += richcells.CellLen(strings.TrimRight(word.Plain(), " "))
 		}
 		numSpaces := len(words) - 1
 		spaces := make([]int, numSpaces)
@@ -1668,37 +1679,37 @@ func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
 				index = (index + 1) % len(spaces)
 			}
 		}
-		segments := make([]rich.Segment, 0)
+		segments := make([]richcore.Segment, 0)
 		x = line.x
 		var textStyle Style
 		for wordIndex, word := range words {
 			for _, part := range word.Render(style, "", getStyle) {
 				richStyle := style.Add(part.Style).RichStyleWithOffset(x, y)
-				segments = append(segments, rich.Segment{Text: part.Text, Style: &richStyle})
+				segments = append(segments, richcore.Segment{Text: part.Text, Style: &richStyle})
 				x += contentRuneCount(part.Text) + 1
 				textStyle = part.Style
 			}
 			if wordIndex < len(spaces) && spaces[wordIndex] != 0 {
 				pad := spaces[wordIndex]
 				richStyle := style.Add(textStyle).RichStyle()
-				segments = append(segments, rich.Segment{Text: strings.Repeat(" ", pad), Style: &richStyle})
+				segments = append(segments, richcore.Segment{Text: strings.Repeat(" ", pad), Style: &richStyle})
 			}
 		}
 		return segments, width
 	}
 
-	segments := make([]rich.Segment, 0)
+	segments := make([]richcore.Segment, 0)
 	if padLeft != 0 {
 		richStyle := style.BackgroundStyle().RichStyle()
 		spaces := 0
 		if padLeft > 0 {
 			spaces = padLeft
 		}
-		segments = append(segments, rich.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
+		segments = append(segments, richcore.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
 	}
 	for _, part := range content.Render(style, "", getStyle) {
 		richStyle := style.Add(part.Style).RichStyleWithOffset(x, y)
-		segments = append(segments, rich.Segment{Text: part.Text, Style: &richStyle})
+		segments = append(segments, richcore.Segment{Text: part.Text, Style: &richStyle})
 		x += contentRuneCount(part.Text)
 	}
 	if padRight != 0 {
@@ -1707,15 +1718,15 @@ func (line *formattedLine) toStrip(style Style) ([]rich.Segment, int) {
 		if padRight > 0 {
 			spaces = padRight
 		}
-		segments = append(segments, rich.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
+		segments = append(segments, richcore.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
 	}
 	return segments, content.CellLength() + padLeft + padRight
 }
 
 // applyLinkStyle applies the link style to segments which carry "@click"
 // meta data (Python's _FormattedLine._apply_link_style).
-func (line *formattedLine) applyLinkStyle(linkStyle rich.Style, segments []rich.Segment) []rich.Segment {
-	result := make([]rich.Segment, 0, len(segments))
+func (line *formattedLine) applyLinkStyle(linkStyle richstyle.Style, segments []richcore.Segment) []richcore.Segment {
+	result := make([]richcore.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if segment.Style == nil {
 			continue
@@ -1726,7 +1737,7 @@ func (line *formattedLine) applyLinkStyle(linkStyle rich.Style, segments []rich.
 				style = style.Add(&linkStyle)
 			}
 		}
-		result = append(result, rich.Segment{Text: segment.Text, Style: &style, Control: segment.Control})
+		result = append(result, richcore.Segment{Text: segment.Text, Style: &style, Control: segment.Control})
 	}
 	return result
 }
@@ -1968,7 +1979,7 @@ func (c *Content) Append(content any) *Content {
 	case string:
 		var cellLength *int
 		if c.cellLength != nil {
-			computed := *c.cellLength + rich.CellLen(value)
+			computed := *c.cellLength + richcells.CellLen(value)
 			cellLength = &computed
 		}
 		return newContent(c.Plain()+value, c.spans, cellLength, false)
@@ -2110,7 +2121,7 @@ func (c *Content) Fold(width int) []*Content {
 			break
 		}
 		snip := string(snipRunes)
-		snipCellLength := rich.CellLen(snip)
+		snipCellLength := richcells.CellLen(snip)
 		if snipCellLength < width {
 			lines = append(lines, c.Slice(position, position+width))
 			break
@@ -2122,11 +2133,11 @@ func (c *Content) Fold(width int) []*Content {
 		}
 		extraCells := snipCellLength - width
 		if startSnip := contentFloorDiv(extraCells); startSnip != 0 {
-			snipCellLength -= rich.CellLen(string(snipRunes[len(snipRunes)-startSnip:]))
+			snipCellLength -= richcells.CellLen(string(snipRunes[len(snipRunes)-startSnip:]))
 			snipRunes = snipRunes[:len(snipRunes)-startSnip]
 		}
 		for snipCellLength > width && len(snipRunes) > 0 {
-			snipCellLength -= rich.CellLen(string(snipRunes[len(snipRunes)-1]))
+			snipCellLength -= richcells.CellLen(string(snipRunes[len(snipRunes)-1]))
 			snipRunes = snipRunes[:len(snipRunes)-1]
 		}
 		lines = append(lines, c.Slice(position, position+len(snipRunes)))
@@ -2190,9 +2201,9 @@ func (c *Content) Truncate(maxWidth int, opts ...TruncateOption) *Content {
 	if length > maxWidth {
 		var text string
 		if options.ellipsis && maxWidth != 0 {
-			text = rich.SetCellSize(c.Plain(), maxWidth-1) + "…"
+			text = richcells.SetCellSize(c.Plain(), maxWidth-1) + "…"
 		} else {
-			text = rich.SetCellSize(c.Plain(), maxWidth)
+			text = richcells.SetCellSize(c.Plain(), maxWidth)
 		}
 		spans = contentTrimSpans(text, c.spans)
 		cellLength := maxWidth
@@ -2639,23 +2650,23 @@ func (c *Content) Render(baseStyle Style, end string, parseStyle func(StyleOrStr
 
 // RenderSegments renders the Content into a list of rich Segments (Python's
 // Content.render_segments).
-func (c *Content) RenderSegments(baseStyle Style, end string) []rich.Segment {
+func (c *Content) RenderSegments(baseStyle Style, end string) []richcore.Segment {
 	parts := c.Render(baseStyle, end, nil)
-	segments := make([]rich.Segment, 0, len(parts))
+	segments := make([]richcore.Segment, 0, len(parts))
 	for _, part := range parts {
-		var style *rich.Style
+		var style *richstyle.Style
 		if !part.Style.IsNull() {
 			richStyle := part.Style.RichStyle()
 			style = &richStyle
 		}
-		segments = append(segments, rich.Segment{Text: part.Text, Style: style})
+		segments = append(segments, richcore.Segment{Text: part.Text, Style: style})
 	}
 	return segments
 }
 
-// Rich allows Content to be rendered with rich.print (Python's __rich__).
-func (c *Content) Rich() rich.RenderableType {
-	return rich.NewSegments(c.RenderSegments(NullStyle, "\n"))
+// Rich allows Content to be rendered with the console (Python's __rich__).
+func (c *Content) Rich() richgeometry.RenderableType {
+	return richcore.NewSegments(c.RenderSegments(NullStyle, "\n"))
 }
 
 // contentOffsetsKey encodes offsets as a cache key.

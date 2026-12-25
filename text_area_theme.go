@@ -1,7 +1,8 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -11,27 +12,27 @@ type TextAreaTheme struct {
 	Name string
 	// BaseStyle is the background style of the text area. If nil the parent
 	// style will be used.
-	BaseStyle *rich.Style
+	BaseStyle *richstyle.Style
 	// GutterStyle is the style of the gutter. If nil, a legible Style will be
 	// generated.
-	GutterStyle *rich.Style
+	GutterStyle *richstyle.Style
 	// CursorStyle is the style of the cursor. If nil, a legible Style will be
 	// generated.
-	CursorStyle *rich.Style
+	CursorStyle *richstyle.Style
 	// CursorLineStyle is the style to apply to the line the cursor is on.
-	CursorLineStyle *rich.Style
+	CursorLineStyle *richstyle.Style
 	// CursorLineGutterStyle is the style to apply to the gutter of the line
 	// the cursor is on. If nil, a legible Style will be generated.
-	CursorLineGutterStyle *rich.Style
+	CursorLineGutterStyle *richstyle.Style
 	// BracketMatchingStyle is the style to apply to matching brackets. If nil,
 	// a legible Style will be generated.
-	BracketMatchingStyle *rich.Style
+	BracketMatchingStyle *richstyle.Style
 	// SelectionStyle is the style of the selection. If nil a default selection
 	// Style will be generated.
-	SelectionStyle *rich.Style
+	SelectionStyle *richstyle.Style
 	// SyntaxStyles maps tree-sitter names from the highlight query to Rich
 	// styles.
-	SyntaxStyles map[string]rich.Style
+	SyntaxStyles map[string]richstyle.Style
 
 	// themeConfiguredAttributes records which attributes were set via the
 	// theme object (as opposed to CSS components) (Python's
@@ -44,48 +45,48 @@ type TextAreaThemeOption func(*TextAreaTheme)
 
 // WithTextAreaThemeBaseStyle sets the base style of a theme (Python's
 // base_style field).
-func WithTextAreaThemeBaseStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeBaseStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("base_style", style) }
 }
 
 // WithTextAreaThemeBaseStylePtr sets the base style of a theme from a pointer;
 // a nil pointer leaves the field as nil.
-func WithTextAreaThemeBaseStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeBaseStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("base_style", style) }
 }
 
 // WithTextAreaThemeGutterStyle sets the gutter style of a theme.
-func WithTextAreaThemeGutterStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeGutterStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("gutter_style", style) }
 }
 
 // WithTextAreaThemeGutterStylePtr sets the gutter style from a pointer.
-func WithTextAreaThemeGutterStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeGutterStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("gutter_style", style) }
 }
 
 // WithTextAreaThemeCursorStyle sets the cursor style of a theme.
-func WithTextAreaThemeCursorStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("cursor_style", style) }
 }
 
 // WithTextAreaThemeCursorStylePtr sets the cursor style from a pointer.
-func WithTextAreaThemeCursorStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("cursor_style", style) }
 }
 
 // WithTextAreaThemeCursorLineStyle sets the cursor line style of a theme.
-func WithTextAreaThemeCursorLineStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorLineStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("cursor_line_style", style) }
 }
 
 // WithTextAreaThemeCursorLineStylePtr sets the cursor line style from a pointer.
-func WithTextAreaThemeCursorLineStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorLineStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("cursor_line_style", style) }
 }
 
 // WithTextAreaThemeCursorLineGutterStyle sets the cursor line gutter style.
-func WithTextAreaThemeCursorLineGutterStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorLineGutterStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) {
 		theme.setConfiguredStyle("cursor_line_gutter_style", style)
 	}
@@ -93,52 +94,52 @@ func WithTextAreaThemeCursorLineGutterStyle(style rich.Style) TextAreaThemeOptio
 
 // WithTextAreaThemeCursorLineGutterStylePtr sets the cursor line gutter style
 // from a pointer.
-func WithTextAreaThemeCursorLineGutterStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeCursorLineGutterStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) {
 		theme.setConfiguredStylePtr("cursor_line_gutter_style", style)
 	}
 }
 
 // WithTextAreaThemeBracketMatchingStyle sets the bracket matching style.
-func WithTextAreaThemeBracketMatchingStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeBracketMatchingStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("bracket_matching_style", style) }
 }
 
 // WithTextAreaThemeBracketMatchingStylePtr sets the bracket matching style
 // from a pointer.
-func WithTextAreaThemeBracketMatchingStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeBracketMatchingStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("bracket_matching_style", style) }
 }
 
 // WithTextAreaThemeSelectionStyle sets the selection style.
-func WithTextAreaThemeSelectionStyle(style rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeSelectionStyle(style richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStyle("selection_style", style) }
 }
 
 // WithTextAreaThemeSelectionStylePtr sets the selection style from a pointer.
-func WithTextAreaThemeSelectionStylePtr(style *rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeSelectionStylePtr(style *richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) { theme.setConfiguredStylePtr("selection_style", style) }
 }
 
 // WithTextAreaThemeSyntaxStyles sets the syntax styles mapping.
-func WithTextAreaThemeSyntaxStyles(styles map[string]rich.Style) TextAreaThemeOption {
+func WithTextAreaThemeSyntaxStyles(styles map[string]richstyle.Style) TextAreaThemeOption {
 	return func(theme *TextAreaTheme) {
 		if styles == nil {
-			styles = map[string]rich.Style{}
+			styles = map[string]richstyle.Style{}
 		}
 		theme.SyntaxStyles = styles
 	}
 }
 
 // setConfiguredStyle stores a style value and marks the field as configured.
-func (t *TextAreaTheme) setConfiguredStyle(name string, style rich.Style) {
+func (t *TextAreaTheme) setConfiguredStyle(name string, style richstyle.Style) {
 	value := style
 	t.setConfiguredStylePtr(name, &value)
 }
 
 // setConfiguredStylePtr stores a style pointer and marks the field as
 // configured when non-nil.
-func (t *TextAreaTheme) setConfiguredStylePtr(name string, style *rich.Style) {
+func (t *TextAreaTheme) setConfiguredStylePtr(name string, style *richstyle.Style) {
 	if style == nil {
 		return
 	}
@@ -178,7 +179,7 @@ func (t *TextAreaTheme) markConfigured(name string) {
 func NewTextAreaTheme(name string, options ...TextAreaThemeOption) *TextAreaTheme {
 	theme := &TextAreaTheme{
 		Name:                      name,
-		SyntaxStyles:              map[string]rich.Style{},
+		SyntaxStyles:              map[string]richstyle.Style{},
 		themeConfiguredAttributes: map[string]struct{}{},
 	}
 	for _, option := range options {
@@ -247,7 +248,7 @@ func (t *TextAreaTheme) Clone() *TextAreaTheme {
 }
 
 // taCloneRichStylePtr clones a Rich style pointer.
-func taCloneRichStylePtr(style *rich.Style) *rich.Style {
+func taCloneRichStylePtr(style *richstyle.Style) *richstyle.Style {
 	if style == nil {
 		return nil
 	}
@@ -266,11 +267,11 @@ func (t *TextAreaTheme) taThemeConfigured(name string) bool {
 
 // taRichColorFromThemeString parses a theme color string (for example
 // "#0178D4"); it returns nil when the string is empty or invalid.
-func taRichColorFromThemeString(value string) *rich.Color {
+func taRichColorFromThemeString(value string) *richcolor.Color {
 	if value == "" {
 		return nil
 	}
-	parsed, err := rich.ParseColor(value)
+	parsed, err := richcolor.ParseColor(value)
 	if err != nil {
 		return nil
 	}
@@ -304,23 +305,23 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 	t.BaseStyle = &baseStyle
 
 	if t.BaseStyle.Color == nil {
-		base := rich.NewStyle(rich.WithColor("#f3f3f3"), rich.WithBgcolor(t.BaseStyle.Bgcolor))
+		base := richstyle.NewStyle(richstyle.WithColor("#f3f3f3"), richstyle.WithBgcolor(t.BaseStyle.Bgcolor))
 		t.BaseStyle = &base
 	}
 
 	appTheme := textArea.appTheme()
 
 	if t.BaseStyle.Bgcolor == nil {
-		base := rich.NewStyle(
-			rich.WithColor(t.BaseStyle.Color),
-			rich.WithBgcolor(taRichColorFromThemeString(appTheme.Surface)),
+		base := richstyle.NewStyle(
+			richstyle.WithColor(t.BaseStyle.Color),
+			richstyle.WithBgcolor(taRichColorFromThemeString(appTheme.Surface)),
 		)
 		t.BaseStyle = &base
 	}
 
 	configured := t.taThemeConfigured
 
-	getStyle := func(name string) rich.Style {
+	getStyle := func(name string) richstyle.Style {
 		return taComponentRichStyle(textArea, []string{name}, false)
 	}
 
@@ -342,7 +343,7 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 			t.CursorStyle = &cursorStyle
 		} else {
 			// There's no component style either, fallback to a default.
-			cursorStyle = rich.StyleFromColor(
+			cursorStyle = richstyle.StyleFromColor(
 				richColorFromTextual(backgroundColor),
 				richColorFromTextual(backgroundColor.Inverse()),
 			)
@@ -367,7 +368,7 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 			t.BracketMatchingStyle = &matchingBracketStyle
 		} else {
 			bracketMatchingBackground := backgroundColor.Blend(backgroundColor.Inverse(), 0.05)
-			style := rich.NewStyle(rich.WithBgcolor(richColorFromTextual(bracketMatchingBackground)))
+			style := richstyle.NewStyle(richstyle.WithBgcolor(richColorFromTextual(bracketMatchingBackground)))
 			t.BracketMatchingStyle = &style
 		}
 	}
@@ -379,7 +380,7 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 		} else {
 			primary := taColorFromThemeString(appTheme.Primary, txcolor.Black)
 			selectionBackgroundColor := backgroundColor.Blend(primary, 0.5)
-			style := rich.StyleFromColor(nil, richColorFromTextual(selectionBackgroundColor))
+			style := richstyle.StyleFromColor(nil, richColorFromTextual(selectionBackgroundColor))
 			t.SelectionStyle = &style
 		}
 	}
@@ -390,13 +391,13 @@ func (t *TextAreaTheme) ApplyCSS(textArea *TextArea) {
 // rendering (which may run concurrently with a reactive refresh that clears
 // the widget's rich style cache), so this mirrors widgetComponentRichStyle
 // using the component styles directly.
-func taComponentRichStyle(textArea *TextArea, names []string, partial bool) rich.Style {
+func taComponentRichStyle(textArea *TextArea, names []string, partial bool) richstyle.Style {
 	if textArea == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	componentStyles, err := textArea.GetComponentStyles(names...)
 	if err != nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	if partial {
 		return componentStyles.PartialRichStyle()
@@ -406,7 +407,7 @@ func taComponentRichStyle(textArea *TextArea, names []string, partial bool) rich
 	if textOpacity < 1 && style.Bgcolor != nil {
 		background := widgetColorFromRich(style.Bgcolor)
 		color := background.Add(componentStyles.Color().MultiplyAlpha(textOpacity))
-		added := rich.StyleFromColor(richColorFromTextual(color))
+		added := richstyle.StyleFromColor(richColorFromTextual(color))
 		style = style.Add(&added)
 	}
 	return style
@@ -415,7 +416,7 @@ func taComponentRichStyle(textArea *TextArea, names []string, partial bool) rich
 // GetHighlight returns the Rich style corresponding to the name defined in
 // the tree-sitter highlight query for the current theme (Python's
 // TextAreaTheme.get_highlight).
-func (t *TextAreaTheme) GetHighlight(name string) *rich.Style {
+func (t *TextAreaTheme) GetHighlight(name string) *richstyle.Style {
 	if t == nil {
 		return nil
 	}
@@ -448,16 +449,16 @@ func BuiltinTextAreaThemes() []*TextAreaTheme {
 
 // taRichStyle parses a Rich style definition, panicking on invalid input (the
 // builtin theme definitions are static and valid).
-func taRichStyle(definition string) *rich.Style {
-	style := rich.MustParseStyle(definition)
+func taRichStyle(definition string) *richstyle.Style {
+	style := richstyle.MustParseStyle(definition)
 	return &style
 }
 
 // taRichSyntaxStyles builds a syntax styles mapping from style definitions.
-func taRichSyntaxStyles(definitions map[string]string) map[string]rich.Style {
-	styles := make(map[string]rich.Style, len(definitions))
+func taRichSyntaxStyles(definitions map[string]string) map[string]richstyle.Style {
+	styles := make(map[string]richstyle.Style, len(definitions))
 	for name, definition := range definitions {
-		styles[name] = rich.MustParseStyle(definition)
+		styles[name] = richstyle.MustParseStyle(definition)
 	}
 	return styles
 }

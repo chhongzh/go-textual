@@ -15,6 +15,9 @@ import (
 	"sync"
 	"syscall"
 	"unsafe"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
 )
 
 // linuxTCFLSH is the ioctl request that flushes the terminal input/output
@@ -178,7 +181,7 @@ type LinuxDriver struct {
 
 	mu               sync.Mutex
 	keyThreadDone    chan struct{}
-	writerThread     *WriterThread
+	writerThread     *txwriterthread.WriterThread
 	mustSignalResume bool
 	inBandResize     bool
 	mousePixels      bool
@@ -243,12 +246,12 @@ func (d *LinuxDriver) CanSuspend() bool { return true }
 
 // getTerminalSize detects the terminal size (Python's
 // LinuxDriver._get_terminal_size).
-func (d *LinuxDriver) getTerminalSize() Size {
+func (d *LinuxDriver) getTerminalSize() txgeom.Size {
 	return driverTerminalSize(d.fileno)
 }
 
 // GetTerminalSize returns the detected terminal size.
-func (d *LinuxDriver) GetTerminalSize() Size { return d.getTerminalSize() }
+func (d *LinuxDriver) GetTerminalSize() txgeom.Size { return d.getTerminalSize() }
 
 func (d *LinuxDriver) enableMouseSupport() {
 	if !d.Mouse() {
@@ -344,7 +347,7 @@ func (d *LinuxDriver) StartApplicationMode() {
 		}
 	}
 
-	d.writerThread = NewWriterThread(d.file)
+	d.writerThread = txwriterthread.NewWriterThread(d.file)
 	d.writerThread.Start()
 
 	d.stopResize = platformInstallResizeHandler(func() {

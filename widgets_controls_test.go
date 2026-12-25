@@ -21,7 +21,9 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -769,7 +771,7 @@ func TestControlsButtonProperties(t *testing.T) {
 				t.Errorf("Render() should return the label")
 			}
 			sentinel := &struct{ value int }{value: 42}
-			if got := button.PostRender(sentinel, rich.Style{}); got != sentinel {
+			if got := button.PostRender(sentinel, richstyle.Style{}); got != sentinel {
 				t.Errorf("PostRender() = %v, want sentinel", got)
 			}
 		})
@@ -921,7 +923,7 @@ func TestControlsButtonContentWidth(t *testing.T) {
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
 			button := NewButton(test.label)
-			if got := button.GetContentWidth(Size{}, Size{}); got != test.want {
+			if got := button.GetContentWidth(txgeom.Size{}, txgeom.Size{}); got != test.want {
 				t.Errorf("GetContentWidth() = %d, want %d", got, test.want)
 			}
 		})
@@ -1126,10 +1128,10 @@ func TestControlsSwitchProperties(t *testing.T) {
 			if !reflect.DeepEqual(switchWidget.Tooltip(), test.wantTooltip) {
 				t.Errorf("Tooltip() = %v, want %v", switchWidget.Tooltip(), test.wantTooltip)
 			}
-			if got := switchWidget.GetContentWidth(Size{}, Size{}); got != 4 {
+			if got := switchWidget.GetContentWidth(txgeom.Size{}, txgeom.Size{}); got != 4 {
 				t.Errorf("GetContentWidth() = %d, want 4", got)
 			}
-			if got := switchWidget.GetContentHeight(Size{}, Size{}, 0); got != 1 {
+			if got := switchWidget.GetContentHeight(txgeom.Size{}, txgeom.Size{}, 0); got != 1 {
 				t.Errorf("GetContentHeight() = %d, want 1", got)
 			}
 		})
@@ -1413,7 +1415,7 @@ func TestControlsToggleButtonProperties(t *testing.T) {
 			if got := widget.ButtonInner(); got != test.wantInner {
 				t.Errorf("ButtonInner() = %q, want %q", got, test.wantInner)
 			}
-			if got := widget.GetContentHeight(Size{}, Size{}, 0); got != 1 {
+			if got := widget.GetContentHeight(txgeom.Size{}, txgeom.Size{}, 0); got != 1 {
 				t.Errorf("GetContentHeight() = %d, want 1", got)
 			}
 			if got := wcClassList(&widget.Widget); !reflect.DeepEqual(got, test.wantClasses) {
@@ -1550,7 +1552,7 @@ func TestControlsToggleButtonBehavior(t *testing.T) {
 			}
 
 			// Button geometry helpers are available once styled/mounted.
-			width := checkbox.GetContentWidth(Size{Width: 30, Height: 10}, Size{Width: 30, Height: 10})
+			width := checkbox.GetContentWidth(txgeom.Size{Width: 30, Height: 10}, txgeom.Size{Width: 30, Height: 10})
 			if width <= 0 {
 				t.Errorf("GetContentWidth() = %d", width)
 			}
@@ -2665,18 +2667,18 @@ func wcSnapStyled(compositor *Compositor, app *App, width, height int) (string, 
 	if err != nil {
 		return "", err
 	}
-	console := rich.NewConsole(
-		rich.WithWidth(width),
-		rich.WithHeight(height),
-		rich.WithFile(&bytes.Buffer{}),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem("truecolor"),
-		rich.WithRecord(true),
-		rich.WithLegacyWindows(false),
-		rich.WithSafeBox(false),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(width),
+		richconsole.WithHeight(height),
+		richconsole.WithFile(&bytes.Buffer{}),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithRecord(true),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithSafeBox(false),
 	)
 	console.Print(update)
-	return console.ExportText(rich.WithExportTextClear(true), rich.WithExportTextStyles(true)), nil
+	return console.ExportText(richconsole.WithExportTextClear(true), richconsole.WithExportTextStyles(true)), nil
 }
 
 func wcSnapTypeName(value any) string {

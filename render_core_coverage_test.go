@@ -9,7 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -24,7 +28,7 @@ func TestRenderCoreMarkupCoverage(t *testing.T) {
 
 	// newStyleTokenizer builds the style state machine.
 	state := newStyleTokenizer()
-	tokens, err := state.Tokenize("bold red", CSSLocation{Path: "inline style", Variable: ""})
+	tokens, err := state.Tokenize("bold red", txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
 	if err != nil {
 		t.Fatalf("newStyleTokenizer Tokenize: %v", err)
 	}
@@ -192,7 +196,7 @@ func TestRenderCoreMarkupCoverage(t *testing.T) {
 
 func TestRenderCoreStyleCoverage(t *testing.T) {
 	// Optional color options.
-	red := NewColor(255, 0, 0)
+	red := txcolor.NewColor(255, 0, 0)
 	withBackground := NewStyle(WithStyleBackground(red), WithStyleBackgroundPtr(nil))
 	if withBackground.Background != nil {
 		t.Errorf("WithStyleBackgroundPtr(nil) = %#v", withBackground.Background)
@@ -342,23 +346,23 @@ func TestRenderCoreStyleCoverage(t *testing.T) {
 	}
 
 	// Background blending in Add.
-	bg := NewStyle(WithStyleBackground(NewColor(0, 0, 0)))
-	overlay := NewStyle(WithStyleBackground(NewColorAlpha(255, 255, 255, 0.5)))
+	bg := NewStyle(WithStyleBackground(txcolor.NewColor(0, 0, 0)))
+	overlay := NewStyle(WithStyleBackground(txcolor.NewColorAlpha(255, 255, 255, 0.5)))
 	blended := bg.Add(overlay)
 	if blended.Background == nil {
 		t.Fatalf("blended background is nil")
 	}
-	if got := bg.Add(NewStyle(WithStyleBackground(NewColorAlpha(255, 255, 255, 0)))); got.Background == nil || *got.Background != *bg.Background {
+	if got := bg.Add(NewStyle(WithStyleBackground(txcolor.NewColorAlpha(255, 255, 255, 0)))); got.Background == nil || *got.Background != *bg.Background {
 		t.Errorf("transparent other background should keep base, got %#v", got.Background)
 	}
 	if got := NullStyle.Add(overlay); got.Background == nil || *got.Background != *overlay.Background {
 		t.Errorf("null base should take other background, got %#v", got.Background)
 	}
-	baseForeground := NewStyle(WithStyleForeground(NewColor(1, 2, 3)))
-	if got := baseForeground.Add(NewStyle(WithStyleForeground(NewColorAlpha(255, 0, 0, 0)))); got.Foreground == nil || *got.Foreground != *baseForeground.Foreground {
+	baseForeground := NewStyle(WithStyleForeground(txcolor.NewColor(1, 2, 3)))
+	if got := baseForeground.Add(NewStyle(WithStyleForeground(txcolor.NewColorAlpha(255, 0, 0, 0)))); got.Foreground == nil || *got.Foreground != *baseForeground.Foreground {
 		t.Errorf("transparent other foreground should keep base, got %#v", got.Foreground)
 	}
-	if got := overlay.Add(NewStyle(WithStyleForeground(NewColorAlpha(255, 0, 0, 0)))); got.Foreground != nil {
+	if got := overlay.Add(NewStyle(WithStyleForeground(txcolor.NewColorAlpha(255, 0, 0, 0)))); got.Foreground != nil {
 		t.Errorf("transparent other foreground over nil base = %#v", got.Foreground)
 	}
 	if got := overlay.Add(NullStyle); got.Foreground != nil {
@@ -366,26 +370,26 @@ func TestRenderCoreStyleCoverage(t *testing.T) {
 	}
 
 	// Rich style conversions: default and standard ANSI colors.
-	defaultRich := rich.DefaultColor()
-	fromDefault := StyleFromRichStyle(rich.Style{Color: &defaultRich})
+	defaultRich := richcolor.DefaultColor()
+	fromDefault := StyleFromRichStyle(richstyle.Style{Color: &defaultRich})
 	if !fromDefault.Foreground.ANSI.Set || fromDefault.Foreground.ANSI.Index != -1 {
 		t.Errorf("from default color = %#v", fromDefault.Foreground)
 	}
-	if got := fromDefault.RichStyle(); got.Color == nil || got.Color.Type != rich.ColorTypeDefault {
+	if got := fromDefault.RichStyle(); got.Color == nil || got.Color.Type != richcolor.ColorTypeDefault {
 		t.Errorf("default rich style = %#v", got.Color)
 	}
-	ansiRed := rich.ColorFromAnsi(1)
-	fromStandard := StyleFromRichStyle(rich.Style{Color: &ansiRed})
+	ansiRed := richcolor.ColorFromAnsi(1)
+	fromStandard := StyleFromRichStyle(richstyle.Style{Color: &ansiRed})
 	if !fromStandard.Foreground.ANSI.Set || fromStandard.Foreground.ANSI.Index != 1 {
 		t.Errorf("from standard color = %#v", fromStandard.Foreground)
 	}
-	eightBit := rich.ColorFromAnsi(200)
-	fromEightBit := StyleFromRichStyle(rich.Style{Color: &eightBit})
+	eightBit := richcolor.ColorFromAnsi(200)
+	fromEightBit := StyleFromRichStyle(richstyle.Style{Color: &eightBit})
 	if fromEightBit.Foreground == nil {
 		t.Errorf("from eight-bit color is nil")
 	}
-	windowsColor := rich.Color{Name: "color(1)", Type: rich.ColorTypeWindows, Number: 1, HasTriplet: true, Triplet: rich.ColorTriplet{Red: 1, Green: 2, Blue: 3}}
-	fromWindows := StyleFromRichStyle(rich.Style{Color: &windowsColor})
+	windowsColor := richcolor.Color{Name: "color(1)", Type: richcolor.ColorTypeWindows, Number: 1, HasTriplet: true, Triplet: richcolor.ColorTriplet{Red: 1, Green: 2, Blue: 3}}
+	fromWindows := StyleFromRichStyle(richstyle.Style{Color: &windowsColor})
 	if fromWindows.Foreground == nil || !fromWindows.Foreground.ANSI.Set {
 		t.Errorf("from windows color = %#v", fromWindows.Foreground)
 	}
@@ -393,7 +397,7 @@ func TestRenderCoreStyleCoverage(t *testing.T) {
 	if !NullStyle.HasTransparentForeground() {
 		t.Errorf("null style should have transparent foreground")
 	}
-	transparent := NewStyle(WithStyleForeground(NewColorAlpha(255, 0, 0, 0)))
+	transparent := NewStyle(WithStyleForeground(txcolor.NewColorAlpha(255, 0, 0, 0)))
 	if !transparent.HasTransparentForeground() {
 		t.Errorf("transparent foreground should be transparent")
 	}
@@ -446,7 +450,7 @@ func TestRenderCoreHighlightLanguages(t *testing.T) {
 	for _, snippet := range snippets {
 		t.Run(snippet.language, func(t *testing.T) {
 			content := Highlight(snippet.code, WithHighlightLanguage(snippet.language))
-			wantPlain := strings.Join(selectionSplitLines(snippet.code), "\n")
+			wantPlain := strings.Join(txselection.SelectionSplitLines(snippet.code), "\n")
 			if got := content.Plain(); got != wantPlain {
 				t.Errorf("Highlight(%s).Plain() = %q, want %q", snippet.language, got, wantPlain)
 			}

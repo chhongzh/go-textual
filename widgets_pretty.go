@@ -7,7 +7,7 @@ package textual
 // renderable.
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richpretty "github.com/chhongzh/go-rich/pretty"
 )
 
 // prettyDefaultCSS is Pretty's DEFAULT_CSS (Python: Pretty.DEFAULT_CSS).
@@ -44,7 +44,7 @@ func (p *Pretty) initPretty(owner any, object any, widgetOptions []WidgetOption)
 	p.Widget.Init(owner, widgetOptions...)
 	// Python: self.shrink = False
 	_ = p.SetShrink(false)
-	p.prettyRenderable = rich.NewPretty(object)
+	p.prettyRenderable = richpretty.NewPretty(object)
 }
 
 // NewPretty creates a Pretty widget for object.
@@ -70,7 +70,7 @@ func (p *Pretty) PrettyRenderable() any { return p.prettyRenderable }
 
 // Update updates the content of the pretty widget (Python's Pretty.update).
 func (p *Pretty) Update(object any) {
-	p.prettyRenderable = rich.NewPretty(object)
+	p.prettyRenderable = richpretty.NewPretty(object)
 	p.ClearCachedDimensions()
 	p.Refresh(WithDOMRefreshLayout(true))
 }

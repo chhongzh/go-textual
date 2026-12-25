@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 	txcss "github.com/chhongzh/go-textualize/css"
@@ -451,8 +451,8 @@ func (u *Underline) Render() any {
 	start, end := u.HighlightRange()
 	return NewBar(
 		WithBarHighlightRange(float64(start), float64(end)),
-		WithBarHighlightStyle(rich.StyleFromColor(barStyle.Color)),
-		WithBarBackgroundStyle(rich.StyleFromColor(barStyle.Bgcolor)),
+		WithBarHighlightStyle(richstyle.StyleFromColor(barStyle.Color)),
+		WithBarBackgroundStyle(richstyle.StyleFromColor(barStyle.Bgcolor)),
 	)
 }
 
@@ -698,7 +698,7 @@ type Tabs struct {
 // NewTabs creates a Tabs widget.
 //
 // Each argument may be a *Tab (or *ContentTab) widget, a tab label (string,
-// *Content or *rich.Text), a TabsOption (e.g. WithTabsActive) or a
+// *Content or *richcore.Text), a TabsOption (e.g. WithTabsActive) or a
 // WidgetOption (name, id, classes, disabled). Labels without an explicit Tab
 // are given automatic IDs of the form "tab-<n>".
 func NewTabs(options ...any) *Tabs {

@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // -----------------------------------------------------------------------------
@@ -659,19 +662,19 @@ func TestInBandWindowResize(t *testing.T) {
 	if !ok {
 		t.Fatalf("event = %T, want *Resize", events[0])
 	}
-	if resize.Size != (Size{Width: 20, Height: 10}) {
+	if resize.Size != (txgeom.Size{Width: 20, Height: 10}) {
 		t.Errorf("Size = %+v, want 20x10", resize.Size)
 	}
 	if resize.VirtualSize != resize.Size || resize.ContainerSize != resize.Size {
 		t.Errorf("VirtualSize/ContainerSize = %+v / %+v, want equal to Size", resize.VirtualSize, resize.ContainerSize)
 	}
-	if resize.PixelSize == nil || *resize.PixelSize != (Size{Width: 400, Height: 300}) {
+	if resize.PixelSize == nil || *resize.PixelSize != (txgeom.Size{Width: 400, Height: 300}) {
 		t.Errorf("PixelSize = %v, want 400x300", resize.PixelSize)
 	}
-	if parser.TerminalSize == nil || *parser.TerminalSize != (Size{Width: 20, Height: 10}) {
+	if parser.TerminalSize == nil || *parser.TerminalSize != (txgeom.Size{Width: 20, Height: 10}) {
 		t.Errorf("TerminalSize = %v", parser.TerminalSize)
 	}
-	if parser.TerminalPixelSize == nil || *parser.TerminalPixelSize != (Size{Width: 400, Height: 300}) {
+	if parser.TerminalPixelSize == nil || *parser.TerminalPixelSize != (txgeom.Size{Width: 400, Height: 300}) {
 		t.Errorf("TerminalPixelSize = %v", parser.TerminalPixelSize)
 	}
 	if !parser.MousePixels {
@@ -687,10 +690,10 @@ func TestInBandWindowResizeColonFields(t *testing.T) {
 		t.Fatalf("got %d events, want 1", len(events))
 	}
 	resize := events[0].(*Resize)
-	if resize.Size != (Size{Width: 20, Height: 10}) {
+	if resize.Size != (txgeom.Size{Width: 20, Height: 10}) {
 		t.Errorf("Size = %+v, want 20x10", resize.Size)
 	}
-	if resize.PixelSize == nil || *resize.PixelSize != (Size{Width: 400, Height: 300}) {
+	if resize.PixelSize == nil || *resize.PixelSize != (txgeom.Size{Width: 400, Height: 300}) {
 		t.Errorf("PixelSize = %v", resize.PixelSize)
 	}
 	mustFeedEOF(t, parser)
@@ -785,8 +788,8 @@ func TestParseMouseCodeDirect(t *testing.T) {
 	}
 	// With pixel scaling enabled, coordinates are scaled.
 	parser.MousePixels = true
-	parser.TerminalSize = &Size{Width: 20, Height: 10}
-	parser.TerminalPixelSize = &Size{Width: 300, Height: 200}
+	parser.TerminalSize = &txgeom.Size{Width: 20, Height: 10}
+	parser.TerminalPixelSize = &txgeom.Size{Width: 300, Height: 200}
 	event = parser.ParseMouseCode("\x1b[<0;11;6M")
 	if event == nil {
 		t.Fatalf("ParseMouseCode returned nil")
@@ -1082,7 +1085,7 @@ func TestANSIKeySequencesWithKittyDisabled(t *testing.T) {
 	xtermDisableKittyKey = true
 	defer func() { xtermDisableKittyKey = original }()
 
-	for sequence, entry := range ANSISequencesKeys {
+	for sequence, entry := range txansi.ANSISequencesKeys {
 		parser := newTestParser()
 		events := feedAndFlush(t, parser, sequence)
 		if match := reCursorPosition.FindStringSubmatch(sequence); match != nil {
@@ -1108,11 +1111,11 @@ func TestANSIKeySequencesWithKittyDisabled(t *testing.T) {
 			continue
 		}
 		switch entry.Kind {
-		case ANSISequenceKindIgnore:
+		case txansi.ANSISequenceKindIgnore:
 			if len(events) != 0 {
 				t.Errorf("%q: got %v, want no events", sequence, eventKeys(t, events))
 			}
-		case ANSISequenceKindKeys:
+		case txansi.ANSISequenceKindKeys:
 			keys := keysOf(t, events)
 			if len(keys) != len(entry.Keys) {
 				t.Errorf("%q: got %d key events, want %d", sequence, len(keys), len(entry.Keys))
@@ -1130,7 +1133,7 @@ func TestANSIKeySequencesWithKittyDisabled(t *testing.T) {
 					t.Errorf("%q: key[%d].Character = %q, want %q", sequence, index, got, wantCharacter)
 				}
 			}
-		case ANSISequenceKindText:
+		case txansi.ANSISequenceKindText:
 			keys := keysOf(t, events)
 			if len(keys) != 1 {
 				t.Errorf("%q: got %d events, want 1", sequence, len(keys))
@@ -1741,7 +1744,7 @@ func TestDebugEventString(t *testing.T) {
 		{&MouseScrollRight{MouseEvent: mouse}, "MouseScrollRight(x=1, y=2)"},
 		{&AppFocus{}, "AppFocus()"},
 		{&AppBlur{}, "AppBlur()"},
-		{&Resize{Size: Size{Width: 80, Height: 24}}, "Resize(size=Size(width=80, height=24))"},
+		{&Resize{Size: txgeom.Size{Width: 80, Height: 24}}, "Resize(size=Size(width=80, height=24))"},
 		{&CursorPosition{X: 4, Y: 5}, "CursorPosition(x=4, y=5)"},
 		{&TerminalSupportsSynchronizedOutput{}, "TerminalSupportsSynchronizedOutput()"},
 		{&InBandWindowResize{Supported: true, Enabled: false}, "InBandWindowResize(supported=true, enabled=false)"},

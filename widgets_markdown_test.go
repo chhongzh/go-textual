@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -959,7 +961,7 @@ func TestMarkdownBullet(t *testing.T) {
 	if got := bullet.Symbol(); got != "• " {
 		t.Errorf("symbol = %q", got)
 	}
-	text, ending, ok := bullet.GetSelection(Selection{})
+	text, ending, ok := bullet.GetSelection(txselection.Selection{})
 	if !ok || text != "• " || ending != " " {
 		t.Errorf("selection = (%q,%q,%v)", text, ending, ok)
 	}

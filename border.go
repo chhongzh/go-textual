@@ -1,7 +1,8 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
@@ -28,7 +29,7 @@ type BorderValue = txcsstypes.EdgeStyle
 
 // BoxSegments is a tuple of 3 segment triplets: the top, middle and bottom
 // rows of a box (Python: _border.BoxSegments).
-type BoxSegments = [3][3]rich.Segment
+type BoxSegments = [3][3]richcore.Segment
 
 // Borders is a tuple of four edge styles: top, right, bottom and left
 // (Python: _border.Borders).
@@ -42,102 +43,102 @@ var ReverseStyle = NewStyle(WithStyleReverse(true))
 // top, middle and bottom rows, each with the characters for the left, center
 // and right borders (Python: _border.BORDER_CHARS).
 var BorderChars = map[txcsstypes.EdgeType][3][3]string{
-	EdgeTypeEmpty: {
+	txcsstypes.EdgeTypeEmpty: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	EdgeTypeAscii: {
+	txcsstypes.EdgeTypeAscii: {
 		{"+", "-", "+"},
 		{"|", " ", "|"},
 		{"+", "-", "+"},
 	},
-	EdgeTypeNone: {
+	txcsstypes.EdgeTypeNone: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	EdgeTypeHidden: {
+	txcsstypes.EdgeTypeHidden: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	EdgeTypeBlank: {
+	txcsstypes.EdgeTypeBlank: {
 		{" ", " ", " "},
 		{" ", " ", " "},
 		{" ", " ", " "},
 	},
-	EdgeTypeRound: {
+	txcsstypes.EdgeTypeRound: {
 		{"╭", "─", "╮"},
 		{"│", " ", "│"},
 		{"╰", "─", "╯"},
 	},
-	EdgeTypeSolid: {
+	txcsstypes.EdgeTypeSolid: {
 		{"┌", "─", "┐"},
 		{"│", " ", "│"},
 		{"└", "─", "┘"},
 	},
-	EdgeTypeDouble: {
+	txcsstypes.EdgeTypeDouble: {
 		{"╔", "═", "╗"},
 		{"║", " ", "║"},
 		{"╚", "═", "╝"},
 	},
-	EdgeTypeDashed: {
+	txcsstypes.EdgeTypeDashed: {
 		{"┏", "╍", "┓"},
 		{"╏", " ", "╏"},
 		{"┗", "╍", "┛"},
 	},
-	EdgeTypeHeavy: {
+	txcsstypes.EdgeTypeHeavy: {
 		{"┏", "━", "┓"},
 		{"┃", " ", "┃"},
 		{"┗", "━", "┛"},
 	},
-	EdgeTypeInner: {
+	txcsstypes.EdgeTypeInner: {
 		{"▗", "▄", "▖"},
 		{"▐", " ", "▌"},
 		{"▝", "▀", "▘"},
 	},
-	EdgeTypeOuter: {
+	txcsstypes.EdgeTypeOuter: {
 		{"▛", "▀", "▜"},
 		{"▌", " ", "▐"},
 		{"▙", "▄", "▟"},
 	},
-	EdgeTypeThick: {
+	txcsstypes.EdgeTypeThick: {
 		{"█", "▀", "█"},
 		{"█", " ", "█"},
 		{"█", "▄", "█"},
 	},
-	EdgeTypeBlock: {
+	txcsstypes.EdgeTypeBlock: {
 		{"▄", "▄", "▄"},
 		{"█", " ", "█"},
 		{"▀", "▀", "▀"},
 	},
-	EdgeTypeHkey: {
+	txcsstypes.EdgeTypeHkey: {
 		{"▔", "▔", "▔"},
 		{" ", " ", " "},
 		{"▁", "▁", "▁"},
 	},
-	EdgeTypeVkey: {
+	txcsstypes.EdgeTypeVkey: {
 		{"▏", " ", "▕"},
 		{"▏", " ", "▕"},
 		{"▏", " ", "▕"},
 	},
-	EdgeTypeTall: {
+	txcsstypes.EdgeTypeTall: {
 		{"▊", "▔", "▎"},
 		{"▊", " ", "▎"},
 		{"▊", "▁", "▎"},
 	},
-	EdgeTypePanel: {
+	txcsstypes.EdgeTypePanel: {
 		{"▊", "█", "▎"},
 		{"▊", " ", "▎"},
 		{"▊", "▁", "▎"},
 	},
-	EdgeTypeTab: {
+	txcsstypes.EdgeTypeTab: {
 		{"▁", "▁", "▁"},
 		{"▎", " ", "▊"},
 		{"▔", "▔", "▔"},
 	},
-	EdgeTypeWide: {
+	txcsstypes.EdgeTypeWide: {
 		{"▁", "▁", "▁"},
 		{"▎", " ", "▊"},
 		{"▔", "▔", "▔"},
@@ -147,12 +148,12 @@ var BorderChars = map[txcsstypes.EdgeType][3][3]string{
 // borderLocationOverrides holds the non-zero entries of Python's
 // _border.BORDER_LOCATIONS; every other border type uses all-zero locations.
 var borderLocationOverrides = map[txcsstypes.EdgeType][3][3]int{
-	EdgeTypeInner: {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}},
-	EdgeTypeBlock: {{1, 1, 1}, {0, 0, 0}, {1, 1, 1}},
-	EdgeTypeTall:  {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
-	EdgeTypePanel: {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
-	EdgeTypeTab:   {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
-	EdgeTypeWide:  {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
+	txcsstypes.EdgeTypeInner: {{1, 1, 1}, {1, 1, 1}, {1, 1, 1}},
+	txcsstypes.EdgeTypeBlock: {{1, 1, 1}, {0, 0, 0}, {1, 1, 1}},
+	txcsstypes.EdgeTypeTall:  {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
+	txcsstypes.EdgeTypePanel: {{2, 0, 1}, {2, 0, 1}, {2, 0, 1}},
+	txcsstypes.EdgeTypeTab:   {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
+	txcsstypes.EdgeTypeWide:  {{1, 1, 1}, {0, 1, 3}, {1, 1, 1}},
 }
 
 // BorderLocations maps a border type on to the background locations of its
@@ -178,34 +179,34 @@ var BorderTitleFlip = map[string][2]bool{
 // BorderLabelLocations maps a border type on to the (title location, subtitle
 // location) pair (Python: _border.BORDER_LABEL_LOCATIONS).
 var BorderLabelLocations = map[txcsstypes.EdgeType][2]int{
-	EdgeTypeEmpty:  {0, 0},
-	EdgeTypeAscii:  {0, 0},
-	EdgeTypeNone:   {0, 0},
-	EdgeTypeHidden: {0, 0},
-	EdgeTypeBlank:  {0, 0},
-	EdgeTypeRound:  {0, 0},
-	EdgeTypeSolid:  {0, 0},
-	EdgeTypeDouble: {0, 0},
-	EdgeTypeDashed: {0, 0},
-	EdgeTypeHeavy:  {0, 0},
-	EdgeTypeInner:  {1, 1},
-	EdgeTypeOuter:  {0, 0},
-	EdgeTypeThick:  {0, 0},
-	EdgeTypeBlock:  {1, 1},
-	EdgeTypeHkey:   {0, 0},
-	EdgeTypeVkey:   {0, 0},
-	EdgeTypeTall:   {0, 0},
-	EdgeTypePanel:  {0, 0},
-	EdgeTypeTab:    {1, 1},
-	EdgeTypeWide:   {1, 1},
+	txcsstypes.EdgeTypeEmpty:  {0, 0},
+	txcsstypes.EdgeTypeAscii:  {0, 0},
+	txcsstypes.EdgeTypeNone:   {0, 0},
+	txcsstypes.EdgeTypeHidden: {0, 0},
+	txcsstypes.EdgeTypeBlank:  {0, 0},
+	txcsstypes.EdgeTypeRound:  {0, 0},
+	txcsstypes.EdgeTypeSolid:  {0, 0},
+	txcsstypes.EdgeTypeDouble: {0, 0},
+	txcsstypes.EdgeTypeDashed: {0, 0},
+	txcsstypes.EdgeTypeHeavy:  {0, 0},
+	txcsstypes.EdgeTypeInner:  {1, 1},
+	txcsstypes.EdgeTypeOuter:  {0, 0},
+	txcsstypes.EdgeTypeThick:  {0, 0},
+	txcsstypes.EdgeTypeBlock:  {1, 1},
+	txcsstypes.EdgeTypeHkey:   {0, 0},
+	txcsstypes.EdgeTypeVkey:   {0, 0},
+	txcsstypes.EdgeTypeTall:   {0, 0},
+	txcsstypes.EdgeTypePanel:  {0, 0},
+	txcsstypes.EdgeTypeTab:    {1, 1},
+	txcsstypes.EdgeTypeWide:   {1, 1},
 }
 
 // InvisibleEdgeTypes are the edge types that render no visible border
 // (Python: _border.INVISIBLE_EDGE_TYPES).
 var InvisibleEdgeTypes = map[txcsstypes.EdgeType]struct{}{
-	EdgeTypeEmpty:  {},
-	EdgeTypeHidden: {},
-	EdgeTypeNone:   {},
+	txcsstypes.EdgeTypeEmpty:  {},
+	txcsstypes.EdgeTypeHidden: {},
+	txcsstypes.EdgeTypeNone:   {},
 }
 
 // GetBox gets the segments used to render a box.
@@ -228,7 +229,7 @@ func GetBox(name txcsstypes.EdgeType, innerStyle, outerStyle, style Style) BoxSe
 	outer := outerStyle.Add(style)
 
 	reverseTrue := true
-	styles := [4]rich.Style{
+	styles := [4]richstyle.Style{
 		inner.RichStyle(),
 		outer.RichStyle(),
 		Style{Background: outer.Background, Foreground: inner.Foreground, Reverse: &reverseTrue}.RichStyle(),
@@ -238,7 +239,7 @@ func GetBox(name txcsstypes.EdgeType, innerStyle, outerStyle, style Style) BoxSe
 	var result BoxSegments
 	for row := 0; row < 3; row++ {
 		for column := 0; column < 3; column++ {
-			result[row][column] = rich.Segment{
+			result[row][column] = richcore.Segment{
 				Text:  chars[row][column],
 				Style: &styles[locations[row][column]],
 			}
@@ -255,13 +256,13 @@ func GetBox(name txcsstypes.EdgeType, innerStyle, outerStyle, style Style) BoxSe
 // labelAlignment is where to horizontally align the label. It mirrors
 // _border.render_row.
 func RenderRow(
-	boxRow [3]rich.Segment,
+	boxRow [3]richcore.Segment,
 	width int,
 	left bool,
 	right bool,
-	labelSegments []rich.Segment,
+	labelSegments []richcore.Segment,
 	labelAlignment ...txcsstypes.AlignHorizontal,
-) []rich.Segment {
+) []richcore.Segment {
 	alignment := txcsstypes.AlignHorizontalLeft
 	if len(labelAlignment) > 0 {
 		alignment = labelAlignment[0]
@@ -284,7 +285,7 @@ func RenderRow(
 	}
 	spaceAvailable := max(0, width-cornersNeeded-labelLength)
 
-	result := make([]rich.Segment, 0, len(labelSegmentsList)+3)
+	result := make([]richcore.Segment, 0, len(labelSegmentsList)+3)
 	if left {
 		result = append(result, box1)
 	}
@@ -293,33 +294,33 @@ func RenderRow(
 	case spaceAvailable == 0:
 		result = append(result, labelSegmentsList...)
 	case labelLength == 0:
-		result = append(result, rich.Segment{
+		result = append(result, richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, spaceAvailable),
 			Style: box2.Style,
 		})
 	case alignment == txcsstypes.AlignHorizontalLeft || alignment == txcsstypes.AlignHorizontalRight:
-		edge := rich.Segment{
+		edge := richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, spaceAvailable-1),
 			Style: box2.Style,
 		}
 		if alignment == txcsstypes.AlignHorizontalLeft {
-			result = append(result, rich.Segment{Text: box2.Text, Style: box2.Style})
+			result = append(result, richcore.Segment{Text: box2.Text, Style: box2.Style})
 			result = append(result, labelSegmentsList...)
 			result = append(result, edge)
 		} else {
 			result = append(result, edge)
 			result = append(result, labelSegmentsList...)
-			result = append(result, rich.Segment{Text: box2.Text, Style: box2.Style})
+			result = append(result, richcore.Segment{Text: box2.Text, Style: box2.Style})
 		}
 	case alignment == txcsstypes.AlignHorizontalCenter:
 		lengthOnLeft := spaceAvailable / 2
 		lengthOnRight := spaceAvailable - lengthOnLeft
-		result = append(result, rich.Segment{
+		result = append(result, richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, lengthOnLeft),
 			Style: box2.Style,
 		})
 		result = append(result, labelSegmentsList...)
-		result = append(result, rich.Segment{
+		result = append(result, richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, lengthOnRight),
 			Style: box2.Style,
 		})
@@ -375,7 +376,7 @@ func RenderBorderLabel(
 	width int,
 	innerStyle, outerStyle, style Style,
 	hasLeftCorner, hasRightCorner bool,
-) []rich.Segment {
+) []richcore.Segment {
 	// How many cells do we need to reserve for surrounding blanks and corners?
 	cornersNeeded := 0
 	if hasLeftCorner {

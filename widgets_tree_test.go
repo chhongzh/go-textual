@@ -23,7 +23,10 @@ import (
 	"sync"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
 
 // ---------------------------------------------------------------------------
@@ -223,7 +226,7 @@ func wtSeg(text, style, meta string) wtOracleSegment {
 
 // wtOracleMeta formats a style's meta map the same way the Python oracle does:
 // sorted keys joined by commas, booleans lowercased.
-func wtOracleMeta(style *rich.Style) string {
+func wtOracleMeta(style *richstyle.Style) string {
 	if style == nil || len(style.Meta) == 0 {
 		return ""
 	}
@@ -584,7 +587,7 @@ func TestTreeClassConfiguration(t *testing.T) {
 		t.Fatalf("DOMBindings() returned %d bindings, want %d", len(gotBindings), len(wantBindings))
 	}
 	for index, want := range wantBindings {
-		binding, ok := gotBindings[index].(Binding)
+		binding, ok := gotBindings[index].(txbinding.Binding)
 		if !ok {
 			t.Fatalf("DOMBindings()[%d] is %T, want Binding", index, gotBindings[index])
 		}
@@ -903,7 +906,7 @@ func TestTreeLabelsProcessing(t *testing.T) {
 	}
 
 	// rich.Text values are accepted (both pointer and value forms).
-	text := rich.NewText("Hello")
+	text := richcore.NewText("Hello")
 	text.Stylize("bold")
 	fromPointer := tree.ProcessLabel(text)
 	if got := fromPointer.Plain(); got != "Hello" {
@@ -915,18 +918,18 @@ func TestTreeLabelsProcessing(t *testing.T) {
 	if fromPointer == text {
 		t.Error("ProcessLabel(*rich.Text) should return a split copy, not the input pointer")
 	}
-	fromValue := tree.ProcessLabel(*rich.NewText("ByValue"))
+	fromValue := tree.ProcessLabel(*richcore.NewText("ByValue"))
 	if got := fromValue.Plain(); got != "ByValue" {
 		t.Errorf("ProcessLabel(rich.Text).Plain() = %q", got)
 	}
 	// Multi-line Text input keeps the first line.
-	multiText := rich.NewText("Line A\nLine B")
+	multiText := richcore.NewText("Line A\nLine B")
 	if got := tree.ProcessLabel(multiText).Plain(); got != "Line A" {
 		t.Errorf("ProcessLabel(multiline Text).Plain() = %q", got)
 	}
 
 	// Invalid label types panic.
-	for _, invalid := range []any{123, nil, (*rich.Text)(nil), []string{"x"}} {
+	for _, invalid := range []any{123, nil, (*richcore.Text)(nil), []string{"x"}} {
 		if recovered := wtRecover(func() { tree.ProcessLabel(invalid) }); recovered == nil {
 			t.Errorf("ProcessLabel(%#v) did not panic", invalid)
 		}
@@ -950,7 +953,7 @@ func TestTreeLabelsProcessing(t *testing.T) {
 	if spans := root.Label().Spans(); len(spans) != 1 || spans[0].Style != "italic" {
 		t.Errorf("root label spans after SetLabel = %+v", spans)
 	}
-	root.SetLabel(rich.NewText("Text Label"))
+	root.SetLabel(richcore.NewText("Text Label"))
 	if got := root.Label().Plain(); got != "Text Label" {
 		t.Errorf("root label after Text SetLabel = %q", got)
 	}
@@ -2416,7 +2419,7 @@ func TestTreeGuideChars(t *testing.T) {
 
 	tree := NewTree("Root", nil)
 	tree.PostMount()
-	plain := rich.Style{}
+	plain := richstyle.Style{}
 
 	bold := true
 	underline2 := true
@@ -2424,7 +2427,7 @@ func TestTreeGuideChars(t *testing.T) {
 		name       string
 		guideDepth int
 		showGuides bool
-		style      rich.Style
+		style      richstyle.Style
 		hidden     bool
 		want       [4]string
 	}{
@@ -2436,8 +2439,8 @@ func TestTreeGuideChars(t *testing.T) {
 		}},
 		{"hidden", 4, true, plain, true, [4]string{"    ", "    ", "    ", "    "}},
 		{"guides disabled", 4, false, plain, false, [4]string{"    ", "    ", "    ", "    "}},
-		{"bold", 4, true, rich.Style{Bold: &bold}, false, [4]string{"    ", "┃   ", "┗━━ ", "┣━━ "}},
-		{"double", 4, true, rich.Style{Underline2: &underline2}, false, [4]string{"    ", "║   ", "╚══ ", "╠══ "}},
+		{"bold", 4, true, richstyle.Style{Bold: &bold}, false, [4]string{"    ", "┃   ", "┗━━ ", "┣━━ "}},
+		{"double", 4, true, richstyle.Style{Underline2: &underline2}, false, [4]string{"    ", "║   ", "╚══ ", "╠══ "}},
 	}
 
 	for _, test := range tests {
@@ -2467,9 +2470,9 @@ func TestTreeDirectEvents(t *testing.T) {
 	wtDrainQueue(tree)
 
 	move := func(meta map[string]any) {
-		var style *rich.Style
+		var style *richstyle.Style
 		if meta != nil {
-			s := rich.StyleFromMeta(meta)
+			s := richstyle.StyleFromMeta(meta)
 			style = &s
 		}
 		tree.OnMouseMove(NewMouseMove(tree, 0, 0, 0, 0, 0, false, false, false, nil, nil, style))
@@ -2505,9 +2508,9 @@ func TestTreeDirectEvents(t *testing.T) {
 	// Nil click and clicks without a line are ignored.
 	tree.OnClick(nil)
 	click := func(meta map[string]any) {
-		var style *rich.Style
+		var style *richstyle.Style
 		if meta != nil {
-			s := rich.StyleFromMeta(meta)
+			s := richstyle.StyleFromMeta(meta)
 			style = &s
 		}
 		tree.OnClick(NewClick(tree, 0, 0, 0, 0, 0, false, false, false, nil, nil, style))
@@ -2572,7 +2575,7 @@ func TestTreeDirectEvents(t *testing.T) {
 	// OnResize grows the line cache (only when height exceeds the current
 	// maximum) and invalidates.
 	beforeUpdates := tree.updates
-	tree.OnResize(NewResize(Size{Width: 30, Height: 2048}, Size{}, nil, nil))
+	tree.OnResize(NewResize(txgeom.Size{Width: 30, Height: 2048}, txgeom.Size{}, nil, nil))
 	if tree.lineCache.MaxSize != 2048 {
 		t.Errorf("lineCache.MaxSize = %d, want 2048", tree.lineCache.MaxSize)
 	}
@@ -2583,7 +2586,7 @@ func TestTreeDirectEvents(t *testing.T) {
 		t.Error("OnResize should clear cached lines")
 	}
 	beforeUpdates = tree.updates
-	tree.OnResize(NewResize(Size{Width: 30, Height: 10}, Size{}, nil, nil))
+	tree.OnResize(NewResize(txgeom.Size{Width: 30, Height: 10}, txgeom.Size{}, nil, nil))
 	if tree.lineCache.MaxSize != 2048 {
 		t.Errorf("OnResize smaller height shrank the cache to %d", tree.lineCache.MaxSize)
 	}
@@ -2682,23 +2685,23 @@ func (t *wtSubTree) takeCalls() []string {
 	return out
 }
 
-func (t *wtSubTree) ProcessLabel(label any) *rich.Text {
+func (t *wtSubTree) ProcessLabel(label any) *richcore.Text {
 	t.record("ProcessLabel")
 	plain := ""
 	switch value := label.(type) {
 	case string:
 		plain = value
-	case *rich.Text:
+	case *richcore.Text:
 		plain = value.Plain()
-	case rich.Text:
+	case richcore.Text:
 		plain = value.Plain()
 	}
-	return rich.NewText("P[" + plain + "]")
+	return richcore.NewText("P[" + plain + "]")
 }
 
-func (t *wtSubTree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Text {
+func (t *wtSubTree) RenderLabel(node *TreeNode, baseStyle, style richstyle.Style) *richcore.Text {
 	t.record("RenderLabel")
-	return rich.NewText("R:" + node.Label().Plain())
+	return richcore.NewText("R:" + node.Label().Plain())
 }
 
 func (t *wtSubTree) GetLabelWidth(node *TreeNode) int {
@@ -3236,8 +3239,8 @@ type wtState struct {
 	hover        int
 	lines        []int
 	expanded     []bool
-	virtual      Size
-	offset       Offset
+	virtual      txgeom.Size
+	offset       txgeom.Offset
 	scrollHeight int
 	focus        bool
 }
@@ -3841,10 +3844,10 @@ func TestTreeAppScroll(t *testing.T) {
 	wtRunApp(t, app, 30, func(pilot *Pilot) {
 		tree := app.tree
 		state := wtSnapshot(t, pilot, tree)
-		if state.virtual != (Size{Width: 11, Height: 31}) {
+		if state.virtual != (txgeom.Size{Width: 11, Height: 31}) {
 			t.Errorf("initial virtual size = %v, want 11x31", state.virtual)
 		}
-		if state.offset != (Offset{X: 0, Y: 0}) || state.cursor != 0 || state.scrollHeight != 10 {
+		if state.offset != (txgeom.Offset{X: 0, Y: 0}) || state.cursor != 0 || state.scrollHeight != 10 {
 			t.Errorf("initial: offset=%v cursor=%d scrollHeight=%d", state.offset, state.cursor, state.scrollHeight)
 		}
 
@@ -3944,7 +3947,7 @@ func TestTreeAppRenderLineAndCache(t *testing.T) {
 			for _, strip := range full {
 				fullTexts = append(fullTexts, strip.Text())
 			}
-			crop := tree.RenderLines(Region{X: 2, Y: 0, Width: 5, Height: 2})
+			crop := tree.RenderLines(txgeom.Region{X: 2, Y: 0, Width: 5, Height: 2})
 			for _, strip := range crop {
 				cropTexts = append(cropTexts, strip.Text())
 			}
@@ -4023,7 +4026,7 @@ func TestTreeAppResizeAndStyleUpdate(t *testing.T) {
 		treePumpFrom(t, pilot, tree, func() {
 			tree.clearLineCache()
 			before := tree.updates
-			tree.OnResize(NewResize(Size{Width: 30, Height: 2048}, Size{}, nil, nil))
+			tree.OnResize(NewResize(txgeom.Size{Width: 30, Height: 2048}, txgeom.Size{}, nil, nil))
 			resizeDelta = tree.updates - before
 			resizeMaxSize = tree.lineCache.MaxSize
 			resizeLen = tree.lineCache.Len()
@@ -4278,7 +4281,7 @@ func TestTreeEmptyTreeWithoutRoot(t *testing.T) {
 	if got := len(tree.treeLines()); got != 0 {
 		t.Errorf("lines = %d, want 0", got)
 	}
-	if got := tree.VirtualSize(); got != (Size{}) {
+	if got := tree.VirtualSize(); got != (txgeom.Size{}) {
 		t.Errorf("virtual size = %v, want 0x0", got)
 	}
 	if got := tree.LastLine(); got != -1 {
@@ -4299,16 +4302,16 @@ type wtValueTree struct {
 	Tree
 }
 
-func (t *wtValueTree) ProcessLabel(label any) rich.Text {
+func (t *wtValueTree) ProcessLabel(label any) richcore.Text {
 	plain := fmt.Sprint(label)
-	if text, ok := label.(*rich.Text); ok {
+	if text, ok := label.(*richcore.Text); ok {
 		plain = text.Plain()
 	}
-	return *rich.NewText("V:" + plain)
+	return *richcore.NewText("V:" + plain)
 }
 
-func (t *wtValueTree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) rich.Text {
-	return *rich.NewText("RV:" + node.Label().Plain())
+func (t *wtValueTree) RenderLabel(node *TreeNode, baseStyle, style richstyle.Style) richcore.Text {
+	return *richcore.NewText("RV:" + node.Label().Plain())
 }
 
 func TestTreeValueReturningOverrides(t *testing.T) {
@@ -4327,7 +4330,7 @@ func TestTreeValueReturningOverrides(t *testing.T) {
 	if got := sub.GetLabelWidth(sub.Root); got != wantWidth {
 		t.Errorf("GetLabelWidth = %d, want %d", got, wantWidth)
 	}
-	rendered := sub.RenderLabel(sub.Root, rich.NullStyle(), rich.NullStyle())
+	rendered := sub.RenderLabel(sub.Root, richstyle.NullStyle(), richstyle.NullStyle())
 	if got := rendered.Plain(); got != "RV:V:V:Root" {
 		t.Errorf("RenderLabel plain = %q", got)
 	}

@@ -9,7 +9,13 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
@@ -19,12 +25,12 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 		t.Errorf("nil parse error = %q, %v", nilErr.Error(), nilErr.Errors)
 	}
 	var nilParseErr *StylesheetParseError
-	if nilParseErr.Error() != "" || nilParseErr.Unwrap() != nil || nilParseErr.Render(nil, rich.ConsoleOptions{}) != nil {
+	if nilParseErr.Error() != "" || nilParseErr.Unwrap() != nil || nilParseErr.Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Error("nil StylesheetParseError methods = unexpected")
 	}
 	// Error with empty message but errors set.
-	errs := NewStylesheetErrors([]RuleSet{{
-		Errors: []RuleError{{Token: Token{Location: [2]int{0, 0}, Code: "x { bad: x; }"}, Message: "bad"}},
+	errs := NewStylesheetErrors([]txcss.RuleSet{{
+		Errors: []txcss.RuleError{{Token: txcsstokenizer.Token{Location: [2]int{0, 0}, Code: "x { bad: x; }"}, Message: "bad"}},
 	}})
 	parseErr := &StylesheetParseError{Errors: errs}
 	if parseErr.Error() != errs.Summary() {
@@ -35,7 +41,7 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 	}
 
 	// stylesheetErrorMessageIdentity variants.
-	help := IntegerHelpText("width")
+	help := txcss.IntegerHelpText("width")
 	identityCases := []struct {
 		value any
 		want  string
@@ -53,8 +59,8 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 	}
 
 	// stylesheetErrorLocation with ReferencedBy.
-	ref := Token{Location: [2]int{0, 0}, Code: "ref code"}
-	referenced := Token{Location: [2]int{5, 6}, Code: "token code", ReferencedBy: &ReferencedBy{Location: [2]int{2, 3}, Code: "var code"}}
+	ref := txcsstokenizer.Token{Location: [2]int{0, 0}, Code: "ref code"}
+	referenced := txcsstokenizer.Token{Location: [2]int{5, 6}, Code: "token code", ReferencedBy: &txcsstokenizer.ReferencedBy{Location: [2]int{2, 3}, Code: "var code"}}
 	line, col, code := stylesheetErrorLocation(referenced)
 	if line != 3 || col != 4 || code != "var code" {
 		t.Errorf("stylesheetErrorLocation(referenced) = %d %d %q", line, col, code)
@@ -67,14 +73,14 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 	// stylesheetErrorPath variants.
 	pathCases := []struct {
 		name       string
-		token      Token
+		token      txcsstokenizer.Token
 		wantPath   string
 		wantWidget string
 	}{
-		{"no path no var", Token{}, "<unknown>:1:1", ""},
-		{"path no var", Token{ReadFrom: CSSLocation{Path: "foo.tcss"}}, "", ""},
-		{"path with var", Token{ReadFrom: CSSLocation{Path: "foo.tcss", Variable: "@theme"}}, "", " in @theme:1:1"},
-		{"no path with var", Token{ReadFrom: CSSLocation{Variable: "@theme"}}, "<unknown>", " in @theme:1:1"},
+		{"no path no var", txcsstokenizer.Token{}, "<unknown>:1:1", ""},
+		{"path no var", txcsstokenizer.Token{ReadFrom: txcsstypes.CSSLocation{Path: "foo.tcss"}}, "", ""},
+		{"path with var", txcsstokenizer.Token{ReadFrom: txcsstypes.CSSLocation{Path: "foo.tcss", Variable: "@theme"}}, "", " in @theme:1:1"},
+		{"no path with var", txcsstokenizer.Token{ReadFrom: txcsstypes.CSSLocation{Variable: "@theme"}}, "<unknown>", " in @theme:1:1"},
 	}
 	for _, tc := range pathCases {
 		path, widget := stylesheetErrorPath(tc.token, 1, 1)
@@ -114,8 +120,8 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 	}
 
 	// helpIndentSegments with control segments, multi-line text and empty parts.
-	segments := []rich.Segment{
-		{Control: []rich.ControlCode{{Type: rich.ControlTypeHome}}},
+	segments := []richcore.Segment{
+		{Control: []richcore.ControlCode{{Type: richcore.ControlTypeHome}}},
 		{Text: "a\n\nb"},
 		{Text: ""},
 	}
@@ -132,11 +138,11 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 	}
 
 	// StylesheetErrors.Errors deduplicates different message kinds.
-	mixed := NewStylesheetErrors([]RuleSet{{Errors: []RuleError{
-		{Token: Token{Location: [2]int{0, 0}}, Message: "same"},
-		{Token: Token{Location: [2]int{0, 0}}, Message: "same"},
-		{Token: Token{Location: [2]int{0, 0}}, Message: help},
-		{Token: Token{Location: [2]int{0, 0}}, Message: 42},
+	mixed := NewStylesheetErrors([]txcss.RuleSet{{Errors: []txcss.RuleError{
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}}, Message: "same"},
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}}, Message: "same"},
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}}, Message: help},
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}}, Message: 42},
 	}}})
 	if got := len(mixed.Errors()); got != 3 {
 		t.Errorf("mixed Errors len = %d, want 3", got)
@@ -145,18 +151,18 @@ func TestCoverageStylesheetErrorsHelpers(t *testing.T) {
 		t.Errorf("nil message text = %q", got)
 	}
 	// Render with a HelpText message and with a nil HelpText.
-	helpErrors := NewStylesheetErrors([]RuleSet{{Errors: []RuleError{
-		{Token: Token{Location: [2]int{0, 0}, Code: "x { width: bad; }"}, Message: help},
-		{Token: Token{Location: [2]int{0, 0}, Code: "x { color: bad; }"}, Message: (*HelpText)(nil)},
-		{Token: Token{Location: [2]int{0, 0}, Code: "x { color: bad; }"}, Message: "plain message"},
+	helpErrors := NewStylesheetErrors([]txcss.RuleSet{{Errors: []txcss.RuleError{
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}, Code: "x { width: bad; }"}, Message: help},
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}, Code: "x { color: bad; }"}, Message: (*txcss.HelpText)(nil)},
+		{Token: txcsstokenizer.Token{Location: [2]int{0, 0}, Code: "x { color: bad; }"}, Message: "plain message"},
 	}}})
-	rendered := helpErrors.Render(nil, rich.ConsoleOptions{MaxWidth: 20})
+	rendered := helpErrors.Render(nil, richgeometry.ConsoleOptions{MaxWidth: 20})
 	if len(rendered) == 0 || !strings.Contains(segmentsPlainText(rendered), "CSS parsing failed") {
 		t.Errorf("helpErrors Render = %v", segmentsPlainText(rendered))
 	}
 	// Render's HelpText branch with a wide MaxWidth.
-	_ = helpErrors.Render(nil, rich.ConsoleOptions{MaxWidth: 2})
-	if (*StylesheetErrors)(nil).Render(nil, rich.ConsoleOptions{}) != nil {
+	_ = helpErrors.Render(nil, richgeometry.ConsoleOptions{MaxWidth: 2})
+	if (*StylesheetErrors)(nil).Render(nil, richgeometry.ConsoleOptions{}) != nil {
 		t.Error("nil StylesheetErrors Render != nil")
 	}
 }
@@ -171,13 +177,13 @@ func TestCoverageStylesheetSourceAndCaches(t *testing.T) {
 
 	// sourceLocations handles duplicates, missing entries, and unsorted maps.
 	s := NewStylesheet()
-	locA := CSSLocation{Path: "b.tcss"}
-	locB := CSSLocation{Path: "a.tcss"}
-	locC := CSSLocation{Path: "a.tcss", Variable: "@x"}
+	locA := txcsstypes.CSSLocation{Path: "b.tcss"}
+	locB := txcsstypes.CSSLocation{Path: "a.tcss"}
+	locC := txcsstypes.CSSLocation{Path: "a.tcss", Variable: "@x"}
 	s.Source[locA] = CssSource{Content: "a"}
 	s.Source[locB] = CssSource{Content: "b"}
 	s.Source[locC] = CssSource{Content: "c"}
-	s.sourceOrder = []CSSLocation{locA, locA, {Path: "missing.tcss"}}
+	s.sourceOrder = []txcsstypes.CSSLocation{locA, locA, {Path: "missing.tcss"}}
 	locations := s.sourceLocations()
 	if len(locations) != 3 || locations[0] != locA || locations[1] != locB || locations[2] != locC {
 		t.Errorf("sourceLocations = %v", locations)
@@ -224,7 +230,7 @@ func TestCoverageStylesheetSourceAndCaches(t *testing.T) {
 
 	// Copy copies variables and sources.
 	orig := NewStylesheet(WithStylesheetVariables(map[string]string{"a": "1"}))
-	orig.AddSource("* { color: red; }", WithSourceReadFrom(CSSLocation{Path: "a.tcss"}))
+	orig.AddSource("* { color: red; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "a.tcss"}))
 	copied := orig.Copy()
 	if copied.variables["a"] != "1" || len(copied.Source) != 1 {
 		t.Errorf("Copy = %v %v", copied.variables, copied.Source)
@@ -233,31 +239,31 @@ func TestCoverageStylesheetSourceAndCaches(t *testing.T) {
 	// ensureRulesLocked with requireParse true and a parse error.
 	withRealStylesBuilder(t)
 	bad := NewStylesheet()
-	bad.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad.tcss"}))
+	bad.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad.tcss"}))
 	if err := bad.Parse(); err == nil {
 		t.Fatal("bad Parse should error")
 	}
 	// Rules on a fresh failing stylesheet returns the parse error.
 	bad2 := NewStylesheet()
-	bad2.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad2.tcss"}))
+	bad2.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad2.tcss"}))
 	bad2.requireParse = true
 	if _, err := bad2.Rules(); err == nil {
 		t.Error("Rules should return parse error")
 	}
 	bad3 := NewStylesheet()
-	bad3.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad3.tcss"}))
+	bad3.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad3.tcss"}))
 	bad3.requireParse = true
 	if _, err := bad3.RulesMap(); err == nil {
 		t.Error("RulesMap should return parse error")
 	}
 	bad4 := NewStylesheet()
-	bad4.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad4.tcss"}))
+	bad4.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad4.tcss"}))
 	bad4.requireParse = true
 	if _, err := bad4.CSS(); err == nil {
 		t.Error("CSS should return parse error")
 	}
 	bad5 := NewStylesheet()
-	bad5.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad5.tcss"}))
+	bad5.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad5.tcss"}))
 	bad5.requireParse = true
 	if _, err := bad5.rulesMapAndRules(); err == nil {
 		t.Error("rulesMapAndRules should return parse error")
@@ -270,7 +276,7 @@ func TestCoverageStylesheetSourceAndCaches(t *testing.T) {
 
 	// RulesMap populates SelectorNames on parsed rules.
 	good := NewStylesheet()
-	good.AddSource("* { color: red; }", WithSourceReadFrom(CSSLocation{Path: "good.tcss"}))
+	good.AddSource("* { color: red; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "good.tcss"}))
 	if _, err := good.RulesMap(); err != nil {
 		t.Fatalf("RulesMap: %v", err)
 	}
@@ -279,16 +285,16 @@ func TestCoverageStylesheetSourceAndCaches(t *testing.T) {
 		t.Errorf("RulesMap[*] = %v", rm["*"])
 	}
 	// Parse cache hit.
-	if _, err := good.parseRules("* { color: blue; }", CSSLocation{Path: "cached.tcss"}, false, 0, ""); err != nil {
+	if _, err := good.parseRules("* { color: blue; }", txcsstypes.CSSLocation{Path: "cached.tcss"}, false, 0, ""); err != nil {
 		t.Fatalf("parseRules: %v", err)
 	}
-	if _, err := good.parseRules("* { color: blue; }", CSSLocation{Path: "cached.tcss"}, false, 0, ""); err != nil {
+	if _, err := good.parseRules("* { color: blue; }", txcsstypes.CSSLocation{Path: "cached.tcss"}, false, 0, ""); err != nil {
 		t.Fatalf("parseRules cached: %v", err)
 	}
 	// parseRules with invalid variables propagates the token error.
 	badVar := NewStylesheet(WithStylesheetVariables(map[string]string{"bad": "()"}))
-	if _, err := badVar.parseRules("* { color: red; }", CSSLocation{Path: "x.tcss"}, false, 0, ""); err == nil || !IsTokenError(err) {
-		t.Errorf("parseRules bad variables err = %v (token=%v)", err, IsTokenError(err))
+	if _, err := badVar.parseRules("* { color: red; }", txcsstypes.CSSLocation{Path: "x.tcss"}, false, 0, ""); err == nil || !txcsstokenizer.IsTokenError(err) {
+		t.Errorf("parseRules bad variables err = %v (token=%v)", err, txcsstokenizer.IsTokenError(err))
 	}
 
 	// ParseStyle on a zero Stylesheet initialises caches before caching.
@@ -528,8 +534,8 @@ type ccwFullNode struct {
 	classes     []string
 	typeNames   []string
 	pseudo      map[string]struct{}
-	styles      *RenderStyles
-	component   map[string]*RenderStyles
+	styles      *txcss.RenderStyles
+	component   map[string]*txcss.RenderStyles
 	components  []string
 	flagsSet    *StylesheetPseudoFlags
 	notified    *int
@@ -575,7 +581,7 @@ func (n *ccwFullNode) CSSTypeName() string {
 	}
 	return ""
 }
-func (n *ccwFullNode) Styles() *RenderStyles { return n.styles }
+func (n *ccwFullNode) Styles() *txcss.RenderStyles { return n.styles }
 func (n *ccwFullNode) SetPseudoStyleFlags(flags StylesheetPseudoFlags) {
 	if n.flagsSet != nil {
 		*n.flagsSet = flags
@@ -587,7 +593,7 @@ func (n *ccwFullNode) NotifyStyleUpdate() {
 	}
 }
 func (n *ccwFullNode) GetComponentClasses() []string { return n.components }
-func (n *ccwFullNode) ComponentStyles() map[string]*RenderStyles {
+func (n *ccwFullNode) ComponentStyles() map[string]*txcss.RenderStyles {
 	return n.component
 }
 func (n *ccwFullNode) NewComponentNode(component string) any {
@@ -601,10 +607,10 @@ func newCCWFullNode() *ccwFullNode {
 	node := &ccwFullNode{
 		classes:   []string{"cls"},
 		typeNames: []string{"Widget"},
-		component: map[string]*RenderStyles{},
+		component: map[string]*txcss.RenderStyles{},
 		pseudo:    map[string]struct{}{},
 	}
-	node.styles = NewRenderStyles(node, NewStyles(), NewStyles())
+	node.styles = txcss.NewRenderStyles(node, txcss.NewStyles(), txcss.NewStyles())
 	return node
 }
 
@@ -614,23 +620,23 @@ var _ = errors.New
 
 type ccwNilStylesNode struct{}
 
-func (ccwNilStylesNode) Styles() *RenderStyles { return nil }
+func (ccwNilStylesNode) Styles() *txcss.RenderStyles { return nil }
 
-type ccwRenderStylesNode struct{ styles *RenderStyles }
+type ccwRenderStylesNode struct{ styles *txcss.RenderStyles }
 
-func (n ccwRenderStylesNode) RenderStyles() *RenderStyles { return n.styles }
+func (n ccwRenderStylesNode) RenderStyles() *txcss.RenderStyles { return n.styles }
 
-type ccwGetStylesNode struct{ styles *RenderStyles }
+type ccwGetStylesNode struct{ styles *txcss.RenderStyles }
 
-func (n ccwGetStylesNode) GetStyles() *RenderStyles { return n.styles }
+func (n ccwGetStylesNode) GetStyles() *txcss.RenderStyles { return n.styles }
 
-type ccwBaseStylesNode struct{ base *Styles }
+type ccwBaseStylesNode struct{ base *txcss.Styles }
 
-func (n ccwBaseStylesNode) BaseStyles() *Styles { return n.base }
+func (n ccwBaseStylesNode) BaseStyles() *txcss.Styles { return n.base }
 
-type ccwGetBaseStylesNode struct{ base *Styles }
+type ccwGetBaseStylesNode struct{ base *txcss.Styles }
 
-func (n ccwGetBaseStylesNode) GetBaseStyles() *Styles { return n.base }
+func (n ccwGetBaseStylesNode) GetBaseStyles() *txcss.Styles { return n.base }
 
 type ccwAnyStylesNode struct{ styles any }
 
@@ -641,23 +647,23 @@ type ccwAnyBaseStylesNode struct{ base any }
 func (n ccwAnyBaseStylesNode) BaseStyles() any { return n.base }
 
 type ccwFieldStylesNode struct {
-	Styles *RenderStyles
+	Styles *txcss.RenderStyles
 }
 
 type ccwFieldBaseStylesNode struct {
-	BaseStyles *Styles
+	BaseStyles *txcss.Styles
 }
 
 type ccwFieldCSSStylesNode struct {
-	CSSStyles *Styles
+	CSSStyles *txcss.Styles
 }
 
 type ccwFieldCssStylesNode struct {
-	CssStyles *Styles
+	CssStyles *txcss.Styles
 }
 
 type ccwAddressableStylesNode struct {
-	Styles RenderStyles
+	Styles txcss.RenderStyles
 }
 
 type ccwNoStylesNode struct{}
@@ -667,7 +673,7 @@ type ccwComponentStylesAnyNode struct{ styles any }
 func (n ccwComponentStylesAnyNode) ComponentStyles() any { return n.styles }
 
 type ccwComponentStylesFieldNode struct {
-	ComponentStyles map[string]*RenderStyles
+	ComponentStyles map[string]*txcss.RenderStyles
 }
 
 type ccwRefreshSimpleNode struct{ refreshed int }
@@ -719,7 +725,7 @@ func TestCoverageStylesheetApplyPseudoAndInitial(t *testing.T) {
 
 	// Pseudo flags: odd/even and order pseudo classes.
 	sheet := NewStylesheet()
-	sheet.AddSource("*:odd { color: red; } *:even { color: blue; } *:first-child { background: green; } *:hover { color: yellow; } *:focus-within { color: cyan; }", WithSourceReadFrom(CSSLocation{Path: "pseudo.tcss"}))
+	sheet.AddSource("*:odd { color: red; } *:even { color: blue; } *:first-child { background: green; } *:hover { color: yellow; } *:focus-within { color: cyan; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "pseudo.tcss"}))
 	node := newSheetTestNode("pseudo")
 	node.pseudo["odd"] = struct{}{}
 	if err := sheet.Apply(node); err != nil {
@@ -732,8 +738,8 @@ func TestCoverageStylesheetApplyPseudoAndInitial(t *testing.T) {
 	// Initial value with a default CSS rule for the same property: the default
 	// rule value is restored.
 	initialSheet := NewStylesheet()
-	initialSheet.AddSource("Widget { width: 5; }", WithSourceReadFrom(CSSLocation{Path: "default.tcss"}), WithSourceIsDefaultCSS(true))
-	initialSheet.AddSource("* { width: initial; }", WithSourceReadFrom(CSSLocation{Path: "user.tcss"}))
+	initialSheet.AddSource("Widget { width: 5; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "default.tcss"}), WithSourceIsDefaultCSS(true))
+	initialSheet.AddSource("* { width: initial; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "user.tcss"}))
 	n1 := newSheetTestNode("n1")
 	if err := initialSheet.Apply(n1); err != nil {
 		t.Fatalf("Apply initial case 1: %v", err)
@@ -745,18 +751,18 @@ func TestCoverageStylesheetApplyPseudoAndInitial(t *testing.T) {
 	// initial in default CSS with no user override: falls back to the property
 	// default value (width default is nil).
 	defaultInitialSheet := NewStylesheet()
-	defaultInitialSheet.AddSource("Widget { display: initial; }", WithSourceReadFrom(CSSLocation{Path: "d2.tcss"}), WithSourceIsDefaultCSS(true))
+	defaultInitialSheet.AddSource("Widget { display: initial; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "d2.tcss"}), WithSourceIsDefaultCSS(true))
 	n2 := newSheetTestNode("n2")
 	if err := defaultInitialSheet.Apply(n2); err != nil {
 		t.Fatalf("Apply initial case 2: %v", err)
 	}
-	if got := n2.base.Display(); got != Display("block") {
+	if got := n2.base.Display(); got != txcsstypes.Display("block") {
 		t.Errorf("initial display default = %q, want block", got)
 	}
 
 	// initial in user CSS with no default rule.
 	userInitialSheet := NewStylesheet()
-	userInitialSheet.AddSource("* { width: initial; }", WithSourceReadFrom(CSSLocation{Path: "u3.tcss"}))
+	userInitialSheet.AddSource("* { width: initial; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "u3.tcss"}))
 	n3 := newSheetTestNode("n3")
 	if err := userInitialSheet.Apply(n3); err != nil {
 		t.Fatalf("Apply initial case 3: %v", err)
@@ -782,7 +788,7 @@ func TestCoverageStylesheetApplyPseudoAndInitial(t *testing.T) {
 
 	// Apply with a parse error.
 	badSheet := NewStylesheet()
-	badSheet.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad-apply.tcss"}))
+	badSheet.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad-apply.tcss"}))
 	if err := badSheet.Apply(n4); err == nil {
 		t.Error("Apply with parse error should fail")
 	}
@@ -800,7 +806,7 @@ func TestCoverageStylesheetApplyCache(t *testing.T) {
 	if len(cache) != 1 {
 		t.Errorf("cache len = %d, want 1", len(cache))
 	}
-	if got := n1.base.Color(); got != NewColor(255, 0, 0) {
+	if got := n1.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("n1 color = %v", got)
 	}
 	// A different class gives a different key.
@@ -820,7 +826,7 @@ func TestCoverageStylesheetApplyCache(t *testing.T) {
 	if err := sheet.Apply(n3, WithApplyCache(cache)); err != nil {
 		t.Fatalf("Apply cache n3: %v", err)
 	}
-	if got := n3.base.Color(); got != NewColor(255, 0, 0) {
+	if got := n3.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("n3 color after cached apply = %v, want red", got)
 	}
 	// Pseudo classes excluded from cache: odd rule disables caching.
@@ -848,23 +854,23 @@ func TestCoverageStylesheetReplaceRulesAndRefresh(t *testing.T) {
 
 	// Animated ReplaceRules with an invalid value returns the property error.
 	node := newSheetTestNode("replace-error")
-	node.base.SetRule("width", ScalarFromNumber(1))
-	if err := sheet.ReplaceRules(node, RulesMap{"width": "not-a-scalar-!!"}, true); err == nil {
+	node.base.SetRule("width", txcssscalar.ScalarFromNumber(1))
+	if err := sheet.ReplaceRules(node, txcss.RulesMap{"width": "not-a-scalar-!!"}, true); err == nil {
 		t.Error("ReplaceRules with invalid animated value should error")
 	}
 	// Non-animated error too.
-	if err := sheet.ReplaceRules(node, RulesMap{"width": "not-a-scalar-!!"}); err == nil {
+	if err := sheet.ReplaceRules(node, txcss.RulesMap{"width": "not-a-scalar-!!"}); err == nil {
 		t.Error("ReplaceRules with invalid value should error")
 	}
 	// Unknown rule names are ignored.
-	if err := sheet.ReplaceRules(node, RulesMap{"unknown-rule": 1}); err != nil {
+	if err := sheet.ReplaceRules(node, txcss.RulesMap{"unknown-rule": 1}); err != nil {
 		t.Errorf("ReplaceRules unknown rule = %v", err)
 	}
 	// stylesheetSetStyleAttribute nil/unknown.
 	if err := stylesheetSetStyleAttribute(nil, "width", 1); err != nil {
 		t.Errorf("stylesheetSetStyleAttribute(nil) = %v", err)
 	}
-	if err := stylesheetSetStyleAttribute(NewStyles(), "unknown-rule", 1); err != nil {
+	if err := stylesheetSetStyleAttribute(txcss.NewStyles(), "unknown-rule", 1); err != nil {
 		t.Errorf("stylesheetSetStyleAttribute(unknown) = %v", err)
 	}
 
@@ -994,21 +1000,21 @@ func TestCoverageStylesheetNodeRenderStylesVariants(t *testing.T) {
 
 func TestCoverageStylesheetComponentAndWalkHelpers(t *testing.T) {
 	// renderStylesValuesEqual.
-	a := NewRenderStyles(nil, NewStyles(), NewStyles())
+	a := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	if !renderStylesValuesEqual(nil, nil) || renderStylesValuesEqual(nil, a) || renderStylesValuesEqual(a, nil) {
 		t.Error("nil renderStylesValuesEqual mismatch")
 	}
-	b := NewRenderStyles(nil, NewStyles(), NewStyles())
+	b := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	if !renderStylesValuesEqual(a, b) {
 		t.Error("equal renders = false")
 	}
-	c := NewRenderStyles(nil, NewStyles(WithStylesRules(RulesMap{"width": 1})), NewStyles())
+	c := txcss.NewRenderStyles(nil, txcss.NewStyles(txcss.WithStylesRules(txcss.RulesMap{"width": 1})), txcss.NewStyles())
 	if renderStylesValuesEqual(a, c) || renderStylesValuesEqual(c, a) {
 		t.Error("different renders should not be equal")
 	}
 
 	// stylesheetNodeComponentStyles variants.
-	comp := map[string]*RenderStyles{"a": a}
+	comp := map[string]*txcss.RenderStyles{"a": a}
 	if got, ok := stylesheetNodeComponentStyles(ccwComponentStylesAnyNode{styles: comp}); !ok || len(got) != 1 {
 		t.Errorf("ComponentStyles() any = %v, %v", got, ok)
 	}
@@ -1077,7 +1083,7 @@ func TestCoverageStylesheetComponentAndWalkHelpers(t *testing.T) {
 		t.Errorf("processComponentClasses nil styles = %v", err)
 	}
 	// Virtual node nil is skipped.
-	node.componentStyles = map[string]*RenderStyles{}
+	node.componentStyles = map[string]*txcss.RenderStyles{}
 	node.componentFactory = func(component string) any { return nil }
 	if err := sheet.processComponentClasses(node); err != nil {
 		t.Errorf("processComponentClasses nil virtual = %v", err)

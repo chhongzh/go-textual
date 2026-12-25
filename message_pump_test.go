@@ -8,6 +8,10 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // ---------------------------------------------------------------------------
@@ -844,7 +848,7 @@ func TestBubblingRespectsBubbleFlagAndAttachment(t *testing.T) {
 	// bubble=false events do not bubble.
 	rec := &logRecorder{}
 	middle, leaf := newTree(rec, true)
-	leaf.Pump().DispatchMessage(NewMouseCapture(Offset{}))
+	leaf.Pump().DispatchMessage(NewMouseCapture(txgeom.Offset{}))
 	if middle.Pump().MessageQueueSize() != 0 {
 		t.Error("MouseCapture should not bubble")
 	}
@@ -1161,9 +1165,9 @@ func TestCanReplaceCombinesPendingMessages(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("barrier handler not entered")
 	}
-	host.PostMessage(ResizeFromDimensions(Size{Width: 10, Height: 10}, nil))
-	host.PostMessage(ResizeFromDimensions(Size{Width: 20, Height: 20}, nil))
-	host.PostMessage(ResizeFromDimensions(Size{Width: 30, Height: 30}, nil))
+	host.PostMessage(ResizeFromDimensions(txgeom.Size{Width: 10, Height: 10}, nil))
+	host.PostMessage(ResizeFromDimensions(txgeom.Size{Width: 20, Height: 20}, nil))
+	host.PostMessage(ResizeFromDimensions(txgeom.Size{Width: 30, Height: 30}, nil))
 	close(host.release)
 	waitFor(t, 2*time.Second, func() bool { return len(host.resizesSnapshot()) >= 1 }, "resize dispatch")
 	// Give the loop a chance to (incorrectly) process old resizes.
@@ -2363,7 +2367,7 @@ func TestMessageSignalDeferredAndUnattached(t *testing.T) {
 }
 
 type signalSubscriber struct {
-	SignalNodeBase
+	txreactive.SignalNodeBase
 	mu       sync.Mutex
 	messages []MessageItem
 	deferred int
@@ -2427,7 +2431,7 @@ func (h *timerRecorderHost) OnTimer(event *TimerEvent) {
 }
 
 func TestMessagePumpImplementsMessageTarget(t *testing.T) {
-	var _ MessageTarget = (*MessagePump)(nil)
+	var _ txcontracts.MessageTarget = (*MessagePump)(nil)
 	var _ = func() {}
 }
 

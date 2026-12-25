@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
 	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
@@ -1495,7 +1495,7 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 				fmt.Sprintf("Hatch type requires a string of length 1; got %s", characterToken.Value),
 			)
 		}
-		if rich.CellLen(character) != 1 {
+		if richcells.CellLen(character) != 1 {
 			return declarationError(
 				name,
 				characterToken,

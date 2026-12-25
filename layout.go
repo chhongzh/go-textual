@@ -6,7 +6,8 @@ import (
 	"reflect"
 	"sort"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txansi "github.com/chhongzh/go-textualize/ansi"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
@@ -408,18 +409,22 @@ func layoutAppSize(app any) txgeom.Size {
 }
 
 // layoutAppANSITheme returns app.ansi_theme.
-func layoutAppANSITheme(app any) *rich.TerminalTheme {
+func layoutAppANSITheme(app any) *richcolor.TerminalTheme {
 	if a := appOf(app); a != nil {
 		if theme := a.ANSITheme(); theme != nil {
 			return theme
 		}
 	}
-	if provider, ok := app.(interface{ ANSITheme() *rich.TerminalTheme }); ok {
+	if provider, ok := app.(interface {
+		ANSITheme() *richcolor.TerminalTheme
+	}); ok {
 		if theme := provider.ANSITheme(); theme != nil {
 			return theme
 		}
 	}
-	if provider, ok := app.(interface{ ANSITheme() rich.TerminalTheme }); ok {
+	if provider, ok := app.(interface {
+		ANSITheme() richcolor.TerminalTheme
+	}); ok {
 		theme := provider.ANSITheme()
 		return &theme
 	}
@@ -1321,17 +1326,17 @@ func layoutWidgetRenderLine(widget any, y int) (*txrender.Strip, error) {
 }
 
 // layoutWidgetRichStyle returns widget.rich_style.
-func layoutWidgetRichStyle(widget any) rich.Style {
+func layoutWidgetRichStyle(widget any) richstyle.Style {
 	if w := widgetOf(widget); w != nil {
 		return w.RichStyle()
 	}
 	if dn := domNodeOf(widget); dn != nil {
 		return dn.RichStyle()
 	}
-	if provider, ok := widget.(interface{ RichStyle() rich.Style }); ok {
+	if provider, ok := widget.(interface{ RichStyle() richstyle.Style }); ok {
 		return provider.RichStyle()
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // layoutWidgetBackgroundColors returns widget.background_colors.
@@ -1402,7 +1407,7 @@ func layoutWidgetHoverStyle(widget any) Style {
 	if provider, ok := widget.(interface{ HoverStyle() Style }); ok {
 		return provider.HoverStyle()
 	}
-	if provider, ok := widget.(interface{ HoverStyle() *rich.Style }); ok {
+	if provider, ok := widget.(interface{ HoverStyle() *richstyle.Style }); ok {
 		if style := provider.HoverStyle(); style != nil {
 			return StyleFromRichStyle(*style)
 		}
@@ -1411,17 +1416,17 @@ func layoutWidgetHoverStyle(widget any) Style {
 }
 
 // layoutWidgetLinkStyleHover returns widget.link_style_hover as a rich Style.
-func layoutWidgetLinkStyleHover(widget any) (rich.Style, bool) {
+func layoutWidgetLinkStyleHover(widget any) (richstyle.Style, bool) {
 	if w := widgetOf(widget); w != nil {
 		return w.LinkStyleHover(), true
 	}
-	if provider, ok := widget.(interface{ LinkStyleHover() *rich.Style }); ok {
+	if provider, ok := widget.(interface{ LinkStyleHover() *richstyle.Style }); ok {
 		if style := provider.LinkStyleHover(); style != nil {
 			return *style, true
 		}
-		return rich.NullStyle(), false
+		return richstyle.NullStyle(), false
 	}
-	return rich.NullStyle(), false
+	return richstyle.NullStyle(), false
 }
 
 // layoutWidgetBorderTitle returns widget._border_title (or nil).
@@ -1480,7 +1485,7 @@ func layoutWidgetLabelStyleInformation(widget any, background txcolor.Color, tit
 		return txcolor.Transparent, txcolor.Transparent, NullStyle
 	}
 	var color, bg txcolor.Color
-	var textStyle rich.Style
+	var textStyle richstyle.Style
 	if title {
 		if styles.AutoBorderTitleColor() {
 			color = background.GetContrastText(styles.BorderTitleColor().A)

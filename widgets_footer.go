@@ -4,7 +4,8 @@ import (
 	"reflect"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -378,8 +379,8 @@ func (k *FooterKey) WatchCompact(compact bool) {
 
 // Render renders the key and description (Python's FooterKey.render).
 func (k *FooterKey) Render() any {
-	keyStyle := k.GetComponentRichStyle("footer-key--key", rich.NullStyle())
-	descriptionStyle := k.GetComponentRichStyle("footer-key--description", rich.NullStyle())
+	keyStyle := k.GetComponentRichStyle("footer-key--key", richstyle.NullStyle())
+	descriptionStyle := k.GetComponentRichStyle("footer-key--description", richstyle.NullStyle())
 	keyDisplay := k.KeyDisplay
 
 	keyPadding := txgeom.Spacing{}
@@ -391,17 +392,17 @@ func (k *FooterKey) Render() any {
 		descriptionPadding = styles.Padding()
 	}
 
-	var labelText *rich.Text
+	var labelText *richcore.Text
 	if k.Description != "" {
 		keyText := strings.Repeat(" ", keyPadding.Left) + keyDisplay + strings.Repeat(" ", keyPadding.Right)
 		descriptionText := strings.Repeat(" ", descriptionPadding.Left) + k.Description + strings.Repeat(" ", descriptionPadding.Right)
-		labelText = rich.TextAssemble([]any{
-			rich.TextPart{Text: keyText, Style: keyStyle},
-			rich.TextPart{Text: descriptionText, Style: descriptionStyle},
+		labelText = richcore.TextAssemble([]any{
+			richcore.TextPart{Text: keyText, Style: keyStyle},
+			richcore.TextPart{Text: descriptionText, Style: descriptionStyle},
 		})
 	} else {
-		labelText = rich.TextAssemble([]any{
-			rich.TextPart{Text: keyDisplay, Style: keyStyle},
+		labelText = richcore.TextAssemble([]any{
+			richcore.TextPart{Text: keyDisplay, Style: keyStyle},
 		})
 	}
 	labelText.StylizeBefore(k.RichStyle())

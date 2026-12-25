@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 )
 
 func TestCSSFSSource(t *testing.T) {
@@ -96,7 +98,7 @@ func TestCSSFSSource(t *testing.T) {
 		if !stylesheet.HasSource("app.tcss", "") {
 			t.Error("HasSource(app.tcss) = false")
 		}
-		source := stylesheet.Source[CSSLocation{Path: "app.tcss"}]
+		source := stylesheet.Source[txcsstypes.CSSLocation{Path: "app.tcss"}]
 		if source.Content != "Screen {\n    background: red;\n}\n" {
 			t.Errorf("Content = %q", source.Content)
 		}

@@ -4,7 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richpadding "github.com/chhongzh/go-rich/padding"
+	richtable "github.com/chhongzh/go-rich/table"
 	txcolor "github.com/chhongzh/go-textualize/color"
 )
 
@@ -792,22 +795,22 @@ func (c *DesignColorSystem) generateMarkdownColors(colors map[string]string, sta
 
 // ShowDesign generates a renderable to show color systems (Python's
 // show_design).
-func ShowDesign(light, dark *DesignColorSystem) *rich.Table {
-	makeShades := func(system *DesignColorSystem) rich.RenderableType {
+func ShowDesign(light, dark *DesignColorSystem) *richtable.Table {
+	makeShades := func(system *DesignColorSystem) richgeometry.RenderableType {
 		colors := system.Generate()
-		items := make([]rich.RenderableType, 0, len(system.Shades()))
+		items := make([]richgeometry.RenderableType, 0, len(system.Shades()))
 		for _, name := range system.Shades() {
 			background := colorSystemMustParse(colors[name]).WithAlpha(1.0)
 			foreground := background.Add(background.GetContrastText(0.9))
-			text := rich.NewText("$" + name)
+			text := richcore.NewText("$" + name)
 			style := strings.Join([]string{foreground.Hex6(), "on", background.Hex6()}, " ")
-			items = append(items, rich.NewPadding(text, 1, rich.WithPaddingStyle(style)))
+			items = append(items, richpadding.NewPadding(text, 1, richpadding.WithPaddingStyle(style)))
 		}
-		return rich.NewGroup(items...)
+		return richcore.NewGroup(items...)
 	}
-	table := rich.NewTable(rich.WithTableNoBox(), rich.WithTableExpand(true))
-	table.AddColumn("Light", rich.WithColumnJustify(rich.JustifyCenter))
-	table.AddColumn("Dark", rich.WithColumnJustify(rich.JustifyCenter))
+	table := richtable.NewTable(richtable.WithTableNoBox(), richtable.WithTableExpand(true))
+	table.AddColumn("Light", richtable.WithColumnJustify(richgeometry.JustifyCenter))
+	table.AddColumn("Dark", richtable.WithColumnJustify(richgeometry.JustifyCenter))
 	table.AddRow(makeShades(light), makeShades(dark))
 	return table
 }

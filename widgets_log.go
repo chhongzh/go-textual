@@ -4,7 +4,10 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
@@ -135,7 +138,7 @@ type Log struct {
 	Highlight bool
 	// Highlighter is the Rich highlighter used when Highlight is true
 	// (Python's highlighter attribute).
-	Highlighter rich.Highlighter
+	Highlighter richcore.Highlighter
 
 	maxLinesReactive   *txreactive.Reactive[widgetOptInt]
 	autoScrollReactive *txreactive.Reactive[bool]
@@ -188,7 +191,7 @@ func (l *Log) initLog(owner any, options ...any) {
 	l.Highlight = config.highlight
 	l.lines = []string{}
 	l.renderLineCache = txpycompat.NewLRUCache[int, *txrender.Strip](1024)
-	l.Highlighter = rich.NewReprHighlighter()
+	l.Highlighter = richcore.NewReprHighlighter()
 
 	l.maxLinesReactive = txreactive.NewVar(widgetOptInt{})
 	l.autoScrollReactive = txreactive.NewVar(true)
@@ -332,7 +335,7 @@ func (l *Log) updateSize(updates int, lines []string) {
 	}
 	maxLength := 0
 	for _, line := range lines {
-		if length := rich.CellLen(LogProcessLine(line)); length > maxLength {
+		if length := richcells.CellLen(LogProcessLine(line)); length > maxLength {
 			maxLength = length
 		}
 	}
@@ -378,7 +381,7 @@ func (l *Log) Write(data string, scrollEnd ...*bool) *Log {
 		for _, line := range txpycompat.LineSplit(data) {
 			last := len(l.lines) - 1
 			l.lines[last] += line.Line
-			if width := rich.CellLen(LogProcessLine(l.lines[last])); width > l.width {
+			if width := richcells.CellLen(LogProcessLine(l.lines[last])); width > l.width {
 				l.width = width
 			}
 			l.RefreshLines(last)
@@ -476,15 +479,15 @@ func (l *Log) SelectionUpdated(_ *txselection.Selection) {
 // attached to an app.
 var (
 	logFallbackConsoleOnce sync.Once
-	logFallbackConsole     *rich.Console
+	logFallbackConsole     *richconsole.Console
 )
 
-func (l *Log) logConsole() *rich.Console {
+func (l *Log) logConsole() richcore.Console {
 	if console := l.Console(); console != nil {
 		return console
 	}
 	logFallbackConsoleOnce.Do(func() {
-		logFallbackConsole = rich.NewConsole()
+		logFallbackConsole = richconsole.NewConsole()
 		logFallbackConsole.SetWidth(80)
 	})
 	return logFallbackConsole
@@ -510,7 +513,7 @@ func (l *Log) renderLineAt(y, scrollX, width int) *txrender.Strip {
 
 // renderLineStrip renders a line into an uncropped Strip (Python's
 // _render_line_strip).
-func (l *Log) renderLineStrip(y int, richStyle rich.Style) *txrender.Strip {
+func (l *Log) renderLineStrip(y int, richStyle richstyle.Style) *txrender.Strip {
 	selection := l.TextSelection()
 	if selection == nil {
 		if cached, ok := l.renderLineCache.Get(y); ok {
@@ -522,11 +525,11 @@ func (l *Log) renderLineStrip(y int, richStyle rich.Style) *txrender.Strip {
 	}
 
 	processed := LogProcessLine(l.lines[y])
-	lineText := rich.NewText(processed, rich.WithTextNoWrap(true))
+	lineText := richcore.NewText(processed, richcore.WithTextNoWrap(true))
 	lineText.Stylize(richStyle)
 
 	if l.Highlight && l.Highlighter != nil {
-		if highlighted, err := rich.Highlight(l.Highlighter, lineText); err == nil && highlighted != nil {
+		if highlighted, err := richcore.Highlight(l.Highlighter, lineText); err == nil && highlighted != nil {
 			lineText = highlighted
 		}
 	}
@@ -539,7 +542,7 @@ func (l *Log) renderLineStrip(y int, richStyle rich.Style) *txrender.Strip {
 		}
 	}
 
-	line := txrender.NewStrip(lineText.RenderSegments(l.logConsole()), rich.CellLen(processed))
+	line := txrender.NewStrip(lineText.RenderSegments(l.logConsole()), richcells.CellLen(processed))
 
 	if selection != nil {
 		l.renderLineCache.Set(y, line)

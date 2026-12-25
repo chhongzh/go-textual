@@ -13,6 +13,11 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
+	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
 )
 
 // ---------------------------------------------------------------------------
@@ -494,9 +499,9 @@ func TestAppAppFocusEventsRestoreFocus(t *testing.T) {
 
 func TestAppBindingsActionsAndKeymap(t *testing.T) {
 	app := atNewApp(WithAppBindings(
-		NewBinding("f3", "visible", WithBindingDescription("Visible")),
-		NewBinding("f4", "hidden"),
-		NewBinding("f5", "quit", WithBindingID("quitid")),
+		txbinding.NewBinding("f3", "visible", txbinding.WithBindingDescription("Visible")),
+		txbinding.NewBinding("f4", "hidden"),
+		txbinding.NewBinding("f5", "quit", txbinding.WithBindingID("quitid")),
 	))
 	app.checkAction = func(action string) *bool {
 		if action == "hidden" {
@@ -544,7 +549,7 @@ func TestAppBindingsActionsAndKeymap(t *testing.T) {
 		if _, ok := active["f3"]; !ok {
 			return fmt.Errorf("ActiveBindings missing f3: %v", active)
 		}
-		app.Bind("f6", "visible", WithBindingDescription("Bound"))
+		app.Bind("f6", "visible", txbinding.WithBindingDescription("Bound"))
 		if err := pilot.Press("f6"); err != nil {
 			return err
 		}
@@ -554,14 +559,14 @@ func TestAppBindingsActionsAndKeymap(t *testing.T) {
 		if visible != 3 {
 			return fmt.Errorf("visible after Bind = %d, want 3", visible)
 		}
-		if display := app.GetKeyDisplay(Binding{Key: "ctrl+a"}); display != "^a" {
+		if display := app.GetKeyDisplay(txbinding.Binding{Key: "ctrl+a"}); display != "^a" {
 			return fmt.Errorf("GetKeyDisplay(ctrl+a) = %q, want ^a", display)
 		}
 		customDisplay := "F3"
-		if display := app.GetKeyDisplay(Binding{Key: "f3", KeyDisplay: &customDisplay}); display != "F3" {
+		if display := app.GetKeyDisplay(txbinding.Binding{Key: "f3", KeyDisplay: &customDisplay}); display != "F3" {
 			return fmt.Errorf("GetKeyDisplay custom = %q", display)
 		}
-		app.SetKeymap(Keymap{"quitid": "f9"})
+		app.SetKeymap(txbinding.Keymap{"quitid": "f9"})
 		if got := app.Keymap()["quitid"]; got != "f9" {
 			return fmt.Errorf("Keymap quitid = %q", got)
 		}
@@ -580,14 +585,14 @@ func TestAppBindingsActionsAndKeymap(t *testing.T) {
 
 func TestAppUpdateKeymapAndNormalization(t *testing.T) {
 	app := atNewApp(WithAppBindings(
-		NewBinding("ctrl+q", "quit", WithBindingID("quit")),
-		NewBinding("f2", "visible", WithBindingID("vis")),
+		txbinding.NewBinding("ctrl+q", "quit", txbinding.WithBindingID("quit")),
+		txbinding.NewBinding("f2", "visible", txbinding.WithBindingID("vis")),
 	))
-	app.SetKeymap(Keymap{"quit": "x"})
+	app.SetKeymap(txbinding.Keymap{"quit": "x"})
 	if app.Keymap()["quit"] != "x" {
 		t.Errorf("SetKeymap normalize = %q, want x", app.Keymap()["quit"])
 	}
-	app.UpdateKeymap(Keymap{"vis": "f8"})
+	app.UpdateKeymap(txbinding.Keymap{"vis": "f8"})
 	if app.Keymap()["quit"] != "x" || app.Keymap()["vis"] != "f8" {
 		t.Errorf("UpdateKeymap = %v", app.Keymap())
 	}
@@ -1260,7 +1265,7 @@ func TestAppScreenshotExportAndDelivery(t *testing.T) {
 
 func TestAppRunScreenshot(t *testing.T) {
 	app := atNewApp()
-	svg, err := app.RunScreenshot(Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
+	svg, err := app.RunScreenshot(txgeom.Size{Width: 40, Height: 12}, func(pilot ScreenshotPilot) error {
 		p, ok := pilot.(*Pilot)
 		if !ok {
 			return fmt.Errorf("pilot type %T", pilot)
@@ -1351,7 +1356,7 @@ func TestAppSystemCommandsAndSearch(t *testing.T) {
 }
 
 func TestAppActionHelpQuitNotifies(t *testing.T) {
-	app := atNewApp(WithAppBindings(NewBinding("ctrl+q", "quit")))
+	app := atNewApp(WithAppBindings(txbinding.NewBinding("ctrl+q", "quit")))
 	err := app.RunTest(func(pilot *Pilot) error {
 		app.ActionHelpQuit()
 		notifications := app.Notifications()
@@ -1456,7 +1461,7 @@ func TestDriverConfigOptionsTable(t *testing.T) {
 		options   []DriverOption
 		wantDebug bool
 		wantMouse bool
-		wantSize  *Size
+		wantSize  *txgeom.Size
 	}{
 		{name: "defaults", wantDebug: false, wantMouse: true, wantSize: nil},
 		{name: "debug", options: []DriverOption{WithDriverDebug(true)}, wantDebug: true, wantMouse: true, wantSize: nil},
@@ -1466,14 +1471,14 @@ func TestDriverConfigOptionsTable(t *testing.T) {
 			options:   []DriverOption{WithDriverSize(100, 30)},
 			wantDebug: false,
 			wantMouse: true,
-			wantSize:  &Size{Width: 100, Height: 30},
+			wantSize:  &txgeom.Size{Width: 100, Height: 30},
 		},
 		{
 			name:      "size value",
-			options:   []DriverOption{WithDriverSizeValue(&Size{Width: 50, Height: 10})},
+			options:   []DriverOption{WithDriverSizeValue(&txgeom.Size{Width: 50, Height: 10})},
 			wantDebug: false,
 			wantMouse: true,
-			wantSize:  &Size{Width: 50, Height: 10},
+			wantSize:  &txgeom.Size{Width: 50, Height: 10},
 		},
 		{
 			name:      "nil size value resets",
@@ -1512,7 +1517,7 @@ func TestDriverConfigOptionsTable(t *testing.T) {
 func TestDriverBaseProcessMessageMouse(t *testing.T) {
 	app := NewTextualApp()
 	driver := NewDriver(app)
-	origin := Offset{X: 10, Y: 5}
+	origin := txgeom.Offset{X: 10, Y: 5}
 	driver.SetCursorOrigin(&origin)
 	if got := driver.CursorOrigin(); got == nil || *got != origin {
 		t.Fatalf("CursorOrigin = %v, want %v", got, origin)
@@ -1591,7 +1596,7 @@ func TestDriverBaseProcessMessageMouse(t *testing.T) {
 
 func TestDriverWriterThread(t *testing.T) {
 	var buffer bytes.Buffer
-	writer := NewWriterThread(&buffer)
+	writer := txwriterthread.NewWriterThread(&buffer)
 	if !writer.Isatty() {
 		t.Error("Isatty = false, want true")
 	}
@@ -1662,7 +1667,7 @@ func TestDriverWebPacketsAndMeta(t *testing.T) {
 	driver.Write("hello")
 	driver.WriteMeta(map[string]any{"type": "open_url", "url": "https://example.com", "new_tab": true})
 	driver.OpenURL("https://example.org", false)
-	driver.WriteBinaryEncoded(Tuple{"deliver_chunk", "key", []byte{1, 2}})
+	driver.WriteBinaryEncoded(txbinaryencode.Tuple{"deliver_chunk", "key", []byte{1, 2}})
 
 	// Parse the D packet.
 	data := output.Bytes()

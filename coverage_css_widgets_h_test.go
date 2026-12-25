@@ -6,7 +6,8 @@ import (
 	"reflect"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 )
 
 // These tests cover helpers and edge branches in widgets_select.go and
@@ -89,8 +90,8 @@ func TestCoverageSelectHelpersAndNil(t *testing.T) {
 	searchOverlay.mu.Lock()
 	searchOverlay.options = []*Option{
 		nil,
-		{Prompt: (*rich.Text)(nil)},
-		{Prompt: *rich.NewText("abc")},
+		{Prompt: (*richcore.Text)(nil)},
+		{Prompt: *richcore.NewText("abc")},
 		{Prompt: 42},
 		{Prompt: "ABC"},
 	}
@@ -331,11 +332,11 @@ func TestCoverageTreeHelpers(t *testing.T) {
 	func() {
 		defer func() { TreeLines["default"] = savedDefault }()
 		_ = tree.SetShowGuides(true)
-		_ = tree.treeGuideChars(rich.Style{}, false)
+		_ = tree.treeGuideChars(richstyle.Style{}, false)
 	}()
 	savedGuideDepth := tree.guideDepthReactive.Value
 	tree.guideDepthReactive.Value = 0
-	_ = tree.treeGuideChars(rich.Style{}, false)
+	_ = tree.treeGuideChars(richstyle.Style{}, false)
 	tree.guideDepthReactive.Value = savedGuideDepth
 
 	// OnClick with nil lock and no meta.

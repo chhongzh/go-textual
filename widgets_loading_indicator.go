@@ -1,7 +1,8 @@
 package textual
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
 )
@@ -91,7 +92,7 @@ func (l *LoadingIndicator) OnEvent(event MessageItem) error {
 // Render renders the animated indicator (Python's LoadingIndicator.render).
 func (l *LoadingIndicator) Render() any {
 	if animatorAppAnimationLevel(l.App()) == txcontracts.AnimationLevelNone {
-		return rich.NewText("Loading...")
+		return richcore.NewText("Loading...")
 	}
 	elapsed := GetTime() - l.startTime
 	const speed = 0.8
@@ -104,14 +105,14 @@ func (l *LoadingIndicator) Render() any {
 		{Position: 1.0, Color: color.Lighten(0.1)},
 	})
 	if err != nil {
-		return rich.NewText("Loading...")
+		return richcore.NewText("Loading...")
 	}
 
-	indicator := rich.NewText("")
+	indicator := richcore.NewText("")
 	for dotNumber := 0; dotNumber < 5; dotNumber++ {
 		blend := txcolor.ColorPyMod(elapsed*speed-float64(dotNumber)/8, 1)
 		dotColor := gradient.GetColor((1 - blend) * (1 - blend))
-		style := rich.StyleFromColor(richColorFromTextual(dotColor))
+		style := richstyle.StyleFromColor(richColorFromTextual(dotColor))
 		indicator.Append(dot+" ", style)
 	}
 	indicator.RStrip()

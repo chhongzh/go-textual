@@ -13,8 +13,17 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
 )
 
 // ---------------------------------------------------------------------------
@@ -30,7 +39,7 @@ func withRealStylesBuilder(t *testing.T) {
 	txcss.DeclarationBuilderMu.RLock()
 	previous := txcss.DeclarationBuilderFactory
 	txcss.DeclarationBuilderMu.RUnlock()
-	RegisterDeclarationBuilder(func() DeclarationBuilder { return NewStylesBuilder() })
+	txcss.RegisterDeclarationBuilder(func() txcss.DeclarationBuilder { return txcss.NewStylesBuilder() })
 	t.Cleanup(func() {
 		txcss.DeclarationBuilderMu.Lock()
 		txcss.DeclarationBuilderFactory = previous
@@ -38,25 +47,25 @@ func withRealStylesBuilder(t *testing.T) {
 	})
 }
 
-func parseDeclStyles(t *testing.T, css string) *Styles {
+func parseDeclStyles(t *testing.T, css string) *txcss.Styles {
 	t.Helper()
-	styles, err := ParseDeclarations(css, CSSLocation{Path: "test.tcss"})
+	styles, err := txcss.ParseDeclarations(css, txcsstypes.CSSLocation{Path: "test.tcss"})
 	if err != nil {
 		t.Fatalf("ParseDeclarations(%q) error: %v", css, err)
 	}
 	return styles
 }
 
-func sheetColorString(color Color) string {
+func sheetColorString(color txcolor.Color) string {
 	return fmt.Sprintf("Color(%d,%d,%d,%g,ansi=%v:%d,auto=%v)",
 		color.R, color.G, color.B, color.A, color.ANSI.Set, color.ANSI.Index, color.Auto)
 }
 
-func sheetScalarString(scalar Scalar) string {
+func sheetScalarString(scalar txcssscalar.Scalar) string {
 	return fmt.Sprintf("Scalar(%g,%d,%d)", scalar.Value, scalar.Unit, scalar.PercentUnit)
 }
 
-func sheetSpacingString(spacing Spacing) string {
+func sheetSpacingString(spacing txgeom.Spacing) string {
 	return fmt.Sprintf("Spacing(%d,%d,%d,%d)", spacing.Top, spacing.Right, spacing.Bottom, spacing.Left)
 }
 
@@ -72,34 +81,34 @@ func sheetRuleValueString(value any) string {
 		return strconv.Itoa(typed)
 	case float64:
 		return strconv.FormatFloat(typed, 'g', -1, 64)
-	case Scalar:
+	case txcssscalar.Scalar:
 		return sheetScalarString(typed)
-	case *Scalar:
+	case *txcssscalar.Scalar:
 		if typed == nil {
 			return "nil"
 		}
 		return sheetScalarString(*typed)
-	case Spacing:
+	case txgeom.Spacing:
 		return sheetSpacingString(typed)
-	case Color:
+	case txcolor.Color:
 		return sheetColorString(typed)
-	case *Color:
+	case *txcolor.Color:
 		if typed == nil {
 			return "nil"
 		}
 		return sheetColorString(*typed)
-	case EdgeStyle:
+	case txcsstypes.EdgeStyle:
 		return "Edge(" + string(typed.Edge) + "," + sheetColorString(typed.Color) + ")"
-	case *EdgeStyle:
+	case *txcsstypes.EdgeStyle:
 		if typed == nil {
 			return "nil"
 		}
 		return "Edge(" + string(typed.Edge) + "," + sheetColorString(typed.Color) + ")"
-	case HatchStyle:
+	case txcss.HatchStyle:
 		return "Hatch(" + typed.Character + "," + sheetColorString(typed.Color) + ")"
-	case ScalarOffset:
+	case txcssscalar.ScalarOffset:
 		return "Offset(" + sheetScalarString(typed.X) + "," + sheetScalarString(typed.Y) + ")"
-	case []Scalar:
+	case []txcssscalar.Scalar:
 		parts := make([]string, len(typed))
 		for index, scalar := range typed {
 			parts[index] = sheetScalarString(scalar)
@@ -107,7 +116,7 @@ func sheetRuleValueString(value any) string {
 		return "Scalars[" + strings.Join(parts, ";") + "]"
 	case []string:
 		return "Strings[" + strings.Join(typed, ";") + "]"
-	case Transitions:
+	case txcss.Transitions:
 		parts := make([]string, 0, typed.Len())
 		for _, item := range typed.Items() {
 			parts = append(parts, fmt.Sprintf("%s:%g,%s,%g", item.Name, item.Transition.Duration, item.Transition.Easing, item.Transition.Delay))
@@ -121,7 +130,7 @@ func sheetRuleValueString(value any) string {
 	}
 }
 
-func sheetRuleMapStrings(rules RulesMap) map[string]string {
+func sheetRuleMapStrings(rules txcss.RulesMap) map[string]string {
 	result := make(map[string]string, len(rules))
 	for name, value := range rules {
 		result[name] = sheetRuleValueString(value)
@@ -131,24 +140,24 @@ func sheetRuleMapStrings(rules RulesMap) map[string]string {
 
 func sheetColorS(r, g, b int, alpha ...float64) string {
 	if len(alpha) > 0 {
-		return sheetColorString(NewColorAlpha(r, g, b, alpha[0]))
+		return sheetColorString(txcolor.NewColorAlpha(r, g, b, alpha[0]))
 	}
-	return sheetColorString(NewColor(r, g, b))
+	return sheetColorString(txcolor.NewColor(r, g, b))
 }
 
-func sheetScalarS(value float64, unit Unit, percentUnit Unit) string {
-	return sheetScalarString(Scalar{Value: value, Unit: unit, PercentUnit: percentUnit})
+func sheetScalarS(value float64, unit txcssscalar.Unit, percentUnit txcssscalar.Unit) string {
+	return sheetScalarString(txcssscalar.Scalar{Value: value, Unit: unit, PercentUnit: percentUnit})
 }
 
 func sheetSpacingS(top, right, bottom, left int) string {
-	return sheetSpacingString(Spacing{Top: top, Right: right, Bottom: bottom, Left: left})
+	return sheetSpacingString(txgeom.Spacing{Top: top, Right: right, Bottom: bottom, Left: left})
 }
 
-func sheetEdgeS(edge EdgeType, color string) string {
+func sheetEdgeS(edge txcsstypes.EdgeType, color string) string {
 	return "Edge(" + string(edge) + "," + color + ")"
 }
 
-func assertRules(t *testing.T, styles *Styles, want map[string]string) {
+func assertRules(t *testing.T, styles *txcss.Styles, want map[string]string) {
 	t.Helper()
 	got := sheetRuleMapStrings(styles.Rules)
 	if !reflect.DeepEqual(got, want) {
@@ -156,7 +165,7 @@ func assertRules(t *testing.T, styles *Styles, want map[string]string) {
 	}
 }
 
-func assertImportant(t *testing.T, styles *Styles, want ...string) {
+func assertImportant(t *testing.T, styles *txcss.Styles, want ...string) {
 	t.Helper()
 	got := make([]string, 0, len(styles.Important))
 	for name := range styles.Important {
@@ -170,7 +179,7 @@ func assertImportant(t *testing.T, styles *Styles, want ...string) {
 	}
 }
 
-func segmentsPlainText(segments []rich.Segment) string {
+func segmentsPlainText(segments []richcore.Segment) string {
 	var builder strings.Builder
 	for _, segment := range segments {
 		builder.WriteString(segment.Text)
@@ -213,9 +222,9 @@ func TestFriendlyListStylesheet(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			var got string
 			if testCase.options != nil {
-				got = FriendlyListWithOptions(testCase.words, testCase.options.joiner, testCase.options.omitEmpty)
+				got = txcsstokenizer.FriendlyListWithOptions(testCase.words, testCase.options.joiner, testCase.options.omitEmpty)
 			} else {
-				got = FriendlyList(testCase.words, testCase.joiner...)
+				got = txcsstokenizer.FriendlyList(testCase.words, testCase.joiner...)
 			}
 			if got != testCase.want {
 				t.Errorf("FriendlyList(%v) = %q, want %q", testCase.words, got, testCase.want)
@@ -229,12 +238,12 @@ func TestFriendlyListStylesheet(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestContextSpecificBullets(t *testing.T) {
-	inline := Bullet{Markup: "inline"}
-	css := Bullet{Markup: "css"}
-	bullets := NewContextSpecificBullets([]Bullet{inline}, []Bullet{css})
-	gotInline := bullets.GetByContext(StylingContextInline)
-	gotCSS := bullets.GetByContext(StylingContextCSS)
-	gotOther := bullets.GetByContext(StylingContext("other"))
+	inline := txcss.Bullet{Markup: "inline"}
+	css := txcss.Bullet{Markup: "css"}
+	bullets := txcss.NewContextSpecificBullets([]txcss.Bullet{inline}, []txcss.Bullet{css})
+	gotInline := bullets.GetByContext(txcss.StylingContextInline)
+	gotCSS := bullets.GetByContext(txcss.StylingContextCSS)
+	gotOther := bullets.GetByContext(txcss.StylingContext("other"))
 	if len(gotInline) != 1 || gotInline[0].Markup != "inline" {
 		t.Errorf("inline bullets = %#v", gotInline)
 	}
@@ -254,167 +263,167 @@ func TestContextSpecificBullets(t *testing.T) {
 func TestHelpTextSummaries(t *testing.T) {
 	cases := []struct {
 		name    string
-		got     *HelpText
+		got     *txcss.HelpText
 		summary string
 		bullets int
 	}{
 		{
 			name:    "invalid property inline",
-			got:     PropertyInvalidValueHelpText("max-width", StylingContextInline),
+			got:     txcss.PropertyInvalidValueHelpText("max-width", txcss.StylingContextInline),
 			summary: "Invalid CSS property 'max_width'",
 		},
 		{
 			name:    "invalid property css suggestion",
-			got:     PropertyInvalidValueHelpText("wdth", StylingContextCSS, WithSuggestedPropertyName("width")),
+			got:     txcss.PropertyInvalidValueHelpText("wdth", txcss.StylingContextCSS, txcss.WithSuggestedPropertyName("width")),
 			summary: "Invalid CSS property 'wdth'. Did you mean 'width'?",
 		},
 		{
 			name:    "spacing wrong number css",
-			got:     SpacingWrongNumberOfValuesHelpText("margin", 3, StylingContextCSS),
+			got:     txcss.SpacingWrongNumberOfValuesHelpText("margin", 3, txcss.StylingContextCSS),
 			summary: "Invalid number of values for the [i]margin[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "spacing wrong number inline",
-			got:     SpacingWrongNumberOfValuesHelpText("margin", 3, StylingContextInline),
+			got:     txcss.SpacingWrongNumberOfValuesHelpText("margin", 3, txcss.StylingContextInline),
 			summary: "Invalid number of values for the [i]margin[/] property",
 			bullets: 4,
 		},
 		{
 			name:    "spacing invalid value css",
-			got:     SpacingInvalidValueHelpText("padding", StylingContextCSS),
+			got:     txcss.SpacingInvalidValueHelpText("padding", txcss.StylingContextCSS),
 			summary: "Invalid value for the [i]padding[/] property",
 			bullets: 1,
 		},
 		{
 			name:    "spacing invalid value inline",
-			got:     SpacingInvalidValueHelpText("padding", StylingContextInline),
+			got:     txcss.SpacingInvalidValueHelpText("padding", txcss.StylingContextInline),
 			summary: "Invalid value for the [i]padding[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "scalar",
-			got:     ScalarHelpText("max-width", StylingContextInline),
+			got:     txcss.ScalarHelpText("max-width", txcss.StylingContextInline),
 			summary: "Invalid value for the [i]max_width[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "string enum",
-			got:     StringEnumHelpText("display", []string{"none", "hidden"}, StylingContextCSS),
+			got:     txcss.StringEnumHelpText("display", []string{"none", "hidden"}, txcss.StylingContextCSS),
 			summary: "Invalid value for the [i]display[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "color no value",
-			got:     ColorPropertyHelpText("background", StylingContextInline),
+			got:     txcss.ColorPropertyHelpText("background", txcss.StylingContextInline),
 			summary: "Invalid value for the [i]background[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "color with value",
-			got:     ColorPropertyHelpText("background", StylingContextCSS, WithColorPropertyValue("notacolor")),
+			got:     txcss.ColorPropertyHelpText("background", txcss.StylingContextCSS, txcss.WithColorPropertyValue("notacolor")),
 			summary: "Invalid value ('notacolor') for the [i]background[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "border",
-			got:     BorderPropertyHelpText("border", StylingContextCSS),
+			got:     txcss.BorderPropertyHelpText("border", txcss.StylingContextCSS),
 			summary: "Invalid value for [i]border[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "layout",
-			got:     LayoutPropertyHelpText("layout", StylingContextCSS),
+			got:     txcss.LayoutPropertyHelpText("layout", txcss.StylingContextCSS),
 			summary: "Invalid value for [i]layout[/] property",
 			bullets: 1,
 		},
 		{
 			name:    "dock",
-			got:     DockPropertyHelpText("dock", StylingContextInline),
+			got:     txcss.DockPropertyHelpText("dock", txcss.StylingContextInline),
 			summary: "Invalid value for [i]dock[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "split",
-			got:     SplitPropertyHelpText("split", StylingContextCSS),
+			got:     txcss.SplitPropertyHelpText("split", txcss.StylingContextCSS),
 			summary: "Invalid value for [i]split[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "fractional",
-			got:     FractionalPropertyHelpText("opacity", StylingContextCSS),
+			got:     txcss.FractionalPropertyHelpText("opacity", txcss.StylingContextCSS),
 			summary: "Invalid value for [i]opacity[/] property",
 			bullets: 1,
 		},
 		{
 			name:    "offset",
-			got:     OffsetPropertyHelpText(StylingContextCSS),
+			got:     txcss.OffsetPropertyHelpText(txcss.StylingContextCSS),
 			summary: "Invalid value for [i]offset[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "scrollbar size",
-			got:     ScrollbarSizePropertyHelpText(StylingContextCSS),
+			got:     txcss.ScrollbarSizePropertyHelpText(txcss.StylingContextCSS),
 			summary: "Invalid value for [i]scrollbar-size[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "scrollbar single axis",
-			got:     ScrollbarSizeSingleAxisHelpText("scrollbar-size-vertical"),
+			got:     txcss.ScrollbarSizeSingleAxisHelpText("scrollbar-size-vertical"),
 			summary: "Invalid value for [i]scrollbar-size-vertical[/]",
 			bullets: 1,
 		},
 		{
 			name:    "integer",
-			got:     IntegerHelpText("column-span"),
+			got:     txcss.IntegerHelpText("column-span"),
 			summary: "Invalid value for [i]column-span[/]",
 			bullets: 1,
 		},
 		{
 			name:    "align",
-			got:     AlignHelpText(),
+			got:     txcss.AlignHelpText(),
 			summary: "Invalid value for [i]align[/] property",
 			bullets: 3,
 		},
 		{
 			name:    "keyline",
-			got:     KeylineHelpText(),
+			got:     txcss.KeylineHelpText(),
 			summary: "Invalid value for [i]keyline[/] property",
 			bullets: 2,
 		},
 		{
 			name:    "text align",
-			got:     TextAlignHelpText(),
+			got:     txcss.TextAlignHelpText(),
 			summary: "Invalid value for the [i]text-align[/] property.",
 			bullets: 1,
 		},
 		{
 			name:    "offset single axis",
-			got:     OffsetSingleAxisHelpText("offset-x"),
+			got:     txcss.OffsetSingleAxisHelpText("offset-x"),
 			summary: "Invalid value for [i]offset-x[/]",
 			bullets: 2,
 		},
 		{
 			name:    "position",
-			got:     PositionHelpText("position"),
+			got:     txcss.PositionHelpText("position"),
 			summary: "Invalid value for [i]position[/]",
 			bullets: 1,
 		},
 		{
 			name:    "expand",
-			got:     ExpandHelpText("expand"),
+			got:     txcss.ExpandHelpText("expand"),
 			summary: "Invalid value for [i]expand[/]",
 			bullets: 1,
 		},
 		{
 			name:    "style flags",
-			got:     StyleFlagsPropertyHelpText("text-style", "notavalue", StylingContextCSS),
+			got:     txcss.StyleFlagsPropertyHelpText("text-style", "notavalue", txcss.StylingContextCSS),
 			summary: "Invalid value 'notavalue' in [i]text-style[/] property",
 			bullets: 4,
 		},
 		{
 			name:    "table rows",
-			got:     TableRowsOrColumnsHelpText("grid-rows", "bad", StylingContextCSS),
+			got:     txcss.TableRowsOrColumnsHelpText("grid-rows", "bad", txcss.StylingContextCSS),
 			summary: "Invalid value 'bad' in [i]grid-rows[/] property",
 			bullets: 0,
 		},
@@ -438,7 +447,7 @@ func TestHelpTextSummaries(t *testing.T) {
 }
 
 func TestHelpTextContextualExamples(t *testing.T) {
-	inline := SpacingInvalidValueHelpText("padding", StylingContextInline)
+	inline := txcss.SpacingInvalidValueHelpText("padding", txcss.StylingContextInline)
 	inlineText := inline.PlainText()
 	if !strings.Contains(inlineText, "widget.styles.padding") {
 		t.Errorf("inline help text missing inline example:\n%s", inlineText)
@@ -446,7 +455,7 @@ func TestHelpTextContextualExamples(t *testing.T) {
 	if strings.Contains(inlineText, "padding:") {
 		t.Errorf("inline help text should not contain CSS example:\n%s", inlineText)
 	}
-	css := SpacingInvalidValueHelpText("padding", StylingContextCSS)
+	css := txcss.SpacingInvalidValueHelpText("padding", txcss.StylingContextCSS)
 	cssText := css.PlainText()
 	if !strings.Contains(cssText, "padding:") {
 		t.Errorf("css help text missing CSS example:\n%s", cssText)
@@ -455,27 +464,27 @@ func TestHelpTextContextualExamples(t *testing.T) {
 		t.Errorf("css help text should not contain inline example:\n%s", cssText)
 	}
 
-	scalarInline := ScalarHelpText("max-width", StylingContextInline)
+	scalarInline := txcss.ScalarHelpText("max-width", txcss.StylingContextInline)
 	if !strings.Contains(scalarInline.PlainText(), "max_width") {
 		t.Errorf("scalar inline help text should contextualize property name")
 	}
-	scalarCSS := ScalarHelpText("max-width", StylingContextCSS)
+	scalarCSS := txcss.ScalarHelpText("max-width", txcss.StylingContextCSS)
 	if !strings.Contains(scalarCSS.PlainText(), "max-width") {
 		t.Errorf("scalar css help text should contextualize property name")
 	}
 
-	styleInline := StyleFlagsPropertyHelpText("text-style", "bad", StylingContextInline)
+	styleInline := txcss.StyleFlagsPropertyHelpText("text-style", "bad", txcss.StylingContextInline)
 	if !strings.Contains(styleInline.Summary, "text_style") {
 		t.Errorf("inline style flags summary = %q", styleInline.Summary)
 	}
-	styleCSS := StyleFlagsPropertyHelpText("text-style", "bad", StylingContextCSS)
+	styleCSS := txcss.StyleFlagsPropertyHelpText("text-style", "bad", txcss.StylingContextCSS)
 	if !strings.Contains(styleCSS.Summary, "text-style") {
 		t.Errorf("css style flags summary = %q", styleCSS.Summary)
 	}
 }
 
 func TestHelpTextStringEnumExamples(t *testing.T) {
-	inline := StringEnumHelpText("display", []string{"none", "hidden"}, StylingContextInline)
+	inline := txcss.StringEnumHelpText("display", []string{"none", "hidden"}, txcss.StylingContextInline)
 	if len(inline.Bullets) != 2 {
 		t.Fatalf("bullets = %d", len(inline.Bullets))
 	}
@@ -490,86 +499,86 @@ func TestHelpTextStringEnumExamples(t *testing.T) {
 	if examples[1].Markup != `widget.styles.display = "none"` {
 		t.Errorf("second inline example = %q", examples[1].Markup)
 	}
-	css := StringEnumHelpText("display", []string{"none", "hidden"}, StylingContextCSS)
+	css := txcss.StringEnumHelpText("display", []string{"none", "hidden"}, txcss.StylingContextCSS)
 	if got := css.Bullets[1].Examples[0].Markup; got != "display: hidden;" {
 		t.Errorf("first css example = %q", got)
 	}
 }
 
 func TestColorPropertyHelpTextSuggestion(t *testing.T) {
-	_, parseErr := ParseColor("blu")
+	_, parseErr := txcolor.ParseColor("blu")
 	if parseErr == nil {
 		t.Fatal("ParseColor('blu') unexpectedly succeeded")
 	}
-	help := ColorPropertyHelpText("color", StylingContextCSS,
-		WithColorPropertyError(parseErr), WithColorPropertyValue("blu"))
+	help := txcss.ColorPropertyHelpText("color", txcss.StylingContextCSS,
+		txcss.WithColorPropertyError(parseErr), txcss.WithColorPropertyValue("blu"))
 	want := "Invalid value ('blu') for the [i]color[/] property. Did you mean 'blue'?"
 	if help.Summary != want {
 		t.Errorf("summary = %q, want %q", help.Summary, want)
 	}
 	// Non-ColorParseError errors do not add a suggestion.
-	help = ColorPropertyHelpText("color", StylingContextCSS,
-		WithColorPropertyError(errors.New("boom")), WithColorPropertyValue("blu"))
+	help = txcss.ColorPropertyHelpText("color", txcss.StylingContextCSS,
+		txcss.WithColorPropertyError(errors.New("boom")), txcss.WithColorPropertyValue("blu"))
 	if strings.Contains(help.Summary, "Did you mean") {
 		t.Errorf("unexpected suggestion in %q", help.Summary)
 	}
 }
 
 func TestHelpTextRender(t *testing.T) {
-	help := NewHelpText(
+	help := txcss.NewHelpText(
 		"Invalid value for width",
-		*NewBullet("The width must be a number", *NewExample("width: 50%")),
-		*NewBullet("Second bullet"),
+		*txcss.NewBullet("The width must be a number", *txcss.NewExample("width: 50%")),
+		*txcss.NewBullet("Second bullet"),
 	)
-	console := rich.NewConsole(rich.WithWidth(40), rich.WithNoColor(true))
-	got := segmentsPlainText(help.Render(console, rich.ConsoleOptions{}))
+	console := richconsole.NewConsole(richconsole.WithWidth(40), richconsole.WithNoColor(true))
+	got := segmentsPlainText(help.Render(console, richgeometry.ConsoleOptions{}))
 	want := "Invalid value for width\n├── The width must be a number\n│     e.g. width: 50%\n└── Second bullet\n"
 	if got != want {
 		t.Errorf("render width 40 =\n%q\nwant\n%q", got, want)
 	}
 
-	console20 := rich.NewConsole(rich.WithWidth(20), rich.WithNoColor(true))
-	got20 := segmentsPlainText(help.Render(console20, rich.ConsoleOptions{}))
+	console20 := richconsole.NewConsole(richconsole.WithWidth(20), richconsole.WithNoColor(true))
+	got20 := segmentsPlainText(help.Render(console20, richgeometry.ConsoleOptions{}))
 	want20 := "Invalid value for \nwidth\n├── The width must \n│   be a number\n│     e.g. width: \n│   50%\n└── Second bullet\n"
 	if got20 != want20 {
 		t.Errorf("render width 20 =\n%q\nwant\n%q", got20, want20)
 	}
 
 	// A last bullet uses a blank continuation guide.
-	lastHelp := NewHelpText("Invalid value for width", *NewBullet("First", *NewExample("width: 50%")))
-	gotLast := segmentsPlainText(lastHelp.Render(console20, rich.ConsoleOptions{}))
+	lastHelp := txcss.NewHelpText("Invalid value for width", *txcss.NewBullet("First", *txcss.NewExample("width: 50%")))
+	gotLast := segmentsPlainText(lastHelp.Render(console20, richgeometry.ConsoleOptions{}))
 	wantLast := "Invalid value for \nwidth\n└── First\n      e.g. width: \n    50%\n"
 	if gotLast != wantLast {
 		t.Errorf("render last bullet =\n%q\nwant\n%q", gotLast, wantLast)
 	}
 
 	// Nil console uses the default console rather than panicking.
-	if got := segmentsPlainText(help.Render(nil, rich.ConsoleOptions{})); !strings.Contains(got, "Invalid value for width") {
+	if got := segmentsPlainText(help.Render(nil, richgeometry.ConsoleOptions{})); !strings.Contains(got, "Invalid value for width") {
 		t.Errorf("nil console render = %q", got)
 	}
 }
 
 func TestHelpRenderables(t *testing.T) {
-	console := rich.NewConsole(rich.WithWidth(40), rich.WithNoColor(true))
-	example := NewExample("width: 50%")
-	if got := segmentsPlainText(example.Render(console, rich.ConsoleOptions{})); got != "  e.g. width: 50%\n" {
+	console := richconsole.NewConsole(richconsole.WithWidth(40), richconsole.WithNoColor(true))
+	example := txcss.NewExample("width: 50%")
+	if got := segmentsPlainText(example.Render(console, richgeometry.ConsoleOptions{})); got != "  e.g. width: 50%\n" {
 		t.Errorf("Example render = %q", got)
 	}
 	if example.String() != "width: 50%" {
 		t.Errorf("Example.String = %q", example.String())
 	}
-	bullet := NewBullet("The width must be a number", *NewExample("width: 50%"))
-	gotBullet := segmentsPlainText(bullet.Render(console, rich.ConsoleOptions{}))
+	bullet := txcss.NewBullet("The width must be a number", *txcss.NewExample("width: 50%"))
+	gotBullet := segmentsPlainText(bullet.Render(console, richgeometry.ConsoleOptions{}))
 	if !strings.Contains(gotBullet, "The width must be a number") || !strings.Contains(gotBullet, "e.g. width: 50%") {
 		t.Errorf("Bullet render = %q", gotBullet)
 	}
 	if bullet.String() != "The width must be a number" {
 		t.Errorf("Bullet.String = %q", bullet.String())
 	}
-	// Value receivers also implement rich.Renderable.
-	var _ rich.Renderable = Example{}
-	var _ rich.Renderable = Bullet{}
-	var _ rich.Renderable = (*HelpText)(nil)
+	// Value receivers also implement core.Renderable.
+	var _ richcore.Renderable = txcss.Example{}
+	var _ richcore.Renderable = txcss.Bullet{}
+	var _ richcore.Renderable = (*txcss.HelpText)(nil)
 }
 
 // ---------------------------------------------------------------------------
@@ -613,36 +622,36 @@ func TestStylesBuilderDeclarations(t *testing.T) {
 		{
 			name: "width cells",
 			css:  "width: 10;",
-			want: map[string]string{"width": scalar(10, UnitCells, UnitWidth)},
+			want: map[string]string{"width": scalar(10, txcssscalar.UnitCells, txcssscalar.UnitWidth)},
 		},
 		{
 			name: "width percent",
 			css:  "width: 50%;",
-			want: map[string]string{"width": scalar(50, UnitPercent, UnitWidth)},
+			want: map[string]string{"width": scalar(50, txcssscalar.UnitPercent, txcssscalar.UnitWidth)},
 		},
 		{
 			name: "width fraction",
 			css:  "width: 1fr;",
-			want: map[string]string{"width": scalar(1, UnitFraction, UnitWidth)},
+			want: map[string]string{"width": scalar(1, txcssscalar.UnitFraction, txcssscalar.UnitWidth)},
 		},
 		{
 			name: "width auto",
 			css:  "width: auto;",
-			want: map[string]string{"width": scalar(1, UnitAuto, UnitAuto)},
+			want: map[string]string{"width": scalar(1, txcssscalar.UnitAuto, txcssscalar.UnitAuto)},
 		},
 		{
 			name: "height",
 			css:  "height: 5;",
-			want: map[string]string{"height": scalar(5, UnitCells, UnitWidth)},
+			want: map[string]string{"height": scalar(5, txcssscalar.UnitCells, txcssscalar.UnitWidth)},
 		},
 		{
 			name: "min max sizes",
 			css:  "min-width: 1; max-width: 2; min-height: 3; max-height: 4;",
 			want: map[string]string{
-				"min_width":  scalar(1, UnitCells, UnitWidth),
-				"max_width":  scalar(2, UnitCells, UnitWidth),
-				"min_height": scalar(3, UnitCells, UnitWidth),
-				"max_height": scalar(4, UnitCells, UnitWidth),
+				"min_width":  scalar(1, txcssscalar.UnitCells, txcssscalar.UnitWidth),
+				"max_width":  scalar(2, txcssscalar.UnitCells, txcssscalar.UnitWidth),
+				"min_height": scalar(3, txcssscalar.UnitCells, txcssscalar.UnitWidth),
+				"max_height": scalar(4, txcssscalar.UnitCells, txcssscalar.UnitWidth),
 			},
 		},
 		{
@@ -759,91 +768,91 @@ func TestStylesBuilderDeclarations(t *testing.T) {
 			name: "border full",
 			css:  "border: solid red;",
 			want: map[string]string{
-				"border_top":    edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_right":  edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_bottom": edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_left":   edge(EdgeTypeSolid, color(255, 0, 0)),
+				"border_top":    edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_right":  edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_bottom": edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_left":   edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
 			},
 		},
 		{
 			name: "border color only defaults solid",
 			css:  "border: red;",
 			want: map[string]string{
-				"border_top":    edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_right":  edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_bottom": edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_left":   edge(EdgeTypeSolid, color(255, 0, 0)),
+				"border_top":    edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_right":  edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_bottom": edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_left":   edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
 			},
 		},
 		{
 			name: "border none normalizes empty edge",
 			css:  "border: none;",
 			want: map[string]string{
-				"border_top":    edge(EdgeTypeEmpty, color(0, 255, 0)),
-				"border_right":  edge(EdgeTypeEmpty, color(0, 255, 0)),
-				"border_bottom": edge(EdgeTypeEmpty, color(0, 255, 0)),
-				"border_left":   edge(EdgeTypeEmpty, color(0, 255, 0)),
+				"border_top":    edge(txcsstypes.EdgeTypeEmpty, color(0, 255, 0)),
+				"border_right":  edge(txcsstypes.EdgeTypeEmpty, color(0, 255, 0)),
+				"border_bottom": edge(txcsstypes.EdgeTypeEmpty, color(0, 255, 0)),
+				"border_left":   edge(txcsstypes.EdgeTypeEmpty, color(0, 255, 0)),
 			},
 		},
 		{
 			name: "border alpha",
 			css:  "border: dashed #00ee22 50%;",
 			want: map[string]string{
-				"border_top":    edge(EdgeTypeDashed, color(0, 238, 34, 0.5)),
-				"border_right":  edge(EdgeTypeDashed, color(0, 238, 34, 0.5)),
-				"border_bottom": edge(EdgeTypeDashed, color(0, 238, 34, 0.5)),
-				"border_left":   edge(EdgeTypeDashed, color(0, 238, 34, 0.5)),
+				"border_top":    edge(txcsstypes.EdgeTypeDashed, color(0, 238, 34, 0.5)),
+				"border_right":  edge(txcsstypes.EdgeTypeDashed, color(0, 238, 34, 0.5)),
+				"border_bottom": edge(txcsstypes.EdgeTypeDashed, color(0, 238, 34, 0.5)),
+				"border_left":   edge(txcsstypes.EdgeTypeDashed, color(0, 238, 34, 0.5)),
 			},
 		},
 		{
 			name: "border top",
 			css:  "border-top: solid blue;",
-			want: map[string]string{"border_top": edge(EdgeTypeSolid, color(0, 0, 255))},
+			want: map[string]string{"border_top": edge(txcsstypes.EdgeTypeSolid, color(0, 0, 255))},
 		},
 		{
 			name: "border right",
 			css:  "border-right: round red;",
-			want: map[string]string{"border_right": edge(EdgeTypeRound, color(255, 0, 0))},
+			want: map[string]string{"border_right": edge(txcsstypes.EdgeTypeRound, color(255, 0, 0))},
 		},
 		{
 			name: "border bottom",
 			css:  "border-bottom: tall green;",
-			want: map[string]string{"border_bottom": edge(EdgeTypeTall, color(0, 128, 0))},
+			want: map[string]string{"border_bottom": edge(txcsstypes.EdgeTypeTall, color(0, 128, 0))},
 		},
 		{
 			name: "border left",
 			css:  "border-left: outer white;",
-			want: map[string]string{"border_left": edge(EdgeTypeOuter, color(255, 255, 255))},
+			want: map[string]string{"border_left": edge(txcsstypes.EdgeTypeOuter, color(255, 255, 255))},
 		},
 		{
 			name: "outline",
 			css:  "outline: solid green;",
 			want: map[string]string{
-				"outline_top":    edge(EdgeTypeSolid, color(0, 128, 0)),
-				"outline_right":  edge(EdgeTypeSolid, color(0, 128, 0)),
-				"outline_bottom": edge(EdgeTypeSolid, color(0, 128, 0)),
-				"outline_left":   edge(EdgeTypeSolid, color(0, 128, 0)),
+				"outline_top":    edge(txcsstypes.EdgeTypeSolid, color(0, 128, 0)),
+				"outline_right":  edge(txcsstypes.EdgeTypeSolid, color(0, 128, 0)),
+				"outline_bottom": edge(txcsstypes.EdgeTypeSolid, color(0, 128, 0)),
+				"outline_left":   edge(txcsstypes.EdgeTypeSolid, color(0, 128, 0)),
 			},
 		},
 		{
 			name: "outline bottom",
 			css:  "outline-bottom: dashed red;",
-			want: map[string]string{"outline_bottom": edge(EdgeTypeDashed, color(255, 0, 0))},
+			want: map[string]string{"outline_bottom": edge(txcsstypes.EdgeTypeDashed, color(255, 0, 0))},
 		},
 		{
 			name: "outline top",
 			css:  "outline-top: heavy blue;",
-			want: map[string]string{"outline_top": edge(EdgeTypeHeavy, color(0, 0, 255))},
+			want: map[string]string{"outline_top": edge(txcsstypes.EdgeTypeHeavy, color(0, 0, 255))},
 		},
 		{
 			name: "outline right",
 			css:  "outline-right: panel white;",
-			want: map[string]string{"outline_right": edge(EdgeTypePanel, color(255, 255, 255))},
+			want: map[string]string{"outline_right": edge(txcsstypes.EdgeTypePanel, color(255, 255, 255))},
 		},
 		{
 			name: "outline left",
 			css:  "outline-left: inner green;",
-			want: map[string]string{"outline_left": edge(EdgeTypeInner, color(0, 128, 0))},
+			want: map[string]string{"outline_left": edge(txcsstypes.EdgeTypeInner, color(0, 128, 0))},
 		},
 		{
 			name: "keyline",
@@ -863,17 +872,17 @@ func TestStylesBuilderDeclarations(t *testing.T) {
 		{
 			name: "offset",
 			css:  "offset: 2 3;",
-			want: map[string]string{"offset": "Offset(" + scalar(2, UnitCells, UnitWidth) + "," + scalar(3, UnitCells, UnitHeight) + ")"},
+			want: map[string]string{"offset": "Offset(" + scalar(2, txcssscalar.UnitCells, txcssscalar.UnitWidth) + "," + scalar(3, txcssscalar.UnitCells, txcssscalar.UnitHeight) + ")"},
 		},
 		{
 			name: "offset percent",
 			css:  "offset: 2 50%;",
-			want: map[string]string{"offset": "Offset(" + scalar(2, UnitCells, UnitWidth) + "," + scalar(50, UnitPercent, UnitHeight) + ")"},
+			want: map[string]string{"offset": "Offset(" + scalar(2, txcssscalar.UnitCells, txcssscalar.UnitWidth) + "," + scalar(50, txcssscalar.UnitPercent, txcssscalar.UnitHeight) + ")"},
 		},
 		{
 			name: "offset x preserves y",
 			css:  "offset-y: 10%; offset-x: 5;",
-			want: map[string]string{"offset": "Offset(" + scalar(5, UnitCells, UnitWidth) + "," + scalar(10, UnitPercent, UnitHeight) + ")"},
+			want: map[string]string{"offset": "Offset(" + scalar(5, txcssscalar.UnitCells, txcssscalar.UnitWidth) + "," + scalar(10, txcssscalar.UnitPercent, txcssscalar.UnitHeight) + ")"},
 		},
 		{
 			name: "position",
@@ -1028,17 +1037,17 @@ func TestStylesBuilderDeclarations(t *testing.T) {
 		{
 			name: "grid rows",
 			css:  "grid-rows: 1fr 2fr;",
-			want: map[string]string{"grid_rows": "Scalars[" + scalar(1, UnitFraction, UnitHeight) + ";" + scalar(2, UnitFraction, UnitHeight) + "]"},
+			want: map[string]string{"grid_rows": "Scalars[" + scalar(1, txcssscalar.UnitFraction, txcssscalar.UnitHeight) + ";" + scalar(2, txcssscalar.UnitFraction, txcssscalar.UnitHeight) + "]"},
 		},
 		{
 			name: "grid columns",
 			css:  "grid-columns: 10 50%;",
-			want: map[string]string{"grid_columns": "Scalars[" + scalar(10, UnitCells, UnitWidth) + ";" + scalar(50, UnitPercent, UnitWidth) + "]"},
+			want: map[string]string{"grid_columns": "Scalars[" + scalar(10, txcssscalar.UnitCells, txcssscalar.UnitWidth) + ";" + scalar(50, txcssscalar.UnitPercent, txcssscalar.UnitWidth) + "]"},
 		},
 		{
 			name: "grid rows auto",
 			css:  "grid-rows: auto;",
-			want: map[string]string{"grid_rows": "Scalars[" + scalar(1, UnitAuto, UnitAuto) + "]"},
+			want: map[string]string{"grid_rows": "Scalars[" + scalar(1, txcssscalar.UnitAuto, txcssscalar.UnitAuto) + "]"},
 		},
 		{
 			name: "grid gutter horizontal",
@@ -1145,10 +1154,10 @@ func TestStylesBuilderDeclarations(t *testing.T) {
 			name: "important border distributes",
 			css:  "border: solid red !important;",
 			want: map[string]string{
-				"border_top":    edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_right":  edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_bottom": edge(EdgeTypeSolid, color(255, 0, 0)),
-				"border_left":   edge(EdgeTypeSolid, color(255, 0, 0)),
+				"border_top":    edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_right":  edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_bottom": edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
+				"border_left":   edge(txcsstypes.EdgeTypeSolid, color(255, 0, 0)),
 			},
 			important: []string{"border_top", "border_right", "border_bottom", "border_left"},
 		},
@@ -1310,11 +1319,11 @@ func TestStylesBuilderErrors(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := ParseDeclarations(testCase.css, CSSLocation{Path: "test.tcss"})
+			_, err := txcss.ParseDeclarations(testCase.css, txcsstypes.CSSLocation{Path: "test.tcss"})
 			if err == nil {
 				t.Fatalf("ParseDeclarations(%q) expected error", testCase.css)
 			}
-			var declErr *DeclarationError
+			var declErr *txcsserrors.DeclarationError
 			if !errors.As(err, &declErr) {
 				t.Fatalf("error = %T (%v), want *DeclarationError", err, err)
 			}
@@ -1324,12 +1333,12 @@ func TestStylesBuilderErrors(t *testing.T) {
 			if declErr.Error() != testCase.wantMessage {
 				t.Errorf("error message = %q, want %q", declErr.Error(), testCase.wantMessage)
 			}
-			_, isHelp := declErr.Message.(*HelpText)
+			_, isHelp := declErr.Message.(*txcss.HelpText)
 			if isHelp != testCase.wantHelp {
 				t.Errorf("message help type = %v (%T), want %v", isHelp, declErr.Message, testCase.wantHelp)
 			}
 			if testCase.wantTokenName != "" || testCase.wantTokenVal != "" {
-				token := cssErrorToken(declErr.Token)
+				token := txcss.CssErrorToken(declErr.Token)
 				if testCase.wantTokenName != "" && token.Name != testCase.wantTokenName {
 					t.Errorf("error token name = %q, want %q", token.Name, testCase.wantTokenName)
 				}
@@ -1343,11 +1352,11 @@ func TestStylesBuilderErrors(t *testing.T) {
 
 func TestStylesBuilderTokenErrors(t *testing.T) {
 	withRealStylesBuilder(t)
-	_, err := ParseDeclarations("color red;", CSSLocation{Path: "test.tcss"})
+	_, err := txcss.ParseDeclarations("color red;", txcsstypes.CSSLocation{Path: "test.tcss"})
 	if err == nil {
 		t.Fatal("expected a TokenError")
 	}
-	if !IsTokenError(err) {
+	if !txcsstokenizer.IsTokenError(err) {
 		t.Fatalf("error = %T (%v), want TokenError", err, err)
 	}
 	if !strings.Contains(err.Error(), "Expected rule declaration") {
@@ -1359,11 +1368,11 @@ func TestStylesBuilderInitialFollowedByPartial(t *testing.T) {
 	withRealStylesBuilder(t)
 	// After margin: initial, the rule value is nil; a partial margin update
 	// fails to unpack it, exactly as Python's list(None) does.
-	_, err := ParseDeclarations("margin: initial; margin-top: 2;", CSSLocation{Path: "test.tcss"})
+	_, err := txcss.ParseDeclarations("margin: initial; margin-top: 2;", txcsstypes.CSSLocation{Path: "test.tcss"})
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	var declErr *DeclarationError
+	var declErr *txcsserrors.DeclarationError
 	if !errors.As(err, &declErr) {
 		t.Fatalf("error = %T, want *DeclarationError", err)
 	}
@@ -1390,9 +1399,9 @@ type sheetTestNode struct {
 	parent   *sheetTestNode
 	children []*sheetTestNode
 
-	base   *Styles
-	inline *Styles
-	styles *RenderStyles
+	base   *txcss.Styles
+	inline *txcss.Styles
+	styles *txcss.RenderStyles
 
 	flags     StylesheetPseudoFlags
 	notified  int
@@ -1419,7 +1428,7 @@ type sheetTestNode struct {
 	corner     *sheetTestNode
 
 	componentClasses []string
-	componentStyles  map[string]*RenderStyles
+	componentStyles  map[string]*txcss.RenderStyles
 	componentFactory func(component string) any
 
 	animator      StylesheetAnimator
@@ -1433,9 +1442,9 @@ func newSheetTestNode(id string, classes ...string) *sheetTestNode {
 		types:   []string{"Widget"},
 		pseudo:  map[string]struct{}{},
 	}
-	node.base = NewStyles()
-	node.inline = NewStyles()
-	node.styles = NewRenderStyles(node, node.base, node.inline)
+	node.base = txcss.NewStyles()
+	node.inline = txcss.NewStyles()
+	node.styles = txcss.NewRenderStyles(node, node.base, node.inline)
 	return node
 }
 
@@ -1487,8 +1496,8 @@ func (n *sheetTestNode) HasPseudoClasses(pseudoClasses map[string]struct{}) bool
 	return true
 }
 
-func (n *sheetTestNode) CSSPathNodes() []SelectorNode {
-	var chain []SelectorNode
+func (n *sheetTestNode) CSSPathNodes() []txcss.SelectorNode {
+	var chain []txcss.SelectorNode
 	for current := n; current != nil; current = current.parent {
 		chain = append(chain, current)
 	}
@@ -1536,8 +1545,8 @@ func (n *sheetTestNode) QueryChildren(deep bool) []any {
 
 func (n *sheetTestNode) IsWidget() bool { return true }
 
-func (n *sheetTestNode) Styles() *RenderStyles { return n.styles }
-func (n *sheetTestNode) InlineStyles() *Styles { return n.inline }
+func (n *sheetTestNode) Styles() *txcss.RenderStyles { return n.styles }
+func (n *sheetTestNode) InlineStyles() *txcss.Styles { return n.inline }
 
 func (n *sheetTestNode) Classes() []string {
 	return append([]string(nil), n.classes...)
@@ -1649,7 +1658,7 @@ func (n *sheetTestNode) GetComponentClasses() []string {
 	return append([]string(nil), n.componentClasses...)
 }
 
-func (n *sheetTestNode) ComponentStyles() map[string]*RenderStyles {
+func (n *sheetTestNode) ComponentStyles() map[string]*txcss.RenderStyles {
 	return n.componentStyles
 }
 
@@ -1667,7 +1676,7 @@ func (n *sheetTestNode) StylesheetAnimator() StylesheetAnimator {
 	return n.animator
 }
 
-func (n *sheetTestNode) BindStyleAnimator(target *RenderStyles) BoundAnimator {
+func (n *sheetTestNode) BindStyleAnimator(target *txcss.RenderStyles) txcss.BoundAnimator {
 	if n.boundAnimator == nil {
 		return nil
 	}
@@ -1708,7 +1717,7 @@ func (a *qTestApp) Prune(nodes []any, parent any) error {
 type sheetTestAnimateCall struct {
 	key     string
 	value   any
-	options AnimateOptions
+	options txcss.AnimateOptions
 }
 
 type sheetTestAnimator struct {
@@ -1716,12 +1725,12 @@ type sheetTestAnimator struct {
 	calls         []sheetTestAnimateCall
 }
 
-func (a *sheetTestAnimator) IsBeingAnimated(target *Styles, key string) bool {
+func (a *sheetTestAnimator) IsBeingAnimated(target *txcss.Styles, key string) bool {
 	return a.beingAnimated[key]
 }
 
-func (a *sheetTestAnimator) Animate(target *Styles, key string, value any, options ...AnimateOption) {
-	config := DefaultAnimateOptions()
+func (a *sheetTestAnimator) Animate(target *txcss.Styles, key string, value any, options ...txcss.AnimateOption) {
+	config := txcss.DefaultAnimateOptions()
 	for _, option := range options {
 		if option != nil {
 			option(&config)
@@ -1731,17 +1740,17 @@ func (a *sheetTestAnimator) Animate(target *Styles, key string, value any, optio
 }
 
 type sheetTestBoundAnimator struct {
-	target *RenderStyles
+	target *txcss.RenderStyles
 	calls  []sheetTestAnimateCall
 }
 
-func (a *sheetTestBoundAnimator) Animate(attribute string, value any, options AnimateOptions) {
+func (a *sheetTestBoundAnimator) Animate(attribute string, value any, options txcss.AnimateOptions) {
 	a.calls = append(a.calls, sheetTestAnimateCall{key: attribute, value: value, options: options})
 }
 
-func mustParseSelectorSets(t *testing.T, selector string) []SelectorSet {
+func mustParseSelectorSets(t *testing.T, selector string) []txcss.SelectorSet {
 	t.Helper()
-	sets, err := ParseSelectors(selector)
+	sets, err := txcss.ParseSelectors(selector)
 	if err != nil {
 		t.Fatalf("ParseSelectors(%q): %v", selector, err)
 	}
@@ -1828,7 +1837,7 @@ func TestCSSMatchSelectors(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		sets := mustParseSelectorSets(t, testCase.selector)
-		got := Match(sets, testCase.node)
+		got := txcss.Match(sets, testCase.node)
 		if got != testCase.want {
 			t.Errorf("Match(%q, %s) = %v, want %v", testCase.selector, testCase.node.id, got, testCase.want)
 		}
@@ -1836,7 +1845,7 @@ func TestCSSMatchSelectors(t *testing.T) {
 		path := testCase.node.CSSPathNodes()
 		wantPath := false
 		for _, set := range sets {
-			if CheckSelectors(set.Selectors, path) {
+			if txcss.CheckSelectors(set.Selectors, path) {
 				wantPath = true
 				break
 			}
@@ -1845,7 +1854,7 @@ func TestCSSMatchSelectors(t *testing.T) {
 			t.Errorf("CheckSelectors(%q) = %v, Match = %v", testCase.selector, wantPath, got)
 		}
 	}
-	if CheckSelectors(nil, nil) {
+	if txcss.CheckSelectors(nil, nil) {
 		t.Errorf("CheckSelectors with empty path should be false")
 	}
 }
@@ -1870,7 +1879,7 @@ func TestStylesheetSourceManagement(t *testing.T) {
 		t.Fatalf("CSS() = (%q, %v)", cssText, err)
 	}
 
-	location := CSSLocation{Path: "a.tcss"}
+	location := txcsstypes.CSSLocation{Path: "a.tcss"}
 	css := ".a { color: red; }"
 	stylesheet.AddSource(css,
 		WithSourceReadFrom(location),
@@ -1965,7 +1974,7 @@ func TestStylesheetCopyAndVariables(t *testing.T) {
 	if len(rules) != 1 {
 		t.Fatalf("rules = %d", len(rules))
 	}
-	if got := rules[0].Styles.Color(); got != NewColor(255, 0, 0) {
+	if got := rules[0].Styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v, want red", got)
 	}
 
@@ -1982,7 +1991,7 @@ func TestStylesheetCopyAndVariables(t *testing.T) {
 		t.Fatalf("copied Parse error: %v", err)
 	}
 	copiedRules, _ = copied.Rules()
-	if len(copiedRules) != 1 || copiedRules[0].Styles.Color() != NewColor(255, 0, 0) {
+	if len(copiedRules) != 1 || copiedRules[0].Styles.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("copied parsed rules = %v", copiedRules)
 	}
 	// Variables are copied, not shared.
@@ -1990,16 +1999,16 @@ func TestStylesheetCopyAndVariables(t *testing.T) {
 	if err := copied.Reparse(); err != nil {
 		t.Fatalf("copied Reparse error: %v", err)
 	}
-	if got := copiedRules[0].Styles.Color(); got != NewColor(255, 0, 0) {
+	if got := copiedRules[0].Styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		// Note: copiedRules points at the old slice; fetch new rules.
 		_ = got
 	}
 	copiedRules, _ = copied.Rules()
-	if got := copiedRules[0].Styles.Color(); got != NewColor(0, 0, 255) {
+	if got := copiedRules[0].Styles.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("copied reparsed color = %v, want blue", got)
 	}
 	originalRules, _ := stylesheet.Rules()
-	if got := originalRules[0].Styles.Color(); got != NewColor(255, 0, 0) {
+	if got := originalRules[0].Styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("original color changed to %v", got)
 	}
 
@@ -2009,7 +2018,7 @@ func TestStylesheetCopyAndVariables(t *testing.T) {
 		t.Fatalf("Reparse error: %v", err)
 	}
 	originalRules, _ = stylesheet.Rules()
-	if got := originalRules[0].Styles.Color(); got != NewColor(0, 128, 0) {
+	if got := originalRules[0].Styles.Color(); got != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("original reparsed color = %v, want green", got)
 	}
 
@@ -2017,11 +2026,11 @@ func TestStylesheetCopyAndVariables(t *testing.T) {
 	stylesheet.SetVariables(map[string]string{})
 	if err := stylesheet.Reparse(); err == nil {
 		t.Fatal("Reparse with missing variable should fail")
-	} else if !IsTokenError(err) {
+	} else if !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("Reparse error = %T (%v), want TokenError", err, err)
 	}
 	originalRules, _ = stylesheet.Rules()
-	if got := originalRules[0].Styles.Color(); got != NewColor(0, 128, 0) {
+	if got := originalRules[0].Styles.Color(); got != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("rules changed after failed Reparse: %v", got)
 	}
 }
@@ -2053,7 +2062,7 @@ func TestStylesheetReadFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, ok := stylesheet.Source[CSSLocation{Path: absolute, Variable: ""}]
+	source, ok := stylesheet.Source[txcsstypes.CSSLocation{Path: absolute, Variable: ""}]
 	if !ok {
 		t.Fatalf("source keys = %v, want %q", stylesheet.Source, absolute)
 	}
@@ -2068,7 +2077,7 @@ func TestStylesheetReadFiles(t *testing.T) {
 	if err != nil || len(rules) != 1 {
 		t.Fatalf("Rules() = (%v, %v)", rules, err)
 	}
-	if got := rules[0].Styles.Color(); got != NewColor(255, 0, 0) {
+	if got := rules[0].Styles.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v", got)
 	}
 
@@ -2091,7 +2100,7 @@ func TestStylesheetReadFiles(t *testing.T) {
 	if err == nil {
 		t.Fatal("Read missing file should fail")
 	}
-	var stylesheetErr *StylesheetError
+	var stylesheetErr *txcsserrors.StylesheetError
 	if !errors.As(err, &stylesheetErr) {
 		t.Errorf("missing file error = %T, want *StylesheetError", err)
 	}
@@ -2120,7 +2129,7 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 	withRealStylesBuilder(t)
 
 	stylesheet := NewStylesheet()
-	stylesheet.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "test.tcss"}))
+	stylesheet.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "test.tcss"}))
 	err := stylesheet.Parse()
 	if err == nil {
 		t.Fatal("Parse should fail")
@@ -2142,7 +2151,7 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 	if len(entries) != 1 {
 		t.Fatalf("Errors() len = %d", len(entries))
 	}
-	help, ok := entries[0].Message.(*HelpText)
+	help, ok := entries[0].Message.(*txcss.HelpText)
 	if !ok {
 		t.Fatalf("error message = %T, want *HelpText", entries[0].Message)
 	}
@@ -2167,12 +2176,12 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 			t.Errorf("PlainText missing %q:\n%s", expected, plain)
 		}
 	}
-	rendered := parseError.Errors.Render(nil, rich.ConsoleOptions{})
+	rendered := parseError.Errors.Render(nil, richgeometry.ConsoleOptions{})
 	renderedText := segmentsPlainText(rendered)
 	if !strings.Contains(renderedText, "CSS parsing failed:") || !strings.Contains(renderedText, "bad-prop") {
 		t.Errorf("Render text = %q", renderedText)
 	}
-	if parseError.Render(nil, rich.ConsoleOptions{}) == nil {
+	if parseError.Render(nil, richgeometry.ConsoleOptions{}) == nil {
 		t.Errorf("StylesheetParseError.Render returned nil")
 	}
 
@@ -2187,7 +2196,7 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 
 	// Multiple errors in one rule set.
 	multi := NewStylesheet()
-	multi.AddSource("* { display: nope; color: nope; }", WithSourceReadFrom(CSSLocation{Path: "multi.tcss"}))
+	multi.AddSource("* { display: nope; color: nope; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "multi.tcss"}))
 	err = multi.Parse()
 	if !errors.As(err, &parseError) {
 		t.Fatalf("multi error = %T, want StylesheetParseError", err)
@@ -2204,8 +2213,8 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 
 	// Invalid CSS is skipped, allowing later sources to parse on retry.
 	recovery := NewStylesheet()
-	recovery.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(CSSLocation{Path: "bad.tcss"}))
-	recovery.AddSource("* { color: red; }", WithSourceReadFrom(CSSLocation{Path: "good.tcss"}))
+	recovery.AddSource("* { bad-prop: 1; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "bad.tcss"}))
+	recovery.AddSource("* { color: red; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "good.tcss"}))
 	if err = recovery.Parse(); err == nil {
 		t.Fatal("first recovery parse should fail")
 	}
@@ -2213,18 +2222,18 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second recovery parse error: %v", err)
 	}
-	if len(rules) != 1 || rules[0].Styles.Color() != NewColor(255, 0, 0) {
+	if len(rules) != 1 || rules[0].Styles.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("recovery rules = %v", rules)
 	}
 
 	// Token errors propagate rather than being wrapped in StylesheetParseError.
 	tokenSheet := NewStylesheet()
-	tokenSheet.AddSource("* { color: (); }", WithSourceReadFrom(CSSLocation{Path: "token.tcss"}))
+	tokenSheet.AddSource("* { color: (); }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "token.tcss"}))
 	err = tokenSheet.Parse()
 	if err == nil {
 		t.Fatal("token parse should fail")
 	}
-	if !IsTokenError(err) {
+	if !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("token error = %T (%v), want TokenError", err, err)
 	}
 	var notParseError *StylesheetParseError
@@ -2234,21 +2243,21 @@ func TestStylesheetParseErrorsAndRecovery(t *testing.T) {
 
 	// Unresolved variables are TokenErrors.
 	variableSheet := NewStylesheet()
-	variableSheet.AddSource("* { color: $missing; }", WithSourceReadFrom(CSSLocation{Path: "vars.tcss"}))
+	variableSheet.AddSource("* { color: $missing; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "vars.tcss"}))
 	err = variableSheet.Parse()
-	if err == nil || !IsTokenError(err) {
+	if err == nil || !txcsstokenizer.IsTokenError(err) {
 		t.Errorf("missing variable error = %T (%v), want TokenError", err, err)
 	}
 }
 
 func TestStylesheetErrorsDeduplicationAndZero(t *testing.T) {
-	token := Token{Name: "token", Value: "x", Location: [2]int{0, 0}, Code: "x { bad: x; }"}
-	ruleSet := RuleSet{Errors: []RuleError{
+	token := txcsstokenizer.Token{Name: "token", Value: "x", Location: [2]int{0, 0}, Code: "x { bad: x; }"}
+	ruleSet := txcss.RuleSet{Errors: []txcss.RuleError{
 		{Token: token, Message: "same"},
 		{Token: token, Message: "same"},
 		{Token: token, Message: "other"},
 	}}
-	errs := NewStylesheetErrors([]RuleSet{ruleSet})
+	errs := NewStylesheetErrors([]txcss.RuleSet{ruleSet})
 	if errs.ErrorCount() != 2 {
 		t.Errorf("ErrorCount = %d, want 2", errs.ErrorCount())
 	}
@@ -2265,7 +2274,7 @@ func TestStylesheetErrorsDeduplicationAndZero(t *testing.T) {
 	if got := empty.PlainText(); !strings.Contains(got, "0 errors found in stylesheet") {
 		t.Errorf("empty PlainText = %q", got)
 	}
-	if errs.Render(nil, rich.ConsoleOptions{}) == nil {
+	if errs.Render(nil, richgeometry.ConsoleOptions{}) == nil {
 		t.Errorf("Render returned nil")
 	}
 	if got := errs.String(); got != errs.PlainText() {
@@ -2337,7 +2346,7 @@ func TestStylesheetParseStyle(t *testing.T) {
 func TestStylesheetReparseInvalidCssFlag(t *testing.T) {
 	withRealStylesBuilder(t)
 	stylesheet := NewStylesheet(WithStylesheetVariables(map[string]string{"accent": "red"}))
-	stylesheet.AddSource("* { color: $accent; }", WithSourceReadFrom(CSSLocation{Path: "a.tcss"}))
+	stylesheet.AddSource("* { color: $accent; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "a.tcss"}))
 	if err := stylesheet.Parse(); err != nil {
 		t.Fatal(err)
 	}
@@ -2367,7 +2376,7 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node); err != nil {
 		t.Fatalf("Apply error: %v", err)
 	}
-	if got := node.base.Color(); got != NewColor(255, 0, 0) {
+	if got := node.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v, want red", got)
 	}
 	if node.notified != 1 {
@@ -2380,10 +2389,10 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node2); err != nil {
 		t.Fatal(err)
 	}
-	if got := node2.base.Margin(); got != (Spacing{}) {
+	if got := node2.base.Margin(); got != (txgeom.Spacing{}) {
 		t.Errorf("margin = %v, want zero", got)
 	}
-	if got := node2.base.BoxSizing(); got != BoxSizingBorderBox {
+	if got := node2.base.BoxSizing(); got != txcsstypes.BoxSizingBorderBox {
 		t.Errorf("box sizing = %q", got)
 	}
 
@@ -2393,10 +2402,10 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node3); err != nil {
 		t.Fatal(err)
 	}
-	if got := node3.base.Background(); got != NewColor(0, 0, 255) {
+	if got := node3.base.Background(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("background = %v, want blue", got)
 	}
-	if got := node3.base.Color(); got != NewColor(0, 255, 0) {
+	if got := node3.base.Color(); got != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("color = %v, want lime", got)
 	}
 
@@ -2406,7 +2415,7 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node4); err != nil {
 		t.Fatal(err)
 	}
-	if got := node4.base.Color(); got != NewColor(255, 0, 0) {
+	if got := node4.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v, want red", got)
 	}
 
@@ -2416,7 +2425,7 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node5); err != nil {
 		t.Fatal(err)
 	}
-	if got := node5.base.Color(); got != NewColor(0, 0, 255) {
+	if got := node5.base.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("color = %v, want blue", got)
 	}
 
@@ -2426,10 +2435,10 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node6); err != nil {
 		t.Fatal(err)
 	}
-	if got := node6.base.Color(); got != NewColor(0, 0, 255) {
+	if got := node6.base.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("color = %v, want blue", got)
 	}
-	if got := node6.base.Background(); got != NewColor(0, 255, 0) {
+	if got := node6.base.Background(); got != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("background = %v, want lime", got)
 	}
 
@@ -2439,10 +2448,10 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 	if err := stylesheet.Apply(node7); err != nil {
 		t.Fatal(err)
 	}
-	if got := node7.base.Background(); got != NewColor(0, 0, 255) {
+	if got := node7.base.Background(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("background = %v, want blue", got)
 	}
-	if got := node7.base.Color(); got != NewColor(0, 255, 0) {
+	if got := node7.base.Color(); got != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("color = %v, want lime", got)
 	}
 
@@ -2460,9 +2469,9 @@ func TestStylesheetApplySpecificity(t *testing.T) {
 func TestStylesheetApplyUserVsDefaultCss(t *testing.T) {
 	withRealStylesBuilder(t)
 	stylesheet := NewStylesheet()
-	stylesheet.AddSource(".a { color: red; tint: yellow; }", WithSourceReadFrom(CSSLocation{Path: "user.tcss"}))
+	stylesheet.AddSource(".a { color: red; tint: yellow; }", WithSourceReadFrom(txcsstypes.CSSLocation{Path: "user.tcss"}))
 	stylesheet.AddSource(".a { color: blue !important; background: lime; }",
-		WithSourceReadFrom(CSSLocation{Path: "widget.py:MyWidget"}),
+		WithSourceReadFrom(txcsstypes.CSSLocation{Path: "widget.py:MyWidget"}),
 		WithSourceIsDefaultCSS(true),
 	)
 	if err := stylesheet.Parse(); err != nil {
@@ -2472,13 +2481,13 @@ func TestStylesheetApplyUserVsDefaultCss(t *testing.T) {
 	if err := stylesheet.Apply(node); err != nil {
 		t.Fatal(err)
 	}
-	if got := node.base.Color(); got != NewColor(255, 0, 0) {
+	if got := node.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v, want red (user CSS overrides widget DEFAULT_CSS)", got)
 	}
-	if got := node.base.Background(); got != NewColor(0, 255, 0) {
+	if got := node.base.Background(); got != txcolor.NewColor(0, 255, 0) {
 		t.Errorf("background = %v, want lime", got)
 	}
-	if got := node.base.Tint(); got != NewColor(255, 255, 0) {
+	if got := node.base.Tint(); got != txcolor.NewColor(255, 255, 0) {
 		t.Errorf("tint = %v, want yellow", got)
 	}
 }
@@ -2488,7 +2497,7 @@ func TestStylesheetApplyInitialValues(t *testing.T) {
 
 	// A user rule set to initial clears the rule.
 	node := newSheetTestNode("n")
-	node.base.SetRule("color", NewColor(1, 2, 3))
+	node.base.SetRule("color", txcolor.NewColor(1, 2, 3))
 	stylesheet := mustParseStylesheet(t, "* { color: initial; }")
 	if err := stylesheet.Apply(node); err != nil {
 		t.Fatal(err)
@@ -2496,14 +2505,14 @@ func TestStylesheetApplyInitialValues(t *testing.T) {
 	if node.base.HasRule("color") {
 		t.Errorf("color rule should have been cleared, rules = %v", node.base.Rules)
 	}
-	if got := node.base.Color(); got != NewColor(255, 255, 255) {
+	if got := node.base.Color(); got != txcolor.NewColor(255, 255, 255) {
 		t.Errorf("color = %v, want default white", got)
 	}
 
 	// Default CSS set to initial applies the default value.
 	defaultSheet := NewStylesheet()
 	defaultSheet.AddSource("* { color: initial; display: initial; margin: initial; }",
-		WithSourceReadFrom(CSSLocation{Path: "defaults"}),
+		WithSourceReadFrom(txcsstypes.CSSLocation{Path: "defaults"}),
 		WithSourceIsDefaultCSS(true),
 	)
 	if err := defaultSheet.Parse(); err != nil {
@@ -2513,16 +2522,16 @@ func TestStylesheetApplyInitialValues(t *testing.T) {
 	if err := defaultSheet.Apply(node2); err != nil {
 		t.Fatal(err)
 	}
-	if got := node2.base.Color(); got != NewColor(255, 255, 255) {
+	if got := node2.base.Color(); got != txcolor.NewColor(255, 255, 255) {
 		t.Errorf("default initial color = %v", got)
 	}
-	if got := node2.base.GetRule("color"); got != any(NewColor(255, 255, 255)) {
+	if got := node2.base.GetRule("color"); got != any(txcolor.NewColor(255, 255, 255)) {
 		t.Errorf("default initial color rule = %#v", got)
 	}
-	if got := node2.base.Display(); got != DisplayBlock {
+	if got := node2.base.Display(); got != txcsstypes.DisplayBlock {
 		t.Errorf("default initial display = %v", got)
 	}
-	if got := node2.base.Margin(); got != (Spacing{}) {
+	if got := node2.base.Margin(); got != (txgeom.Spacing{}) {
 		t.Errorf("default initial margin = %v", got)
 	}
 
@@ -2565,7 +2574,7 @@ func TestStylesheetApplyPseudoFlagsAndMatching(t *testing.T) {
 	if err := stylesheet.Apply(hoverNode); err != nil {
 		t.Fatal(err)
 	}
-	if got := hoverNode.base.Color(); got != NewColor(255, 0, 0) {
+	if got := hoverNode.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("hover color = %v, want red", got)
 	}
 
@@ -2600,7 +2609,7 @@ func TestStylesheetApplyCache(t *testing.T) {
 	if len(cache) != 1 {
 		t.Errorf("cache len after second = %d, want 1", len(cache))
 	}
-	if node1.base.Color() != NewColor(255, 0, 0) || node2.base.Color() != NewColor(255, 0, 0) {
+	if node1.base.Color() != txcolor.NewColor(255, 0, 0) || node2.base.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("cached colors = %v, %v", node1.base.Color(), node2.base.Color())
 	}
 
@@ -2618,7 +2627,7 @@ func TestStylesheetApplyCache(t *testing.T) {
 	if len(idCache) != 2 {
 		t.Errorf("id cache len = %d, want 2", len(idCache))
 	}
-	if idNodeA.base.Background() != NewColor(0, 0, 255) || idNodeB.base.Background() != NewColor(0, 0, 255) {
+	if idNodeA.base.Background() != txcolor.NewColor(0, 0, 255) || idNodeB.base.Background() != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("backgrounds = %v, %v", idNodeA.base.Background(), idNodeB.base.Background())
 	}
 
@@ -2655,7 +2664,7 @@ func TestStylesheetApplyComponentClasses(t *testing.T) {
 	stylesheet := mustParseStylesheet(t, ".foo { color: red; }")
 	parent := newSheetTestNode("parent")
 	parent.componentClasses = []string{"foo"}
-	parent.componentStyles = map[string]*RenderStyles{}
+	parent.componentStyles = map[string]*txcss.RenderStyles{}
 	parent.componentFactory = func(component string) any {
 		virtual := newSheetTestNode("", component)
 		virtual.parent = parent
@@ -2668,7 +2677,7 @@ func TestStylesheetApplyComponentClasses(t *testing.T) {
 	if !ok || componentStyles == nil {
 		t.Fatalf("componentStyles = %v", parent.componentStyles)
 	}
-	if got := componentStyles.Base().Color(); got != NewColor(255, 0, 0) {
+	if got := componentStyles.Base().Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("component color = %v, want red", got)
 	}
 	if len(parent.refreshed) != 1 || parent.refreshed[0] != (sheetTestRefresh{layout: false, repaint: true}) {
@@ -2693,12 +2702,12 @@ func TestStylesheetReplaceRules(t *testing.T) {
 
 	// Non-animated replacement clears old rules and sets new ones.
 	node := newSheetTestNode("n")
-	node.base.SetRule("color", NewColor(255, 0, 0))
-	node.base.SetRule("margin", Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1})
-	if err := stylesheet.ReplaceRules(node, RulesMap{"color": NewColor(0, 0, 255)}); err != nil {
+	node.base.SetRule("color", txcolor.NewColor(255, 0, 0))
+	node.base.SetRule("margin", txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1})
+	if err := stylesheet.ReplaceRules(node, txcss.RulesMap{"color": txcolor.NewColor(0, 0, 255)}); err != nil {
 		t.Fatalf("ReplaceRules error: %v", err)
 	}
-	if got := node.base.Color(); got != NewColor(0, 0, 255) {
+	if got := node.base.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("color = %v, want blue", got)
 	}
 	if node.base.HasRule("margin") {
@@ -2710,8 +2719,8 @@ func TestStylesheetReplaceRules(t *testing.T) {
 
 	// Animated replacement with no changes returns early without notifying.
 	node2 := newSheetTestNode("n2")
-	node2.base.SetRule("color", NewColor(255, 0, 0))
-	if err := stylesheet.ReplaceRules(node2, RulesMap{"color": NewColor(255, 0, 0)}, true); err != nil {
+	node2.base.SetRule("color", txcolor.NewColor(255, 0, 0))
+	if err := stylesheet.ReplaceRules(node2, txcss.RulesMap{"color": txcolor.NewColor(255, 0, 0)}, true); err != nil {
 		t.Fatalf("ReplaceRules animate error: %v", err)
 	}
 	if node2.notified != 0 {
@@ -2719,13 +2728,13 @@ func TestStylesheetReplaceRules(t *testing.T) {
 	}
 
 	// Animated replacement uses the node's StylesheetAnimator.
-	transitions := NewTransitions()
-	transitions.Set("color", NewTransition(1.0, "linear", 0.0))
+	transitions := txcss.NewTransitions()
+	transitions.Set("color", txcss.NewTransition(1.0, "linear", 0.0))
 	node3 := newSheetTestNode("n3")
-	node3.base.SetRule("color", NewColor(255, 0, 0))
+	node3.base.SetRule("color", txcolor.NewColor(255, 0, 0))
 	animator := &sheetTestAnimator{}
 	node3.animator = animator
-	rules := RulesMap{"color": NewColor(0, 0, 255), "transitions": transitions}
+	rules := txcss.RulesMap{"color": txcolor.NewColor(0, 0, 255), "transitions": transitions}
 	if err := stylesheet.ReplaceRules(node3, rules, true); err != nil {
 		t.Fatalf("ReplaceRules animated error: %v", err)
 	}
@@ -2733,17 +2742,17 @@ func TestStylesheetReplaceRules(t *testing.T) {
 		t.Fatalf("animator calls = %d, want 1", len(animator.calls))
 	}
 	call := animator.calls[0]
-	if call.key != "color" || call.value != any(NewColor(0, 0, 255)) {
+	if call.key != "color" || call.value != any(txcolor.NewColor(0, 0, 255)) {
 		t.Errorf("animation call = %+v", call)
 	}
-	if !call.options.HasFinalValue || call.options.FinalValue != any(NewColor(0, 0, 255)) {
+	if !call.options.HasFinalValue || call.options.FinalValue != any(txcolor.NewColor(0, 0, 255)) {
 		t.Errorf("animation final value = %#v", call.options)
 	}
 	if call.options.Duration == nil || *call.options.Duration != 1.0 || call.options.Delay != 0 || call.options.Easing != "linear" {
 		t.Errorf("animation options = %+v", call.options)
 	}
 	// The animated attribute itself is not assigned directly.
-	if got := node3.base.Color(); got != NewColor(255, 0, 0) {
+	if got := node3.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("base color = %v, want unchanged red while animating", got)
 	}
 	if node3.notified != 1 {
@@ -2753,7 +2762,7 @@ func TestStylesheetReplaceRules(t *testing.T) {
 	// Animated replacement falls back to RenderStyles.Animate via the bound
 	// animator when no StylesheetAnimator is exposed.
 	node4 := newSheetTestNode("n4")
-	node4.base.SetRule("color", NewColor(255, 0, 0))
+	node4.base.SetRule("color", txcolor.NewColor(255, 0, 0))
 	bound := &sheetTestBoundAnimator{}
 	node4.boundAnimator = bound
 	if err := stylesheet.ReplaceRules(node4, rules, true); err != nil {
@@ -2762,7 +2771,7 @@ func TestStylesheetReplaceRules(t *testing.T) {
 	if len(bound.calls) != 1 {
 		t.Fatalf("bound animator calls = %d, want 1", len(bound.calls))
 	}
-	if bound.calls[0].key != "color" || bound.calls[0].value != any(NewColor(0, 0, 255)) {
+	if bound.calls[0].key != "color" || bound.calls[0].value != any(txcolor.NewColor(0, 0, 255)) {
 		t.Errorf("bound animation call = %+v", bound.calls[0])
 	}
 	if bound.calls[0].options.Duration == nil || *bound.calls[0].options.Duration != 1.0 {
@@ -2771,25 +2780,25 @@ func TestStylesheetReplaceRules(t *testing.T) {
 	if bound.target != node4.styles {
 		t.Errorf("bound animator target = %p, want %p", bound.target, node4.styles)
 	}
-	if got := node4.base.Color(); got != NewColor(255, 0, 0) {
+	if got := node4.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("base color = %v, want unchanged red while animating", got)
 	}
 
 	// Without an animator the attribute is assigned directly.
 	node5 := newSheetTestNode("n5")
-	node5.base.SetRule("color", NewColor(255, 0, 0))
+	node5.base.SetRule("color", txcolor.NewColor(255, 0, 0))
 	if err := stylesheet.ReplaceRules(node5, rules, true); err != nil {
 		t.Fatalf("ReplaceRules no animator error: %v", err)
 	}
-	if got := node5.base.Color(); got != NewColor(0, 0, 255) {
+	if got := node5.base.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("color without animator = %v, want blue", got)
 	}
 
 	// A node without styles returns a StyleTypeError.
-	if err := stylesheet.ReplaceRules(struct{}{}, RulesMap{}); err == nil {
+	if err := stylesheet.ReplaceRules(struct{}{}, txcss.RulesMap{}); err == nil {
 		t.Errorf("ReplaceRules without styles should fail")
 	} else {
-		var typeError *StyleTypeError
+		var typeError *txcsserrors.StyleTypeError
 		if !errors.As(err, &typeError) {
 			t.Errorf("error = %T, want *StyleTypeError", err)
 		}
@@ -2808,7 +2817,7 @@ func TestStylesheetUpdateAndScrollbars(t *testing.T) {
 		t.Fatalf("Update error: %v", err)
 	}
 	for _, node := range []*sheetTestNode{root, child, grandchild} {
-		if got := node.base.Color(); got != NewColor(255, 0, 0) {
+		if got := node.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 			t.Errorf("%s color = %v, want red", node.id, got)
 		}
 		if node.notified != 1 {
@@ -2841,16 +2850,16 @@ func TestStylesheetUpdateAndScrollbars(t *testing.T) {
 	if err := scrollSheet.UpdateNodes([]any{scrollable}); err != nil {
 		t.Fatalf("UpdateNodes error: %v", err)
 	}
-	if got := scrollable.base.Background(); got != NewColor(255, 255, 0) {
+	if got := scrollable.base.Background(); got != txcolor.NewColor(255, 255, 0) {
 		t.Errorf("scrollable background = %v, want yellow", got)
 	}
-	if got := vscroll.base.Color(); got != NewColor(255, 0, 0) {
+	if got := vscroll.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("vertical scrollbar color = %v, want red", got)
 	}
-	if got := hscroll.base.Color(); got != NewColor(0, 128, 0) {
+	if got := hscroll.base.Color(); got != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("horizontal scrollbar color = %v, want green", got)
 	}
-	if got := corner.base.Color(); got != NewColor(0, 0, 255) {
+	if got := corner.base.Color(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("corner color = %v, want blue", got)
 	}
 
@@ -3489,10 +3498,10 @@ func TestDOMQuerySetStyles(t *testing.T) {
 	if _, err := query.SetStyles("color: red; background: blue;"); err != nil {
 		t.Fatalf("SetStyles error: %v", err)
 	}
-	if got := sidebar.inline.Color(); got != NewColor(255, 0, 0) {
+	if got := sidebar.inline.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("inline color = %v, want red", got)
 	}
-	if got := sidebar.inline.Background(); got != NewColor(0, 0, 255) {
+	if got := sidebar.inline.Background(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("inline background = %v, want blue", got)
 	}
 	if sidebar.base.HasRule("color") || sidebar.base.HasRule("background") {
@@ -3506,17 +3515,17 @@ func TestDOMQuerySetStyles(t *testing.T) {
 	if _, err := query.SetStyles("", map[string]any{"color": "green"}); err != nil {
 		t.Fatalf("SetStyles update error: %v", err)
 	}
-	if got := sidebar.inline.Color(); got != NewColor(0, 128, 0) {
+	if got := sidebar.inline.Color(); got != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("inline color after update = %v, want green", got)
 	}
-	if got := sidebar.inline.Background(); got != NewColor(0, 0, 255) {
+	if got := sidebar.inline.Background(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("inline background should be preserved, got %v", got)
 	}
 
 	if _, err := query.UpdateStyles(map[string]any{"background": "red"}); err != nil {
 		t.Fatalf("UpdateStyles error: %v", err)
 	}
-	if got := sidebar.inline.Background(); got != NewColor(255, 0, 0) {
+	if got := sidebar.inline.Background(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("inline background after UpdateStyles = %v, want red", got)
 	}
 	if _, err := query.UpdateStyles(map[string]any{"not_a_rule": 1}); err == nil {
@@ -3528,7 +3537,7 @@ func TestDOMQuerySetStyles(t *testing.T) {
 	if err == nil {
 		t.Fatal("SetStyles invalid CSS should fail")
 	}
-	var declErr *DeclarationError
+	var declErr *txcsserrors.DeclarationError
 	if !errors.As(err, &declErr) {
 		t.Errorf("SetStyles error = %T, want *DeclarationError", err)
 	}
@@ -3542,7 +3551,7 @@ func TestDOMQuerySetStyles(t *testing.T) {
 	if err := querySetStyleProperty(struct{}{}, "color", "red"); err == nil {
 		t.Errorf("querySetStyleProperty without styles should fail")
 	} else {
-		var typeErr *StyleTypeError
+		var typeErr *txcsserrors.StyleTypeError
 		if !errors.As(err, &typeErr) {
 			t.Errorf("error = %T, want *StyleTypeError", err)
 		}
@@ -3666,7 +3675,7 @@ func TestDOMQueryRemove(t *testing.T) {
 	root2, _ := buildQueryTestTree()
 	root2.app = nil
 	app2 := &qTestApp{}
-	ctx := WithActiveApp(context.Background(), app2)
+	ctx := txappctx.WithActiveApp(context.Background(), app2)
 	query2 := newQuery(t, root2, WithQueryFilter("#helpbar"))
 	if err := query2.RemoveContext(ctx); err != nil {
 		t.Fatalf("RemoveContext error: %v", err)
@@ -3680,7 +3689,7 @@ func TestDOMQueryRemove(t *testing.T) {
 	if err := query2.RemoveContext(context.Background()); err == nil {
 		t.Errorf("RemoveContext without active app should fail")
 	} else {
-		var noApp *NoActiveAppError
+		var noApp *txappctx.NoActiveAppError
 		if !errors.As(err, &noApp) {
 			t.Errorf("RemoveContext error = %T, want *NoActiveAppError", err)
 		}
@@ -3802,23 +3811,23 @@ func TestCSSMatchReflectionFallbacks(t *testing.T) {
 	root := &matchReflectNode{id: "root", types: []string{"App", "Widget"}}
 	child := &matchReflectNode{id: "child", types: []string{"Widget"}, parent: root}
 	root.children = []*matchReflectNode{child}
-	if !Match(mustParseSelectorSets(t, "App > Widget"), child) {
+	if !txcss.Match(mustParseSelectorSets(t, "App > Widget"), child) {
 		t.Errorf("reflection CSSPathNodes match failed")
 	}
-	if Match(mustParseSelectorSets(t, "App > Widget"), root) {
+	if txcss.Match(mustParseSelectorSets(t, "App > Widget"), root) {
 		t.Errorf("root should not match App > Widget")
 	}
 
 	// Parent() returning a concrete pointer type is handled via reflection.
 	parentRoot := &matchParentNode{id: "root", types: []string{"App", "Widget"}}
 	parentChild := &matchParentNode{id: "child", types: []string{"Widget"}, parent: parentRoot}
-	if !Match(mustParseSelectorSets(t, "App > Widget"), parentChild) {
+	if !txcss.Match(mustParseSelectorSets(t, "App > Widget"), parentChild) {
 		t.Errorf("reflection Parent() match failed")
 	}
-	if !Match(mustParseSelectorSets(t, "App Widget"), parentChild) {
+	if !txcss.Match(mustParseSelectorSets(t, "App Widget"), parentChild) {
 		t.Errorf("reflection Parent() descendant match failed")
 	}
-	if got := cssNodeParent(parentChild); got != any(parentRoot) {
+	if got := txcss.CssNodeParent(parentChild); got != any(parentRoot) {
 		t.Errorf("cssNodeParent = %v", got)
 	}
 }
@@ -3835,47 +3844,47 @@ func (n matchNonComparableValue) CSSNodeID() string                         { re
 func (n matchNonComparableValue) HasPseudoClasses(map[string]struct{}) bool { return true }
 
 func TestCSSMatchPathFallbacks(t *testing.T) {
-	if got := cssPathNodes(nil); got != nil {
+	if got := txcss.CssPathNodes(nil); got != nil {
 		t.Errorf("nil path = %v", got)
 	}
-	if got := cssPathNodes(struct{}{}); len(got) != 0 {
+	if got := txcss.CssPathNodes(struct{}{}); len(got) != 0 {
 		t.Errorf("struct path = %v", got)
 	}
 
 	root := &matchReflectNode{id: "root", types: []string{"App", "Widget"}}
 	child := &matchReflectNode{id: "child", types: []string{"Widget"}, parent: root}
 	provider := &matchPathAnyNode{path: []any{root, child}}
-	if got := cssPathNodes(provider); len(got) != 2 || got[1] != child {
+	if got := txcss.CssPathNodes(provider); len(got) != 2 || got[1] != child {
 		t.Errorf("CSSPathNodes []any = %v", got)
 	}
-	if !Match(mustParseSelectorSets(t, "App > Widget"), provider) {
+	if !txcss.Match(mustParseSelectorSets(t, "App > Widget"), provider) {
 		t.Errorf("CSSPathNodes []any provider should match App > Widget")
 	}
 	badProvider := &matchPathAnyNode{path: []any{root, "not a selector node"}}
-	if got := cssPathNodes(badProvider); got != nil {
+	if got := txcss.CssPathNodes(badProvider); got != nil {
 		t.Errorf("bad CSSPathNodes []any = %v", got)
 	}
-	if Match(mustParseSelectorSets(t, "App"), badProvider) {
+	if txcss.Match(mustParseSelectorSets(t, "App"), badProvider) {
 		t.Errorf("bad provider should not match")
 	}
-	if Match(mustParseSelectorSets(t, "App"), struct{}{}) {
+	if txcss.Match(mustParseSelectorSets(t, "App"), struct{}{}) {
 		t.Errorf("struct should not match")
 	}
 
-	if !selectorNodeSame(nil, nil) || selectorNodeSame(root, nil) || selectorNodeSame(nil, child) {
+	if !txcss.SelectorNodeSame(nil, nil) || txcss.SelectorNodeSame(root, nil) || txcss.SelectorNodeSame(nil, child) {
 		t.Errorf("selectorNodeSame nil handling failed")
 	}
-	if selectorNodeSame(root, child) {
+	if txcss.SelectorNodeSame(root, child) {
 		t.Errorf("selectorNodeSame different nodes should be false")
 	}
-	if !selectorNodeSame(root, root) {
+	if !txcss.SelectorNodeSame(root, root) {
 		t.Errorf("selectorNodeSame identical pointer should be true")
 	}
-	if selectorNodeSame(root, &matchParentNode{}) {
+	if txcss.SelectorNodeSame(root, &matchParentNode{}) {
 		t.Errorf("selectorNodeSame different types should be false")
 	}
 	nonComparable := matchNonComparableValue{values: []int{1}}
-	if selectorNodeSame(nonComparable, nonComparable) {
+	if txcss.SelectorNodeSame(nonComparable, nonComparable) {
 		t.Errorf("selectorNodeSame non-comparable value should be false")
 	}
 }
@@ -4114,13 +4123,13 @@ func (n *selectorFallbackNode) CSSNodeID() string { return n.inner.CSSNodeID() }
 func (n *selectorFallbackNode) HasPseudoClasses(pseudo map[string]struct{}) bool {
 	return n.inner.HasPseudoClasses(pseudo)
 }
-func (n *selectorFallbackNode) CSSPathNodes() []SelectorNode { return []SelectorNode{n} }
-func (n *selectorFallbackNode) ParentNode() any              { return nil }
-func (n *selectorFallbackNode) Classes() []string            { return n.inner.Classes() }
-func (n *selectorFallbackNode) CSSTypeName() string          { return "Widget" }
-func (n *selectorFallbackNode) Styles() *RenderStyles        { return n.inner.Styles() }
-func (n *selectorFallbackNode) InlineStyles() *Styles        { return n.inner.InlineStyles() }
-func (n *selectorFallbackNode) NotifyStyleUpdate()           { n.inner.NotifyStyleUpdate() }
+func (n *selectorFallbackNode) CSSPathNodes() []txcss.SelectorNode { return []txcss.SelectorNode{n} }
+func (n *selectorFallbackNode) ParentNode() any                    { return nil }
+func (n *selectorFallbackNode) Classes() []string                  { return n.inner.Classes() }
+func (n *selectorFallbackNode) CSSTypeName() string                { return "Widget" }
+func (n *selectorFallbackNode) Styles() *txcss.RenderStyles        { return n.inner.Styles() }
+func (n *selectorFallbackNode) InlineStyles() *txcss.Styles        { return n.inner.InlineStyles() }
+func (n *selectorFallbackNode) NotifyStyleUpdate()                 { n.inner.NotifyStyleUpdate() }
 func (n *selectorFallbackNode) SetPseudoStyleFlags(flags StylesheetPseudoFlags) {
 	n.inner.SetPseudoStyleFlags(flags)
 }
@@ -4138,13 +4147,13 @@ func TestStylesheetSelectorNameFallbacks(t *testing.T) {
 	if err := stylesheet.Apply(node, WithApplyCache(cache)); err != nil {
 		t.Fatalf("Apply error: %v", err)
 	}
-	if got := inner.base.Color(); got != NewColor(255, 0, 0) {
+	if got := inner.base.Color(); got != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("color = %v, want red", got)
 	}
-	if got := inner.base.Background(); got != NewColor(0, 0, 255) {
+	if got := inner.base.Background(); got != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("background = %v, want blue", got)
 	}
-	if got := inner.base.Margin(); got != (Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
+	if got := inner.base.Margin(); got != (txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
 		t.Errorf("margin = %v", got)
 	}
 	if len(cache) != 1 {
@@ -4153,18 +4162,18 @@ func TestStylesheetSelectorNameFallbacks(t *testing.T) {
 }
 
 type styleFieldNode struct {
-	Styles *RenderStyles
+	Styles *txcss.RenderStyles
 }
 
 type baseStylesMethodNode struct {
-	Base *Styles
+	Base *txcss.Styles
 }
 
-func (n *baseStylesMethodNode) BaseStyles() *Styles { return n.Base }
+func (n *baseStylesMethodNode) BaseStyles() *txcss.Styles { return n.Base }
 
 func TestStylesheetRenderStylesFallbacks(t *testing.T) {
-	base := NewStyles()
-	render := NewRenderStyles(nil, base, nil)
+	base := txcss.NewStyles()
+	render := txcss.NewRenderStyles(nil, base, nil)
 	fieldNode := &styleFieldNode{Styles: render}
 	gotRender, gotBase, ok := stylesheetNodeRenderStyles(fieldNode)
 	if !ok || gotRender != render || gotBase != base {
@@ -4175,7 +4184,7 @@ func TestStylesheetRenderStylesFallbacks(t *testing.T) {
 	if !ok || gotRender == nil || gotBase != base {
 		t.Errorf("BaseStyles lookup = (%v, %v, %v)", gotRender, gotBase, ok)
 	}
-	if _, _, ok := stylesheetNodeRenderStyles(&struct{ Base *Styles }{Base: base}); ok {
+	if _, _, ok := stylesheetNodeRenderStyles(&struct{ Base *txcss.Styles }{Base: base}); ok {
 		t.Errorf("unexpected lookup for unrelated struct")
 	}
 	if _, _, ok := stylesheetNodeRenderStyles(nil); ok {
@@ -4207,7 +4216,7 @@ func TestStylesheetWalkChildrenAndComponentFactory(t *testing.T) {
 	if err := stylesheet.Update(rootWalk); err != nil {
 		t.Fatalf("Update error: %v", err)
 	}
-	if rootInner.base.Color() != NewColor(255, 0, 0) || childInner.base.Color() != NewColor(255, 0, 0) {
+	if rootInner.base.Color() != txcolor.NewColor(255, 0, 0) || childInner.base.Color() != txcolor.NewColor(255, 0, 0) {
 		t.Errorf("walk update colors = %v, %v", rootInner.base.Color(), childInner.base.Color())
 	}
 
@@ -4225,13 +4234,13 @@ func TestStylesheetWalkChildrenAndComponentFactory(t *testing.T) {
 	componentSheet := mustParseStylesheet(t, ".bar { color: green; }")
 	parent := newSheetTestNode("parent")
 	parent.componentClasses = []string{"bar"}
-	parent.componentStyles = map[string]*RenderStyles{}
+	parent.componentStyles = map[string]*txcss.RenderStyles{}
 	// NewComponentNode returns nil because componentFactory is nil; the
 	// registered global factory should be used.
 	if err := componentSheet.Apply(parent); err != nil {
 		t.Fatalf("component Apply error: %v", err)
 	}
-	if parent.componentStyles["bar"] == nil || parent.componentStyles["bar"].Base().Color() != NewColor(0, 128, 0) {
+	if parent.componentStyles["bar"] == nil || parent.componentStyles["bar"].Base().Color() != txcolor.NewColor(0, 128, 0) {
 		t.Errorf("component styles = %v", parent.componentStyles)
 	}
 }
@@ -4916,12 +4925,14 @@ type styleRefreshPlainNode struct{ count int }
 func (n *styleRefreshPlainNode) Refresh() { n.count++ }
 
 type styleComponentStylesFieldNode struct {
-	ComponentStyles map[string]*RenderStyles
+	ComponentStyles map[string]*txcss.RenderStyles
 }
 
 type styleComponentStylesNilMethodNode struct{}
 
-func (n *styleComponentStylesNilMethodNode) ComponentStyles() map[string]*RenderStyles { return nil }
+func (n *styleComponentStylesNilMethodNode) ComponentStyles() map[string]*txcss.RenderStyles {
+	return nil
+}
 
 func TestStylesheetReflectionHelpers(t *testing.T) {
 	// stylesheetReflectStringSet supported shapes.
@@ -5040,7 +5051,7 @@ func TestStylesheetReflectionHelpers(t *testing.T) {
 	stylesheetNodeRefresh(nil)
 
 	// stylesheetNodeComponentStyles interface, field, and nil paths.
-	componentMap := map[string]*RenderStyles{"x": NewRenderStyles(nil, NewStyles(), nil)}
+	componentMap := map[string]*txcss.RenderStyles{"x": txcss.NewRenderStyles(nil, txcss.NewStyles(), nil)}
 	fieldNode := &styleComponentStylesFieldNode{ComponentStyles: componentMap}
 	if got, ok := stylesheetNodeComponentStyles(fieldNode); !ok || len(got) != 1 {
 		t.Errorf("ComponentStyles field = (%v, %v)", got, ok)
@@ -5063,14 +5074,14 @@ func TestStylesheetReflectionHelpers(t *testing.T) {
 	if err := stylesheetSetStyleAttribute(nil, "color", "red"); err != nil {
 		t.Errorf("nil set style = %v", err)
 	}
-	base := NewStyles()
+	base := txcss.NewStyles()
 	if err := stylesheetSetStyleAttribute(base, "not_a_rule", "x"); err != nil {
 		t.Errorf("unknown set style = %v", err)
 	}
-	if err := stylesheetSetStyleAttribute(base, "color", NewColor(1, 2, 3)); err != nil {
+	if err := stylesheetSetStyleAttribute(base, "color", txcolor.NewColor(1, 2, 3)); err != nil {
 		t.Errorf("color set style = %v", err)
 	}
-	if got := base.Color(); got != NewColor(1, 2, 3) {
+	if got := base.Color(); got != txcolor.NewColor(1, 2, 3) {
 		t.Errorf("color = %v", got)
 	}
 	stylesheetNotifyStyleUpdate(nil)

@@ -11,7 +11,16 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txvalidation "github.com/chhongzh/go-textualize/validation"
 )
 
 // ---------------------------------------------------------------------------
@@ -109,9 +118,9 @@ func (n *DomTestA) DOMComponentClasses() []string {
 	return []string{"a--one", "a--two"}
 }
 
-func (n *DomTestA) DOMBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "a", Action: "action_a", Description: "A"},
+func (n *DomTestA) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "a", Action: "action_a", Description: "A"},
 	}
 }
 
@@ -123,10 +132,10 @@ func (n *DomTestB) DOMDefaultCSS() string { return "DomTestB { color: blue; }" }
 
 func (n *DomTestB) DOMComponentClasses() []string { return []string{"b--one"} }
 
-func (n *DomTestB) DOMBindings() []BindingType {
-	return []BindingType{
-		Binding{Key: "b", Action: "action_b", Description: "B"},
-		Binding{Key: "a", Action: "action_a2", Description: "A2"},
+func (n *DomTestB) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{
+		txbinding.Binding{Key: "b", Action: "action_b", Description: "B"},
+		txbinding.Binding{Key: "a", Action: "action_a2", Description: "A2"},
 	}
 }
 
@@ -146,8 +155,8 @@ type DomTestD struct {
 
 func (n *DomTestD) DOMDefaultCSS() string         { return "DomTestD { color: green; }" }
 func (n *DomTestD) DOMComponentClasses() []string { return []string{"d--one"} }
-func (n *DomTestD) DOMBindings() []BindingType {
-	return []BindingType{Binding{Key: "d", Action: "action_d", Description: "D"}}
+func (n *DomTestD) DOMBindings() []txbinding.BindingType {
+	return []txbinding.BindingType{txbinding.Binding{Key: "d", Action: "action_d", Description: "D"}}
 }
 func (n *DomTestD) DOMInheritCSS() bool              { return false }
 func (n *DomTestD) DOMInheritBindings() bool         { return false }
@@ -212,23 +221,23 @@ func (w *DomTestBaseWidget) GetDOMBase() *DOMNode { return w.base }
 // DomTestReactiveWidget holds reactive attributes and a plain bool field.
 type DomTestReactiveWidget struct {
 	DOMNode
-	count   *Reactive[int]
-	label   *Reactive[string]
-	enabled *Reactive[bool]
-	items   *Reactive[[]string]
+	count   *txreactive.Reactive[int]
+	label   *txreactive.Reactive[string]
+	enabled *txreactive.Reactive[bool]
+	items   *txreactive.Reactive[[]string]
 	Flag    bool
 }
 
 func newDOMTestReactiveWidget() *DomTestReactiveWidget {
 	widget := &DomTestReactiveWidget{
-		count:   NewReactive(0),
-		label:   NewReactive("none"),
-		enabled: NewReactive(false),
-		items:   NewReactive([]string{}),
+		count:   txreactive.NewReactive(0),
+		label:   txreactive.NewReactive("none"),
+		enabled: txreactive.NewReactive(false),
+		items:   txreactive.NewReactive([]string{}),
 	}
 	widget.Init(widget, nil)
 	for name, reactive := range map[string]interface {
-		Bind(ReactiveHost, string) error
+		Bind(txreactive.ReactiveHost, string) error
 	}{
 		"count":   widget.count,
 		"label":   widget.label,
@@ -255,11 +264,11 @@ type DomTestApp struct {
 	updated []domTestUpdateCall
 	handled []error
 	exit    bool
-	count   *Reactive[int]
+	count   *txreactive.Reactive[int]
 }
 
 func newDOMTestApp() *DomTestApp {
-	app := &DomTestApp{count: NewReactive(0)}
+	app := &DomTestApp{count: txreactive.NewReactive(0)}
 	app.Init(app, nil)
 	app.SetDOMRoot(true)
 	app.manager = NewWorkerManager(app)
@@ -489,7 +498,7 @@ func TestDOMNodeSetID(t *testing.T) {
 		t.Fatalf("ID() = %q", node.ID())
 	}
 	err := node.SetID("second")
-	var valueErr *DOMValueError
+	var valueErr *txtexterrors.DOMValueError
 	if !errors.As(err, &valueErr) {
 		t.Fatalf("SetID(second) = %v, want *DOMValueError", err)
 	}
@@ -700,11 +709,11 @@ func TestDOMNodePseudoClassesAndMatching(t *testing.T) {
 		{"DomTestPseudoNode:disabled", node, false},
 	}
 	for _, testCase := range matchCases {
-		sets, err := ParseSelectors(testCase.selector)
+		sets, err := txcss.ParseSelectors(testCase.selector)
 		if err != nil {
 			t.Fatalf("ParseSelectors(%q): %v", testCase.selector, err)
 		}
-		if got := Match(sets, testCase.node); got != testCase.want {
+		if got := txcss.Match(sets, testCase.node); got != testCase.want {
 			t.Errorf("Match(%q, %s) = %v, want %v", testCase.selector, domRepr(testCase.node), got, testCase.want)
 		}
 	}
@@ -713,11 +722,11 @@ func TestDOMNodePseudoClassesAndMatching(t *testing.T) {
 		t.Fatalf("AddClass: %v", err)
 	}
 	for _, selector := range []string{"*:disabled", "DomTestPseudoNode:disabled:focus"} {
-		sets, err := ParseSelectors(selector)
+		sets, err := txcss.ParseSelectors(selector)
 		if err != nil {
 			t.Fatalf("ParseSelectors(%q): %v", selector, err)
 		}
-		if !Match(sets, node) {
+		if !txcss.Match(sets, node) {
 			t.Errorf("Match(%q) should be true after adding classes", selector)
 		}
 	}
@@ -725,10 +734,10 @@ func TestDOMNodePseudoClassesAndMatching(t *testing.T) {
 	// Bare DOMNode does not match the DOMNode type selector (upstream quirk),
 	// but matches the universal selector.
 	bare := NewDOMNode()
-	if sets, err := ParseSelectors("DOMNode"); err != nil || Match(sets, bare) {
+	if sets, err := txcss.ParseSelectors("DOMNode"); err != nil || txcss.Match(sets, bare) {
 		t.Errorf("bare DOMNode should not match DOMNode selector (err=%v)", err)
 	}
-	if sets, err := ParseSelectors("*"); err != nil || !Match(sets, bare) {
+	if sets, err := txcss.ParseSelectors("*"); err != nil || !txcss.Match(sets, bare) {
 		t.Errorf("bare DOMNode should match * selector (err=%v)", err)
 	}
 
@@ -737,15 +746,15 @@ func TestDOMNodePseudoClassesAndMatching(t *testing.T) {
 	child := newDOMTestNode(WithDOMID("child"))
 	domTestMustAdd(t, parent, child)
 	for _, selector := range []string{"DomTestNode DomTestNode", ".outer #child", "DomTestNode > DomTestNode", ".outer DomTestNode"} {
-		sets, err := ParseSelectors(selector)
+		sets, err := txcss.ParseSelectors(selector)
 		if err != nil {
 			t.Fatalf("ParseSelectors(%q): %v", selector, err)
 		}
-		if !Match(sets, child) {
+		if !txcss.Match(sets, child) {
 			t.Errorf("Match(%q, child) should be true", selector)
 		}
 	}
-	if sets, err := ParseSelectors("DomTestNode > DomTestNode"); err != nil || Match(sets, parent) {
+	if sets, err := txcss.ParseSelectors("DomTestNode > DomTestNode"); err != nil || txcss.Match(sets, parent) {
 		t.Errorf("parent should not match child combinator")
 	}
 }
@@ -831,7 +840,7 @@ func TestDOMNodeTreeAndAncestors(t *testing.T) {
 	if _, err := d.ScreenNode(); err == nil {
 		t.Fatalf("d.ScreenNode() should fail without a screen")
 	} else {
-		var noScreen *NoScreen
+		var noScreen *txtexterrors.NoScreen
 		if !errors.As(err, &noScreen) {
 			t.Fatalf("ScreenNode error = %T, want *NoScreen", err)
 		}
@@ -1300,7 +1309,7 @@ func TestDOMNodeDisplayAndVisibility(t *testing.T) {
 	if err := node.SetDisplayValue(true); err != nil || !node.Display() {
 		t.Fatalf("SetDisplayValue(true) = %v, displayed=%v", err, node.Display())
 	}
-	if got := node.Styles().Display(); got != DisplayBlock {
+	if got := node.Styles().Display(); got != txcsstypes.DisplayBlock {
 		t.Fatalf("styles.Display() = %q, want block", got)
 	}
 	if err := node.SetDisplayValue(false); err != nil || node.Display() {
@@ -1312,7 +1321,7 @@ func TestDOMNodeDisplayAndVisibility(t *testing.T) {
 	if err := node.SetDisplayValue("block"); err != nil || !node.Display() {
 		t.Fatalf("SetDisplayValue(block) = %v, displayed=%v", err, node.Display())
 	}
-	if err := node.SetDisplayValue(Display("none")); err != nil || node.Display() {
+	if err := node.SetDisplayValue(txcsstypes.Display("none")); err != nil || node.Display() {
 		t.Fatalf("SetDisplayValue(Display(none)) = %v, displayed=%v", err, node.Display())
 	}
 
@@ -1363,8 +1372,8 @@ func TestDOMNodeDisplayAndVisibility(t *testing.T) {
 		{true, false},
 		{"hidden", true},
 		{"visible", false},
-		{Visibility("hidden"), true},
-		{Visibility("visible"), false},
+		{txcsstypes.Visibility("hidden"), true},
+		{txcsstypes.Visibility("visible"), false},
 	} {
 		if err := node.SetVisibleValue(testCase.value); err != nil {
 			t.Fatalf("SetVisibleValue(%#v): %v", testCase.value, err)
@@ -1506,11 +1515,11 @@ func TestDOMNodeDefaultCSSAndHierarchy(t *testing.T) {
 		InheritCSS:        &inherited,
 		LocationPath:      "registered.go",
 		ComponentClasses:  []string{"reg--one"},
-		Bindings:          []BindingType{Binding{Key: "r", Action: "action_r"}},
+		Bindings:          []txbinding.BindingType{txbinding.Binding{Key: "r", Action: "action_r"}},
 		PseudoClasses:     map[string]func(*DOMNode) bool{"pressed": func(d *DOMNode) bool { return d.HasClass("pressed") }},
-		CSSTypeName:       stringPtr("registered-node"),
-		Help:              stringPtr("registered help"),
-		BindingGroupTitle: stringPtr("Registered"),
+		CSSTypeName:       txvalidation.StringPtr("registered-node"),
+		Help:              txvalidation.StringPtr("registered help"),
+		BindingGroupTitle: txvalidation.StringPtr("Registered"),
 	})
 	reg := &registeredNode{}
 	reg.Init(reg, nil, WithDOMClasses("pressed"))
@@ -1562,7 +1571,7 @@ func TestDOMNodeDefaultCSSAndHierarchy(t *testing.T) {
 
 func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 	widget := newDOMTestC()
-	component := NewRenderStyles(widget, NewStyles(), NewStyles())
+	component := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
 	_ = component.Base().SetStyleProperty("color", "red")
 	widget.ComponentStyles()["a--one"] = component
 
@@ -1570,7 +1579,7 @@ func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetComponentStyles: %v", err)
 	}
-	if got := styles.Color(); got != (Color{R: 255, G: 0, B: 0, A: 1}) {
+	if got := styles.Color(); got != (txcolor.Color{R: 255, G: 0, B: 0, A: 1}) {
 		t.Fatalf("component styles color = %+v", got)
 	}
 	if _, err = widget.GetComponentStyles("missing"); err == nil {
@@ -1579,14 +1588,14 @@ func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 		t.Fatalf("GetComponentStyles(missing) = %q, want %q", err.Error(), want)
 	}
 	// Multiple components combine.
-	other := NewRenderStyles(widget, NewStyles(), NewStyles())
+	other := txcss.NewRenderStyles(widget, txcss.NewStyles(), txcss.NewStyles())
 	_ = other.Inline().SetStyleProperty("background", "blue")
 	widget.ComponentStyles()["a--two"] = other
 	combined, err := widget.GetComponentStyles("a--one", "a--two")
 	if err != nil {
 		t.Fatalf("GetComponentStyles(a--one, a--two): %v", err)
 	}
-	if got := combined.Background(); got != (Color{R: 0, G: 0, B: 255, A: 1}) {
+	if got := combined.Background(); got != (txcolor.Color{R: 0, G: 0, B: 255, A: 1}) {
 		t.Fatalf("combined background = %+v", got)
 	}
 
@@ -1601,7 +1610,7 @@ func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 	}
 	// The virtual node participates in selector matching with the widget as
 	// its parent.
-	if sets, err := ParseSelectors("DomTestC .a--one"); err != nil || !Match(sets, virtualAny) {
+	if sets, err := txcss.ParseSelectors("DomTestC .a--one"); err != nil || !txcss.Match(sets, virtualAny) {
 		t.Fatalf("virtual node should match descendant selector (err=%v)", err)
 	}
 }
@@ -1615,7 +1624,7 @@ func TestDOMNodeComponentStylesAndStylesheets(t *testing.T) {
 // restore the real factory.
 func ensureRealDeclarationBuilder(t *testing.T) {
 	t.Helper()
-	RegisterDeclarationBuilder(func() DeclarationBuilder { return NewStylesBuilder() })
+	txcss.RegisterDeclarationBuilder(func() txcss.DeclarationBuilder { return txcss.NewStylesBuilder() })
 }
 
 func TestDOMNodeStylesheetIntegration(t *testing.T) {
@@ -1635,10 +1644,10 @@ func TestDOMNodeStylesheetIntegration(t *testing.T) {
 	if err := sheet.Apply(node); err != nil {
 		t.Fatalf("Apply(node): %v", err)
 	}
-	if got := node.Styles().Color(); got != (Color{R: 0, G: 128, B: 0, A: 1}) {
+	if got := node.Styles().Color(); got != (txcolor.Color{R: 0, G: 128, B: 0, A: 1}) {
 		t.Fatalf("ID rule color = %+v, want green", got)
 	}
-	if got := node.Styles().Background(); got != (Color{R: 0, G: 0, B: 255, A: 1}) {
+	if got := node.Styles().Background(); got != (txcolor.Color{R: 0, G: 0, B: 255, A: 1}) {
 		t.Fatalf("class rule background = %+v, want blue", got)
 	}
 	// Pseudo class styles are applied through the selector node hooks.
@@ -1653,7 +1662,7 @@ func TestDOMNodeStylesheetIntegration(t *testing.T) {
 	if err := sheet.Apply(inner); err != nil {
 		t.Fatalf("Apply(inner): %v", err)
 	}
-	if got := inner.Styles().Color(); got != (Color{R: 255, G: 255, B: 0, A: 1}) {
+	if got := inner.Styles().Color(); got != (txcolor.Color{R: 255, G: 255, B: 0, A: 1}) {
 		t.Fatalf("inner color = %+v, want yellow", got)
 	}
 
@@ -1661,7 +1670,7 @@ func TestDOMNodeStylesheetIntegration(t *testing.T) {
 	if _, err := node.SetStyles("color: purple; padding: 1 2;"); err != nil {
 		t.Fatalf("SetStyles: %v", err)
 	}
-	if got := node.Styles().Color(); got != (Color{R: 128, G: 0, B: 128, A: 1}) {
+	if got := node.Styles().Color(); got != (txcolor.Color{R: 128, G: 0, B: 128, A: 1}) {
 		t.Fatalf("SetStyles color = %+v, want purple", got)
 	}
 	if got := node.InlineStyles().GetRule("padding"); got == nil {
@@ -1816,10 +1825,10 @@ func TestDOMNodeUpdateNodeStylesAndClassUpdates(t *testing.T) {
 	domTestMustAdd(t, root, child)
 	root.BaseStyles().SetRule("color", "red")
 	child.BaseStyles().SetRule("background", "blue")
-	if got := root.Styles().Color(); got != (Color{R: 255, G: 0, B: 0, A: 1}) {
+	if got := root.Styles().Color(); got != (txcolor.Color{R: 255, G: 0, B: 0, A: 1}) {
 		t.Fatalf("root color = %+v, want red", got)
 	}
-	if got := child.Styles().Background(); got != (Color{R: 0, G: 0, B: 255, A: 1}) {
+	if got := child.Styles().Background(); got != (txcolor.Color{R: 0, G: 0, B: 255, A: 1}) {
 		t.Fatalf("child background = %+v, want blue", got)
 	}
 	root.ResetStyles()
@@ -1829,10 +1838,10 @@ func TestDOMNodeUpdateNodeStylesAndClassUpdates(t *testing.T) {
 	if got := child.BaseStyles().GetRule("background"); got != nil {
 		t.Fatalf("ResetStyles did not reset child base styles: %v", got)
 	}
-	if got := root.Styles().Color(); got != (Color{R: 255, G: 255, B: 255, A: 1}) {
+	if got := root.Styles().Color(); got != (txcolor.Color{R: 255, G: 255, B: 255, A: 1}) {
 		t.Fatalf("root color after reset = %+v, want default white", got)
 	}
-	if got := child.Styles().Background(); got != (Color{}) {
+	if got := child.Styles().Background(); got != (txcolor.Color{}) {
 		t.Fatalf("child background after reset = %+v, want zero", got)
 	}
 
@@ -1917,20 +1926,20 @@ func TestDOMNodeColorsAndRichStyle(t *testing.T) {
 	node := NewDOMNode()
 	// Bare node defaults match the Python oracle.
 	baseBackground, background := node.BackgroundColors()
-	if baseBackground != (Color{}) || background != (Color{}) {
+	if baseBackground != (txcolor.Color{}) || background != (txcolor.Color{}) {
 		t.Fatalf("BackgroundColors() = %+v, %+v", baseBackground, background)
 	}
 	parentBackground, parentColor, nodeBackground, nodeColor := node.Colors()
-	if parentBackground != White || parentColor != Black || nodeBackground != White || nodeColor != Black {
+	if parentBackground != txcolor.White || parentColor != txcolor.Black || nodeBackground != txcolor.White || nodeColor != txcolor.Black {
 		t.Fatalf("Colors() = %+v, %+v, %+v, %+v", parentBackground, parentColor, nodeBackground, nodeColor)
 	}
-	if got := node.RichStyle(); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := node.RichStyle(); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Fatalf("bare RichStyle() = %+v, want null style", got)
 	}
-	if got := node.TextStyle(); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := node.TextStyle(); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Fatalf("bare TextStyle() = %+v, want null style", got)
 	}
-	if got := node.SelectionStyle(); !reflect.DeepEqual(got, rich.NullStyle()) {
+	if got := node.SelectionStyle(); !reflect.DeepEqual(got, richstyle.NullStyle()) {
 		t.Fatalf("bare SelectionStyle() = %+v, want null style", got)
 	}
 
@@ -1951,25 +1960,25 @@ func TestDOMNodeColorsAndRichStyle(t *testing.T) {
 	}
 
 	parentBackground, background = node.BackgroundColors()
-	if parentBackground != (Color{}) || background != (Color{R: 0, G: 0, B: 255, A: 1}) {
+	if parentBackground != (txcolor.Color{}) || background != (txcolor.Color{R: 0, G: 0, B: 255, A: 1}) {
 		t.Fatalf("BackgroundColors() = %+v, %+v", parentBackground, background)
 	}
 	parentBackground, parentColor, nodeBackground, nodeColor = node.Colors()
-	if parentBackground != White || parentColor != Black {
+	if parentBackground != txcolor.White || parentColor != txcolor.Black {
 		t.Fatalf("Colors() parent = %+v, %+v", parentBackground, parentColor)
 	}
-	if nodeBackground != (Color{R: 0, G: 0, B: 255, A: 1}) {
+	if nodeBackground != (txcolor.Color{R: 0, G: 0, B: 255, A: 1}) {
 		t.Fatalf("Colors() background = %+v", nodeBackground)
 	}
-	if nodeColor != (Color{R: 255, G: 0, B: 0, A: 1}) {
+	if nodeColor != (txcolor.Color{R: 255, G: 0, B: 0, A: 1}) {
 		t.Fatalf("Colors() color = %+v", nodeColor)
 	}
 
 	style := node.RichStyle()
-	if style.Color == nil || !style.Color.HasTriplet || style.Color.Triplet != (rich.ColorTriplet{Red: 255, Green: 0, Blue: 0}) {
+	if style.Color == nil || !style.Color.HasTriplet || style.Color.Triplet != (richcolor.ColorTriplet{Red: 255, Green: 0, Blue: 0}) {
 		t.Fatalf("RichStyle().Color = %v, want red triplet", style.Color)
 	}
-	if style.Bgcolor == nil || !style.Bgcolor.HasTriplet || style.Bgcolor.Triplet != (rich.ColorTriplet{Red: 0, Green: 0, Blue: 255}) {
+	if style.Bgcolor == nil || !style.Bgcolor.HasTriplet || style.Bgcolor.Triplet != (richcolor.ColorTriplet{Red: 0, Green: 0, Blue: 255}) {
 		t.Fatalf("RichStyle().Bgcolor = %v, want blue triplet", style.Bgcolor)
 	}
 	if style.Bold == nil || !*style.Bold {
@@ -1993,17 +2002,17 @@ func TestDOMNodeColorsAndRichStyle(t *testing.T) {
 	_, childBackground := child.BackgroundColors()
 	// BackgroundColors blends the opacity-multiplied background over the
 	// transparent base (Python oracle: Color(127, 127, 0) with alpha 1).
-	if childBackground != (Color{R: 127, G: 127, B: 0, A: 1}) {
+	if childBackground != (txcolor.Color{R: 127, G: 127, B: 0, A: 1}) {
 		t.Fatalf("child background = %+v, want (127,127,0)", childBackground)
 	}
 
 	// richColorFromTextual handles ANSI and default colors.
-	ansi := Color{ANSI: ANSIIndex{Set: true, Index: 3}}
-	if got := richColorFromTextual(ansi); got == nil || got.Name != rich.ColorFromAnsi(3).Name {
+	ansi := txcolor.Color{ANSI: txcolor.ANSIIndex{Set: true, Index: 3}}
+	if got := richColorFromTextual(ansi); got == nil || got.Name != richcolor.ColorFromAnsi(3).Name {
 		t.Fatalf("richColorFromTextual(ansi 3) = %+v", got)
 	}
-	defaultColor := Color{ANSI: ANSIIndex{Set: true, Index: -1}}
-	if got := richColorFromTextual(defaultColor); got == nil || *got != rich.DefaultColor() {
+	defaultColor := txcolor.Color{ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
+	if got := richColorFromTextual(defaultColor); got == nil || *got != richcolor.DefaultColor() {
 		t.Fatalf("richColorFromTextual(default) = %+v", got)
 	}
 }
@@ -2053,17 +2062,17 @@ func TestDOMNodeReactiveIntegration(t *testing.T) {
 		t.Fatalf("SetReactive should not invoke watchers, got %v", watched)
 	}
 	// Errors.
-	var typeErr *DOMTypeError
+	var typeErr *txtexterrors.DOMTypeError
 	if err := widget.SetReactive(42, 1); !errors.As(err, &typeErr) {
 		t.Fatalf("SetReactive(non-reactive) = %v, want *DOMTypeError", err)
 	}
-	unbound := NewReactive(0)
+	unbound := txreactive.NewReactive(0)
 	if err := widget.SetReactive(unbound, 1); err == nil {
 		t.Fatalf("SetReactive(unbound reactive) should fail")
 	} else if !strings.Contains(err.Error(), "No reactive called") {
 		t.Fatalf("SetReactive(unbound) message = %q", err.Error())
 	}
-	foreign := &DomTestReactiveWidget{count: NewReactive(0)}
+	foreign := &DomTestReactiveWidget{count: txreactive.NewReactive(0)}
 	foreign.Init(foreign, nil)
 	if err := foreign.count.Bind(foreign, "other"); err != nil {
 		t.Fatal(err)
@@ -2335,29 +2344,29 @@ func TestDOMNodeRegistryIsolation(t *testing.T) {
 
 func TestDOMNodeContextAndErrors(t *testing.T) {
 	// DOMError / NoScreen basics.
-	base := NewDOMError("boom")
+	base := txtexterrors.NewDOMError("boom")
 	if base.Error() != "boom" {
 		t.Fatalf("DOMError.Error() = %q", base.Error())
 	}
-	noScreen := NewNoScreen()
+	noScreen := txtexterrors.NewNoScreen()
 	if noScreen.Error() == "" {
 		t.Fatalf("NoScreen should have a default message")
 	}
-	if custom := NewNoScreen("custom"); custom.Error() != "custom" {
+	if custom := txtexterrors.NewNoScreen("custom"); custom.Error() != "custom" {
 		t.Fatalf("NoScreen(custom) = %q", custom.Error())
 	}
-	var domErr *DOMError
+	var domErr *txtexterrors.DOMError
 	if !errors.As(noScreen, &domErr) {
 		t.Fatalf("NoScreen should unwrap to DOMError")
 	}
 	// Error types implement error.
 	var _ error = (*BadIdentifier)(nil)
-	var _ error = (*DOMError)(nil)
-	var _ error = (*NoScreen)(nil)
-	var _ error = (*DOMValueError)(nil)
-	var _ error = (*DOMAttributeError)(nil)
-	var _ error = (*DOMTypeError)(nil)
-	var _ error = (*DOMKeyError)(nil)
+	var _ error = (*txtexterrors.DOMError)(nil)
+	var _ error = (*txtexterrors.NoScreen)(nil)
+	var _ error = (*txtexterrors.DOMValueError)(nil)
+	var _ error = (*txtexterrors.DOMAttributeError)(nil)
+	var _ error = (*txtexterrors.DOMTypeError)(nil)
+	var _ error = (*txtexterrors.DOMKeyError)(nil)
 	// Event ordering unaffected; context import used by worker tests below.
 	_ = context.Background()
 }
@@ -2371,57 +2380,57 @@ func domIntPtr(value int) *int { return &value }
 // domTestDescribeValidator is a custom validator that only overrides
 // DescribeFailure (equivalent to upstream's ValidatorWithDescribeFailure).
 type domTestDescribeValidator struct {
-	ValidatorBase
+	txvalidation.ValidatorBase
 }
 
 func newDomTestDescribeValidator(description *string) *domTestDescribeValidator {
-	return &domTestDescribeValidator{ValidatorBase: NewValidatorBase(description)}
+	return &domTestDescribeValidator{ValidatorBase: txvalidation.NewValidatorBase(description)}
 }
 
-func (v *domTestDescribeValidator) Validate(value string) ValidationResult {
-	return ValidatorFailure(v, nil, nil)
+func (v *domTestDescribeValidator) Validate(value string) txvalidation.ValidationResult {
+	return txvalidation.ValidatorFailure(v, nil, nil)
 }
 
-func (v *domTestDescribeValidator) DescribeFailure(failure Failure) *string {
-	return stringPtr("describe_failure")
+func (v *domTestDescribeValidator) DescribeFailure(failure txvalidation.Failure) *string {
+	return txvalidation.StringPtr("describe_failure")
 }
 
 // domTestInlineDescriptionValidator supplies an explicit description inside
 // Validate (upstream's ValidatorWithFailureMessageAndDescribe).
 type domTestInlineDescriptionValidator struct {
-	ValidatorBase
+	txvalidation.ValidatorBase
 }
 
-func (v *domTestInlineDescriptionValidator) Validate(value string) ValidationResult {
-	return ValidatorFailure(v, stringPtr("ABC"), stringPtr(value))
+func (v *domTestInlineDescriptionValidator) Validate(value string) txvalidation.ValidationResult {
+	return txvalidation.ValidatorFailure(v, txvalidation.StringPtr("ABC"), txvalidation.StringPtr(value))
 }
 
-func (v *domTestInlineDescriptionValidator) DescribeFailure(failure Failure) *string {
-	return stringPtr("describe_failure")
+func (v *domTestInlineDescriptionValidator) DescribeFailure(failure txvalidation.Failure) *string {
+	return txvalidation.StringPtr("describe_failure")
 }
 
 func TestValidationResultAndFailure(t *testing.T) {
-	validator := NewFunction(func(value string) bool { return true })
-	failureOne := NewFailure(validator, WithFailureValue("1"))
-	failureTwo := NewFailure(validator, WithFailureValue("2"))
+	validator := txvalidation.NewFunction(func(value string) bool { return true })
+	failureOne := txvalidation.NewFailure(validator, txvalidation.WithFailureValue("1"))
+	failureTwo := txvalidation.NewFailure(validator, txvalidation.WithFailureValue("2"))
 
-	if !SuccessValidationResult().IsValid() {
+	if !txvalidation.SuccessValidationResult().IsValid() {
 		t.Fatalf("SuccessValidationResult should be valid")
 	}
-	if (ValidationResult{}).IsValid() != true {
+	if (txvalidation.ValidationResult{}).IsValid() != true {
 		t.Fatalf("zero ValidationResult should be valid")
 	}
 
 	// Merge successes.
-	if merged := MergeValidationResults(SuccessValidationResult(), SuccessValidationResult()); !merged.IsValid() {
+	if merged := txvalidation.MergeValidationResults(txvalidation.SuccessValidationResult(), txvalidation.SuccessValidationResult()); !merged.IsValid() {
 		t.Fatalf("merging successes = %+v", merged)
 	}
 	// Merge failures (and drop the empty failure result, as in Python).
-	merged := MergeValidationResults(
-		FailureValidationResult(failureOne),
-		FailureValidationResult(),
-		FailureValidationResult(failureTwo),
-		SuccessValidationResult(),
+	merged := txvalidation.MergeValidationResults(
+		txvalidation.FailureValidationResult(failureOne),
+		txvalidation.FailureValidationResult(),
+		txvalidation.FailureValidationResult(failureTwo),
+		txvalidation.SuccessValidationResult(),
 	)
 	if merged.IsValid() || len(merged.Failures) != 2 {
 		t.Fatalf("merged = %+v, want two failures", merged)
@@ -2431,11 +2440,11 @@ func TestValidationResultAndFailure(t *testing.T) {
 	}
 
 	// FailureDescriptions returns descriptions in order and skips nil.
-	withDescriptions := FailureValidationResult(
-		NewFailure(validator, WithFailureDescription("One")),
-		NewFailure(validator, WithFailureDescription("Two")),
-		NewFailure(validator),
-		NewFailure(validator, WithFailureDescription("Three")),
+	withDescriptions := txvalidation.FailureValidationResult(
+		txvalidation.NewFailure(validator, txvalidation.WithFailureDescription("One")),
+		txvalidation.NewFailure(validator, txvalidation.WithFailureDescription("Two")),
+		txvalidation.NewFailure(validator),
+		txvalidation.NewFailure(validator, txvalidation.WithFailureDescription("Three")),
 	)
 	if got := withDescriptions.FailureDescriptions(); !reflect.DeepEqual(got, []string{"One", "Two", "Three"}) {
 		t.Fatalf("FailureDescriptions() = %v", got)
@@ -2443,45 +2452,45 @@ func TestValidationResultAndFailure(t *testing.T) {
 
 	// NewFailure description priority: explicit option, then validator
 	// failure_description, then validator describe_failure.
-	described := newDomTestDescribeValidator(stringPtr("ABC"))
-	failure := NewFailure(described, WithFailureValue("x"))
+	described := newDomTestDescribeValidator(txvalidation.StringPtr("ABC"))
+	failure := txvalidation.NewFailure(described, txvalidation.WithFailureValue("x"))
 	if failure.Description == nil || *failure.Description != "ABC" {
 		t.Fatalf("NewFailure with failure_description = %v, want ABC", failure.Description)
 	}
-	if failure.Validator != Validator(described) {
+	if failure.Validator != txvalidation.Validator(described) {
 		t.Fatalf("Failure.Validator = %v, want described validator", failure.Validator)
 	}
 	if failure.Value == nil || *failure.Value != "x" {
 		t.Fatalf("Failure.Value = %v, want x", failure.Value)
 	}
 	describedNoDescription := newDomTestDescribeValidator(nil)
-	failure = NewFailure(describedNoDescription)
+	failure = txvalidation.NewFailure(describedNoDescription)
 	if failure.Description == nil || *failure.Description != "describe_failure" {
 		t.Fatalf("NewFailure describe_failure = %v, want describe_failure", failure.Description)
 	}
-	failure = NewFailure(described, WithFailureDescription("explicit"))
+	failure = txvalidation.NewFailure(described, txvalidation.WithFailureDescription("explicit"))
 	if failure.Description == nil || *failure.Description != "explicit" {
 		t.Fatalf("NewFailure explicit = %v, want explicit", failure.Description)
 	}
 
 	// Pointer options.
-	failure = NewFailure(validator, WithFailureValuePtr(nil), WithFailureDescriptionPtr(nil))
+	failure = txvalidation.NewFailure(validator, txvalidation.WithFailureValuePtr(nil), txvalidation.WithFailureDescriptionPtr(nil))
 	if failure.Value != nil || failure.Description != nil {
 		t.Fatalf("nil pointer options should leave fields nil: %+v", failure)
 	}
 
 	// Kind constructors.
 	kindCases := []struct {
-		failure Failure
-		kind    FailureKind
+		failure txvalidation.Failure
+		kind    txvalidation.FailureKind
 	}{
-		{NewRegexNoResults(validator, "v"), FailureKindRegexNoResults},
-		{NewNumberNotANumber(validator, "v"), FailureKindNumberNotANumber},
-		{NewNumberNotInRange(validator, "v"), FailureKindNumberNotInRange},
-		{NewIntegerNotAnInteger(validator, "v"), FailureKindIntegerNotAnInteger},
-		{NewLengthIncorrect(validator, "v"), FailureKindLengthIncorrect},
-		{NewFunctionReturnedFalse(validator, "v"), FailureKindFunctionReturnedFalse},
-		{NewURLInvalid(validator, "v"), FailureKindURLInvalid},
+		{txvalidation.NewRegexNoResults(validator, "v"), txvalidation.FailureKindRegexNoResults},
+		{txvalidation.NewNumberNotANumber(validator, "v"), txvalidation.FailureKindNumberNotANumber},
+		{txvalidation.NewNumberNotInRange(validator, "v"), txvalidation.FailureKindNumberNotInRange},
+		{txvalidation.NewIntegerNotAnInteger(validator, "v"), txvalidation.FailureKindIntegerNotAnInteger},
+		{txvalidation.NewLengthIncorrect(validator, "v"), txvalidation.FailureKindLengthIncorrect},
+		{txvalidation.NewFunctionReturnedFalse(validator, "v"), txvalidation.FailureKindFunctionReturnedFalse},
+		{txvalidation.NewURLInvalid(validator, "v"), txvalidation.FailureKindURLInvalid},
 	}
 	for _, testCase := range kindCases {
 		if testCase.failure.Kind != testCase.kind || !testCase.failure.IsKind(testCase.kind) {
@@ -2491,12 +2500,12 @@ func TestValidationResultAndFailure(t *testing.T) {
 			t.Errorf("failure value = %v, want v", testCase.failure.Value)
 		}
 	}
-	if (Failure{}).IsKind(FailureKindURLInvalid) {
+	if (txvalidation.Failure{}).IsKind(txvalidation.FailureKindURLInvalid) {
 		t.Fatalf("zero Failure should not match URL kind")
 	}
 
 	// ValidatorBase helpers.
-	base := NewValidatorBase(stringPtr("base desc"))
+	base := txvalidation.NewValidatorBase(txvalidation.StringPtr("base desc"))
 	if got := base.FailureDescription(); got == nil || *got != "base desc" {
 		t.Fatalf("FailureDescription() = %v", got)
 	}
@@ -2507,11 +2516,11 @@ func TestValidationResultAndFailure(t *testing.T) {
 	if !base.Success().IsValid() {
 		t.Fatalf("ValidatorBase.Success() should be valid")
 	}
-	if got := base.DescribeFailure(Failure{}); got != nil {
+	if got := base.DescribeFailure(txvalidation.Failure{}); got != nil {
 		t.Fatalf("ValidatorBase.DescribeFailure() = %v, want nil", got)
 	}
-	var nilBase *ValidatorBase
-	nilBase.SetFailureDescription(stringPtr("ignored"))
+	var nilBase *txvalidation.ValidatorBase
+	nilBase.SetFailureDescription(txvalidation.StringPtr("ignored"))
 	if nilBase.FailureDescription() != nil {
 		t.Fatalf("nil ValidatorBase should be safe")
 	}
@@ -2520,7 +2529,7 @@ func TestValidationResultAndFailure(t *testing.T) {
 func TestValidationDescriptionPriority(t *testing.T) {
 	// Inline failure_description on the validator takes priority over
 	// describe_failure.
-	numberValidator := NewNumber(WithNumberFailureDescription("ABC"))
+	numberValidator := txvalidation.NewNumber(txvalidation.WithNumberFailureDescription("ABC"))
 	result := numberValidator.Validate("x")
 	if len(result.Failures) != 1 {
 		t.Fatalf("Number failure count = %d", len(result.Failures))
@@ -2529,7 +2538,7 @@ func TestValidationDescriptionPriority(t *testing.T) {
 	if failure.Description == nil || *failure.Description != "ABC" {
 		t.Fatalf("description = %v, want ABC", failure.Description)
 	}
-	if failure.Validator != Validator(numberValidator) {
+	if failure.Validator != txvalidation.Validator(numberValidator) {
 		t.Fatalf("failure validator = %v, want number validator", failure.Validator)
 	}
 	if failure.Value == nil || *failure.Value != "x" {
@@ -2543,12 +2552,12 @@ func TestValidationDescriptionPriority(t *testing.T) {
 	if failure.Description == nil || *failure.Description != "describe_failure" {
 		t.Fatalf("describe-only description = %v", failure.Description)
 	}
-	if failure.Validator != Validator(describeOnly) {
+	if failure.Validator != txvalidation.Validator(describeOnly) {
 		t.Fatalf("describe-only failure validator = %v", failure.Validator)
 	}
 
 	// failure_description plus describe_failure: failure_description wins.
-	withDescription := newDomTestDescribeValidator(stringPtr("ABC"))
+	withDescription := newDomTestDescribeValidator(txvalidation.StringPtr("ABC"))
 	result = withDescription.Validate("x")
 	failure = result.Failures[0]
 	if failure.Description == nil || *failure.Description != "ABC" {
@@ -2565,12 +2574,12 @@ func TestValidationDescriptionPriority(t *testing.T) {
 	if failure.Value == nil || *failure.Value != "x" {
 		t.Fatalf("inline failure value = %v, want x", failure.Value)
 	}
-	if failure.Validator != Validator(inline) {
+	if failure.Validator != txvalidation.Validator(inline) {
 		t.Fatalf("inline failure validator = %v", failure.Validator)
 	}
 
 	// Upstream regression: Integer's NotANumber describes as an integer.
-	integerResult := NewInteger().Validate("x")
+	integerResult := txvalidation.NewInteger().Validate("x")
 	if integerResult.IsValid() || len(integerResult.FailureDescriptions()) != 1 || integerResult.FailureDescriptions()[0] != "Must be a valid integer." {
 		t.Fatalf("Integer(x) descriptions = %v", integerResult.FailureDescriptions())
 	}
@@ -2610,14 +2619,14 @@ func TestNumberValidation(t *testing.T) {
 		{"1e_2", nil, nil, false},
 	}
 	for _, testCase := range cases {
-		options := []NumberOption{}
+		options := []txvalidation.NumberOption{}
 		if testCase.minimum != nil {
-			options = append(options, WithNumberMinimum(testCase.minimum))
+			options = append(options, txvalidation.WithNumberMinimum(testCase.minimum))
 		}
 		if testCase.maximum != nil {
-			options = append(options, WithNumberMaximum(testCase.maximum))
+			options = append(options, txvalidation.WithNumberMaximum(testCase.maximum))
 		}
-		validator := NewNumber(options...)
+		validator := txvalidation.NewNumber(options...)
 		result := validator.Validate(testCase.value)
 		if result.IsValid() != testCase.wantValid {
 			t.Errorf("Number(%v, %v).Validate(%q) valid = %v, want %v (failures=%v)",
@@ -2630,7 +2639,7 @@ func TestNumberValidation(t *testing.T) {
 				continue
 			}
 			failure := result.Failures[0]
-			if failure.Validator != Validator(validator) || failure.Value == nil || *failure.Value != testCase.value {
+			if failure.Validator != txvalidation.Validator(validator) || failure.Value == nil || *failure.Value != testCase.value {
 				t.Errorf("Number failure metadata = %+v", failure)
 			}
 			if failure.Description == nil {
@@ -2641,18 +2650,18 @@ func TestNumberValidation(t *testing.T) {
 
 	descriptionCases := []struct {
 		name      string
-		validator *Number
+		validator *txvalidation.Number
 		value     string
 		want      string
-		wantKind  FailureKind
+		wantKind  txvalidation.FailureKind
 	}{
-		{"not a number", NewNumber(), "abc", "Must be a valid number.", FailureKindNumberNotANumber},
-		{"bounded low", NewNumber(WithNumberMinimum(0), WithNumberMaximum(10)), "-1", "Must be between 0 and 10.", FailureKindNumberNotInRange},
-		{"bounded high", NewNumber(WithNumberMinimum(0), WithNumberMaximum(10)), "11", "Must be between 0 and 10.", FailureKindNumberNotInRange},
-		{"minimum only", NewNumber(WithNumberMinimum(0)), "-1", "Must be greater than or equal to 0.", FailureKindNumberNotInRange},
-		{"maximum only", NewNumber(WithNumberMaximum(10)), "11", "Must be less than or equal to 10.", FailureKindNumberNotInRange},
-		{"float bounds", NewNumber(WithNumberMinimum(0.5), WithNumberMaximum(1.5)), "2", "Must be between 0.5 and 1.5.", FailureKindNumberNotInRange},
-		{"infinity", NewNumber(), "inf", "Must be a valid number.", FailureKindNumberNotANumber},
+		{"not a number", txvalidation.NewNumber(), "abc", "Must be a valid number.", txvalidation.FailureKindNumberNotANumber},
+		{"bounded low", txvalidation.NewNumber(txvalidation.WithNumberMinimum(0), txvalidation.WithNumberMaximum(10)), "-1", "Must be between 0 and 10.", txvalidation.FailureKindNumberNotInRange},
+		{"bounded high", txvalidation.NewNumber(txvalidation.WithNumberMinimum(0), txvalidation.WithNumberMaximum(10)), "11", "Must be between 0 and 10.", txvalidation.FailureKindNumberNotInRange},
+		{"minimum only", txvalidation.NewNumber(txvalidation.WithNumberMinimum(0)), "-1", "Must be greater than or equal to 0.", txvalidation.FailureKindNumberNotInRange},
+		{"maximum only", txvalidation.NewNumber(txvalidation.WithNumberMaximum(10)), "11", "Must be less than or equal to 10.", txvalidation.FailureKindNumberNotInRange},
+		{"float bounds", txvalidation.NewNumber(txvalidation.WithNumberMinimum(0.5), txvalidation.WithNumberMaximum(1.5)), "2", "Must be between 0.5 and 1.5.", txvalidation.FailureKindNumberNotInRange},
+		{"infinity", txvalidation.NewNumber(), "inf", "Must be a valid number.", txvalidation.FailureKindNumberNotANumber},
 	}
 	for _, testCase := range descriptionCases {
 		result := testCase.validator.Validate(testCase.value)
@@ -2697,14 +2706,14 @@ func TestIntegerValidation(t *testing.T) {
 		{"1_0", 0, 20, true},
 	}
 	for _, testCase := range cases {
-		options := []NumberOption{}
+		options := []txvalidation.NumberOption{}
 		if testCase.minimum != nil {
-			options = append(options, WithNumberMinimum(testCase.minimum))
+			options = append(options, txvalidation.WithNumberMinimum(testCase.minimum))
 		}
 		if testCase.maximum != nil {
-			options = append(options, WithNumberMaximum(testCase.maximum))
+			options = append(options, txvalidation.WithNumberMaximum(testCase.maximum))
 		}
-		validator := NewInteger(options...)
+		validator := txvalidation.NewInteger(options...)
 		result := validator.Validate(testCase.value)
 		if result.IsValid() != testCase.wantValid {
 			t.Errorf("Integer(%v, %v).Validate(%q) valid = %v, want %v (failures=%v)",
@@ -2713,33 +2722,33 @@ func TestIntegerValidation(t *testing.T) {
 	}
 
 	// Kinds and descriptions.
-	integerValidator := NewInteger()
+	integerValidator := txvalidation.NewInteger()
 	result := integerValidator.Validate("1.0")
-	if result.IsValid() || !result.Failures[0].IsKind(FailureKindIntegerNotAnInteger) {
+	if result.IsValid() || !result.Failures[0].IsKind(txvalidation.FailureKindIntegerNotAnInteger) {
 		t.Fatalf("Integer(1.0) = %+v", result)
 	}
 	if got := result.FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be a valid integer."}) {
 		t.Fatalf("Integer(1.0) descriptions = %v", got)
 	}
 	result = integerValidator.Validate("abc")
-	if !result.Failures[0].IsKind(FailureKindNumberNotANumber) {
+	if !result.Failures[0].IsKind(txvalidation.FailureKindNumberNotANumber) {
 		t.Fatalf("Integer(abc) kind = %q, want Number.NotANumber", result.Failures[0].Kind)
 	}
 	if got := result.FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be a valid integer."}) {
 		t.Fatalf("Integer(abc) descriptions = %v", got)
 	}
-	bounded := NewInteger(WithNumberMinimum(1), WithNumberMaximum(5))
+	bounded := txvalidation.NewInteger(txvalidation.WithNumberMinimum(1), txvalidation.WithNumberMaximum(5))
 	result = bounded.Validate("6")
 	if got := result.FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be between 1 and 5."}) {
 		t.Fatalf("Integer(6) descriptions = %v", got)
 	}
-	if failure := result.Failures[0]; failure.Validator != Validator(bounded) {
+	if failure := result.Failures[0]; failure.Validator != txvalidation.Validator(bounded) {
 		t.Fatalf("Integer failure validator = %v", failure.Validator)
 	}
-	if got := NewInteger(WithNumberMinimum(1)).Validate("0").FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be greater than or equal to 1."}) {
+	if got := txvalidation.NewInteger(txvalidation.WithNumberMinimum(1)).Validate("0").FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be greater than or equal to 1."}) {
 		t.Fatalf("Integer(min=1) descriptions = %v", got)
 	}
-	if got := NewInteger(WithNumberMaximum(5)).Validate("6").FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be less than or equal to 5."}) {
+	if got := txvalidation.NewInteger(txvalidation.WithNumberMaximum(5)).Validate("6").FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be less than or equal to 5."}) {
 		t.Fatalf("Integer(max=5) descriptions = %v", got)
 	}
 	// An out-of-range failure reports the range description, not the integer
@@ -2769,39 +2778,39 @@ func TestRegexValidation(t *testing.T) {
 		{``, "", 0, true},
 	}
 	for _, testCase := range cases {
-		options := []RegexOption{}
+		options := []txvalidation.RegexOption{}
 		if testCase.flags != 0 {
-			options = append(options, WithRegexFlags(testCase.flags))
+			options = append(options, txvalidation.WithRegexFlags(testCase.flags))
 		}
-		validator := NewRegex(testCase.pattern, options...)
+		validator := txvalidation.NewRegex(testCase.pattern, options...)
 		result := validator.Validate(testCase.value)
 		if result.IsValid() != testCase.wantValid {
 			t.Errorf("Regex(%q, flags=%d).Validate(%q) = %v, want %v",
 				testCase.pattern, testCase.flags, testCase.value, result.IsValid(), testCase.wantValid)
 		}
-		if !result.IsValid() && !result.Failures[0].IsKind(FailureKindRegexNoResults) {
+		if !result.IsValid() && !result.Failures[0].IsKind(txvalidation.FailureKindRegexNoResults) {
 			t.Errorf("Regex failure kind = %q", result.Failures[0].Kind)
 		}
 	}
 
-	validator := NewRegex(`\d+`)
+	validator := txvalidation.NewRegex(`\d+`)
 	result := validator.Validate("abc")
 	if got := result.FailureDescriptions(); !reflect.DeepEqual(got, []string{`Must match regular expression '\\d+' (flags=0).`}) {
 		t.Fatalf("Regex description = %v", got)
 	}
-	if result.Failures[0].Validator != Validator(validator) {
+	if result.Failures[0].Validator != txvalidation.Validator(validator) {
 		t.Fatalf("Regex failure validator = %v", result.Failures[0].Validator)
 	}
-	flagsValidator := NewRegex("abc", WithRegexFlags(2))
+	flagsValidator := txvalidation.NewRegex("abc", txvalidation.WithRegexFlags(2))
 	if got := flagsValidator.Validate("xyz").FailureDescriptions(); len(got) != 1 || !strings.Contains(got[0], "(flags=2)") {
 		t.Fatalf("Regex flags description = %v", got)
 	}
-	custom := NewRegex(`\d+`, WithRegexFailureDescription("digits only"))
+	custom := txvalidation.NewRegex(`\d+`, txvalidation.WithRegexFailureDescription("digits only"))
 	if got := custom.Validate("abc").FailureDescriptions(); !reflect.DeepEqual(got, []string{"digits only"}) {
 		t.Fatalf("Regex custom description = %v", got)
 	}
 	// Invalid regex fails validation rather than panicking.
-	if result := NewRegex("(").Validate("x"); result.IsValid() {
+	if result := txvalidation.NewRegex("(").Validate("x"); result.IsValid() {
 		t.Fatalf("invalid regex should not validate")
 	}
 }
@@ -2822,14 +2831,14 @@ func TestLengthValidation(t *testing.T) {
 		{"héllo", domIntPtr(5), domIntPtr(5), true}, // unicode code points
 	}
 	for _, testCase := range cases {
-		options := []LengthOption{}
+		options := []txvalidation.LengthOption{}
 		if testCase.minimum != nil {
-			options = append(options, WithLengthMinimum(*testCase.minimum))
+			options = append(options, txvalidation.WithLengthMinimum(*testCase.minimum))
 		}
 		if testCase.maximum != nil {
-			options = append(options, WithLengthMaximum(*testCase.maximum))
+			options = append(options, txvalidation.WithLengthMaximum(*testCase.maximum))
 		}
-		validator := NewLength(options...)
+		validator := txvalidation.NewLength(options...)
 		result := validator.Validate(testCase.value)
 		if result.IsValid() != testCase.wantValid {
 			t.Errorf("Length(min=%v, max=%v).Validate(%q) = %v, want %v",
@@ -2837,7 +2846,7 @@ func TestLengthValidation(t *testing.T) {
 		}
 		if !result.IsValid() {
 			failure := result.Failures[0]
-			if !failure.IsKind(FailureKindLengthIncorrect) || failure.Validator != Validator(validator) {
+			if !failure.IsKind(txvalidation.FailureKindLengthIncorrect) || failure.Validator != txvalidation.Validator(validator) {
 				t.Errorf("Length failure = %+v", failure)
 			}
 			if failure.Value == nil || *failure.Value != testCase.value {
@@ -2848,13 +2857,13 @@ func TestLengthValidation(t *testing.T) {
 
 	descriptionCases := []struct {
 		name      string
-		validator *Length
+		validator *txvalidation.Length
 		value     string
 		want      string
 	}{
-		{"both", NewLength(WithLengthMinimum(2), WithLengthMaximum(4)), "a", "Must be between 2 and 4 characters."},
-		{"max", NewLength(WithLengthMaximum(4)), "abcde", "Must be shorter than 4 characters."},
-		{"min", NewLength(WithLengthMinimum(2)), "a", "Must be longer than 2 characters."},
+		{"both", txvalidation.NewLength(txvalidation.WithLengthMinimum(2), txvalidation.WithLengthMaximum(4)), "a", "Must be between 2 and 4 characters."},
+		{"max", txvalidation.NewLength(txvalidation.WithLengthMaximum(4)), "abcde", "Must be shorter than 4 characters."},
+		{"min", txvalidation.NewLength(txvalidation.WithLengthMinimum(2)), "a", "Must be longer than 2 characters."},
 	}
 	for _, testCase := range descriptionCases {
 		result := testCase.validator.Validate(testCase.value)
@@ -2866,14 +2875,14 @@ func TestLengthValidation(t *testing.T) {
 			t.Errorf("%s: description = %v, want %q", testCase.name, got, testCase.want)
 		}
 	}
-	customLength := NewLength(WithLengthMinimum(10), WithLengthFailureDescription("bad length"))
+	customLength := txvalidation.NewLength(txvalidation.WithLengthMinimum(10), txvalidation.WithLengthFailureDescription("bad length"))
 	if got := customLength.Validate("a").FailureDescriptions(); !reflect.DeepEqual(got, []string{"bad length"}) {
 		t.Fatalf("Length custom description = %v", got)
 	}
 }
 
 func TestFunctionAndURLValidation(t *testing.T) {
-	valid := NewFunction(func(value string) bool { return value == "ok" }, "must be ok")
+	valid := txvalidation.NewFunction(func(value string) bool { return value == "ok" }, "must be ok")
 	if result := valid.Validate("ok"); !result.IsValid() {
 		t.Fatalf("Function(ok) should be valid")
 	}
@@ -2885,7 +2894,7 @@ func TestFunctionAndURLValidation(t *testing.T) {
 		t.Fatalf("Function description = %v", got)
 	}
 	failure := result.Failures[0]
-	if failure.Validator != Validator(valid) || !failure.IsKind(FailureKindFunctionReturnedFalse) {
+	if failure.Validator != txvalidation.Validator(valid) || !failure.IsKind(txvalidation.FailureKindFunctionReturnedFalse) {
 		t.Fatalf("Function failure = %+v", failure)
 	}
 	if failure.Value == nil || *failure.Value != "no" {
@@ -2894,12 +2903,12 @@ func TestFunctionAndURLValidation(t *testing.T) {
 
 	// No failure description: the failure has a nil description and
 	// FailureDescriptions is empty.
-	noDescription := NewFunction(func(value string) bool { return false })
+	noDescription := txvalidation.NewFunction(func(value string) bool { return false })
 	result = noDescription.Validate("x")
 	if result.IsValid() || result.Failures[0].Description != nil || len(result.FailureDescriptions()) != 0 {
 		t.Fatalf("Function without description = %+v", result)
 	}
-	if validationResult := NewFunction(nil).Validate("x"); validationResult.IsValid() {
+	if validationResult := txvalidation.NewFunction(nil).Validate("x"); validationResult.IsValid() {
 		t.Fatalf("Function with nil function should be invalid")
 	}
 
@@ -2922,7 +2931,7 @@ func TestFunctionAndURLValidation(t *testing.T) {
 		{"https://[::1", false},
 		{"ftp://a b", true},
 	}
-	urlValidator := NewURL()
+	urlValidator := txvalidation.NewURL()
 	for _, testCase := range urlCases {
 		result := urlValidator.Validate(testCase.url)
 		if result.IsValid() != testCase.want {
@@ -2930,7 +2939,7 @@ func TestFunctionAndURLValidation(t *testing.T) {
 		}
 		if !testCase.want {
 			failure := result.Failures[0]
-			if failure.Validator != Validator(urlValidator) || !failure.IsKind(FailureKindURLInvalid) {
+			if failure.Validator != txvalidation.Validator(urlValidator) || !failure.IsKind(txvalidation.FailureKindURLInvalid) {
 				t.Errorf("URL failure metadata = %+v", failure)
 			}
 			if got := result.FailureDescriptions(); !reflect.DeepEqual(got, []string{"Must be a valid URL."}) {
@@ -2938,7 +2947,7 @@ func TestFunctionAndURLValidation(t *testing.T) {
 			}
 		}
 	}
-	customURL := NewURL("not a url")
+	customURL := txvalidation.NewURL("not a url")
 	if got := customURL.Validate("notaurl").FailureDescriptions(); !reflect.DeepEqual(got, []string{"not a url"}) {
 		t.Fatalf("URL custom description = %v", got)
 	}
@@ -3721,7 +3730,7 @@ func TestDOMNodeExtraHooksAndHelpers(t *testing.T) {
 	if _, err := node.QueryOne(nil); err == nil || err.Error() != "'NoneType' object has no attribute '__name__'" {
 		t.Fatalf("QueryOne(nil) = %v", err)
 	} else {
-		var attrErr *DOMAttributeError
+		var attrErr *txtexterrors.DOMAttributeError
 		if !errors.As(err, &attrErr) {
 			t.Fatalf("QueryOne(nil) error type = %T, want *DOMAttributeError", err)
 		}
@@ -3882,47 +3891,47 @@ func TestValidationCoverageEdges(t *testing.T) {
 		{float64(2), 2, "2.0"},
 	}
 	for _, test := range numbers {
-		got, ok := validationNumberAsFloat(test.value)
+		got, ok := txvalidation.ValidationNumberAsFloat(test.value)
 		if !ok || got != test.asF {
 			t.Fatalf("validationNumberAsFloat(%#v) = (%v, %v), want (%v, true)", test.value, got, ok, test.asF)
 		}
-		if text := validationFormatNumber(test.value); text != test.text {
+		if text := txvalidation.ValidationFormatNumber(test.value); text != test.text {
 			t.Fatalf("validationFormatNumber(%#v) = %q, want %q", test.value, text, test.text)
 		}
 	}
-	if _, ok := validationNumberAsFloat("nope"); ok {
+	if _, ok := txvalidation.ValidationNumberAsFloat("nope"); ok {
 		t.Fatalf("validationNumberAsFloat(string) should fail")
 	}
-	if text := validationFormatNumber(struct{}{}); text != "{}" {
+	if text := txvalidation.ValidationFormatNumber(struct{}{}); text != "{}" {
 		t.Fatalf("validationFormatNumber(fallback) = %q", text)
 	}
-	if text := validationFormatFloat(math.NaN()); text != "nan" {
+	if text := txvalidation.ValidationFormatFloat(math.NaN()); text != "nan" {
 		t.Fatalf("validationFormatFloat(NaN) = %q", text)
 	}
-	if text := validationFormatFloat(math.Inf(1)); text != "inf" {
+	if text := txvalidation.ValidationFormatFloat(math.Inf(1)); text != "inf" {
 		t.Fatalf("validationFormatFloat(+Inf) = %q", text)
 	}
-	if text := validationFormatFloat(math.Inf(-1)); text != "-inf" {
+	if text := txvalidation.ValidationFormatFloat(math.Inf(-1)); text != "-inf" {
 		t.Fatalf("validationFormatFloat(-Inf) = %q", text)
 	}
 
 	// Number and Integer range descriptions for all bound combinations and
 	// unknown failure kinds.
-	upperOnly := &Number{Maximum: 10}
-	if got := upperOnly.DescribeFailure(Failure{Kind: FailureKindNumberNotInRange}); got == nil || *got != "Must be less than or equal to 10." {
+	upperOnly := &txvalidation.Number{Maximum: 10}
+	if got := upperOnly.DescribeFailure(txvalidation.Failure{Kind: txvalidation.FailureKindNumberNotInRange}); got == nil || *got != "Must be less than or equal to 10." {
 		t.Fatalf("upper-only range description = %v", got)
 	}
-	lowerOnly := &Number{Minimum: 1.5}
-	if got := lowerOnly.DescribeFailure(Failure{Kind: FailureKindNumberNotInRange}); got == nil || *got != "Must be greater than or equal to 1.5." {
+	lowerOnly := &txvalidation.Number{Minimum: 1.5}
+	if got := lowerOnly.DescribeFailure(txvalidation.Failure{Kind: txvalidation.FailureKindNumberNotInRange}); got == nil || *got != "Must be greater than or equal to 1.5." {
 		t.Fatalf("lower-only range description = %v", got)
 	}
-	if got := upperOnly.DescribeFailure(Failure{}); got != nil {
+	if got := upperOnly.DescribeFailure(txvalidation.Failure{}); got != nil {
 		t.Fatalf("Number.DescribeFailure(unknown) = %v, want nil", got)
 	}
-	if got := (&Integer{Minimum: 0, Maximum: 5}).DescribeFailure(Failure{Kind: FailureKindNumberNotInRange}); got == nil || *got != "Must be between 0 and 5." {
+	if got := (&txvalidation.Integer{Minimum: 0, Maximum: 5}).DescribeFailure(txvalidation.Failure{Kind: txvalidation.FailureKindNumberNotInRange}); got == nil || *got != "Must be between 0 and 5." {
 		t.Fatalf("Integer range description = %v", got)
 	}
-	if got := (&Integer{}).DescribeFailure(Failure{}); got != nil {
+	if got := (&txvalidation.Integer{}).DescribeFailure(txvalidation.Failure{}); got != nil {
 		t.Fatalf("Integer.DescribeFailure(unknown) = %v, want nil", got)
 	}
 
@@ -3939,20 +3948,20 @@ func TestValidationCoverageEdges(t *testing.T) {
 		{"1a3", 0, false},  // non-digit rejected
 		{"１２a", 0, false},  // non-digit after Unicode digit rejected
 	} {
-		got, ok := validationPythonFloat(test.value)
+		got, ok := txvalidation.ValidationPythonFloat(test.value)
 		if ok != test.ok || (ok && got != test.want) {
 			t.Fatalf("validationPythonFloat(%q) = (%v, %v), want (%v, %v)", test.value, got, ok, test.want, test.ok)
 		}
 	}
-	if digit, ok := validationDigitValue('5'); !ok || digit != 5 {
+	if digit, ok := txvalidation.ValidationDigitValue('5'); !ok || digit != 5 {
 		t.Fatalf("validationDigitValue('5') = (%d, %v)", digit, ok)
 	}
-	if digit, ok := validationDigitValue('a'); ok || digit != 0 {
+	if digit, ok := txvalidation.ValidationDigitValue('a'); ok || digit != 0 {
 		t.Fatalf("validationDigitValue('a') = (%d, %v)", digit, ok)
 	}
 
 	// A plain ValidatorBase (not a full Validator) still produces a failure.
-	base := &ValidatorBase{}
+	base := &txvalidation.ValidatorBase{}
 	result := base.Failure(nil, nil)
 	if result.IsValid() || len(result.Failures) != 1 || result.Failures[0].Validator != nil {
 		t.Fatalf("ValidatorBase.Failure() = %+v", result)
@@ -3973,15 +3982,15 @@ func TestValidationCoverageEdges(t *testing.T) {
 		{"[127.0.0.1]", false},
 		{"[notip]", false},
 	} {
-		err := validationCheckBracketedNetloc(test.netloc)
+		err := txvalidation.ValidationCheckBracketedNetloc(test.netloc)
 		if (err == nil) != test.ok {
 			t.Fatalf("validationCheckBracketedNetloc(%q) = %v, ok=%v", test.netloc, err, test.ok)
 		}
 	}
-	if err := validationCheckBracketedHost("V1.abc"); err != nil {
+	if err := txvalidation.ValidationCheckBracketedHost("V1.abc"); err != nil {
 		t.Fatalf("validationCheckBracketedHost(V1.abc) = %v", err)
 	}
-	if err := validationCheckBracketedHost("v.abc"); err == nil {
+	if err := txvalidation.ValidationCheckBracketedHost("v.abc"); err == nil {
 		t.Fatalf("validationCheckBracketedHost(v.abc) should fail")
 	}
 }
@@ -4137,23 +4146,23 @@ func (p *domTestPendingParent) PendingChildren() []any { return p.pending }
 func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 	// Nil error receivers are safe.
 	var badIdentifier *BadIdentifier
-	var domErr *DOMError
-	var noScreen *NoScreen
-	var valueErr *DOMValueError
-	var attrErr *DOMAttributeError
-	var typeErr *DOMTypeError
-	var keyErr *DOMKeyError
+	var domErr *txtexterrors.DOMError
+	var noScreen *txtexterrors.NoScreen
+	var valueErr *txtexterrors.DOMValueError
+	var attrErr *txtexterrors.DOMAttributeError
+	var typeErr *txtexterrors.DOMTypeError
+	var keyErr *txtexterrors.DOMKeyError
 	if badIdentifier.Error() != "" || domErr.Error() != "" || valueErr.Error() != "" ||
 		attrErr.Error() != "" || typeErr.Error() != "" || keyErr.Error() != "" || noScreen.Unwrap() != nil {
 		t.Fatalf("nil DOM error helpers returned unexpected values")
 	}
-	if got := (&NoScreen{}).Error(); got != "" {
+	if got := (&txtexterrors.NoScreen{}).Error(); got != "" {
 		t.Fatalf("empty NoScreen.Error() = %q", got)
 	}
 
 	// Registry and type helpers.
 	RegisterDOMNodeClass(nil, DOMNodeClassConfig{})
-	RegisterDOMNodeClass(reflect.TypeOf((*domTestDirtyWidget)(nil)), DOMNodeClassConfig{Help: stringPtr("dirty help")})
+	RegisterDOMNodeClass(reflect.TypeOf((*domTestDirtyWidget)(nil)), DOMNodeClassConfig{Help: txvalidation.StringPtr("dirty help")})
 	if config, ok := LookupDOMNodeClass(reflect.TypeOf(domTestDirtyWidget{})); !ok || config.Help == nil || *config.Help != "dirty help" {
 		t.Fatalf("LookupDOMNodeClass(value) = (%+v, %v)", config, ok)
 	}
@@ -4270,11 +4279,11 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 	domMarkDirty(node)
 
 	// Error conversion helper.
-	var declarationErr *DeclarationError
+	var declarationErr *txcsserrors.DeclarationError
 	if errorsAsDeclarationError(errors.New("plain"), &declarationErr) {
 		t.Fatalf("errorsAsDeclarationError should reject non-DeclarationError")
 	}
-	if !errorsAsDeclarationError(&DeclarationError{}, &declarationErr) || declarationErr == nil {
+	if !errorsAsDeclarationError(&txcsserrors.DeclarationError{}, &declarationErr) || declarationErr == nil {
 		t.Fatalf("errorsAsDeclarationError should accept *DeclarationError")
 	}
 
@@ -4313,7 +4322,7 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 	}
 
 	// Standalone nodes have no app animator and no screen selection style.
-	if node.BindStyleAnimator(&RenderStyles{}) != nil {
+	if node.BindStyleAnimator(&txcss.RenderStyles{}) != nil {
 		t.Fatalf("standalone BindStyleAnimator should be nil")
 	}
 	if node.StylesheetAnimator() != nil {
@@ -4321,28 +4330,28 @@ func TestDOMNodeHelperCoverageEdges(t *testing.T) {
 	}
 
 	// Reactive conversion and raw setter helpers.
-	if value, ok := reactiveCastValue[*int](nil); !ok || value != nil {
+	if value, ok := txreactive.ReactiveCastValue[*int](nil); !ok || value != nil {
 		t.Fatalf("reactiveCastValue[*int](nil) = (%v, %v)", value, ok)
 	}
-	if _, ok := reactiveCastValue[int](nil); ok {
+	if _, ok := txreactive.ReactiveCastValue[int](nil); ok {
 		t.Fatalf("reactiveCastValue[int](nil) should fail")
 	}
-	if value, ok := reactiveCastValue[int](1); !ok || value != 1 {
+	if value, ok := txreactive.ReactiveCastValue[int](1); !ok || value != 1 {
 		t.Fatalf("reactiveCastValue[int](1) = (%v, %v)", value, ok)
 	}
-	if _, ok := reactiveCastValue[int](struct{}{}); ok {
+	if _, ok := txreactive.ReactiveCastValue[int](struct{}{}); ok {
 		t.Fatalf("reactiveCastValue[int](struct) should fail")
 	}
-	if _, ok := reactiveCastValue[int64](1); ok {
+	if _, ok := txreactive.ReactiveCastValue[int64](1); ok {
 		t.Fatalf("reactiveCastValue[int64](int) should fail (no implicit conversion)")
 	}
 	if err := domSetReactiveRaw(&struct{}{}, 1); err == nil {
 		t.Fatalf("domSetReactiveRaw(non-reactive) should fail")
 	}
-	if err := domSetReactiveRaw(NewReactive(0), "bad"); err == nil {
+	if err := domSetReactiveRaw(txreactive.NewReactive(0), "bad"); err == nil {
 		t.Fatalf("domSetReactiveRaw(type mismatch) should fail")
 	}
-	if err := domSetReactiveRaw(NewReactive(0), 5); err == nil {
+	if err := domSetReactiveRaw(txreactive.NewReactive(0), 5); err == nil {
 		t.Fatalf("domSetReactiveRaw(unbound) should fail")
 	}
 	if err := setReactiveAlwaysByName(&node.DOMNode, "missing", 1); err == nil {

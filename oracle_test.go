@@ -32,6 +32,16 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
+	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
+	txkeys "github.com/chhongzh/go-textualize/keys"
 )
 
 // ---------------------------------------------------------------------------
@@ -583,7 +593,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	var got oracleGeometryOutput
 
 	for _, c := range input.Offsets {
-		o := Offset{X: c[0], Y: c[1]}
+		o := txgeom.Offset{X: c[0], Y: c[1]}
 		got.OffsetStr = append(got.OffsetStr, o.String())
 		tx, ty := o.Transpose()
 		clamped := o.Clamped()
@@ -593,7 +603,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		got.OffsetProps = append(got.OffsetProps, oracleJoin(
 			oracleFlag(!o.IsZero()),
 			oraclePoint(clamped),
-			oraclePoint(Offset{X: tx, Y: ty}),
+			oraclePoint(txgeom.Offset{X: tx, Y: ty}),
 			oraclePoint(negated),
 			oraclePoint(o.Mul(3)),
 			oraclePoint(o.MulFloat(1.5)),
@@ -602,7 +612,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, c := range input.OffsetPairs {
-		a, b := Offset{X: c[0], Y: c[1]}, Offset{X: c[2], Y: c[3]}
+		a, b := txgeom.Offset{X: c[0], Y: c[1]}, txgeom.Offset{X: c[2], Y: c[3]}
 		got.OffsetPairs = append(got.OffsetPairs, oracleJoin(
 			oraclePoint(a.Add(b)),
 			oraclePoint(a.Sub(b)),
@@ -613,7 +623,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	}
 
 	for _, c := range input.Sizes {
-		s := Size{Width: c[0], Height: c[1]}
+		s := txgeom.Size{Width: c[0], Height: c[1]}
 		got.SizeStr = append(got.SizeStr, s.String())
 		withWidth := s.WithWidth(7)
 		withHeight := s.WithHeight(3)
@@ -624,27 +634,27 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oracleIterString(s.LineRange()),
 			oracleSize(withWidth),
 			oracleSize(withHeight),
-			oraclePoint(s.ClampOffset(Offset{X: 10, Y: 10})),
-			oraclePoint(s.ClampOffset(Offset{X: -1, Y: 2})),
+			oraclePoint(s.ClampOffset(txgeom.Offset{X: 10, Y: 10})),
+			oraclePoint(s.ClampOffset(txgeom.Offset{X: -1, Y: 2})),
 			oracleFlag(s.Contains(0, 0)),
 			oracleFlag(s.Contains(c[0]-1, c[1]-1)),
-			oracleFlag(s.ContainsPoint(Offset{X: 2, Y: 1})),
+			oracleFlag(s.ContainsPoint(txgeom.Offset{X: 2, Y: 1})),
 		))
 	}
 	for _, c := range input.SizePairs {
-		a, b := Size{Width: c[0], Height: c[1]}, Size{Width: c[2], Height: c[3]}
+		a, b := txgeom.Size{Width: c[0], Height: c[1]}, txgeom.Size{Width: c[2], Height: c[3]}
 		got.SizePairs = append(got.SizePairs, oracleJoin(
 			oracleSize(a.Add(b)),
 			oracleSize(a.Sub(b)),
-			oracleFlag(a.ContainsPoint(Offset{X: 1, Y: 1})),
+			oracleFlag(a.ContainsPoint(txgeom.Offset{X: 1, Y: 1})),
 			oracleFlag(a.Contains(0, 0)),
 			oracleFlag(a.Contains(-1, 0)),
-			oracleFlag(a.ContainsPoint(Offset{X: -1, Y: -1})),
+			oracleFlag(a.ContainsPoint(txgeom.Offset{X: -1, Y: -1})),
 		))
 	}
 
 	for _, c := range input.Regions {
-		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		r := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
 		got.RegionStr = append(got.RegionStr, r.String())
 		c0, c1 := r.ColumnSpan()
 		l0, l1 := r.LineSpan()
@@ -664,18 +674,18 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oraclePoint(r.TopRight()),
 			oraclePoint(r.BottomRight()),
 			oraclePoint(r.BottomRightInclusive()),
-			oraclePoint(Offset{X: size.Width, Y: size.Height}),
+			oraclePoint(txgeom.Offset{X: size.Width, Y: size.Height}),
 			fmt.Sprintf("%d,%d,%d,%d", x0, y0, x1, y1),
 			oracleIterString(r.ColumnRange()),
 			oracleIterString(r.LineRange()),
 			oracleRegion(r.ResetOffset()),
 			oracleFlag(r.Contains(1, 2)),
-			oracleFlag(r.ContainsPoint(Offset{X: 1, Y: 2})),
+			oracleFlag(r.ContainsPoint(txgeom.Offset{X: 1, Y: 2})),
 		))
 	}
 	for _, c := range input.RegionPairs {
-		a := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
-		b := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
+		a := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		b := txgeom.Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
 		got.RegionPairs = append(got.RegionPairs, oracleJoin(
 			oracleRegion(a.Intersection(b)),
 			oracleRegion(a.Union(b)),
@@ -689,12 +699,12 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, c := range input.RegionPointOps {
-		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
-		point := Offset{X: c[4], Y: c[5]}
-		offset := Offset{X: c[6], Y: c[7]}
-		size := Size{Width: c[8], Height: c[9]}
-		margin := Spacing{Top: c[12], Right: c[13], Bottom: c[14], Left: c[15]}
-		probe := Region{X: point.X, Y: point.Y, Width: 1, Height: 1}
+		r := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		point := txgeom.Offset{X: c[4], Y: c[5]}
+		offset := txgeom.Offset{X: c[6], Y: c[7]}
+		size := txgeom.Size{Width: c[8], Height: c[9]}
+		margin := txgeom.Spacing{Top: c[12], Right: c[13], Bottom: c[14], Left: c[15]}
+		probe := txgeom.Region{X: point.X, Y: point.Y, Width: 1, Height: 1}
 		got.RegionPointOps = append(got.RegionPointOps, oracleJoin(
 			oracleFlag(r.Contains(point.X, point.Y)),
 			oracleFlag(r.ContainsPoint(point)),
@@ -711,12 +721,12 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oracleRegion(r.Inflect(1, 1, margin)),
 			oracleRegion(r.Inflect(-1, 1, margin)),
 			oracleRegion(r.Inflect(0, -1, margin)),
-			oracleRegion(r.InflectDefault(Spacing{})),
+			oracleRegion(r.InflectDefault(txgeom.Spacing{})),
 			oracleRegion(r.InflectDefault(margin)),
 		))
 	}
 	for _, c := range input.RegionSplits {
-		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		r := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
 		a, b, cc, d := r.Split(c[4], c[5])
 		v1, v2 := r.SplitVertical(c[4])
 		h1, h2 := r.SplitHorizontal(c[5])
@@ -725,23 +735,23 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			oracleRegion(v1), oracleRegion(v2), oracleRegion(h1), oracleRegion(h2),
 		))
 	}
-	constrainAxes := []ConstrainAxis{ConstrainNone, ConstrainInside, ConstrainInflect}
+	constrainAxes := []txgeom.ConstrainAxis{txgeom.ConstrainNone, txgeom.ConstrainInside, txgeom.ConstrainInflect}
 	for _, c := range input.RegionConstrains {
-		r := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
-		container := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
-		margin := Spacing{Top: c[10], Right: c[11], Bottom: c[12], Left: c[13]}
+		r := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		container := txgeom.Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
+		margin := txgeom.Spacing{Top: c[10], Right: c[11], Bottom: c[12], Left: c[13]}
 		got.RegionConstrains = append(got.RegionConstrains, oracleRegion(
 			r.Constrain(constrainAxes[c[8]], constrainAxes[c[9]], margin, container),
 		))
 	}
 	for _, c := range input.RegionScrolls {
-		window := Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
-		region := Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
+		window := txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}
+		region := txgeom.Region{X: c[4], Y: c[5], Width: c[6], Height: c[7]}
 		got.RegionScrolls = append(got.RegionScrolls, oraclePoint(window.GetScrollToVisible(region, c[8] != 0)))
 	}
 
 	for _, c := range input.Spacings {
-		s := Spacing{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
+		s := txgeom.Spacing{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
 		got.SpacingStr = append(got.SpacingStr, s.String())
 		tlx, tly := s.TopLeft()
 		brx, bry := s.BottomRight()
@@ -752,14 +762,14 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 			strconv.Itoa(s.Height()),
 			strconv.Itoa(s.MaxWidth()),
 			strconv.Itoa(s.MaxHeight()),
-			oraclePoint(Offset{X: tlx, Y: tly}),
-			oraclePoint(Offset{X: brx, Y: bry}),
-			oraclePoint(Offset{X: th, Y: tv}),
+			oraclePoint(txgeom.Offset{X: tlx, Y: tly}),
+			oraclePoint(txgeom.Offset{X: brx, Y: bry}),
+			oraclePoint(txgeom.Offset{X: th, Y: tv}),
 			s.CSS(),
 		))
 	}
 	for _, value := range input.SpacingInts {
-		spacing, err := SpacingUnpack(value)
+		spacing, err := txgeom.SpacingUnpack(value)
 		if err != nil {
 			got.SpacingUnpackInts = append(got.SpacingUnpackInts, "ERR:"+err.Error())
 		} else {
@@ -767,7 +777,7 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		}
 	}
 	for _, values := range input.SpacingLists {
-		spacing, err := SpacingUnpack(values...)
+		spacing, err := txgeom.SpacingUnpack(values...)
 		if err != nil {
 			got.SpacingUnpackLists = append(got.SpacingUnpackLists, "ERR:"+err.Error())
 		} else {
@@ -776,14 +786,14 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	}
 	for _, amount := range input.SpacingInts {
 		got.SpacingConstructors = append(got.SpacingConstructors, oracleJoin(
-			oracleSpacing(SpacingVertical(amount)),
-			oracleSpacing(SpacingHorizontal(amount)),
-			oracleSpacing(SpacingAll(amount)),
+			oracleSpacing(txgeom.SpacingVertical(amount)),
+			oracleSpacing(txgeom.SpacingHorizontal(amount)),
+			oracleSpacing(txgeom.SpacingAll(amount)),
 		))
 	}
 	for _, c := range input.SpacingPairs {
-		a := Spacing{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
-		b := Spacing{Top: c[4], Right: c[5], Bottom: c[6], Left: c[7]}
+		a := txgeom.Spacing{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
+		b := txgeom.Spacing{Top: c[4], Right: c[5], Bottom: c[6], Left: c[7]}
 		got.SpacingPairs = append(got.SpacingPairs, oracleJoin(
 			oracleSpacing(a.Add(b)),
 			oracleSpacing(a.Sub(b)),
@@ -792,23 +802,23 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 	}
 
 	for _, spec := range input.Shapes {
-		regions := make([]Region, len(spec.Regions))
+		regions := make([]txgeom.Region, len(spec.Regions))
 		for index, r := range spec.Regions {
-			regions[index] = Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}
+			regions[index] = txgeom.Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}
 		}
-		shape := NewShape(regions)
-		size := Size{Width: spec.Size[0], Height: spec.Size[1]}
+		shape := txgeom.NewShape(regions)
+		size := txgeom.Size{Width: spec.Size[0], Height: spec.Size[1]}
 		regionStrings := make([]string, len(regions))
 		for index, r := range regions {
 			regionStrings[index] = oracleRegion(r)
 		}
 		points := make([]string, len(spec.Points))
 		for index, p := range spec.Points {
-			points[index] = oracleFlag(shape.ContainsPoint(Offset{X: p[0], Y: p[1]}))
+			points[index] = oracleFlag(shape.ContainsPoint(txgeom.Offset{X: p[0], Y: p[1]}))
 		}
 		overlaps := make([]string, len(spec.Overlaps))
 		for index, r := range spec.Overlaps {
-			overlaps[index] = oracleFlag(shape.Overlaps(Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}))
+			overlaps[index] = oracleFlag(shape.Overlaps(txgeom.Region{X: r[0], Y: r[1], Width: r[2], Height: r[3]}))
 		}
 		got.Shapes = append(got.Shapes, oracleJoin(
 			oracleFlag(!shape.IsZero()),
@@ -821,11 +831,11 @@ func oracleGeometryGo(input oracleGeometryInput) oracleGeometryOutput {
 		))
 	}
 	for _, spec := range input.Selections {
-		container := Region{X: spec.Container[0], Y: spec.Container[1], Width: spec.Container[2], Height: spec.Container[3]}
-		start := Offset{X: spec.Start[0], Y: spec.Start[1]}
-		end := Offset{X: spec.End[0], Y: spec.End[1]}
-		shape := ShapeSelectionBounds(container, start, end)
-		size := Size{Width: spec.Size[0], Height: spec.Size[1]}
+		container := txgeom.Region{X: spec.Container[0], Y: spec.Container[1], Width: spec.Container[2], Height: spec.Container[3]}
+		start := txgeom.Offset{X: spec.Start[0], Y: spec.Start[1]}
+		end := txgeom.Offset{X: spec.End[0], Y: spec.End[1]}
+		shape := txgeom.ShapeSelectionBounds(container, start, end)
+		size := txgeom.Size{Width: spec.Size[0], Height: spec.Size[1]}
 		regions := shape.Regions()
 		regionStrings := make([]string, len(regions))
 		for index, r := range regions {
@@ -1046,10 +1056,10 @@ type oracleColorSpec struct {
 	Auto bool    `json:"auto"`
 }
 
-func (spec oracleColorSpec) color() Color {
-	color := Color{R: spec.R, G: spec.G, B: spec.B, A: spec.A, Auto: spec.Auto}
+func (spec oracleColorSpec) color() txcolor.Color {
+	color := txcolor.Color{R: spec.R, G: spec.G, B: spec.B, A: spec.A, Auto: spec.Auto}
 	if spec.ANSI != nil {
-		color.ANSI = ANSIIndex{Set: true, Index: *spec.ANSI}
+		color.ANSI = txcolor.ANSIIndex{Set: true, Index: *spec.ANSI}
 	}
 	return color
 }
@@ -1245,7 +1255,7 @@ func oracleColorInputs() oracleColorInput {
 	}
 }
 
-func oracleColorString(color Color) string {
+func oracleColorString(color txcolor.Color) string {
 	ansi := "None"
 	if color.ANSI.Set {
 		ansi = strconv.Itoa(color.ANSI.Index)
@@ -1253,11 +1263,11 @@ func oracleColorString(color Color) string {
 	return fmt.Sprintf("%d,%d,%d,%.6f,%s,%s", color.R, color.G, color.B, color.A, ansi, oracleFlag(color.Auto))
 }
 
-func oracleTripletString(triplet RichColorTriplet) string {
+func oracleTripletString(triplet txcolor.RichColorTriplet) string {
 	return fmt.Sprintf("%d,%d,%d", triplet.Red, triplet.Green, triplet.Blue)
 }
 
-func oracleRichColorString(color Color) string {
+func oracleRichColorString(color txcolor.Color) string {
 	rc := color.RichColor()
 	number := "None"
 	if rc.Number != nil {
@@ -1282,7 +1292,7 @@ func oracleRichColorString(color Color) string {
 	}, ",")
 }
 
-func oracleColorSummary(color Color) string {
+func oracleColorSummary(color txcolor.Color) string {
 	hsl := color.HSL()
 	hsv := color.HSV()
 	r, g, b := color.RGB()
@@ -1314,39 +1324,39 @@ func oracleColorSummary(color Color) string {
 	)
 }
 
-func oracleBuildGradient(spec oracleGradientSpec) (*Gradient, error) {
-	options := []GradientOption{}
+func oracleBuildGradient(spec oracleGradientSpec) (*txcolor.Gradient, error) {
+	options := []txcolor.GradientOption{}
 	if spec.Quality != nil {
-		options = append(options, WithGradientQuality(*spec.Quality))
+		options = append(options, txcolor.WithGradientQuality(*spec.Quality))
 	}
 	if spec.FromColors {
-		colors := make([]Color, len(spec.Colors))
+		colors := make([]txcolor.Color, len(spec.Colors))
 		for index, text := range spec.Colors {
-			color, err := ParseColor(text)
+			color, err := txcolor.ParseColor(text)
 			if err != nil {
 				return nil, err
 			}
 			colors[index] = color
 		}
-		return GradientFromColors(colors, options...)
+		return txcolor.GradientFromColors(colors, options...)
 	}
 	count := len(spec.Positions)
 	if len(spec.Colors) < count {
 		count = len(spec.Colors)
 	}
-	stops := make([]GradientStop, 0, count)
+	stops := make([]txcolor.GradientStop, 0, count)
 	for index := 0; index < count; index++ {
-		stop, err := ParseGradientStop(spec.Positions[index], spec.Colors[index])
+		stop, err := txcolor.ParseGradientStop(spec.Positions[index], spec.Colors[index])
 		if err != nil {
 			return nil, err
 		}
 		stops = append(stops, stop)
 	}
-	return NewGradient(stops, options...)
+	return txcolor.NewGradient(stops, options...)
 }
 
 func oracleGradientError(err error) string {
-	var parseError *ColorParseError
+	var parseError *txcolor.ColorParseError
 	if errors.As(err, &parseError) {
 		return "ColorParseError|" + parseError.Error()
 	}
@@ -1359,9 +1369,9 @@ func oracleColorGo(t *testing.T, input oracleColorInput) oracleColorOutput {
 	var got oracleColorOutput
 
 	for _, text := range input.Parse {
-		color, err := ParseColor(text)
+		color, err := txcolor.ParseColor(text)
 		if err != nil {
-			var parseError *ColorParseError
+			var parseError *txcolor.ColorParseError
 			if errors.As(err, &parseError) {
 				suggestion := "None"
 				if parseError.SuggestedColor != "" {
@@ -1397,7 +1407,7 @@ func oracleColorGo(t *testing.T, input oracleColorInput) oracleColorOutput {
 	}
 
 	for _, c := range input.HSL {
-		color := FromHSL(c[0], c[1], c[2])
+		color := txcolor.FromHSL(c[0], c[1], c[2])
 		hsl := color.HSL()
 		got.HSL = append(got.HSL, oracleJoin(
 			oracleColorString(color),
@@ -1406,7 +1416,7 @@ func oracleColorGo(t *testing.T, input oracleColorInput) oracleColorOutput {
 		))
 	}
 	for _, c := range input.HSV {
-		color := FromHSV(c[0], c[1], c[2])
+		color := txcolor.FromHSV(c[0], c[1], c[2])
 		hsv := color.HSV()
 		got.HSV = append(got.HSV, oracleJoin(
 			oracleColorString(color),
@@ -1415,18 +1425,18 @@ func oracleColorGo(t *testing.T, input oracleColorInput) oracleColorOutput {
 		))
 	}
 	for _, percentage := range input.AutoAlphas {
-		color := Automatic(percentage)
+		color := txcolor.Automatic(percentage)
 		got.Auto = append(got.Auto, oracleJoin(oracleColorString(color), color.CSS()))
 	}
-	defaultAuto := Automatic()
+	defaultAuto := txcolor.Automatic()
 	got.AutoDefault = oracleJoin(oracleColorString(defaultAuto), defaultAuto.CSS())
 
 	for _, c := range input.LabRGB {
-		lab := RGBToLab(Color{R: c[0], G: c[1], B: c[2], A: 1.0})
+		lab := txcolor.RGBToLab(txcolor.Color{R: c[0], G: c[1], B: c[2], A: 1.0})
 		got.Lab = append(got.Lab, oracleFloat(lab.L)+","+oracleFloat(lab.A)+","+oracleFloat(lab.B))
 	}
 	for _, c := range input.Labs {
-		color := LabToRGB(Lab{L: c[0], A: c[1], B: c[2]}, c[3])
+		color := txcolor.LabToRGB(txcolor.Lab{L: c[0], A: c[1], B: c[2]}, c[3])
 		got.LabRGB = append(got.LabRGB, oracleJoin(oracleColorString(color), color.CSS()))
 	}
 
@@ -1665,11 +1675,11 @@ func TestOracleKeys(t *testing.T) {
 	enumUnicodeNames := make([]string, len(py.EnumValues))
 	enumAliases := make([]string, len(py.EnumValues))
 	for index, key := range py.EnumValues {
-		enumFormat[index] = FormatKey(key)
-		character, ok := KeyToCharacter(key)
+		enumFormat[index] = txkeys.FormatKey(key)
+		character, ok := txkeys.KeyToCharacter(key)
 		enumToChar[index] = oracleOptionalChar(character, ok)
-		enumUnicodeNames[index] = GetUnicodeNameFromKey(key)
-		enumAliases[index] = strings.Join(GetKeyAliases(key), ",")
+		enumUnicodeNames[index] = txkeys.GetUnicodeNameFromKey(key)
+		enumAliases[index] = strings.Join(txkeys.GetKeyAliases(key), ",")
 	}
 	t.Run("enum_format", func(t *testing.T) { oracleCompareLines(t, "enum_format", enumFormat, py.EnumFormat) })
 	t.Run("enum_to_char", func(t *testing.T) { oracleCompareLines(t, "enum_to_char", enumToChar, py.EnumToChar) })
@@ -1685,12 +1695,12 @@ func TestOracleKeys(t *testing.T) {
 	charReverse := make([]string, len(py.CharValues))
 	charUnicodeNames := make([]string, len(py.CharValues))
 	for index, character := range py.CharValues {
-		key := CharacterToKey(character)
+		key := txkeys.CharacterToKey(character)
 		charKeys[index] = key
-		charFormatKeys[index] = FormatKey(key)
-		reverse, ok := KeyToCharacter(key)
+		charFormatKeys[index] = txkeys.FormatKey(key)
+		reverse, ok := txkeys.KeyToCharacter(key)
 		charReverse[index] = oracleOptionalChar(reverse, ok)
-		charUnicodeNames[index] = GetUnicodeNameFromKey(key)
+		charUnicodeNames[index] = txkeys.GetUnicodeNameFromKey(key)
 	}
 	t.Run("char_keys", func(t *testing.T) { oracleCompareLines(t, "char_keys", charKeys, py.CharKeys) })
 	t.Run("char_format_keys", func(t *testing.T) {
@@ -1704,58 +1714,58 @@ func TestOracleKeys(t *testing.T) {
 	// Explicit inputs defined in Go.
 	formatKeys := make([]string, len(input.FormatKeys))
 	for index, key := range input.FormatKeys {
-		formatKeys[index] = FormatKey(key)
+		formatKeys[index] = txkeys.FormatKey(key)
 	}
 	t.Run("format_keys", func(t *testing.T) { oracleCompareLines(t, "format_keys", formatKeys, py.FormatKeys) })
 
 	keyToChar := make([]string, len(input.KeyToChar))
 	for index, key := range input.KeyToChar {
-		character, ok := KeyToCharacter(key)
+		character, ok := txkeys.KeyToCharacter(key)
 		keyToChar[index] = oracleOptionalChar(character, ok)
 	}
 	t.Run("key_to_char", func(t *testing.T) { oracleCompareLines(t, "key_to_char", keyToChar, py.KeyToChar) })
 
 	characters := make([]string, len(input.Characters))
 	for index, character := range input.Characters {
-		characters[index] = CharacterToKey(character)
+		characters[index] = txkeys.CharacterToKey(character)
 	}
 	t.Run("characters", func(t *testing.T) { oracleCompareLines(t, "characters", characters, py.Characters) })
 
 	normalize := make([]string, len(input.Normalize))
 	for index, keys := range input.Normalize {
-		normalize[index] = NormalizeKeyList(keys)
+		normalize[index] = txkeys.NormalizeKeyList(keys)
 	}
 	t.Run("normalize", func(t *testing.T) { oracleCompareLines(t, "normalize", normalize, py.Normalize) })
 
 	aliases := make([]string, len(input.Aliases))
 	for index, key := range input.Aliases {
-		aliases[index] = strings.Join(GetKeyAliases(key), ",")
+		aliases[index] = strings.Join(txkeys.GetKeyAliases(key), ",")
 	}
 	t.Run("aliases", func(t *testing.T) { oracleCompareLines(t, "aliases", aliases, py.Aliases) })
 
 	unicodeNames := make([]string, len(input.UnicodeNames))
 	for index, key := range input.UnicodeNames {
-		unicodeNames[index] = GetUnicodeNameFromKey(key)
+		unicodeNames[index] = txkeys.GetUnicodeNameFromKey(key)
 	}
 	t.Run("unicode_names", func(t *testing.T) { oracleCompareLines(t, "unicode_names", unicodeNames, py.UnicodeNames) })
 
 	t.Run("name_replacements", func(t *testing.T) {
-		oracleCompareStringMaps(t, "name_replacements", KeyNameReplacements, py.NameReplacements)
+		oracleCompareStringMaps(t, "name_replacements", txkeys.KeyNameReplacements, py.NameReplacements)
 	})
 	t.Run("replaced_keys", func(t *testing.T) {
-		oracleCompareStringMaps(t, "replaced_keys", ReplacedKeys, py.ReplacedKeys)
+		oracleCompareStringMaps(t, "replaced_keys", txkeys.ReplacedKeys, py.ReplacedKeys)
 	})
 	t.Run("key_to_unicode_name", func(t *testing.T) {
-		oracleCompareStringMaps(t, "key_to_unicode_name", KeyToUnicodeName, py.KeyToUnicodeName)
+		oracleCompareStringMaps(t, "key_to_unicode_name", txkeys.KeyToUnicodeName, py.KeyToUnicodeName)
 	})
 	t.Run("key_aliases", func(t *testing.T) {
-		oracleCompareStringSliceMaps(t, "key_aliases", KeyAliases, py.KeyAliases)
+		oracleCompareStringSliceMaps(t, "key_aliases", txkeys.KeyAliases, py.KeyAliases)
 	})
 	t.Run("key_display_aliases", func(t *testing.T) {
-		oracleCompareStringMaps(t, "key_display_aliases", KeyDisplayAliases, py.KeyDisplayAliases)
+		oracleCompareStringMaps(t, "key_display_aliases", txkeys.KeyDisplayAliases, py.KeyDisplayAliases)
 	})
 	t.Run("ascii_key_names", func(t *testing.T) {
-		oracleCompareStringMaps(t, "ascii_key_names", ASCIIKeyNames, py.ASCIIKeyNames)
+		oracleCompareStringMaps(t, "ascii_key_names", txkeys.ASCIIKeyNames, py.ASCIIKeyNames)
 	})
 }
 
@@ -1803,15 +1813,15 @@ type oracleANSIOutput struct {
 	PointerShapes []string          `json:"pointer_shapes"`
 }
 
-func oracleANSISummary(sequence ANSISequence) string {
+func oracleANSISummary(sequence txansi.ANSISequence) string {
 	switch sequence.Kind {
-	case ANSISequenceKindKeys:
+	case txansi.ANSISequenceKindKeys:
 		parts := make([]string, len(sequence.Keys))
 		for index, key := range sequence.Keys {
 			parts[index] = string(key)
 		}
 		return "keys:" + strings.Join(parts, ",")
-	case ANSISequenceKindText:
+	case txansi.ANSISequenceKindText:
 		return "text:" + sequence.Text
 	default:
 		return "ignore"
@@ -1825,22 +1835,22 @@ func TestOracleANSISequences(t *testing.T) {
 	}}
 	py := oracleCall[oracleANSIOutput](t, oracleANSIScript, input)
 
-	sequences := make(map[string]string, len(ANSISequencesKeys))
-	for sequence, value := range ANSISequencesKeys {
+	sequences := make(map[string]string, len(txansi.ANSISequencesKeys))
+	for sequence, value := range txansi.ANSISequencesKeys {
 		sequences[sequence] = oracleANSISummary(value)
 	}
 	t.Run("sequences", func(t *testing.T) {
 		oracleCompareStringMaps(t, "sequences", sequences, py.Sequences)
 	})
-	if SyncStart != py.SyncStart {
-		t.Errorf("SyncStart = %q, Python has %q", SyncStart, py.SyncStart)
+	if txansi.SyncStart != py.SyncStart {
+		t.Errorf("SyncStart = %q, Python has %q", txansi.SyncStart, py.SyncStart)
 	}
-	if SyncEnd != py.SyncEnd {
-		t.Errorf("SyncEnd = %q, Python has %q", SyncEnd, py.SyncEnd)
+	if txansi.SyncEnd != py.SyncEnd {
+		t.Errorf("SyncEnd = %q, Python has %q", txansi.SyncEnd, py.SyncEnd)
 	}
 	pointerShapes := make([]string, len(input.PointerShapes))
 	for index, shape := range input.PointerShapes {
-		pointerShapes[index] = SetPointerShape(shape)
+		pointerShapes[index] = txansi.SetPointerShape(shape)
 	}
 	t.Run("pointer_shapes", func(t *testing.T) {
 		oracleCompareLines(t, "pointer_shapes", pointerShapes, py.PointerShapes)
@@ -2312,7 +2322,7 @@ func oracleCSSInputs() oracleCSSInput {
 	return input
 }
 
-func oracleCSSTokenSummary(token Token) string {
+func oracleCSSTokenSummary(token txcsstokenizer.Token) string {
 	summary := fmt.Sprintf("%s|%s|%d,%d|%s|%s",
 		token.Name, token.Value, token.Location[0], token.Location[1],
 		token.ReadFrom.Path, token.ReadFrom.Variable)
@@ -2323,7 +2333,7 @@ func oracleCSSTokenSummary(token Token) string {
 	return summary
 }
 
-func oracleCSSTokenStreamString(css string, tokens []Token) string {
+func oracleCSSTokenStreamString(css string, tokens []txcsstokenizer.Token) string {
 	codeSame := true
 	summaries := make([]string, len(tokens))
 	for index, token := range tokens {
@@ -2339,11 +2349,11 @@ func oracleCSSTokenStreamString(css string, tokens []Token) string {
 // same shape as the Python oracle error_summary().
 func oracleCSSErrorString(err error, css ...string) string {
 	kind, message, start, end := cssTestErrorInfo(err)
-	readFrom := CSSLocation{}
+	readFrom := txcsstypes.CSSLocation{}
 	code := ""
-	var unexpected *UnexpectedEnd
-	var tokenErr *TokenError
-	var unresolved *UnresolvedVariableError
+	var unexpected *txcsstokenizer.UnexpectedEnd
+	var tokenErr *txcsstokenizer.TokenError
+	var unresolved *txcsserrors.UnresolvedVariableError
 	switch {
 	case errors.As(err, &unexpected):
 		readFrom, code = unexpected.ReadFrom, unexpected.Code
@@ -2364,10 +2374,10 @@ func oracleCSSErrorString(err error, css ...string) string {
 	)
 }
 
-func oracleCSSTokenizeSection(cases []oracleCSSTokenizeCase, tokenize func(string, CSSLocation) ([]Token, error)) []string {
+func oracleCSSTokenizeSection(cases []oracleCSSTokenizeCase, tokenize func(string, txcsstypes.CSSLocation) ([]txcsstokenizer.Token, error)) []string {
 	results := make([]string, 0, len(cases))
 	for _, c := range cases {
-		tokens, err := tokenize(c.CSS, CSSLocation{Path: c.Path, Variable: c.Variable})
+		tokens, err := tokenize(c.CSS, txcsstypes.CSSLocation{Path: c.Path, Variable: c.Variable})
 		if err != nil {
 			results = append(results, oracleCSSErrorString(err, c.CSS))
 			continue
@@ -2380,7 +2390,7 @@ func oracleCSSTokenizeSection(cases []oracleCSSTokenizeCase, tokenize func(strin
 func oracleCSSTokenizeValues(values []map[string]string) []string {
 	results := make([]string, 0, len(values))
 	for _, entry := range values {
-		tokens, err := TokenizeValues(entry)
+		tokens, err := txcsstokenizer.TokenizeValues(entry)
 		if err != nil {
 			if len(entry) == 1 {
 				for _, value := range entry {
@@ -2408,12 +2418,12 @@ func oracleCSSTokenizeValues(values []map[string]string) []string {
 func oracleCSSParseGo(cases []oracleCSSParseCase) []string {
 	results := make([]string, 0, len(cases))
 	for _, c := range cases {
-		options := []ParseOption{}
+		options := []txcss.ParseOption{}
 		if c.Variables != nil {
-			options = append(options, WithVariables(c.Variables))
+			options = append(options, txcss.WithVariables(c.Variables))
 		}
 		if c.VariableTokens != nil {
-			variableTokens, err := TokenizeValues(c.VariableTokens)
+			variableTokens, err := txcsstokenizer.TokenizeValues(c.VariableTokens)
 			if err != nil {
 				// The caller tokenizes variable tokens before calling Parse, as
 				// Python does before calling parse().
@@ -2426,15 +2436,15 @@ func oracleCSSParseGo(cases []oracleCSSParseCase) []string {
 				}
 				continue
 			}
-			options = append(options, WithVariableTokens(variableTokens))
+			options = append(options, txcss.WithVariableTokens(variableTokens))
 		}
 		if c.IsDefaultRules {
-			options = append(options, WithIsDefaultRules(true))
+			options = append(options, txcss.WithIsDefaultRules(true))
 		}
 		if c.TieBreaker != 0 {
-			options = append(options, WithTieBreaker(c.TieBreaker))
+			options = append(options, txcss.WithTieBreaker(c.TieBreaker))
 		}
-		rules, err := Parse(c.Scope, c.CSS, CSSLocation{Path: c.Path, Variable: c.Variable}, options...)
+		rules, err := txcss.Parse(c.Scope, c.CSS, txcsstypes.CSSLocation{Path: c.Path, Variable: c.Variable}, options...)
 		if err != nil {
 			results = append(results, oracleCSSErrorString(err, c.CSS))
 			continue
@@ -2451,20 +2461,20 @@ func oracleCSSParseGo(cases []oracleCSSParseCase) []string {
 func oracleCSSSubstituteGo(cases []oracleCSSSubstituteCase) []string {
 	results := make([]string, 0, len(cases))
 	for _, c := range cases {
-		tokens, err := Tokenize(c.CSS, CSSLocation{Path: "f.tcss"})
+		tokens, err := txcsstokenizer.Tokenize(c.CSS, txcsstypes.CSSLocation{Path: "f.tcss"})
 		if err != nil {
 			results = append(results, oracleCSSErrorString(err, c.CSS))
 			continue
 		}
-		var variables map[string][]Token
+		var variables map[string][]txcsstokenizer.Token
 		if c.Variables != nil {
-			variables, err = TokenizeValues(c.Variables)
+			variables, err = txcsstokenizer.TokenizeValues(c.Variables)
 			if err != nil {
 				results = append(results, oracleCSSErrorString(err, c.CSS))
 				continue
 			}
 		}
-		substituted, err := SubstituteReferences(tokens, variables)
+		substituted, err := txcss.SubstituteReferences(tokens, variables)
 		if err != nil {
 			results = append(results, oracleCSSErrorString(err, c.CSS))
 			continue
@@ -2484,15 +2494,15 @@ func TestOracleCSS(t *testing.T) {
 			oracleCompareLines(t, name, got, want)
 		})
 	}
-	compare("tokenize", oracleCSSTokenizeSection(input.Tokenize, Tokenize), want.Tokenize)
-	compare("tokenize_declarations", oracleCSSTokenizeSection(input.Declarations, TokenizeDeclarations), want.TokenizeDeclarations)
-	compare("tokenize_value", oracleCSSTokenizeSection(input.Value, TokenizeValue), want.TokenizeValue)
-	compare("tokenize_style", oracleCSSTokenizeSection(input.Style, TokenizeStyle), want.TokenizeStyle)
+	compare("tokenize", oracleCSSTokenizeSection(input.Tokenize, txcsstokenizer.Tokenize), want.Tokenize)
+	compare("tokenize_declarations", oracleCSSTokenizeSection(input.Declarations, txcsstokenizer.TokenizeDeclarations), want.TokenizeDeclarations)
+	compare("tokenize_value", oracleCSSTokenizeSection(input.Value, txcsstokenizer.TokenizeValue), want.TokenizeValue)
+	compare("tokenize_style", oracleCSSTokenizeSection(input.Style, txcsstokenizer.TokenizeStyle), want.TokenizeStyle)
 	compare("tokenize_values", oracleCSSTokenizeValues(input.TokenizeValues), want.TokenizeValues)
 
 	selectors := make([]string, len(input.Selectors))
 	for index, selector := range input.Selectors {
-		sets, err := ParseSelectors(selector)
+		sets, err := txcss.ParseSelectors(selector)
 		if err != nil {
 			selectors[index] = oracleCSSErrorString(err, selector)
 			continue
@@ -2516,32 +2526,32 @@ func TestOracleCSS(t *testing.T) {
 // oracleRejectBuilder is a DeclarationBuilder that rejects every named
 // declaration, used to exercise the builder error paths.
 type oracleRejectBuilder struct {
-	styles *Styles
+	styles *txcss.Styles
 }
 
-func (b oracleRejectBuilder) AddDeclaration(declaration Declaration) *DeclarationError {
+func (b oracleRejectBuilder) AddDeclaration(declaration txcss.Declaration) *txcsserrors.DeclarationError {
 	if declaration.Name == "" {
 		return nil
 	}
-	return NewDeclarationError(declaration.Name, declaration.Token, "rejected "+declaration.Name)
+	return txcsserrors.NewDeclarationError(declaration.Name, declaration.Token, "rejected "+declaration.Name)
 }
 
-func (b oracleRejectBuilder) Styles() *Styles {
+func (b oracleRejectBuilder) Styles() *txcss.Styles {
 	if b.styles == nil {
-		return NewStyles()
+		return txcss.NewStyles()
 	}
 	return b.styles
 }
 
 func TestIntegrationParseDeclarationsBuilderError(t *testing.T) {
-	cssTestSwapBuilder(t, func() DeclarationBuilder { return oracleRejectBuilder{} })
+	cssTestSwapBuilder(t, func() txcss.DeclarationBuilder { return oracleRejectBuilder{} })
 
 	// An error on the final declaration (added after the token loop).
-	styles, err := ParseDeclarations("color: red;", CSSLocation{Path: "f.tcss"})
+	styles, err := txcss.ParseDeclarations("color: red;", txcsstypes.CSSLocation{Path: "f.tcss"})
 	if err == nil {
 		t.Fatal("ParseDeclarations: expected error for rejected declaration")
 	}
-	var declarationError *DeclarationError
+	var declarationError *txcsserrors.DeclarationError
 	if !errors.As(err, &declarationError) {
 		t.Fatalf("ParseDeclarations error = %T, want *DeclarationError", err)
 	}
@@ -2553,18 +2563,18 @@ func TestIntegrationParseDeclarationsBuilderError(t *testing.T) {
 	}
 
 	// An error raised while scanning the declaration list.
-	_, err = ParseDeclarations("color: red; width: 3;", CSSLocation{Path: "f.tcss"})
+	_, err = txcss.ParseDeclarations("color: red; width: 3;", txcsstypes.CSSLocation{Path: "f.tcss"})
 	if err == nil || err.Error() != "rejected color" {
 		t.Errorf("ParseDeclarations multi error = %v, want rejected color", err)
 	}
 }
 
 func TestIntegrationTokenizerExtractTextNoMatch(t *testing.T) {
-	expect := NewExpect("markup text", ExpectToken{Name: "open", Regex: `\[`}).
+	expect := txcsstokenizer.NewExpect("markup text", txcsstokenizer.ExpectToken{Name: "open", Regex: `\[`}).
 		ExtractText(true).
 		ExpectSemicolon(false).
 		ExpectEOF(true)
-	tokenizer := NewTokenizer("abc", CSSLocation{Path: "f.tcss"})
+	tokenizer := txcsstokenizer.NewTokenizer("abc", txcsstypes.CSSLocation{Path: "f.tcss"})
 
 	// No match anywhere in the line: the remaining text becomes a "text"
 	// token located at the start of the line (matches Python).
@@ -2587,9 +2597,9 @@ func TestIntegrationTokenizerExtractTextNoMatch(t *testing.T) {
 func TestIntegrationTokenizerStateNilExpect(t *testing.T) {
 	// A TokenizerState whose current expectation is nil falls back to its
 	// initial expectation.
-	state := NewTokenizerState(nil)
+	state := txcsstokenizer.NewTokenizerState(nil)
 	state.CurrentExpect = nil
-	tokens, err := state.Tokenize(".a", CSSLocation{Path: "f.tcss"})
+	tokens, err := state.Tokenize(".a", txcsstypes.CSSLocation{Path: "f.tcss"})
 	if err != nil {
 		t.Fatalf("TokenizerState.Tokenize: %v", err)
 	}
@@ -2603,36 +2613,36 @@ func TestIntegrationTokenizerStateNilExpect(t *testing.T) {
 
 func TestIntegrationStreamDone(t *testing.T) {
 	// Calling next after the stream reported EOF returns (zero, false, nil).
-	tcssStream := newTCSSTokenStream(defaultTCSSState, "", CSSLocation{})
+	tcssStream := txcsstokenizer.NewTCSSTokenStream(txcsstokenizer.DefaultTCSSState, "", txcsstypes.CSSLocation{})
 	if _, ok, err := tcssStream.Next(); ok || err != nil {
 		t.Fatalf("empty CSS token stream = ok %v, err %v; want EOF", ok, err)
 	}
-	if token, ok, err := tcssStream.Next(); ok || err != nil || token != (Token{}) {
+	if token, ok, err := tcssStream.Next(); ok || err != nil || token != (txcsstokenizer.Token{}) {
 		t.Errorf("completed CSS token stream = %+v, %v, %v; want zero, false, nil", token, ok, err)
 	}
 
-	substituteStream := newSubstituteTokenStream(newSliceTokenStream(nil), nil)
+	substituteStream := txcss.NewSubstituteTokenStream(txcsstokenizer.NewSliceTokenStream(nil), nil)
 	if _, ok, err := substituteStream.Next(); ok || err != nil {
 		t.Fatalf("empty substitute stream = ok %v, err %v; want EOF", ok, err)
 	}
-	if token, ok, err := substituteStream.Next(); ok || err != nil || token != (Token{}) {
+	if token, ok, err := substituteStream.Next(); ok || err != nil || token != (txcsstokenizer.Token{}) {
 		t.Errorf("completed substitute stream = %+v, %v, %v; want zero, false, nil", token, ok, err)
 	}
 }
 
 func TestIntegrationBinaryEncodeEdges(t *testing.T) {
 	// Dump accepts a Dict value (not only a *Dict).
-	dict := Dict{EntriesSlice: []DictEntry{
+	dict := txbinaryencode.Dict{EntriesSlice: []txbinaryencode.DictEntry{
 		{Key: "a", Value: 1},
-		{Key: "b", Value: Tuple{"x", 2}},
+		{Key: "b", Value: txbinaryencode.Tuple{"x", 2}},
 	}}
-	data, err := Dump(dict)
+	data, err := txbinaryencode.Dump(dict)
 	if err != nil {
 		t.Fatalf("Dump(Dict): %v", err)
 	}
-	want, err := Dump(NewDict(
-		DictEntry{Key: "a", Value: 1},
-		DictEntry{Key: "b", Value: Tuple{"x", 2}},
+	want, err := txbinaryencode.Dump(txbinaryencode.NewDict(
+		txbinaryencode.DictEntry{Key: "a", Value: 1},
+		txbinaryencode.DictEntry{Key: "b", Value: txbinaryencode.Tuple{"x", 2}},
 	))
 	if err != nil {
 		t.Fatalf("Dump(*Dict): %v", err)
@@ -2640,23 +2650,23 @@ func TestIntegrationBinaryEncodeEdges(t *testing.T) {
 	if !bytes.Equal(data, want) {
 		t.Errorf("Dump(Dict) = %q, want %q", data, want)
 	}
-	decoded, err := Load(data)
+	decoded, err := txbinaryencode.Load(data)
 	if err != nil {
 		t.Fatalf("Load(Dump(Dict)): %v", err)
 	}
-	decodedDict, ok := decoded.(*Dict)
-	if !ok || !decodedDict.Equal(NewDict(
-		DictEntry{Key: "a", Value: 1},
-		DictEntry{Key: "b", Value: Tuple{"x", 2}},
+	decodedDict, ok := decoded.(*txbinaryencode.Dict)
+	if !ok || !decodedDict.Equal(txbinaryencode.NewDict(
+		txbinaryencode.DictEntry{Key: "a", Value: 1},
+		txbinaryencode.DictEntry{Key: "b", Value: txbinaryencode.Tuple{"x", 2}},
 	)) {
 		t.Errorf("decoded Dict = %#v", decoded)
 	}
 	// Errors from dumpDict propagate for both Dict and *Dict.
 	for _, bad := range []any{
-		Dict{EntriesSlice: []DictEntry{{Key: "x", Value: 1.5}}},
-		NewDict(DictEntry{Key: 1.5, Value: "x"}),
+		txbinaryencode.Dict{EntriesSlice: []txbinaryencode.DictEntry{{Key: "x", Value: 1.5}}},
+		txbinaryencode.NewDict(txbinaryencode.DictEntry{Key: 1.5, Value: "x"}),
 	} {
-		if _, err := Dump(bad); !errors.Is(err, ErrUnsupportedType) {
+		if _, err := txbinaryencode.Dump(bad); !errors.Is(err, txbinaryencode.ErrUnsupportedType) {
 			t.Errorf("Dump(%#v) error = %v, want ErrUnsupportedType", bad, err)
 		}
 	}
@@ -2675,7 +2685,7 @@ func TestIntegrationBinaryEncodeEdges(t *testing.T) {
 		{[]byte{0xef, 0x80}, "\ufffd"},
 	} {
 		encoded := append([]byte("s"+strconv.Itoa(len(test.raw))+":"), test.raw...)
-		value, err := Load(encoded)
+		value, err := txbinaryencode.Load(encoded)
 		if err != nil {
 			t.Errorf("Load(% x): %v", test.raw, err)
 			continue
@@ -2752,19 +2762,19 @@ func oracleJoin(values ...string) string {
 	return strings.Join(values, "|")
 }
 
-func oraclePoint(o Offset) string {
+func oraclePoint(o txgeom.Offset) string {
 	return strconv.Itoa(o.X) + "," + strconv.Itoa(o.Y)
 }
 
-func oracleSize(s Size) string {
+func oracleSize(s txgeom.Size) string {
 	return strconv.Itoa(s.Width) + "," + strconv.Itoa(s.Height)
 }
 
-func oracleRegion(r Region) string {
+func oracleRegion(r txgeom.Region) string {
 	return fmt.Sprintf("%d,%d,%d,%d", r.X, r.Y, r.Width, r.Height)
 }
 
-func oracleSpacing(s Spacing) string {
+func oracleSpacing(s txgeom.Spacing) string {
 	return fmt.Sprintf("%d,%d,%d,%d", s.Top, s.Right, s.Bottom, s.Left)
 }
 

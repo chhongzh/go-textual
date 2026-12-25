@@ -3,7 +3,8 @@ package textual
 // renderables_styled.go is a Go port of textual/renderables/styled.py.
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
 )
 
 // Styled is a renderable which allows you to apply a style before and after
@@ -29,17 +30,17 @@ func NewStyled(renderable, preStyle, postStyle any) *Styled {
 	return &Styled{Renderable: renderable, PreStyle: preStyle, PostStyle: postStyle}
 }
 
-// Render implements [rich.Renderable]. It mirrors Styled.__rich_console__.
-func (s *Styled) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements [richcore.Renderable]. It mirrors Styled.__rich_console__.
+func (s *Styled) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	console = renderablesConsole(console)
 	preStyle := console.GetStyle(s.PreStyle)
 	postStyle := console.GetStyle(s.PostStyle)
 	renderedSegments := console.Render(s.Renderable, &options)
-	return rich.ApplyStyle(renderedSegments, &preStyle, &postStyle)
+	return richcore.ApplyStyle(renderedSegments, &preStyle, &postStyle)
 }
 
-// Measure implements [rich.Measurable]. It mirrors Styled.__rich_measure__.
-func (s *Styled) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
+// Measure implements [richcore.Measurable]. It mirrors Styled.__rich_measure__.
+func (s *Styled) Measure(console richcore.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
 	console = renderablesConsole(console)
-	return rich.Measurement{}.Get(console, options, s.Renderable)
+	return richcore.Measurement{}.Get(console, options, s.Renderable)
 }

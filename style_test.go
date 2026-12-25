@@ -4,7 +4,13 @@ import (
 	"reflect"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txansi "github.com/chhongzh/go-textualize/ansi"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txdesign "github.com/chhongzh/go-textualize/design"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -13,7 +19,7 @@ import (
 
 func styleTestBool(value bool) *bool { return &value }
 
-func styleTestColor(value Color) *Color { return &value }
+func styleTestColor(value txcolor.Color) *txcolor.Color { return &value }
 
 func styleTestString(value string) *string { return &value }
 
@@ -34,11 +40,11 @@ func TestStyleParse(t *testing.T) {
 		{"reverse", Style{Reverse: &bold}},
 		{"strike", Style{Strike: &bold}},
 		{"blink", Style{Blink: &bold}},
-		{"red", Style{Foreground: styleTestColor(NewColor(255, 0, 0))}},
-		{"on red", Style{Background: styleTestColor(NewColor(255, 0, 0))}},
+		{"red", Style{Foreground: styleTestColor(txcolor.NewColor(255, 0, 0))}},
+		{"on red", Style{Background: styleTestColor(txcolor.NewColor(255, 0, 0))}},
 		{"red on blue", Style{
-			Foreground: styleTestColor(NewColor(255, 0, 0)),
-			Background: styleTestColor(NewColor(0, 0, 255)),
+			Foreground: styleTestColor(txcolor.NewColor(255, 0, 0)),
+			Background: styleTestColor(txcolor.NewColor(0, 0, 255)),
 		}},
 		{"link='http://x'", Style{Link: styleTestString("http://x")}},
 	}
@@ -80,10 +86,10 @@ func TestStyleIsNullAndBool(t *testing.T) {
 }
 
 func TestStyleAdd(t *testing.T) {
-	red := NewColor(255, 0, 0)
-	blue := NewColor(0, 0, 255)
-	green := NewColor(0, 255, 0)
-	halfRed := NewColorAlpha(255, 0, 0, 0.5)
+	red := txcolor.NewColor(255, 0, 0)
+	blue := txcolor.NewColor(0, 0, 255)
+	green := txcolor.NewColor(0, 255, 0)
+	halfRed := txcolor.NewColorAlpha(255, 0, 0, 0.5)
 
 	// Null handling.
 	base, _ := ParseStyle("bold")
@@ -105,7 +111,7 @@ func TestStyleAdd(t *testing.T) {
 		Italic:     styleTestBool(true),
 	}
 	b := Style{
-		Background: styleTestColor(NewColorAlpha(255, 0, 0, 0.5)),
+		Background: styleTestColor(txcolor.NewColorAlpha(255, 0, 0, 0.5)),
 		Foreground: styleTestColor(red),
 		Bold:       styleTestBool(false),
 		Reverse:    styleTestBool(true),
@@ -129,12 +135,12 @@ func TestStyleAdd(t *testing.T) {
 	}
 
 	// A transparent other foreground does not override.
-	c := Style{Foreground: styleTestColor(green)}.Add(Style{Foreground: styleTestColor(NewColorAlpha(0, 0, 0, 0))})
+	c := Style{Foreground: styleTestColor(green)}.Add(Style{Foreground: styleTestColor(txcolor.NewColorAlpha(0, 0, 0, 0))})
 	if c.Foreground == nil || *c.Foreground != green {
 		t.Errorf("transparent foreground override = %#v", c.Foreground)
 	}
 	// A transparent self background is replaced by the other background.
-	d := Style{Background: styleTestColor(NewColorAlpha(0, 0, 0, 0))}.Add(Style{Background: styleTestColor(red)})
+	d := Style{Background: styleTestColor(txcolor.NewColorAlpha(0, 0, 0, 0))}.Add(Style{Background: styleTestColor(red)})
 	if d.Background == nil || *d.Background != red {
 		t.Errorf("transparent self background = %#v", d.Background)
 	}
@@ -250,7 +256,7 @@ func TestStyleRichStyle(t *testing.T) {
 	}
 
 	offsetStyle := style.RichStyleWithOffset(3, 4)
-	if offsetStyle.Meta == nil || offsetStyle.Meta["offset"] != (Offset{X: 3, Y: 4}) {
+	if offsetStyle.Meta == nil || offsetStyle.Meta["offset"] != (txgeom.Offset{X: 3, Y: 4}) {
 		t.Errorf("RichStyleWithOffset meta = %#v", offsetStyle.Meta)
 	}
 	if offsetStyle.Meta["@click"] != "app.bell" {
@@ -259,7 +265,7 @@ func TestStyleRichStyle(t *testing.T) {
 	// Offset meta is present even without meta data.
 	plain, _ := ParseStyle("red")
 	plainOffset := plain.RichStyleWithOffset(1, 2)
-	if plainOffset.Meta == nil || plainOffset.Meta["offset"] != (Offset{X: 1, Y: 2}) {
+	if plainOffset.Meta == nil || plainOffset.Meta["offset"] != (txgeom.Offset{X: 1, Y: 2}) {
 		t.Errorf("plain RichStyleWithOffset meta = %#v", plainOffset.Meta)
 	}
 
@@ -275,7 +281,7 @@ func TestStyleRichStyle(t *testing.T) {
 }
 
 func TestStyleFromRichStyle(t *testing.T) {
-	richStyle := rich.MustParseStyle("bold #ff0000 on #0000ff link http://x")
+	richStyle := richstyle.MustParseStyle("bold #ff0000 on #0000ff link http://x")
 	style := StyleFromRichStyle(richStyle)
 	if style.Bold == nil || !*style.Bold {
 		t.Errorf("Bold = %v", style.Bold)
@@ -316,16 +322,16 @@ func TestStyleFromRichStyle(t *testing.T) {
 }
 
 func TestStyleFromStyles(t *testing.T) {
-	styles := NewStyles(WithStylesRules(RulesMap{
-		"background": NewColor(1, 2, 3),
-		"color":      NewColor(4, 5, 6),
-		"text_style": rich.MustParseStyle("bold italic"),
+	styles := txcss.NewStyles(txcss.WithStylesRules(txcss.RulesMap{
+		"background": txcolor.NewColor(1, 2, 3),
+		"color":      txcolor.NewColor(4, 5, 6),
+		"text_style": richstyle.MustParseStyle("bold italic"),
 	}))
 	style := StyleFromStyles(styles)
-	if style.Background == nil || *style.Background != NewColor(1, 2, 3) {
+	if style.Background == nil || *style.Background != txcolor.NewColor(1, 2, 3) {
 		t.Errorf("Background = %#v", style.Background)
 	}
-	if style.Foreground == nil || *style.Foreground != NewColor(4, 5, 6) {
+	if style.Foreground == nil || *style.Foreground != txcolor.NewColor(4, 5, 6) {
 		t.Errorf("Foreground = %#v", style.Foreground)
 	}
 	if style.Bold == nil || !*style.Bold || style.Italic == nil || !*style.Italic {
@@ -335,9 +341,9 @@ func TestStyleFromStyles(t *testing.T) {
 		t.Errorf("AutoColor should be false")
 	}
 
-	autoStyles := NewStyles(WithStylesRules(RulesMap{
-		"background": NewColor(1, 2, 3),
-		"color":      NewColorAlpha(4, 5, 6, 0.5),
+	autoStyles := txcss.NewStyles(txcss.WithStylesRules(txcss.RulesMap{
+		"background": txcolor.NewColor(1, 2, 3),
+		"color":      txcolor.NewColorAlpha(4, 5, 6, 0.5),
 		"auto_color": true,
 	}))
 	autoStyle := StyleFromStyles(autoStyles)
@@ -367,7 +373,7 @@ func TestStyleDerived(t *testing.T) {
 	}
 
 	bgStyle := style.BackgroundStyle()
-	if bgStyle.Background == nil || *bgStyle.Background != NewColor(0, 0, 255) {
+	if bgStyle.Background == nil || *bgStyle.Background != txcolor.NewColor(0, 0, 255) {
 		t.Errorf("BackgroundStyle background = %#v", bgStyle.Background)
 	}
 	if bgStyle.Foreground != nil || bgStyle.Bold != nil || bgStyle.Meta["@click"] != "x" {
@@ -380,7 +386,7 @@ func TestStyleDerived(t *testing.T) {
 	if !(Style{}).HasTransparentForeground() {
 		t.Errorf("null style HasTransparentForeground() = false")
 	}
-	if !(Style{Foreground: styleTestColor(NewColorAlpha(1, 2, 3, 0))}).HasTransparentForeground() {
+	if !(Style{Foreground: styleTestColor(txcolor.NewColorAlpha(1, 2, 3, 0))}).HasTransparentForeground() {
 		t.Errorf("transparent foreground HasTransparentForeground() = false")
 	}
 
@@ -425,8 +431,8 @@ func TestStyleHashEqual(t *testing.T) {
 
 func TestNewStyleOptions(t *testing.T) {
 	style := NewStyle(
-		WithStyleBackground(NewColor(1, 2, 3)),
-		WithStyleForeground(NewColor(4, 5, 6)),
+		WithStyleBackground(txcolor.NewColor(1, 2, 3)),
+		WithStyleForeground(txcolor.NewColor(4, 5, 6)),
 		WithStyleBold(true),
 		WithStyleDim(false),
 		WithStyleItalic(true),
@@ -439,10 +445,10 @@ func TestNewStyleOptions(t *testing.T) {
 		WithStyleMeta(map[string]any{"@click": "x"}),
 		WithStyleAutoColor(true),
 	)
-	if style.Background == nil || *style.Background != NewColor(1, 2, 3) {
+	if style.Background == nil || *style.Background != txcolor.NewColor(1, 2, 3) {
 		t.Errorf("background = %#v", style.Background)
 	}
-	if style.Foreground == nil || *style.Foreground != NewColor(4, 5, 6) {
+	if style.Foreground == nil || *style.Foreground != txcolor.NewColor(4, 5, 6) {
 		t.Errorf("foreground = %#v", style.Foreground)
 	}
 	if style.Bold == nil || !*style.Bold || style.Dim == nil || *style.Dim {
@@ -467,23 +473,23 @@ func TestNewStyleOptions(t *testing.T) {
 func TestSelectionExtract(t *testing.T) {
 	tests := []struct {
 		text      string
-		selection Selection
+		selection txselection.Selection
 		want      string
 	}{
-		{"Hello", SelectAll, "Hello"},
-		{"Hello\nWorld", SelectAll, "Hello\nWorld"},
-		{"Hello\nWorld", Selection{Start: &Offset{X: 0, Y: 1}}, "World"},
-		{"Hello\nWorld", Selection{End: &Offset{X: 5, Y: 0}}, "Hello"},
-		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 1, Y: 0}}, "F"},
-		{"Foo", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 2, Y: 0}}, "o"},
-		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 2, Y: 0}}, "Fo"},
-		{"Foo", Selection{Start: &Offset{X: 0, Y: 0}}, "Foo"},
-		{"", SelectAll, ""},
-		{"", Selection{Start: &Offset{X: 0, Y: 0}}, ""},
-		{"a\nb\nc", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 1, Y: 2}}, "\nb\nc"},
-		{"a\nb\nc", Selection{Start: &Offset{X: 0, Y: 1}, End: &Offset{X: 1, Y: 1}}, "b"},
-		{"héllo\nwörld", Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 1}}, "éllo\nwör"},
-		{"a\r\nb\rc", SelectAll, "a\nb\nc"},
+		{"Hello", txselection.SelectAll, "Hello"},
+		{"Hello\nWorld", txselection.SelectAll, "Hello\nWorld"},
+		{"Hello\nWorld", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 1}}, "World"},
+		{"Hello\nWorld", txselection.Selection{End: &txgeom.Offset{X: 5, Y: 0}}, "Hello"},
+		{"Foo", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}, End: &txgeom.Offset{X: 1, Y: 0}}, "F"},
+		{"Foo", txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 0}, End: &txgeom.Offset{X: 2, Y: 0}}, "o"},
+		{"Foo", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}, End: &txgeom.Offset{X: 2, Y: 0}}, "Fo"},
+		{"Foo", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}}, "Foo"},
+		{"", txselection.SelectAll, ""},
+		{"", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}}, ""},
+		{"a\nb\nc", txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 0}, End: &txgeom.Offset{X: 1, Y: 2}}, "\nb\nc"},
+		{"a\nb\nc", txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 1}, End: &txgeom.Offset{X: 1, Y: 1}}, "b"},
+		{"héllo\nwörld", txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 0}, End: &txgeom.Offset{X: 3, Y: 1}}, "éllo\nwör"},
+		{"a\r\nb\rc", txselection.SelectAll, "a\nb\nc"},
 	}
 	for _, test := range tests {
 		if got := test.selection.Extract(test.text); got != test.want {
@@ -494,25 +500,25 @@ func TestSelectionExtract(t *testing.T) {
 
 func TestSelectionGetSpan(t *testing.T) {
 	tests := []struct {
-		selection Selection
+		selection txselection.Selection
 		y         int
 		wantStart int
 		wantEnd   int
 		wantOK    bool
 	}{
-		{SelectAll, 0, 0, -1, true},
-		{SelectAll, 5, 0, -1, true},
-		{Selection{End: &Offset{X: 5, Y: 0}}, 0, 0, 5, true},
-		{Selection{End: &Offset{X: 5, Y: 0}}, 1, 0, 0, false},
-		{Selection{Start: &Offset{X: 0, Y: 1}}, 0, 0, 0, false},
-		{Selection{Start: &Offset{X: 0, Y: 1}}, 1, 0, -1, true},
-		{Selection{Start: &Offset{X: 0, Y: 1}}, 2, 0, -1, true},
-		{Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 0}}, 0, 1, 3, true},
-		{Selection{Start: &Offset{X: 1, Y: 0}, End: &Offset{X: 3, Y: 0}}, 1, 0, 0, false},
-		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 0, 2, -1, true},
-		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 1, 0, -1, true},
-		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 2, 0, 1, true},
-		{Selection{Start: &Offset{X: 2, Y: 0}, End: &Offset{X: 1, Y: 2}}, 3, 0, 0, false},
+		{txselection.SelectAll, 0, 0, -1, true},
+		{txselection.SelectAll, 5, 0, -1, true},
+		{txselection.Selection{End: &txgeom.Offset{X: 5, Y: 0}}, 0, 0, 5, true},
+		{txselection.Selection{End: &txgeom.Offset{X: 5, Y: 0}}, 1, 0, 0, false},
+		{txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 1}}, 0, 0, 0, false},
+		{txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 1}}, 1, 0, -1, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 1}}, 2, 0, -1, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 0}, End: &txgeom.Offset{X: 3, Y: 0}}, 0, 1, 3, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 0}, End: &txgeom.Offset{X: 3, Y: 0}}, 1, 0, 0, false},
+		{txselection.Selection{Start: &txgeom.Offset{X: 2, Y: 0}, End: &txgeom.Offset{X: 1, Y: 2}}, 0, 2, -1, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 2, Y: 0}, End: &txgeom.Offset{X: 1, Y: 2}}, 1, 0, -1, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 2, Y: 0}, End: &txgeom.Offset{X: 1, Y: 2}}, 2, 0, 1, true},
+		{txselection.Selection{Start: &txgeom.Offset{X: 2, Y: 0}, End: &txgeom.Offset{X: 1, Y: 2}}, 3, 0, 0, false},
 	}
 	for _, test := range tests {
 		start, end, ok := test.selection.GetSpan(test.y)
@@ -524,24 +530,24 @@ func TestSelectionGetSpan(t *testing.T) {
 }
 
 func TestSelectionFromOffsets(t *testing.T) {
-	sel := SelectionFromOffsets(Offset{X: 5, Y: 2}, Offset{X: 1, Y: 1})
+	sel := txselection.SelectionFromOffsets(txgeom.Offset{X: 5, Y: 2}, txgeom.Offset{X: 1, Y: 1})
 	if sel.Start == nil || sel.End == nil {
 		t.Fatalf("SelectionFromOffsets returned nil offsets: %#v", sel)
 	}
-	if *sel.Start != (Offset{X: 1, Y: 1}) || *sel.End != (Offset{X: 5, Y: 2}) {
+	if *sel.Start != (txgeom.Offset{X: 1, Y: 1}) || *sel.End != (txgeom.Offset{X: 5, Y: 2}) {
 		t.Errorf("SelectionFromOffsets = %#v", sel)
 	}
-	same := SelectionFromOffsets(Offset{X: 2, Y: 0}, Offset{X: 2, Y: 0})
-	if *same.Start != (Offset{X: 2, Y: 0}) || *same.End != (Offset{X: 2, Y: 0}) {
+	same := txselection.SelectionFromOffsets(txgeom.Offset{X: 2, Y: 0}, txgeom.Offset{X: 2, Y: 0})
+	if *same.Start != (txgeom.Offset{X: 2, Y: 0}) || *same.End != (txgeom.Offset{X: 2, Y: 0}) {
 		t.Errorf("SelectionFromOffsets same = %#v", same)
 	}
 }
 
 type selTestWidget struct {
-	Region                      Region
-	ScrollOffset                Offset
+	Region                      txgeom.Region
+	ScrollOffset                txgeom.Offset
 	IsAttached                  bool
-	ContentRegion               Region
+	ContentRegion               txgeom.Region
 	IsContainer                 bool
 	AllowSelect                 bool
 	IsScrollable                bool
@@ -561,44 +567,44 @@ func (w *selTestWidget) GetCommonAncestor(other any) any {
 
 func TestSelectStartPointerOffset(t *testing.T) {
 	widget := &selTestWidget{
-		Region:       Region{X: 10, Y: 20, Width: 30, Height: 40},
-		ScrollOffset: Offset{X: 5, Y: 6},
+		Region:       txgeom.Region{X: 10, Y: 20, Width: 30, Height: 40},
+		ScrollOffset: txgeom.Offset{X: 5, Y: 6},
 		IsAttached:   true,
 	}
-	start := SelectStart{
+	start := txselection.SelectStart{
 		Container:                    widget,
-		ContainerPointerDelta:        Offset{X: 1, Y: 2},
-		ContainerInitialOffset:       Offset{X: 0, Y: 0},
-		ContainerInitialScrollOffset: Offset{X: 5, Y: 6},
+		ContainerPointerDelta:        txgeom.Offset{X: 1, Y: 2},
+		ContainerInitialOffset:       txgeom.Offset{X: 0, Y: 0},
+		ContainerInitialScrollOffset: txgeom.Offset{X: 5, Y: 6},
 	}
-	if got := start.PointerStartOffset(); got != (Offset{X: 11, Y: 22}) {
+	if got := start.PointerStartOffset(); got != (txgeom.Offset{X: 11, Y: 22}) {
 		t.Errorf("PointerStartOffset() = %v, want Offset(11,22)", got)
 	}
 }
 
 func TestSelectStateBasics(t *testing.T) {
 	widget := &selTestWidget{
-		Region:        Region{X: 10, Y: 20, Width: 30, Height: 40},
-		ContentRegion: Region{X: 10, Y: 20, Width: 30, Height: 40},
-		ScrollOffset:  Offset{X: 5, Y: 6},
+		Region:        txgeom.Region{X: 10, Y: 20, Width: 30, Height: 40},
+		ContentRegion: txgeom.Region{X: 10, Y: 20, Width: 30, Height: 40},
+		ScrollOffset:  txgeom.Offset{X: 5, Y: 6},
 		IsAttached:    true,
 		AllowSelect:   true,
 	}
-	start := SelectStart{
+	start := txselection.SelectStart{
 		Container:                    widget,
-		ContainerPointerDelta:        Offset{X: 1, Y: 2},
-		ContainerInitialScrollOffset: Offset{X: 5, Y: 6},
+		ContainerPointerDelta:        txgeom.Offset{X: 1, Y: 2},
+		ContainerInitialScrollOffset: txgeom.Offset{X: 5, Y: 6},
 	}
-	state := SelectState{ScreenOffset: Offset{X: 3, Y: 4}, Start: start}
+	state := txselection.SelectState{ScreenOffset: txgeom.Offset{X: 3, Y: 4}, Start: start}
 	if !state.IsAttachedToDOM() {
 		t.Errorf("IsAttachedToDOM() = false")
 	}
 	startOffset, endOffset := state.OrderedOffsets()
-	if startOffset != (Offset{X: 3, Y: 4}) || endOffset != (Offset{X: 11, Y: 22}) {
+	if startOffset != (txgeom.Offset{X: 3, Y: 4}) || endOffset != (txgeom.Offset{X: 11, Y: 22}) {
 		t.Errorf("OrderedOffsets() = (%v, %v)", startOffset, endOffset)
 	}
 	shape := state.SelectionBounds()
-	wantRegions := []Region{
+	wantRegions := []txgeom.Region{
 		{X: 3, Y: 4, Width: 37, Height: 1},
 		{X: 10, Y: 5, Width: 30, Height: 17},
 		{X: 10, Y: 22, Width: 1, Height: 1},
@@ -616,17 +622,17 @@ func TestSelectStateBasics(t *testing.T) {
 	}
 
 	// Reverse ordered offsets.
-	reverseStart := SelectStart{
+	reverseStart := txselection.SelectStart{
 		Container:                    widget,
-		ContainerPointerDelta:        Offset{X: 5, Y: 2},
-		ContainerInitialScrollOffset: Offset{X: 5, Y: 6},
+		ContainerPointerDelta:        txgeom.Offset{X: 5, Y: 2},
+		ContainerInitialScrollOffset: txgeom.Offset{X: 5, Y: 6},
 	}
-	reverseState := SelectState{ScreenOffset: Offset{X: 25, Y: 60}, Start: reverseStart}
+	reverseState := txselection.SelectState{ScreenOffset: txgeom.Offset{X: 25, Y: 60}, Start: reverseStart}
 	startOffset, endOffset = reverseState.OrderedOffsets()
-	if startOffset != (Offset{X: 15, Y: 22}) || endOffset != (Offset{X: 25, Y: 60}) {
+	if startOffset != (txgeom.Offset{X: 15, Y: 22}) || endOffset != (txgeom.Offset{X: 25, Y: 60}) {
 		t.Errorf("reverse OrderedOffsets() = (%v, %v)", startOffset, endOffset)
 	}
-	wantReverse := []Region{
+	wantReverse := []txgeom.Region{
 		{X: 15, Y: 22, Width: 25, Height: 1},
 		{X: 10, Y: 23, Width: 30, Height: 37},
 		{X: 10, Y: 60, Width: 15, Height: 1},
@@ -637,39 +643,39 @@ func TestSelectStateBasics(t *testing.T) {
 }
 
 func TestSelectStateContent(t *testing.T) {
-	w1 := &selTestWidget{Region: Region{X: 0, Y: 0, Width: 10, Height: 10}, IsAttached: true}
-	w2 := &selTestWidget{Region: Region{X: 0, Y: 10, Width: 10, Height: 10}, IsAttached: true}
-	startContent := Offset{X: 2, Y: 1}
-	endContent := Offset{X: 1, Y: 0}
-	state := SelectState{
-		ScreenOffset: Offset{X: 3, Y: 4},
-		Start: SelectStart{
+	w1 := &selTestWidget{Region: txgeom.Region{X: 0, Y: 0, Width: 10, Height: 10}, IsAttached: true}
+	w2 := &selTestWidget{Region: txgeom.Region{X: 0, Y: 10, Width: 10, Height: 10}, IsAttached: true}
+	startContent := txgeom.Offset{X: 2, Y: 1}
+	endContent := txgeom.Offset{X: 1, Y: 0}
+	state := txselection.SelectState{
+		ScreenOffset: txgeom.Offset{X: 3, Y: 4},
+		Start: txselection.SelectStart{
 			Container:     w1,
 			ContentWidget: w1,
 			ContentOffset: &startContent,
 		},
-		End: &SelectEnd{
+		End: &txselection.SelectEnd{
 			Container:     w2,
 			ContentWidget: w2,
 			ContentOffset: &endContent,
 		},
 	}
 	first, second, ok := state.ContentOffsets()
-	if !ok || first != (Offset{X: 1, Y: 0}) || second != (Offset{X: 2, Y: 1}) {
+	if !ok || first != (txgeom.Offset{X: 1, Y: 0}) || second != (txgeom.Offset{X: 2, Y: 1}) {
 		t.Errorf("ContentOffsets() = (%v, %v, %v)", first, second, ok)
 	}
 	if state.IsSingleContentWidget() {
 		t.Errorf("IsSingleContentWidget() = true for different widgets")
 	}
-	same := SelectState{
-		Start: SelectStart{Container: w1, ContentWidget: w1, ContentOffset: &startContent},
-		End:   &SelectEnd{Container: w1, ContentWidget: w1, ContentOffset: &endContent},
+	same := txselection.SelectState{
+		Start: txselection.SelectStart{Container: w1, ContentWidget: w1, ContentOffset: &startContent},
+		End:   &txselection.SelectEnd{Container: w1, ContentWidget: w1, ContentOffset: &endContent},
 	}
 	if !same.IsSingleContentWidget() {
 		t.Errorf("IsSingleContentWidget() = false for same widget")
 	}
 
-	selections := map[any]Selection{}
+	selections := map[any]txselection.Selection{}
 	state.ApplyContentSelections(selections)
 	// end offset (3,4) > start pointer (0,0): start -> w1 {start: 2,1}; end -> w2 {end: 1,0}.
 	if len(selections) != 2 {
@@ -682,8 +688,8 @@ func TestSelectStateContent(t *testing.T) {
 		t.Errorf("w2 selection = %#v", sel)
 	}
 
-	updated := state.UpdateEnd(Offset{X: 9, Y: 9}, SelectEnd{Container: w2})
-	if updated.ScreenOffset != (Offset{X: 9, Y: 9}) || updated.End == nil || updated.End.Container != w2 {
+	updated := state.UpdateEnd(txgeom.Offset{X: 9, Y: 9}, txselection.SelectEnd{Container: w2})
+	if updated.ScreenOffset != (txgeom.Offset{X: 9, Y: 9}) || updated.End == nil || updated.End.Container != w2 {
 		t.Errorf("UpdateEnd = %#v", updated)
 	}
 	if updated.Start.Container != w1 {
@@ -694,42 +700,42 @@ func TestSelectStateContent(t *testing.T) {
 func TestSelectStateWalkSelectedWidgets(t *testing.T) {
 	// A simple screen-like container with two selectable children.
 	child1 := &selTestWidget{
-		Region:         Region{X: 0, Y: 0, Width: 10, Height: 1},
-		ContentRegion:  Region{X: 0, Y: 0, Width: 10, Height: 1},
+		Region:         txgeom.Region{X: 0, Y: 0, Width: 10, Height: 1},
+		ContentRegion:  txgeom.Region{X: 0, Y: 0, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 1,
 	}
 	child2 := &selTestWidget{
-		Region:         Region{X: 0, Y: 1, Width: 10, Height: 1},
-		ContentRegion:  Region{X: 0, Y: 1, Width: 10, Height: 1},
+		Region:         txgeom.Region{X: 0, Y: 1, Width: 10, Height: 1},
+		ContentRegion:  txgeom.Region{X: 0, Y: 1, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 2,
 	}
 	child3 := &selTestWidget{
-		Region:         Region{X: 0, Y: 2, Width: 10, Height: 1},
-		ContentRegion:  Region{X: 0, Y: 2, Width: 10, Height: 1},
+		Region:         txgeom.Region{X: 0, Y: 2, Width: 10, Height: 1},
+		ContentRegion:  txgeom.Region{X: 0, Y: 2, Width: 10, Height: 1},
 		AllowSelect:    true,
 		SelectionOrder: 3,
 	}
 	container := &selTestWidget{
-		Region:                      Region{X: 0, Y: 0, Width: 10, Height: 3},
-		ContentRegion:               Region{X: 0, Y: 0, Width: 10, Height: 3},
+		Region:                      txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3},
+		ContentRegion:               txgeom.Region{X: 0, Y: 0, Width: 10, Height: 3},
 		DisplayedAndVisibleChildren: []any{child1, child2, child3},
 		IsAttached:                  true,
 	}
 	child1.CommonAncestor = container
 	// Selection from child1 (0,0) to child2 (1,1): bounds cover rows 0 and 1.
-	start := SelectStart{
+	start := txselection.SelectStart{
 		Container:     container,
 		ContentWidget: child1,
-		ContentOffset: &Offset{X: 0, Y: 0},
+		ContentOffset: &txgeom.Offset{X: 0, Y: 0},
 	}
-	end := &SelectEnd{
+	end := &txselection.SelectEnd{
 		Container:     container,
 		ContentWidget: child2,
-		ContentOffset: &Offset{X: 1, Y: 1},
+		ContentOffset: &txgeom.Offset{X: 1, Y: 1},
 	}
-	state := SelectState{ScreenOffset: Offset{X: 1, Y: 1}, Start: start, End: end}
+	state := txselection.SelectState{ScreenOffset: txgeom.Offset{X: 1, Y: 1}, Start: start, End: end}
 	selected := state.WalkSelectedWidgets()
 	if len(selected) != 2 || selected[0] != child1 || selected[1] != child2 {
 		t.Errorf("WalkSelectedWidgets() = %v, want [child1 child2]", selected)
@@ -750,13 +756,13 @@ func styleTestCheckMapSubset(t *testing.T, name string, got, want map[string]str
 }
 
 func TestColorSystemShades(t *testing.T) {
-	system, err := NewColorSystem("#0178D4")
+	system, err := txdesign.NewColorSystem("#0178D4")
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
 	}
 	shades := system.Shades()
-	if len(shades) != len(ColorSystemColorNames)*7 {
-		t.Fatalf("len(Shades()) = %d, want %d", len(shades), len(ColorSystemColorNames)*7)
+	if len(shades) != len(txdesign.ColorSystemColorNames)*7 {
+		t.Fatalf("len(Shades()) = %d, want %d", len(shades), len(txdesign.ColorSystemColorNames)*7)
 	}
 	wantPrefix := []string{
 		"primary-darken-3", "primary-darken-2", "primary-darken-1",
@@ -774,7 +780,7 @@ func TestColorSystemShades(t *testing.T) {
 }
 
 func TestColorSystemGenerateDark(t *testing.T) {
-	system, err := NewColorSystem("#0178D4", WithColorSystemDark(true))
+	system, err := txdesign.NewColorSystem("#0178D4", txdesign.WithColorSystemDark(true))
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
 	}
@@ -810,14 +816,14 @@ func TestColorSystemGenerateDark(t *testing.T) {
 }
 
 func TestColorSystemGenerateFullTheme(t *testing.T) {
-	system, err := NewColorSystem("#0178D4",
-		WithColorSystemSecondary("#004578"),
-		WithColorSystemAccent("#ffa62b"),
-		WithColorSystemWarning("#ffa62b"),
-		WithColorSystemError("#ba3c5b"),
-		WithColorSystemSuccess("#4EBF71"),
-		WithColorSystemForeground("#e0e0e0"),
-		WithColorSystemDark(true),
+	system, err := txdesign.NewColorSystem("#0178D4",
+		txdesign.WithColorSystemSecondary("#004578"),
+		txdesign.WithColorSystemAccent("#ffa62b"),
+		txdesign.WithColorSystemWarning("#ffa62b"),
+		txdesign.WithColorSystemError("#ba3c5b"),
+		txdesign.WithColorSystemSuccess("#4EBF71"),
+		txdesign.WithColorSystemForeground("#e0e0e0"),
+		txdesign.WithColorSystemDark(true),
 	)
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
@@ -847,7 +853,7 @@ func TestColorSystemGenerateFullTheme(t *testing.T) {
 }
 
 func TestColorSystemGenerateLight(t *testing.T) {
-	system, err := NewColorSystem("#004578")
+	system, err := txdesign.NewColorSystem("#004578")
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
 	}
@@ -878,9 +884,9 @@ func TestColorSystemGenerateLight(t *testing.T) {
 }
 
 func TestColorSystemGenerateVariables(t *testing.T) {
-	system, err := NewColorSystem("#0178D4",
-		WithColorSystemDark(true),
-		WithColorSystemVariables(map[string]string{
+	system, err := txdesign.NewColorSystem("#0178D4",
+		txdesign.WithColorSystemDark(true),
+		txdesign.WithColorSystemVariables(map[string]string{
 			"border":                       "#b4befe",
 			"primary-background-lighten-1": "custom",
 			"input-selection-background":   "#9399b2 30%",
@@ -943,10 +949,10 @@ func TestColorSystemGenerateANSI(t *testing.T) {
 }
 
 func TestColorSystemInvalidPrimary(t *testing.T) {
-	if _, err := NewColorSystem("not-a-color"); err == nil {
+	if _, err := txdesign.NewColorSystem("not-a-color"); err == nil {
 		t.Errorf("NewColorSystem(invalid) expected error")
 	}
-	if _, err := NewColorSystem("#fff", WithColorSystemSecondary("bogus")); err == nil {
+	if _, err := txdesign.NewColorSystem("#fff", txdesign.WithColorSystemSecondary("bogus")); err == nil {
 		t.Errorf("NewColorSystem(invalid secondary) expected error")
 	}
 }
@@ -1075,15 +1081,15 @@ func TestThemeToColorSystem(t *testing.T) {
 }
 
 func TestShowDesign(t *testing.T) {
-	light, err := NewColorSystem("#004578")
+	light, err := txdesign.NewColorSystem("#004578")
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
 	}
-	dark, err := NewColorSystem("#0178D4", WithColorSystemDark(true))
+	dark, err := txdesign.NewColorSystem("#0178D4", txdesign.WithColorSystemDark(true))
 	if err != nil {
 		t.Fatalf("NewColorSystem error: %v", err)
 	}
-	table := ShowDesign(light, dark)
+	table := txdesign.ShowDesign(light, dark)
 	if table == nil {
 		t.Fatalf("ShowDesign returned nil")
 	}
@@ -1100,11 +1106,11 @@ func TestShowDesign(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestColorConstantsPort(t *testing.T) {
-	if len(ANSIColors) != 16 {
-		t.Errorf("len(ANSIColors) = %d", len(ANSIColors))
+	if len(txcolor.ANSIColors) != 16 {
+		t.Errorf("len(ANSIColors) = %d", len(txcolor.ANSIColors))
 	}
-	if ANSIColors[0] != "black" || ANSIColors[15] != "bright_white" {
-		t.Errorf("ANSIColors = %v", ANSIColors)
+	if txcolor.ANSIColors[0] != "black" || txcolor.ANSIColors[15] != "bright_white" {
+		t.Errorf("ANSIColors = %v", txcolor.ANSIColors)
 	}
 	tests := []struct {
 		name string
@@ -1120,7 +1126,7 @@ func TestColorConstantsPort(t *testing.T) {
 		{"orange", []int{255, 165, 0}},
 	}
 	for _, test := range tests {
-		got, ok := ColorNameToRGB[test.name]
+		got, ok := txcolor.ColorNameToRGB[test.name]
 		if !ok {
 			t.Errorf("ColorNameToRGB missing %q", test.name)
 			continue
@@ -1129,35 +1135,35 @@ func TestColorConstantsPort(t *testing.T) {
 			t.Errorf("ColorNameToRGB[%q] = %v, want %v", test.name, got, test.want)
 		}
 	}
-	if len(ColorNameToRGB) != len(colorNameTable) {
-		t.Errorf("len(ColorNameToRGB) = %d, want %d", len(ColorNameToRGB), len(colorNameTable))
+	if len(txcolor.ColorNameToRGB) != len(txcolor.ColorNameTable) {
+		t.Errorf("len(ColorNameToRGB) = %d, want %d", len(txcolor.ColorNameToRGB), len(txcolor.ColorNameTable))
 	}
 }
 
 func TestANSIThemes(t *testing.T) {
-	if DefaultTerminalTheme != Monokai {
+	if txansi.DefaultTerminalTheme != txansi.Monokai {
 		t.Errorf("DefaultTerminalTheme is not Monokai")
 	}
-	if Monokai.BackgroundColor != RGB(12, 12, 12) {
-		t.Errorf("Monokai background = %v", Monokai.BackgroundColor)
+	if txansi.Monokai.BackgroundColor != txansi.RGB(12, 12, 12) {
+		t.Errorf("Monokai background = %v", txansi.Monokai.BackgroundColor)
 	}
-	if Monokai.ForegroundColor != RGB(217, 217, 217) {
-		t.Errorf("Monokai foreground = %v", Monokai.ForegroundColor)
+	if txansi.Monokai.ForegroundColor != txansi.RGB(217, 217, 217) {
+		t.Errorf("Monokai foreground = %v", txansi.Monokai.ForegroundColor)
 	}
-	if len(Monokai.AnsiColors) != 16 {
-		t.Errorf("Monokai ansi colors = %d", len(Monokai.AnsiColors))
+	if len(txansi.Monokai.AnsiColors) != 16 {
+		t.Errorf("Monokai ansi colors = %d", len(txansi.Monokai.AnsiColors))
 	}
-	if Monokai.AnsiColors[0] != RGB(26, 26, 26) || Monokai.AnsiColors[8] != RGB(98, 94, 76) || Monokai.AnsiColors[9] != RGB(244, 0, 95) {
-		t.Errorf("Monokai ansi colors = %v", Monokai.AnsiColors)
+	if txansi.Monokai.AnsiColors[0] != txansi.RGB(26, 26, 26) || txansi.Monokai.AnsiColors[8] != txansi.RGB(98, 94, 76) || txansi.Monokai.AnsiColors[9] != txansi.RGB(244, 0, 95) {
+		t.Errorf("Monokai ansi colors = %v", txansi.Monokai.AnsiColors)
 	}
-	if Alabaster.BackgroundColor != RGB(247, 247, 247) || Alabaster.ForegroundColor != RGB(0, 0, 0) {
-		t.Errorf("Alabaster = %v/%v", Alabaster.BackgroundColor, Alabaster.ForegroundColor)
+	if txansi.Alabaster.BackgroundColor != txansi.RGB(247, 247, 247) || txansi.Alabaster.ForegroundColor != txansi.RGB(0, 0, 0) {
+		t.Errorf("Alabaster = %v/%v", txansi.Alabaster.BackgroundColor, txansi.Alabaster.ForegroundColor)
 	}
-	if len(Alabaster.AnsiColors) != 16 {
-		t.Errorf("Alabaster ansi colors = %d", len(Alabaster.AnsiColors))
+	if len(txansi.Alabaster.AnsiColors) != 16 {
+		t.Errorf("Alabaster ansi colors = %d", len(txansi.Alabaster.AnsiColors))
 	}
-	if Alabaster.AnsiColors[1] != RGB(170, 55, 49) || Alabaster.AnsiColors[15] != RGB(247, 247, 247) {
-		t.Errorf("Alabaster ansi colors = %v", Alabaster.AnsiColors)
+	if txansi.Alabaster.AnsiColors[1] != txansi.RGB(170, 55, 49) || txansi.Alabaster.AnsiColors[15] != txansi.RGB(247, 247, 247) {
+		t.Errorf("Alabaster ansi colors = %v", txansi.Alabaster.AnsiColors)
 	}
 }
 
@@ -1477,7 +1483,7 @@ func TestThemeProviderReflectionFallbacks(t *testing.T) {
 	}
 
 	// Pointer themes via reflection.
-	themes, ok := selectionField(&struct{ Themes map[string]*Theme }{Themes: map[string]*Theme{"v": {Name: "v"}}}, "Themes")
+	themes, ok := txselection.SelectionField(&struct{ Themes map[string]*Theme }{Themes: map[string]*Theme{"v": {Name: "v"}}}, "Themes")
 	if !ok || !themes.IsValid() {
 		t.Fatalf("expected Themes field")
 	}

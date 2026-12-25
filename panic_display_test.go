@@ -10,33 +10,42 @@ import (
 	"testing"
 	"time"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // Tests for Go-panic-aware rich tracebacks: recovered panics become
-// *rich.PanicError values that keep the panic value and the captured Go stack,
-// App.HandleException renders them as a rich.Traceback, and panics in widget
-// handlers, timers and callbacks produce tracebacks with frames and source
-// rather than a bare "panic: ..." string.
+// *traceback.PanicError values that keep the panic value and the captured Go
+// stack, App.HandleException renders them as a *traceback.Traceback, and panics
+// in widget handlers, timers and callbacks produce tracebacks with frames and
+// source rather than a bare "panic: ..." string.
 
 // ---------------------------------------------------------------------------
 // Helpers and test types
 // ---------------------------------------------------------------------------
 
 func pdFrameNames(err error) []string {
-	trace := rich.ExtractError(err)
+	trace := richtraceback.ExtractError(err)
 	if trace == nil {
 		return nil
 	}
 	var names []string
-	for _, stack := range trace.Stacks {
-		if stack == nil {
-			continue
+	var collect func(*richtraceback.Trace)
+	collect = func(trace *richtraceback.Trace) {
+		if trace == nil {
+			return
 		}
-		for _, frame := range stack.Frames {
+		for _, frame := range trace.Frames {
 			names = append(names, frame.Name)
 		}
+		for _, cause := range trace.Causes {
+			collect(cause)
+		}
 	}
+	collect(trace)
 	return names
 }
 
@@ -50,23 +59,21 @@ func pdHasFrameContaining(err error, substring string) bool {
 }
 
 // pdTracebackText renders the traceback for err with a wide, uncolored console
-// so assertions can match frame and exception text.
+// so assertions can match frame and panic text.
 func pdTracebackText(err error) string {
-	tb := rich.TracebackFromException(err,
-		rich.WithTracebackShowLocals(true),
-		rich.WithTracebackWidth(-1),
-		rich.WithTracebackLocalsMaxLength(5),
+	tb := richtraceback.TracebackFromError(err,
+		richtraceback.WithTracebackWidth(-1),
 	)
-	appFilterTrace(tb.Trace)
+	txtexterrors.AppFilterTrace(tb.Trace)
 	buf := &bytes.Buffer{}
-	console := rich.NewConsole(
-		rich.WithFile(buf),
-		rich.WithWidth(120),
-		rich.WithNoColor(true),
-		rich.WithMarkup(false),
-		rich.WithHighlight(false),
-		rich.WithLegacyWindows(false),
-		rich.WithForceTerminal(true),
+	console := richconsole.NewConsole(
+		richconsole.WithFile(buf),
+		richconsole.WithWidth(120),
+		richconsole.WithNoColor(true),
+		richconsole.WithMarkup(false),
+		richconsole.WithHighlight(false),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithForceTerminal(true),
 	)
 	console.Print(tb)
 	return buf.String()
@@ -76,14 +83,14 @@ func pdTracebackText(err error) string {
 // printed exit renderables can be inspected.
 func pdCaptureErrorConsole(app *App) *bytes.Buffer {
 	buf := &bytes.Buffer{}
-	app.errorConsole = rich.NewConsole(
-		rich.WithFile(buf),
-		rich.WithWidth(120),
-		rich.WithNoColor(true),
-		rich.WithMarkup(false),
-		rich.WithHighlight(false),
-		rich.WithLegacyWindows(false),
-		rich.WithForceTerminal(true),
+	app.errorConsole = richconsole.NewConsole(
+		richconsole.WithFile(buf),
+		richconsole.WithWidth(120),
+		richconsole.WithNoColor(true),
+		richconsole.WithMarkup(false),
+		richconsole.WithHighlight(false),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithForceTerminal(true),
 	)
 	return buf
 }
@@ -94,15 +101,15 @@ func pdExitRenderables(app *App) []any {
 	return append([]any(nil), app.exitRenderables...)
 }
 
-// pdRenderableError is an error that renders itself, mirroring a Python
-// exception with __rich__ (for example StylesheetParseError).
+// pdRenderableError is an error that renders itself through core.Renderable
+// (for example StylesheetParseError).
 type pdRenderableError struct {
 	text string
 }
 
 func (e *pdRenderableError) Error() string { return e.text }
 
-func (e *pdRenderableError) Render(*rich.Console, rich.ConsoleOptions) []rich.Segment {
+func (e *pdRenderableError) Render(richcore.Console, richgeometry.ConsoleOptions) []richcore.Segment {
 	return nil
 }
 
@@ -113,7 +120,7 @@ func pdRealPanicHelper() {
 func pdRecoverPanic() (err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
-			err = textualPanicError(recovered)
+			err = txtexterrors.TextualPanicError(recovered)
 		}
 	}()
 	pdRealPanicHelper()
@@ -121,11 +128,11 @@ func pdRecoverPanic() (err error) {
 }
 
 func pdTextualPanicHelper(recovered any) error {
-	return textualPanicError(recovered)
+	return txtexterrors.TextualPanicError(recovered)
 }
 
 // ---------------------------------------------------------------------------
-// textualPanicError and appErrorRenderable
+// TextualPanicError and AppErrorRenderable
 // ---------------------------------------------------------------------------
 
 func TestTextualPanicErrorTable(t *testing.T) {
@@ -145,12 +152,12 @@ func TestTextualPanicErrorTable(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			err := pdTextualPanicHelper(tc.recovered)
 			if err == nil {
-				t.Fatal("textualPanicError returned nil")
+				t.Fatal("TextualPanicError returned nil")
 			}
-			panicErr := &rich.PanicError{}
+			panicErr := &richtraceback.PanicError{}
 			ok := errors.As(err, &panicErr)
 			if !ok {
-				t.Fatalf("error type = %T, want *rich.PanicError", err)
+				t.Fatalf("error type = %T, want *traceback.PanicError", err)
 			}
 			if got := err.Error(); got != tc.wantError {
 				t.Errorf("Error() = %q, want %q", got, tc.wantError)
@@ -194,39 +201,47 @@ func TestAppErrorRenderableTable(t *testing.T) {
 	plainErr := errors.New("plain")
 	panicErr := pdTextualPanicHelper("boom")
 	cases := []struct {
-		name      string
-		err       error
-		wantNil   bool
-		wantType  any
-		sameValue error
+		name        string
+		err         error
+		wantNil     bool
+		wantType    any
+		sameValue   error
+		wantMessage string
+		wantFrames  bool
 	}{
 		{name: "nil", err: nil, wantNil: true},
-		{name: "plain error renders traceback", err: plainErr, wantType: (*rich.Traceback)(nil)},
-		{name: "panic error renders traceback", err: panicErr, wantType: (*rich.Traceback)(nil)},
+		{name: "plain error renders traceback", err: plainErr, wantType: (*richtraceback.Traceback)(nil), wantMessage: "error: plain"},
+		{name: "panic error renders traceback", err: panicErr, wantType: (*richtraceback.Traceback)(nil), wantMessage: "panic: string: boom", wantFrames: true},
 		{name: "renderable error kept as-is", err: renderableErr, sameValue: renderableErr},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := appErrorRenderable(tc.err)
+			got := txtexterrors.AppErrorRenderable(tc.err)
 			if tc.wantNil {
 				if got != nil {
-					t.Fatalf("appErrorRenderable(nil) = %#v, want nil", got)
+					t.Fatalf("AppErrorRenderable(nil) = %#v, want nil", got)
 				}
 				return
 			}
 			if tc.sameValue != nil {
 				gotErr, ok := got.(error)
 				if !ok || !errors.Is(tc.sameValue, gotErr) {
-					t.Fatalf("appErrorRenderable(renderable) = %#v, want the original error", got)
+					t.Fatalf("AppErrorRenderable(renderable) = %#v, want the original error", got)
 				}
 				return
 			}
-			tb, ok := got.(*rich.Traceback)
+			tb, ok := got.(*richtraceback.Traceback)
 			if !ok {
-				t.Fatalf("appErrorRenderable(%v) = %T, want *rich.Traceback", tc.err, got)
+				t.Fatalf("AppErrorRenderable(%v) = %T, want *traceback.Traceback", tc.err, got)
 			}
-			if tb.Trace == nil || len(tb.Trace.Stacks) == 0 {
-				t.Fatalf("traceback trace is empty: %#v", tb.Trace)
+			if tb.Trace == nil {
+				t.Fatalf("traceback trace is nil for %v", tc.err)
+			}
+			if tc.wantMessage != "" && tb.Trace.Message != tc.wantMessage {
+				t.Errorf("trace message = %q, want %q", tb.Trace.Message, tc.wantMessage)
+			}
+			if tc.wantFrames && len(tb.Trace.Frames) == 0 {
+				t.Errorf("traceback frames are empty: %#v", tb.Trace)
 			}
 		})
 	}
@@ -264,8 +279,8 @@ func TestAppFrameSuppressedTable(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := appFrameSuppressed(rich.Frame{Filename: tc.filename, Name: "f"}); got != tc.want {
-				t.Errorf("appFrameSuppressed(%q) = %v, want %v", tc.filename, got, tc.want)
+			if got := txtexterrors.AppFrameSuppressed(richtraceback.Frame{Filename: tc.filename, Name: "f"}); got != tc.want {
+				t.Errorf("AppFrameSuppressed(%q) = %v, want %v", tc.filename, got, tc.want)
 			}
 		})
 	}
@@ -277,24 +292,27 @@ func TestAppFilterTraceKeepsFallbackAndGroups(t *testing.T) {
 		t.Fatal("runtime.Caller failed")
 	}
 	packageDir := filepath.Dir(testFile)
-	kept := rich.Frame{Filename: filepath.Join(packageDir, "panic_display_test.go"), Name: "kept"}
-	dropped := rich.Frame{Filename: filepath.Join(packageDir, "app.go"), Name: "dropped"}
+	kept := richtraceback.Frame{Filename: filepath.Join(packageDir, "panic_display_test.go"), Name: "kept"}
+	dropped := richtraceback.Frame{Filename: filepath.Join(packageDir, "app.go"), Name: "dropped"}
 
-	group := &rich.Trace{Stacks: []*rich.TracebackStack{{Frames: []rich.Frame{dropped, kept}}}}
-	trace := &rich.Trace{Stacks: []*rich.TracebackStack{
-		{Frames: []rich.Frame{dropped, kept}, Exceptions: []*rich.Trace{group}},
-		{Frames: []rich.Frame{dropped}}, // every frame suppressed: keep originals
-	}}
+	cause := &richtraceback.Trace{Frames: []richtraceback.Frame{dropped, kept}}
+	trace := &richtraceback.Trace{
+		Frames: []richtraceback.Frame{dropped, kept},
+		Causes: []*richtraceback.Trace{
+			cause,
+			{Frames: []richtraceback.Frame{dropped}}, // every frame suppressed: keep originals
+		},
+	}
 
-	appFilterTrace(trace)
-	if got := trace.Stacks[0].Frames; len(got) != 1 || got[0].Name != "kept" {
-		t.Errorf("first stack frames = %v, want [kept]", got)
+	txtexterrors.AppFilterTrace(trace)
+	if got := trace.Frames; len(got) != 1 || got[0].Name != "kept" {
+		t.Errorf("root frames = %v, want [kept]", got)
 	}
-	if got := group.Stacks[0].Frames; len(got) != 1 || got[0].Name != "kept" {
-		t.Errorf("group stack frames = %v, want [kept]", got)
+	if got := cause.Frames; len(got) != 1 || got[0].Name != "kept" {
+		t.Errorf("cause frames = %v, want [kept]", got)
 	}
-	if got := trace.Stacks[1].Frames; len(got) != 1 || got[0].Name != "dropped" {
-		t.Errorf("all-suppressed stack frames = %v, want original [dropped]", got)
+	if got := trace.Causes[1].Frames; len(got) != 1 || got[0].Name != "dropped" {
+		t.Errorf("all-suppressed frames = %v, want original [dropped]", got)
 	}
 }
 
@@ -323,17 +341,17 @@ func TestHandleExceptionRendersRichTraceback(t *testing.T) {
 	if len(renderables) != 1 {
 		t.Fatalf("exit renderables = %d, want 1", len(renderables))
 	}
-	tb, ok := renderables[0].(*rich.Traceback)
+	tb, ok := renderables[0].(*richtraceback.Traceback)
 	if !ok {
-		t.Fatalf("exit renderable = %T, want *rich.Traceback", renderables[0])
+		t.Fatalf("exit renderable = %T, want *traceback.Traceback", renderables[0])
 	}
-	if tb.Trace == nil || len(tb.Trace.Stacks) == 0 {
-		t.Fatal("exit traceback has no stacks")
+	if tb.Trace == nil || len(tb.Trace.Frames) == 0 {
+		t.Fatal("exit traceback has no frames")
 	}
 
 	app.PrintErrorRenderables()
 	out := buf.String()
-	for _, want := range []string{"Traceback", "handle-boom", "TestHandleExceptionRendersRichTraceback"} {
+	for _, want := range []string{"Panic traceback", "handle-boom", "TestHandleExceptionRendersRichTraceback"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("printed traceback missing %q:\n%s", want, out)
 		}
@@ -374,11 +392,11 @@ func TestFatalErrorRendersRecordedException(t *testing.T) {
 		if len(renderables) != 1 {
 			t.Fatalf("exit renderables = %d, want 1", len(renderables))
 		}
-		if _, ok := renderables[0].(*rich.Traceback); !ok {
-			t.Fatalf("FatalError renderable = %T, want *rich.Traceback", renderables[0])
+		if _, ok := renderables[0].(*richtraceback.Traceback); !ok {
+			t.Fatalf("FatalError renderable = %T, want *traceback.Traceback", renderables[0])
 		}
 		app.PrintErrorRenderables()
-		if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "fatal-boom") {
+		if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "fatal-boom") {
 			t.Errorf("FatalError output = %q, want traceback with fatal-boom", out)
 		}
 	})
@@ -434,9 +452,9 @@ func TestPanicInWidgetOnMountRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the mount panic")
 	}
-	var panicErr *rich.PanicError
+	var panicErr *richtraceback.PanicError
 	if !errors.As(err, &panicErr) {
-		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
+		t.Fatalf("RunTest error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !strings.Contains(err.Error(), "index out of range") {
 		t.Errorf("RunTest error = %v, want index out of range", err)
@@ -446,14 +464,14 @@ func TestPanicInWidgetOnMountRendersTraceback(t *testing.T) {
 	}
 
 	rendered := pdTracebackText(err)
-	for _, want := range []string{"Traceback", "index out of range", "pdOnMountPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "index out of range", "pdOnMountPanicHelper"} {
 		if !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
 
 	out := buf.String()
-	for _, want := range []string{"Traceback", "index out of range", "pdOnMountPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "index out of range", "pdOnMountPanicHelper"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("printed error output missing %q:\n%s", want, out)
 		}
@@ -521,9 +539,9 @@ func TestPanicInWidgetEventHandlerRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the key handler panic")
 	}
-	var panicErr *rich.PanicError
+	var panicErr *richtraceback.PanicError
 	if !errors.As(err, &panicErr) {
-		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
+		t.Fatalf("RunTest error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdKeyPanicHelper") {
 		t.Errorf("frames = %v, want pdKeyPanicHelper", pdFrameNames(err))
@@ -533,12 +551,12 @@ func TestPanicInWidgetEventHandlerRendersTraceback(t *testing.T) {
 	}
 
 	rendered := pdTracebackText(err)
-	for _, want := range []string{"Traceback", "key-boom", "pdKeyPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "key-boom", "pdKeyPanicHelper"} {
 		if !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
-	if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "key-boom") || !strings.Contains(out, "pdKeyPanicHelper") {
+	if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "key-boom") || !strings.Contains(out, "pdKeyPanicHelper") {
 		t.Errorf("printed error output missing traceback details:\n%s", out)
 	}
 }
@@ -572,19 +590,19 @@ func TestPanicInTimerCallbackRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the timer panic")
 	}
-	if _, ok := errors.AsType[*rich.PanicError](err); !ok {
-		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
+	if _, ok := errors.AsType[*richtraceback.PanicError](err); !ok {
+		t.Fatalf("RunTest error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdTimerPanicHelper") {
 		t.Errorf("frames = %v, want pdTimerPanicHelper", pdFrameNames(err))
 	}
 	rendered := pdTracebackText(err)
-	for _, want := range []string{"Traceback", "timer-boom", "pdTimerPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "timer-boom", "pdTimerPanicHelper"} {
 		if !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
-	if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "timer-boom") || !strings.Contains(out, "pdTimerPanicHelper") {
+	if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "timer-boom") || !strings.Contains(out, "pdTimerPanicHelper") {
 		t.Errorf("printed error output missing traceback details:\n%s", out)
 	}
 }
@@ -631,9 +649,9 @@ func TestParserPanicCarriesTraceback(t *testing.T) {
 			if parseErr.Error() != tc.wantMessage {
 				t.Errorf("ParseError = %q, want %q", parseErr.Error(), tc.wantMessage)
 			}
-			var panicErr *rich.PanicError
+			var panicErr *richtraceback.PanicError
 			if !errors.As(err, &panicErr) {
-				t.Fatalf("error chain has no *rich.PanicError: %v", err)
+				t.Fatalf("error chain has no *traceback.PanicError: %v", err)
 			}
 			if tc.wantCause != nil && !errors.Is(err, tc.wantCause) {
 				t.Errorf("errors.Is(%v, cause) = false", err)
@@ -647,7 +665,7 @@ func TestParserPanicCarriesTraceback(t *testing.T) {
 			rendered := pdTracebackText(err)
 			for _, want := range []string{tc.wantMessage, "pdParserPanicHelper"} {
 				if !strings.Contains(rendered, want) {
-					t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+					t.Errorf("traceback output missing %q:\n%s", want, rendered)
 				}
 			}
 		})
@@ -684,20 +702,20 @@ func TestAutoPilotPanicRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("Run returned nil, want the auto pilot panic")
 	}
-	var panicErr *rich.PanicError
+	var panicErr *richtraceback.PanicError
 	if !errors.As(err, &panicErr) {
-		t.Fatalf("Run error = %T (%v), want *rich.PanicError", err, err)
+		t.Fatalf("Run error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdAutoPilotPanicHelper") {
 		t.Errorf("frames = %v, want pdAutoPilotPanicHelper", pdFrameNames(err))
 	}
 	rendered := pdTracebackText(err)
-	for _, want := range []string{"Traceback", "autopilot-boom", "pdAutoPilotPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "autopilot-boom", "pdAutoPilotPanicHelper"} {
 		if !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
-	if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "autopilot-boom") || !strings.Contains(out, "pdAutoPilotPanicHelper") {
+	if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "autopilot-boom") || !strings.Contains(out, "pdAutoPilotPanicHelper") {
 		t.Errorf("printed error output missing traceback details:\n%s", out)
 	}
 }
@@ -769,20 +787,20 @@ func TestAutoPilotPanicDuringStartupRendersTraceback(t *testing.T) {
 			if err == nil {
 				t.Fatal("Run returned nil, want the startup panic")
 			}
-			var panicErr *rich.PanicError
+			var panicErr *richtraceback.PanicError
 			if !errors.As(err, &panicErr) {
-				t.Fatalf("Run error = %T (%v), want *rich.PanicError", err, err)
+				t.Fatalf("Run error = %T (%v), want *traceback.PanicError", err, err)
 			}
 			if !pdHasFrameContaining(err, "pdOnMountPanicHelper") {
 				t.Errorf("frames = %v, want pdOnMountPanicHelper", pdFrameNames(err))
 			}
-			for _, want := range []string{"Traceback", "index out of range", "pdOnMountPanicHelper"} {
+			for _, want := range []string{"Panic traceback", "index out of range", "pdOnMountPanicHelper"} {
 				if rendered := pdTracebackText(err); !strings.Contains(rendered, want) {
-					t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+					t.Errorf("traceback output missing %q:\n%s", want, rendered)
 				}
 			}
 			out := buf.String()
-			for _, want := range []string{"Traceback", "index out of range", "pdOnMountPanicHelper"} {
+			for _, want := range []string{"Panic traceback", "index out of range", "pdOnMountPanicHelper"} {
 				if !strings.Contains(out, want) {
 					t.Errorf("printed error output missing %q:\n%s", want, out)
 				}
@@ -821,19 +839,19 @@ func TestAutoPilotKeyPanicRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("Run returned nil, want the key handler panic")
 	}
-	var panicErr *rich.PanicError
+	var panicErr *richtraceback.PanicError
 	if !errors.As(err, &panicErr) {
-		t.Fatalf("Run error = %T (%v), want *rich.PanicError", err, err)
+		t.Fatalf("Run error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdKeyPanicHelper") {
 		t.Errorf("frames = %v, want pdKeyPanicHelper", pdFrameNames(err))
 	}
-	for _, want := range []string{"Traceback", "key-boom", "pdKeyPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "key-boom", "pdKeyPanicHelper"} {
 		if rendered := pdTracebackText(err); !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
-	if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "key-boom") || !strings.Contains(out, "pdKeyPanicHelper") {
+	if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "key-boom") || !strings.Contains(out, "pdKeyPanicHelper") {
 		t.Errorf("printed error output missing traceback details:\n%s", out)
 	}
 }
@@ -850,9 +868,9 @@ func TestAwaitCompletePanicReturnsPanicError(t *testing.T) {
 	if value != nil {
 		t.Errorf("awaitCompleteAwait value = %v, want nil", value)
 	}
-	var panicErr *rich.PanicError
+	var panicErr *richtraceback.PanicError
 	if !errors.As(err, &panicErr) {
-		t.Fatalf("awaitCompleteAwait error = %T (%v), want *rich.PanicError", err, err)
+		t.Fatalf("awaitCompleteAwait error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdAwaitPanicHelper") {
 		t.Errorf("frames = %v, want pdAwaitPanicHelper", pdFrameNames(err))
@@ -874,19 +892,19 @@ func TestPanicInCallbackMessageRendersTraceback(t *testing.T) {
 	if err == nil {
 		t.Fatal("RunTest returned nil, want the callback panic")
 	}
-	if _, ok := errors.AsType[*rich.PanicError](err); !ok {
-		t.Fatalf("RunTest error = %T (%v), want *rich.PanicError", err, err)
+	if _, ok := errors.AsType[*richtraceback.PanicError](err); !ok {
+		t.Fatalf("RunTest error = %T (%v), want *traceback.PanicError", err, err)
 	}
 	if !pdHasFrameContaining(err, "pdCallbackPanicHelper") {
 		t.Errorf("frames = %v, want pdCallbackPanicHelper", pdFrameNames(err))
 	}
 	rendered := pdTracebackText(err)
-	for _, want := range []string{"Traceback", "callback-boom", "pdCallbackPanicHelper"} {
+	for _, want := range []string{"Panic traceback", "callback-boom", "pdCallbackPanicHelper"} {
 		if !strings.Contains(rendered, want) {
-			t.Errorf("TracebackFromException output missing %q:\n%s", want, rendered)
+			t.Errorf("traceback output missing %q:\n%s", want, rendered)
 		}
 	}
-	if out := buf.String(); !strings.Contains(out, "Traceback") || !strings.Contains(out, "callback-boom") || !strings.Contains(out, "pdCallbackPanicHelper") {
+	if out := buf.String(); !strings.Contains(out, "Panic traceback") || !strings.Contains(out, "callback-boom") || !strings.Contains(out, "pdCallbackPanicHelper") {
 		t.Errorf("printed error output missing traceback details:\n%s", out)
 	}
 }

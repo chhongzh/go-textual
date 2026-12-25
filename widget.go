@@ -9,7 +9,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcontracts "github.com/chhongzh/go-textualize/contracts"
@@ -21,6 +25,7 @@ import (
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 	txrender "github.com/chhongzh/go-textualize/render"
 	txselection "github.com/chhongzh/go-textualize/selection"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -625,7 +630,7 @@ type Widget struct {
 	shrinkReactive                  *txreactive.Reactive[bool]
 	autoLinksReactive               *txreactive.Reactive[bool]
 	disabledReactive                *txreactive.Reactive[bool]
-	hoverStyleReactive              *txreactive.Reactive[rich.Style]
+	hoverStyleReactive              *txreactive.Reactive[richstyle.Style]
 	highlightLinkIDReactive         *txreactive.Reactive[string]
 	loadingReactive                 *txreactive.Reactive[bool]
 	virtualSizeReactive             *txreactive.Reactive[txgeom.Size]
@@ -692,7 +697,7 @@ type Widget struct {
 	arrangementCache   *txpycompat.FIFOCache[widgetArrangeKey, DockArrangeResult]
 
 	stylesCache      *StylesCache
-	richStyleCache   map[string][2]rich.Style
+	richStyleCache   map[string][2]richstyle.Style
 	visualStyleCache map[widgetVisualStyleKey]Style
 
 	tooltip any
@@ -793,7 +798,7 @@ func NewWidgetChecked(options ...WidgetOption) (*Widget, error) {
 			return nil, NewWidgetError("widget positional arguments must be Widget subclasses; not None")
 		}
 		if domNodeOf(child) == nil {
-			return nil, NewDOMTypeError(fmt.Sprintf(
+			return nil, txtexterrors.NewDOMTypeError(fmt.Sprintf(
 				"Widget positional arguments must be Widget subclasses; not %T", child,
 			))
 		}
@@ -846,7 +851,7 @@ func (w *Widget) Init(owner any, options ...WidgetOption) {
 	w.repaintRegions = map[txgeom.Region]struct{}{}
 	w.boxModelCache = txpycompat.NewLRUCache[widgetBoxModelKey, txrender.BoxModel](16)
 	w.arrangementCache = txpycompat.NewFIFOCache[widgetArrangeKey, DockArrangeResult](4)
-	w.richStyleCache = map[string][2]rich.Style{}
+	w.richStyleCache = map[string][2]richstyle.Style{}
 	w.visualStyleCache = map[widgetVisualStyleKey]Style{}
 	w.scrollbarChanges = map[[2]bool]struct{}{}
 	w.firstOfType = widgetPseudoCache{updates: -1}
@@ -895,7 +900,7 @@ func (w *Widget) Init(owner any, options ...WidgetOption) {
 			panic(NewWidgetError("A widget can't be its own parent"))
 		}
 		if domNodeOf(child) == nil {
-			panic(NewDOMTypeError(fmt.Sprintf(
+			panic(txtexterrors.NewDOMTypeError(fmt.Sprintf(
 				"Widget positional arguments must be Widget subclasses; not %T", child,
 			)))
 		}
@@ -947,8 +952,8 @@ func (w *Widget) bindWidgetReactives() {
 	_ = w.disabledReactive.Watch(func(disabled bool) { w.dispatchWatchDisabled(disabled) })
 	bind(w.disabledReactive, "disabled")
 
-	w.hoverStyleReactive = txreactive.NewReactiveDescriptorFunc(rich.NullStyle, txreactive.WithReactiveRepaint(false))
-	_ = w.hoverStyleReactive.Watch(func(previous, current rich.Style) { w.dispatchWatchHoverStyle(previous, current) })
+	w.hoverStyleReactive = txreactive.NewReactiveDescriptorFunc(richstyle.NullStyle, txreactive.WithReactiveRepaint(false))
+	_ = w.hoverStyleReactive.Watch(func(previous, current richstyle.Style) { w.dispatchWatchHoverStyle(previous, current) })
 	bind(w.hoverStyleReactive, "hover_style")
 
 	w.highlightLinkIDReactive = txreactive.NewReactiveDescriptor("")
@@ -1035,13 +1040,15 @@ func (w *Widget) DisabledReactive() *txreactive.Reactive[bool] { return w.disabl
 
 // HoverStyle returns the hover_style reactive (Python's Widget.hover_style,
 // a rich Style).
-func (w *Widget) HoverStyle() rich.Style { return w.hoverStyleReactive.Get() }
+func (w *Widget) HoverStyle() richstyle.Style { return w.hoverStyleReactive.Get() }
 
 // SetHoverStyle sets the hover_style reactive.
-func (w *Widget) SetHoverStyle(value rich.Style) error { return w.hoverStyleReactive.Set(value) }
+func (w *Widget) SetHoverStyle(value richstyle.Style) error { return w.hoverStyleReactive.Set(value) }
 
 // HoverStyleReactive returns the bound hover_style reactive descriptor.
-func (w *Widget) HoverStyleReactive() *txreactive.Reactive[rich.Style] { return w.hoverStyleReactive }
+func (w *Widget) HoverStyleReactive() *txreactive.Reactive[richstyle.Style] {
+	return w.hoverStyleReactive
+}
 
 // HighlightLinkID returns the highlight_link_id reactive (Python's
 // Widget.highlight_link_id).
@@ -1177,7 +1184,7 @@ func (w *Widget) ShowHorizontalScrollbarReactive() *txreactive.Reactive[bool] {
 
 // WatchHoverStyle is called when the hover style changes (Python's
 // watch_hover_style).
-func (w *Widget) WatchHoverStyle(_ rich.Style, hoverStyle rich.Style) {
+func (w *Widget) WatchHoverStyle(_ richstyle.Style, hoverStyle richstyle.Style) {
 	if w.AutoLinks() && !widgetAppMouseCaptured(w.App()) {
 		_ = w.SetHighlightLinkID(hoverStyle.LinkID())
 	}
@@ -1194,9 +1201,9 @@ func widgetAppMouseCaptured(app any) bool {
 	return false
 }
 
-func (w *Widget) dispatchWatchHoverStyle(previous, current rich.Style) {
+func (w *Widget) dispatchWatchHoverStyle(previous, current richstyle.Style) {
 	if hook, ok := w.widgetHookOuter().(interface {
-		WatchHoverStyle(rich.Style, rich.Style)
+		WatchHoverStyle(richstyle.Style, richstyle.Style)
 	}); ok {
 		hook.WatchHoverStyle(previous, current)
 		return
@@ -2360,7 +2367,7 @@ func (w *Widget) SetLoadingState(loading bool) {
 
 // widgetComponentRichStyle computes (and caches) the rich styles for the named
 // component classes. It returns (full, partial, error).
-func (w *Widget) widgetComponentRichStyle(names []string, _ bool) (rich.Style, rich.Style, error) {
+func (w *Widget) widgetComponentRichStyle(names []string, _ bool) (richstyle.Style, richstyle.Style, error) {
 	key := strings.Join(names, "\x00")
 	w.cacheMu.Lock()
 	cached, ok := w.richStyleCache[key]
@@ -2368,18 +2375,18 @@ func (w *Widget) widgetComponentRichStyle(names []string, _ bool) (rich.Style, r
 	if !ok {
 		componentStyles, err := w.GetComponentStyles(names...)
 		if err != nil {
-			return rich.NullStyle(), rich.NullStyle(), err
+			return richstyle.NullStyle(), richstyle.NullStyle(), err
 		}
 		style := componentStyles.RichStyle()
 		textOpacity := componentStyles.TextOpacity()
 		if textOpacity < 1 && style.Bgcolor != nil {
 			background := widgetColorFromRich(style.Bgcolor)
 			color := background.Add(componentStyles.Color().MultiplyAlpha(textOpacity))
-			added := rich.StyleFromColor(richColorFromTextual(color))
+			added := richstyle.StyleFromColor(richColorFromTextual(color))
 			style = style.Add(&added)
 		}
 		partialStyle := componentStyles.PartialRichStyle()
-		cached = [2]rich.Style{style, partialStyle}
+		cached = [2]richstyle.Style{style, partialStyle}
 		w.cacheMu.Lock()
 		w.richStyleCache[key] = cached
 		w.cacheMu.Unlock()
@@ -2391,7 +2398,7 @@ func (w *Widget) widgetComponentRichStyle(names []string, _ bool) (rich.Style, r
 // get_component_rich_style). When the component style does not exist the
 // optional default is returned; without a default it panics with a
 // *DOMKeyError, mirroring Python's KeyError.
-func (w *Widget) GetComponentRichStyle(name string, defaultStyle ...rich.Style) rich.Style {
+func (w *Widget) GetComponentRichStyle(name string, defaultStyle ...richstyle.Style) richstyle.Style {
 	style, _, err := w.widgetComponentRichStyle([]string{name}, false)
 	if err != nil {
 		if len(defaultStyle) > 0 {
@@ -2404,7 +2411,7 @@ func (w *Widget) GetComponentRichStyle(name string, defaultStyle ...rich.Style) 
 
 // GetComponentRichStylePartial returns the partial (not combined with parent)
 // Rich style for a component class, or the default if it does not exist.
-func (w *Widget) GetComponentRichStylePartial(name string, defaultStyle ...rich.Style) rich.Style {
+func (w *Widget) GetComponentRichStylePartial(name string, defaultStyle ...richstyle.Style) richstyle.Style {
 	_, partialStyle, err := w.widgetComponentRichStyle([]string{name}, true)
 	if err != nil {
 		if len(defaultStyle) > 0 {
@@ -2418,13 +2425,13 @@ func (w *Widget) GetComponentRichStylePartial(name string, defaultStyle ...rich.
 // GetComponentRichStyleNames returns the full or partial Rich style for a
 // tuple of component class names (Python's get_component_rich_style with
 // *names).
-func (w *Widget) GetComponentRichStyleNames(names []string, partial bool, defaultStyle ...rich.Style) (rich.Style, error) {
+func (w *Widget) GetComponentRichStyleNames(names []string, partial bool, defaultStyle ...richstyle.Style) (richstyle.Style, error) {
 	style, partialStyle, err := w.widgetComponentRichStyle(names, partial)
 	if err != nil {
 		if len(defaultStyle) > 0 {
 			return defaultStyle[0], nil
 		}
-		return rich.NullStyle(), err
+		return richstyle.NullStyle(), err
 	}
 	if partial {
 		return partialStyle, nil
@@ -2453,7 +2460,7 @@ func (w *Widget) getVisualStyle(partial bool, componentClasses ...string) Style 
 	}
 	background := txcolor.NewColorAlpha(0, 0, 0, 0)
 	color := txcolor.NewColorAlpha(255, 255, 255, 0)
-	style := rich.NullStyle()
+	style := richstyle.NullStyle()
 	opacity := 1.0
 
 	process := func(styles *txcss.RenderStyles) {
@@ -2566,7 +2573,7 @@ func (w *Widget) GetStyle(style StyleOrString) Style {
 			}
 			return wd.getVisualStyle(true, styleName)
 		}
-		panic(NewDOMKeyError(fmt.Sprintf(
+		panic(txtexterrors.NewDOMKeyError(fmt.Sprintf(
 			"No matching component class found for %s", txpycompat.StrRepr(text),
 		)))
 	}
@@ -2586,7 +2593,7 @@ func (w *Widget) RenderStr(textContent any) *Content {
 	if content, ok := textContent.(Content); ok {
 		return &content
 	}
-	if _, ok := textContent.(*rich.Text); ok {
+	if _, ok := textContent.(*richcore.Text); ok {
 		content, err := ContentFromRichText(textContent)
 		if err != nil {
 			panic(err)
@@ -2602,7 +2609,7 @@ func (w *Widget) RenderStr(textContent any) *Content {
 
 // widgetColorFromRich converts a rich Color to a textual Color (Python's
 // Color.from_rich_color).
-func widgetColorFromRich(richColor *rich.Color) txcolor.Color {
+func widgetColorFromRich(richColor *richcolor.Color) txcolor.Color {
 	if richColor == nil {
 		return txcolor.Transparent
 	}
@@ -2613,9 +2620,9 @@ func widgetColorFromRich(richColor *rich.Color) txcolor.Color {
 		b = int(richColor.Triplet.Blue)
 	}
 	switch richColor.Type {
-	case rich.ColorTypeDefault:
+	case richcolor.ColorTypeDefault:
 		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: -1}}
-	case rich.ColorTypeStandard:
+	case richcolor.ColorTypeStandard:
 		return txcolor.Color{R: r, G: g, B: b, ANSI: txcolor.ANSIIndex{Set: true, Index: richColor.Number}}
 	default:
 		// Eight-bit, truecolor and Windows colors use the truecolor
@@ -3859,11 +3866,11 @@ func (w *Widget) ScrollOffset() txgeom.Offset {
 }
 
 // Console returns the app console (Python's _console).
-func (w *Widget) Console() *rich.Console {
+func (w *Widget) Console() *richconsole.Console {
 	if app := appOf(w.App()); app != nil {
 		return app.Console()
 	}
-	if provider, ok := w.App().(interface{ Console() *rich.Console }); ok {
+	if provider, ok := w.App().(interface{ Console() *richconsole.Console }); ok {
 		return provider.Console()
 	}
 	return nil
@@ -3919,7 +3926,7 @@ func (w *Widget) Layers() []string {
 }
 
 // LinkStyle returns the Rich style of links (Python's link_style).
-func (w *Widget) LinkStyle() rich.Style {
+func (w *Widget) LinkStyle() richstyle.Style {
 	styles := w.Styles()
 	_, background := w.BackgroundColors()
 	linkBackground := background.Add(styles.LinkBackground())
@@ -3929,18 +3936,18 @@ func (w *Widget) LinkStyle() rich.Style {
 	} else {
 		linkColor = linkBackground.Add(styles.LinkColor())
 	}
-	var fromColor rich.Style
+	var fromColor richstyle.Style
 	if styles.LinkBackground().A != 0 {
-		fromColor = rich.StyleFromColor(richColorFromTextual(linkColor), richColorFromTextual(linkBackground))
+		fromColor = richstyle.StyleFromColor(richColorFromTextual(linkColor), richColorFromTextual(linkBackground))
 	} else {
-		fromColor = rich.StyleFromColor(richColorFromTextual(linkColor))
+		fromColor = richstyle.StyleFromColor(richColorFromTextual(linkColor))
 	}
 	return styles.LinkStyle().Add(&fromColor)
 }
 
 // LinkStyleHover returns the Rich style of links under the mouse cursor
 // (Python's link_style_hover).
-func (w *Widget) LinkStyleHover() rich.Style {
+func (w *Widget) LinkStyleHover() richstyle.Style {
 	styles := w.Styles()
 	_, background := w.BackgroundColors()
 	hoverBackground := background.Add(styles.LinkBackgroundHover())
@@ -3950,7 +3957,7 @@ func (w *Widget) LinkStyleHover() rich.Style {
 	} else {
 		hoverColor = hoverBackground.Add(styles.LinkColorHover())
 	}
-	fromColor := rich.StyleFromColor(richColorFromTextual(hoverColor), richColorFromTextual(hoverBackground))
+	fromColor := richstyle.StyleFromColor(richColorFromTextual(hoverColor), richColorFromTextual(hoverBackground))
 	return styles.LinkStyleHover().Add(&fromColor)
 }
 
@@ -4013,7 +4020,7 @@ func (w *Widget) BorderSubtitleMarkup() (string, bool) {
 }
 
 // SetBorderTitle sets the title shown in the top border (Python's
-// border_title setter). title may be a string, *rich.Text, Content, *Content or
+// border_title setter). title may be a string, *richcore.Text, Content, *Content or
 // nil to clear the title.
 func (w *Widget) SetBorderTitle(title any) *Widget {
 	w.setBorderLabel(&w.borderTitle, title)
@@ -4033,7 +4040,7 @@ func (w *Widget) setBorderLabel(field **Content, title any) {
 		w.Refresh()
 		return
 	}
-	if richText, ok := title.(*rich.Text); ok {
+	if richText, ok := title.(*richcore.Text); ok {
 		content, err := ContentFromRichText(richText)
 		if err != nil {
 			panic(err)
@@ -4578,7 +4585,7 @@ func (w *Widget) VisualStyle() Style {
 	if cached == nil || cachedKey != cacheKey {
 		background := txcolor.NewColorAlpha(0, 0, 0, 0)
 		color := txcolor.NewColorAlpha(255, 255, 255, 0)
-		style := rich.NullStyle()
+		style := richstyle.NullStyle()
 		opacity := 1.0
 		ancestors := w.AncestorsWithSelf()
 		for index := len(ancestors) - 1; index >= 0; index-- {
@@ -4759,30 +4766,30 @@ func (w *Widget) RenderLines(crop txgeom.Region) []*txrender.Strip {
 
 // GetStyleAt returns the Rich style in a widget at a given relative offset
 // (Python's get_style_at).
-func (w *Widget) GetStyleAt(x, y int) rich.Style {
+func (w *Widget) GetStyleAt(x, y int) richstyle.Style {
 	screenValue := w.Screen()
 	if screen := screenOf(screenValue); screen != nil {
 		region := w.Region()
 		screenX, screenY := x+region.X, y+region.Y
 		widgetAt, _, err := screen.GetWidgetAt(screenX, screenY)
 		if err != nil || !widgetSame(widgetAt, w.outerSelf()) {
-			return rich.NullStyle()
+			return richstyle.NullStyle()
 		}
 		return screen.GetStyleAt(screenX, screenY)
 	}
 	if provider, ok := screenValue.(interface {
 		GetWidgetAt(int, int) (any, txgeom.Region, error)
-		GetStyleAt(int, int) rich.Style
+		GetStyleAt(int, int) richstyle.Style
 	}); ok {
 		region := w.Region()
 		screenX, screenY := x+region.X, y+region.Y
 		widgetAt, _, err := provider.GetWidgetAt(screenX, screenY)
 		if err != nil || !widgetSame(widgetAt, w.outerSelf()) {
-			return rich.NullStyle()
+			return richstyle.NullStyle()
 		}
 		return provider.GetStyleAt(screenX, screenY)
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // SuppressClick suppresses a click event (Python's suppress_click).
@@ -4838,48 +4845,48 @@ func (w *Widget) SelectionUpdated(_ *txselection.Selection) {
 
 // getJustifyMethod returns the justify method that may be passed to a Rich
 // renderable (Python's _get_justify_method).
-func (w *Widget) getJustifyMethod() *rich.JustifyMethod {
+func (w *Widget) getJustifyMethod() *richgeometry.JustifyMethod {
 	styles := w.Styles()
 	if styles == nil || !styles.HasRule("text_align") {
 		return nil
 	}
-	var method rich.JustifyMethod
+	var method richgeometry.JustifyMethod
 	switch align := styles.TextAlign(); align {
 	case txcsstypes.TextAlignStart:
-		method = rich.JustifyLeft
+		method = richgeometry.JustifyLeft
 	case txcsstypes.TextAlignEnd:
-		method = rich.JustifyRight
+		method = richgeometry.JustifyRight
 	case txcsstypes.TextAlignJustify:
-		method = rich.JustifyFull
+		method = richgeometry.JustifyFull
 	case txcsstypes.TextAlignLeft:
-		method = rich.JustifyLeft
+		method = richgeometry.JustifyLeft
 	case txcsstypes.TextAlignCenter:
-		method = rich.JustifyCenter
+		method = richgeometry.JustifyCenter
 	case txcsstypes.TextAlignRight:
-		method = rich.JustifyRight
+		method = richgeometry.JustifyRight
 	default:
-		method = rich.JustifyMethod(string(align))
+		method = richgeometry.JustifyMethod(string(align))
 	}
 	return &method
 }
 
 // GetJustifyMethod is the exported form of _get_justify_method.
-func (w *Widget) GetJustifyMethod() *rich.JustifyMethod { return w.getJustifyMethod() }
+func (w *Widget) GetJustifyMethod() *richgeometry.JustifyMethod { return w.getJustifyMethod() }
 
 // PostRender applies style attributes to the default renderable (Python's
 // post_render).
-func (w *Widget) PostRender(renderable any, baseStyle rich.Style) any {
+func (w *Widget) PostRender(renderable any, baseStyle richstyle.Style) any {
 	textJustify := w.getJustifyMethod()
 	if text, ok := renderable.(string); ok {
-		options := make([]rich.TextOption, 0, 1)
+		options := make([]richcore.TextOption, 0, 1)
 		if textJustify != nil {
-			options = append(options, rich.WithTextJustify(*textJustify))
+			options = append(options, richcore.WithTextJustify(*textJustify))
 		}
-		if parsed, err := rich.TextFromMarkup(text, options...); err == nil {
+		if parsed, err := richcore.TextFromMarkup(text, options...); err == nil {
 			renderable = parsed
 		}
 	}
-	if text, ok := renderable.(*rich.Text); ok && text != nil && textJustify != nil {
+	if text, ok := renderable.(*richcore.Text); ok && text != nil && textJustify != nil {
 		current := text.Justify()
 		if current == nil || *current != *textJustify {
 			copied := text.Copy()
@@ -4887,7 +4894,7 @@ func (w *Widget) PostRender(renderable any, baseStyle rich.Style) any {
 			renderable = copied
 		}
 	}
-	var linkStyle *rich.Style
+	var linkStyle *richstyle.Style
 	if w.AutoLinks() {
 		style := w.LinkStyle()
 		linkStyle = &style
@@ -4899,29 +4906,29 @@ func (w *Widget) PostRender(renderable any, baseStyle rich.Style) any {
 // _Styled).
 type styledRenderable struct {
 	renderable any
-	style      rich.Style
-	linkStyle  *rich.Style
+	style      richstyle.Style
+	linkStyle  *richstyle.Style
 }
 
-func newStyledRenderable(renderable any, style rich.Style, linkStyle *rich.Style) *styledRenderable {
+func newStyledRenderable(renderable any, style richstyle.Style, linkStyle *richstyle.Style) *styledRenderable {
 	return &styledRenderable{renderable: renderable, style: style, linkStyle: linkStyle}
 }
 
-// Render implements rich.Renderable (Python's _Styled.__rich_console__).
-func (s *styledRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's _Styled.__rich_console__).
+func (s *styledRenderable) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	if console == nil {
 		return nil
 	}
 	baseStyle := console.GetStyle(s.style)
 	segments := console.Render(s.renderable, &options)
-	result := make([]rich.Segment, 0, len(segments))
+	result := make([]richcore.Segment, 0, len(segments))
 	for _, segment := range segments {
 		combined := baseStyle.Add(segment.Style)
-		result = append(result, rich.Segment{Text: segment.Text, Style: &combined})
+		result = append(result, richcore.Segment{Text: segment.Text, Style: &combined})
 	}
 	if s.linkStyle != nil {
 		linkStyle := *s.linkStyle
-		linked := make([]rich.Segment, 0, len(result))
+		linked := make([]richcore.Segment, 0, len(result))
 		for _, segment := range result {
 			if segment.Style == nil {
 				continue
@@ -4932,16 +4939,16 @@ func (s *styledRenderable) Render(console *rich.Console, options rich.ConsoleOpt
 					style = style.Add(&linkStyle)
 				}
 			}
-			linked = append(linked, rich.Segment{Text: segment.Text, Style: &style, Control: segment.Control})
+			linked = append(linked, richcore.Segment{Text: segment.Text, Style: &style, Control: segment.Control})
 		}
 		result = linked
 	}
 	return result
 }
 
-// Measure implements rich.Measurable (Python's _Styled.__rich_measure__).
-func (s *styledRenderable) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
-	return rich.Measurement{}.Get(console, options, s.renderable)
+// Measure implements richcore.Measurable (Python's _Styled.__rich_measure__).
+func (s *styledRenderable) Measure(console richcore.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
+	return richcore.Measurement{}.Get(console, options, s.renderable)
 }
 
 // ---------------------------------------------------------------------------
@@ -6263,7 +6270,7 @@ func (w *Widget) OnMount(_ *Mount) {
 func (w *Widget) OnLeave(event *Leave) {
 	if event != nil && widgetSame(event.Node, w.outerSelf()) {
 		_ = w.SetMouseHover(false)
-		_ = w.SetHoverStyle(rich.NullStyle())
+		_ = w.SetHoverStyle(richstyle.NullStyle())
 	}
 }
 

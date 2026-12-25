@@ -8,6 +8,7 @@ import (
 	"sort"
 
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
 )
 
 // HEADERS, ROWS, LOREM_IPSUM and EXAMPLE_MARKDOWN are copied verbatim from
@@ -310,21 +311,21 @@ func NewChangingThemeApp() *ChangingThemeApp {
 	app.Init(app,
 		textual.WithAppCSS(changingThemeCSS),
 		textual.WithAppBindings(
-			textual.NewBinding("ctrl+d", "toggle_dark",
-				textual.WithBindingDescription("Toggle Dark"),
-				textual.WithBindingTooltip("Switch between light and dark themes")),
-			textual.NewBinding("ctrl+a", "toggle_panel",
-				textual.WithBindingDescription("Toggle panel"),
-				textual.WithBindingTooltip("Add or remove the panel class from the widget gallery")),
-			textual.NewBinding("ctrl+b", "toggle_border",
-				textual.WithBindingDescription("Toggle border"),
-				textual.WithBindingTooltip("Add or remove the borders from widgets")),
-			textual.NewBinding("ctrl+i", "invalid_theme",
-				textual.WithBindingDescription("Invalid theme"),
-				textual.WithBindingTooltip("Set an invalid theme (to test exceptions)")),
-			textual.NewBinding("ctrl+o", "widget_search",
-				textual.WithBindingDescription("Widget search"),
-				textual.WithBindingTooltip("Search for a widget")),
+			txbinding.NewBinding("ctrl+d", "toggle_dark",
+				txbinding.WithBindingDescription("Toggle Dark"),
+				txbinding.WithBindingTooltip("Switch between light and dark themes")),
+			txbinding.NewBinding("ctrl+a", "toggle_panel",
+				txbinding.WithBindingDescription("Toggle panel"),
+				txbinding.WithBindingTooltip("Add or remove the panel class from the widget gallery")),
+			txbinding.NewBinding("ctrl+b", "toggle_border",
+				txbinding.WithBindingDescription("Toggle border"),
+				txbinding.WithBindingTooltip("Add or remove the borders from widgets")),
+			txbinding.NewBinding("ctrl+i", "invalid_theme",
+				txbinding.WithBindingDescription("Invalid theme"),
+				txbinding.WithBindingTooltip("Set an invalid theme (to test exceptions)")),
+			txbinding.NewBinding("ctrl+o", "widget_search",
+				txbinding.WithBindingDescription("Widget search"),
+				txbinding.WithBindingTooltip("Search for a widget")),
 		),
 	)
 	// Python: def watch_theme(self, theme_name): print(theme_name).

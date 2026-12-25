@@ -8,8 +8,10 @@ import (
 	"os"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richtraceback "github.com/chhongzh/go-rich/traceback"
 	textual "github.com/chhongzh/go-textualize"
+	txbinding "github.com/chhongzh/go-textualize/binding"
+	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
 
 // codeBrowserCSS is code_browser.tcss, embedded verbatim.
@@ -21,8 +23,8 @@ var codeBrowserCSS string
 type CodeBrowser struct {
 	textual.App
 
-	showTree *textual.Reactive[bool]
-	path     *textual.Reactive[*string]
+	showTree *txreactive.Reactive[bool]
+	path     *txreactive.Reactive[*string]
 
 	// root is the path passed to compose (Python: sys.argv[1] or "./").
 	root string
@@ -34,13 +36,13 @@ func NewCodeBrowser(path string) *CodeBrowser {
 	app.Init(app,
 		textual.WithAppCSS(codeBrowserCSS),
 		textual.WithAppBindings(
-			textual.NewBinding("f", "toggle_files", textual.WithBindingDescription("Toggle Files")),
-			textual.NewBinding("q", "quit", textual.WithBindingDescription("Quit")),
+			txbinding.NewBinding("f", "toggle_files", txbinding.WithBindingDescription("Toggle Files")),
+			txbinding.NewBinding("q", "quit", txbinding.WithBindingDescription("Quit")),
 		),
 	)
 
 	// show_tree = var(True); watch_show_tree calls set_class(show_tree, "-show-tree").
-	app.showTree = textual.NewVar(true, textual.WithReactiveToggleClass("-show-tree"))
+	app.showTree = txreactive.NewVar(true, txreactive.WithReactiveToggleClass("-show-tree"))
 	if err := app.showTree.Bind(app, "show_tree"); err != nil {
 		panic(err)
 	}
@@ -51,7 +53,7 @@ func NewCodeBrowser(path string) *CodeBrowser {
 	}
 
 	// path: reactive[str | None] = reactive(None).
-	app.path = textual.NewReactive[*string](nil, textual.WithReactiveInit(false))
+	app.path = txreactive.NewReactive[*string](nil, txreactive.WithReactiveInit(false))
 	if err := app.path.Bind(app, "path"); err != nil {
 		panic(err)
 	}
@@ -149,9 +151,9 @@ func (a *CodeBrowser) watchPath(path *string) {
 		err = fmt.Errorf("'utf-8' codec can't decode file %s: invalid UTF-8", *path)
 	}
 	if err != nil {
-		traceback := rich.TracebackFromException(err,
-			rich.WithTracebackTheme("github-dark"),
-			rich.WithTracebackWidth(-1), // width=None
+		traceback := richtraceback.TracebackFromError(err,
+			richtraceback.WithTracebackTheme("github-dark"),
+			richtraceback.WithTracebackWidth(-1), // width=None
 		)
 		_ = codeView.Update(traceback)
 		_ = a.SetSubTitle("ERROR")

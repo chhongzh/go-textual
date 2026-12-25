@@ -22,6 +22,11 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
+	txsleep "github.com/chhongzh/go-textualize/sleep"
 )
 
 // ---------------------------------------------------------------------------
@@ -146,7 +151,7 @@ func TestCoverageDriversWebDriverLifecycle(t *testing.T) {
 			t.Errorf("debug=%v mouse=%v want false/false", driver.Debug(), driver.Mouse())
 		}
 		size := driver.Size()
-		if size == nil || *size != (Size{Width: 132, Height: 43}) {
+		if size == nil || *size != (txgeom.Size{Width: 132, Height: 43}) {
 			t.Errorf("size = %v, want 132x43", size)
 		}
 		// nil writer: writeAll returns without writing.
@@ -167,7 +172,7 @@ func TestCoverageDriversWebDriverLifecycle(t *testing.T) {
 		t.Setenv("ROWS", "  ")
 		driver := NewWebDriver(nil)
 		size := driver.Size()
-		if size == nil || *size != (Size{Width: 80, Height: 24}) {
+		if size == nil || *size != (txgeom.Size{Width: 80, Height: 24}) {
 			t.Errorf("size = %v, want 80x24", size)
 		}
 		driver.SetOutput(&bytes.Buffer{})
@@ -192,7 +197,7 @@ func TestCoverageDriversWebDriverLifecycle(t *testing.T) {
 		if resize == nil {
 			t.Fatalf("StartApplicationMode did not post Resize: %T", items)
 		}
-		if resize.Size != (Size{Width: 60, Height: 20}) {
+		if resize.Size != (txgeom.Size{Width: 60, Height: 20}) {
 			t.Errorf("Resize size = %v, want 60x20", resize.Size)
 		}
 		text := output.String()
@@ -276,7 +281,7 @@ func TestCoverageDriversWebDriverLifecycle(t *testing.T) {
 				resize = candidate
 			}
 		}
-		if resize == nil || resize.Size != (Size{Width: 80, Height: 24}) {
+		if resize == nil || resize.Size != (txgeom.Size{Width: 80, Height: 24}) {
 			t.Errorf("nil-size Resize = %+v, want 80x24", resize)
 		}
 		driver.StopApplicationMode()
@@ -394,15 +399,15 @@ func TestCoverageDriversWebDriverDecoderAndMeta(t *testing.T) {
 	if err := driver.OnMeta("resize", map[string]any{"width": 50, "height": 12}); err != nil {
 		t.Fatalf("resize: %v", err)
 	}
-	if size := driver.Size(); size == nil || *size != (Size{Width: 50, Height: 12}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 50, Height: 12}) {
 		t.Errorf("size = %v, want 50x12", size)
 	}
 	_ = driver.OnMeta("resize", map[string]any{"width": json.Number("71"), "height": int64(21)})
-	if size := driver.Size(); size == nil || *size != (Size{Width: 71, Height: 21}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 71, Height: 21}) {
 		t.Errorf("json.Number size = %v, want 71x21", size)
 	}
 	_ = driver.OnMeta("resize", map[string]any{"width": "bad", "height": nil})
-	if size := driver.Size(); size == nil || *size != (Size{Width: 0, Height: 0}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 0, Height: 0}) {
 		t.Errorf("bad size = %v, want 0x0", size)
 	}
 	for _, name := range []string{"focus", "blur", "quit", "unknown"} {
@@ -684,7 +689,7 @@ func TestCoverageDriversWebDriverInputThread(t *testing.T) {
 		case *AppFocus:
 			focusSeen = true
 		case *Resize:
-			resizeSeen = msg.Size == (Size{Width: 90, Height: 25})
+			resizeSeen = msg.Size == (txgeom.Size{Width: 90, Height: 25})
 		}
 	}
 	if keyCount < 4 {
@@ -696,7 +701,7 @@ func TestCoverageDriversWebDriverInputThread(t *testing.T) {
 	if !resizeSeen {
 		t.Error("resize meta did not post 90x25 Resize")
 	}
-	if size := driver.Size(); size == nil || *size != (Size{Width: 90, Height: 25}) {
+	if size := driver.Size(); size == nil || *size != (txgeom.Size{Width: 90, Height: 25}) {
 		t.Errorf("driver size = %v, want 90x25", size)
 	}
 
@@ -1238,7 +1243,7 @@ func (w *cdBlockingWriter) String() string {
 
 func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	// Nil receiver and nil file safety.
-	var nilWriter *WriterThread
+	var nilWriter *txwriterthread.WriterThread
 	nilWriter.Write("ignored")
 	nilWriter.Start()
 	nilWriter.Stop()
@@ -1251,7 +1256,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	}
 	nilWriter.Flush()
 
-	zero := &WriterThread{}
+	zero := &txwriterthread.WriterThread{}
 	if zero.Fileno() != -1 {
 		t.Errorf("zero Fileno = %d, want -1", zero.Fileno())
 	}
@@ -1259,13 +1264,13 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	zero.WriteText("ignored")
 
 	// Fileno variants.
-	if got := NewWriterThread(&cdFdWriter{}).Fileno(); got != 7 {
+	if got := txwriterthread.NewWriterThread(&cdFdWriter{}).Fileno(); got != 7 {
 		t.Errorf("Fd writer Fileno = %d, want 7", got)
 	}
-	if got := NewWriterThread(&cdFilenoWriter{}).Fileno(); got != 9 {
+	if got := txwriterthread.NewWriterThread(&cdFilenoWriter{}).Fileno(); got != 9 {
 		t.Errorf("Fileno writer Fileno = %d, want 9", got)
 	}
-	if got := NewWriterThread(&cdPlainWriter{}).Fileno(); got != -1 {
+	if got := txwriterthread.NewWriterThread(&cdPlainWriter{}).Fileno(); got != -1 {
 		t.Errorf("plain writer Fileno = %d, want -1", got)
 	}
 	tmp, err := os.CreateTemp(t.TempDir(), "wt-*")
@@ -1273,16 +1278,16 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tmp.Close()
-	if got := NewWriterThread(tmp).Fileno(); got != int(tmp.Fd()) {
+	if got := txwriterthread.NewWriterThread(tmp).Fileno(); got != int(tmp.Fd()) {
 		t.Errorf("os.File Fileno = %d, want %d", got, int(tmp.Fd()))
 	}
-	if got := (&WriterThread{File: nil}).Fileno(); got != -1 {
+	if got := (&txwriterthread.WriterThread{File: nil}).Fileno(); got != -1 {
 		t.Errorf("nil file Fileno = %d, want -1", got)
 	}
 
 	// Flush variants.
 	flushWriter := &cdFlushWriter{}
-	wt := NewWriterThread(flushWriter)
+	wt := txwriterthread.NewWriterThread(flushWriter)
 	wt.Start()
 	wt.Write("a")
 	wt.Stop()
@@ -1290,7 +1295,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 		t.Error("Flush() writer was not flushed")
 	}
 	flushErrWriter := &cdFlushErrWriter{}
-	wtErr := NewWriterThread(flushErrWriter)
+	wtErr := txwriterthread.NewWriterThread(flushErrWriter)
 	wtErr.Start()
 	wtErr.Write("b")
 	wtErr.Stop()
@@ -1300,7 +1305,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 
 	// StopAndWait drains.
 	var buffer bytes.Buffer
-	wtWait := NewWriterThread(&buffer)
+	wtWait := txwriterthread.NewWriterThread(&buffer)
 	wtWait.Start()
 	wtWait.Write("x")
 	wtWait.StopAndWait()
@@ -1309,13 +1314,13 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	}
 
 	// Stop before Start is a no-op and idempotent.
-	wtNotStarted := NewWriterThread(&buffer)
+	wtNotStarted := txwriterthread.NewWriterThread(&buffer)
 	wtNotStarted.Stop()
 	wtNotStarted.StopAndWait()
 
 	// Writes after Stop are dropped.
 	var stoppedBuffer bytes.Buffer
-	stoppedWriter := NewWriterThread(&stoppedBuffer)
+	stoppedWriter := txwriterthread.NewWriterThread(&stoppedBuffer)
 	stoppedWriter.Start()
 	stoppedWriter.Write("before")
 	stoppedWriter.Stop()
@@ -1329,7 +1334,7 @@ func TestCoverageDriversWriterThreadExtras(t *testing.T) {
 	for iteration := 0; iteration < 40; iteration++ {
 		gate := make(chan struct{})
 		blocker := &cdBlockingWriter{gate: gate, entered: make(chan struct{})}
-		wt := NewWriterThread(blocker)
+		wt := txwriterthread.NewWriterThread(blocker)
 		wt.Start()
 		wt.Write("first")
 		select {
@@ -1530,7 +1535,7 @@ func TestCoverageDriversLinuxInlineSizeAndInput(t *testing.T) {
 	app := NewTextualApp(WithAppInlinePadding(0))
 	driver := NewLinuxInlineDriver(app)
 	driver.file = nil
-	if size := driver.GetTerminalSize(); size != (Size{Width: 77, Height: 22}) {
+	if size := driver.GetTerminalSize(); size != (txgeom.Size{Width: 77, Height: 22}) {
 		t.Errorf("GetTerminalSize = %v, want 77x22", size)
 	}
 
@@ -1560,7 +1565,7 @@ func TestCoverageDriversLinuxInlineSizeAndInput(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("sendSizeEvent messages = %+v", items)
 	}
-	if resize, ok := items[0].(*Resize); !ok || resize.Size != (Size{Width: 77, Height: 22}) {
+	if resize, ok := items[0].(*Resize); !ok || resize.Size != (txgeom.Size{Width: 77, Height: 22}) {
 		t.Errorf("sendSizeEvent message = %T %+v", items[0], items[0])
 	}
 
@@ -1573,7 +1578,7 @@ func TestCoverageDriversLinuxInlineSizeAndInput(t *testing.T) {
 	reader.Close()
 	driver.RunInputThread(reader)
 	origin := driver.CursorOrigin()
-	if origin == nil || *origin != (Offset{X: 9, Y: 4}) {
+	if origin == nil || *origin != (txgeom.Offset{X: 9, Y: 4}) {
 		t.Errorf("cursor origin = %v, want (9,4)", origin)
 	}
 	keys := 0
@@ -1697,7 +1702,7 @@ func TestCoverageDriversLinuxInlineApplicationMode(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("resize handler messages = %+v", items)
 	}
-	if resize, ok := items[0].(*Resize); !ok || resize.Size != (Size{Width: 91, Height: 31}) {
+	if resize, ok := items[0].(*Resize); !ok || resize.Size != (txgeom.Size{Width: 91, Height: 31}) {
 		t.Errorf("resize handler message = %T %+v", items[0], items[0])
 	}
 
@@ -1910,7 +1915,7 @@ func TestCoverageDriversLoggingHandler(t *testing.T) {
 	app.SetSlogLogger(slog.New(NewAppLogHandler(app, &buf, slog.LevelDebug)))
 	th := NewTextualHandler(false, false)
 	th.Level = slog.LevelDebug
-	ctx := WithActiveApp(context.Background(), app)
+	ctx := txappctx.WithActiveApp(context.Background(), app)
 	th.Emit(ctx, "via-active-app")
 	if !strings.Contains(buf.String(), "via-active-app") {
 		t.Errorf("active app output = %q", buf.String())
@@ -2258,7 +2263,7 @@ func TestCoverageDriversGettersInstanceAndResolve(t *testing.T) {
 
 	// AppGetter uses the DOMNode branch of getterIsInstance.
 	nodeApp := newMiscDOMNode("app")
-	ctx := WithActiveApp(context.Background(), nodeApp)
+	ctx := txappctx.WithActiveApp(context.Background(), nodeApp)
 	typed := NewApp(reflect.TypeOf(&miscDOMNode{}))
 	if got, err := typed.Get(ctx, nil); err != nil || got != nodeApp {
 		t.Errorf("AppGetter DOMNode match = %v, %v", got, err)
@@ -3281,14 +3286,14 @@ type cdErrWriter struct{}
 func (cdErrWriter) Write(p []byte) (int, error) { return 0, errors.New("write failed") }
 
 func TestCoverageDriversSleepExtras(t *testing.T) {
-	sleeper := NewSleeper()
+	sleeper := txsleep.NewSleeper()
 	defer sleeper.Close()
 	sleeper.Sleep(0)
 	if err := sleeper.SleepContext(context.Background(), 0); err != nil {
 		t.Errorf("SleepContext(0) = %v", err)
 	}
 	// CheckSleeps propagates writer errors.
-	if err := CheckSleeps(cdErrWriter{}); err == nil {
+	if err := txsleep.CheckSleeps(cdErrWriter{}); err == nil {
 		t.Error("CheckSleeps(error writer) expected error")
 	}
 }

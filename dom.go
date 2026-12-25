@@ -10,7 +10,9 @@ import (
 	"sync"
 	"unicode"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
@@ -20,6 +22,7 @@ import (
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
 )
 
 // ---------------------------------------------------------------------------
@@ -30,7 +33,7 @@ import (
 const domNoneLiteral = "None"
 
 // richColorChannel clamps a color channel to the 0-255 range and converts it to
-// a byte for rich.ColorTriplet.
+// a byte for richcolor.ColorTriplet.
 func richColorChannel(channel int) uint8 {
 	if channel < 0 {
 		return 0
@@ -1223,7 +1226,7 @@ func (d *DOMNode) ScreenNode() (any, error) {
 	if screen := d.Screen(); screen != nil {
 		return screen, nil
 	}
-	return nil, NewNoScreen("node has no screen")
+	return nil, txtexterrors.NewNoScreen("node has no screen")
 }
 
 // GetDOMBase returns the DOM base node used by queries (Python's _get_dom_base).
@@ -1358,7 +1361,7 @@ func (d *DOMNode) SetID(newID string) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.hasID {
-		return NewDOMValueError(fmt.Sprintf(
+		return txtexterrors.NewDOMValueError(fmt.Sprintf(
 			"Node 'id' attribute may not be changed once set (current id=%s)",
 			txpycompat.StrRepr(d.id),
 		))
@@ -1398,7 +1401,7 @@ func (d *DOMNode) classNamesSorted() []string {
 func (d *DOMNode) SetClasses(classes any) error {
 	names, ok := domStringsFromAny(classes)
 	if !ok {
-		return NewDOMTypeError(fmt.Sprintf("classes must be a string or iterable of strings, got %T", classes))
+		return txtexterrors.NewDOMTypeError(fmt.Sprintf("classes must be a string or iterable of strings, got %T", classes))
 	}
 	if err := CheckIdentifiers("class name", names...); err != nil {
 		return err
@@ -1662,8 +1665,8 @@ func (d *DOMNode) CSSIdentifier() string {
 
 // CSSIdentifierStyled returns a syntax highlighted CSS identifier (Python's
 // css_identifier_styled).
-func (d *DOMNode) CSSIdentifierStyled() *rich.Text {
-	tokens := rich.TextStyled(d.className(), nil)
+func (d *DOMNode) CSSIdentifierStyled() *richcore.Text {
+	tokens := richcore.TextStyled(d.className(), nil)
 	if d.HasID() {
 		tokens.Append("#"+d.ID(), "bold")
 	}
@@ -1875,7 +1878,7 @@ func (d *DOMNode) IsEmpty() bool {
 func (d *DOMNode) ComposeAddChild(widget any) error {
 	childNode := domNodeOf(widget)
 	if childNode == nil {
-		return NewDOMError(fmt.Sprintf("expected a DOM node, got %T", widget))
+		return txtexterrors.NewDOMError(fmt.Sprintf("expected a DOM node, got %T", widget))
 	}
 	return d.nodes.Append(domOuterOf(childNode))
 }
@@ -1884,7 +1887,7 @@ func (d *DOMNode) ComposeAddChild(widget any) error {
 func (d *DOMNode) AddChild(node any) error {
 	childNode := domNodeOf(node)
 	if childNode == nil {
-		return NewDOMError(fmt.Sprintf("expected a DOM node, got %T", node))
+		return txtexterrors.NewDOMError(fmt.Sprintf("expected a DOM node, got %T", node))
 	}
 	if err := d.nodes.Append(domOuterOf(childNode)); err != nil {
 		return err
@@ -2232,7 +2235,7 @@ func domSelectorString(selector any) (string, bool) {
 // domNilSelectorError is the error produced for a nil query selector
 // (Python: AttributeError "'NoneType' object has no attribute '__name__'").
 func domNilSelectorError() error {
-	return NewDOMAttributeError("'NoneType' object has no attribute '__name__'")
+	return txtexterrors.NewDOMAttributeError("'NoneType' object has no attribute '__name__'")
 }
 
 // domSelectorRepr formats the original selector argument like Python's repr.
@@ -2618,7 +2621,7 @@ func (d *DOMNode) GetComponentStyles(names ...string) (*txcss.RenderStyles, erro
 		componentStyles, ok := d.componentStyles[name]
 		if !ok {
 			d.mu.Unlock()
-			return nil, NewDOMKeyError(fmt.Sprintf("No %s key in COMPONENT_CLASSES", txpycompat.StrRepr(name)))
+			return nil, txtexterrors.NewDOMKeyError(fmt.Sprintf("No %s key in COMPONENT_CLASSES", txpycompat.StrRepr(name)))
 		}
 		components[index] = componentStyles
 	}
@@ -3119,7 +3122,7 @@ func (d *DOMNode) ActionToggle(attributeName string) error {
 	value := reflect.ValueOf(owner)
 	if value.Kind() == reflect.Pointer {
 		if value.IsNil() {
-			return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
+			return txtexterrors.NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
 		}
 		value = value.Elem()
 	}
@@ -3132,7 +3135,7 @@ func (d *DOMNode) ActionToggle(attributeName string) error {
 			}
 		}
 	}
-	return NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
+	return txtexterrors.NewDOMAttributeError(fmt.Sprintf("%s object has no attribute %s", txpycompat.StrRepr(d.className()), txpycompat.StrRepr(attributeName)))
 }
 
 func domExportFieldName(name string) string {
@@ -3150,9 +3153,9 @@ func domExportFieldName(name string) string {
 
 // TextStyle returns the combined text style of the node and its ancestors
 // (Python's text_style property).
-func (d *DOMNode) TextStyle() rich.Style {
+func (d *DOMNode) TextStyle() richstyle.Style {
 	ancestors := d.AncestorsWithSelf()
-	styles := make([]rich.Style, 0, len(ancestors))
+	styles := make([]richstyle.Style, 0, len(ancestors))
 	for index := len(ancestors) - 1; index >= 0; index-- {
 		node := domNodeOf(ancestors[index])
 		if node == nil || node.styles == nil {
@@ -3161,37 +3164,37 @@ func (d *DOMNode) TextStyle() rich.Style {
 		styles = append(styles, node.styles.TextStyle())
 	}
 	if len(styles) == 0 {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
-	return rich.Combine(styles...)
+	return richstyle.Combine(styles...)
 }
 
 // SelectionStyle returns the style of selected text (Python's
 // selection_style property).
-func (d *DOMNode) SelectionStyle() rich.Style {
+func (d *DOMNode) SelectionStyle() richstyle.Style {
 	screen := d.Screen()
 	if screen == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	if provider, ok := screen.(interface {
-		GetComponentRichStyle(name string, defaultStyle ...rich.Style) rich.Style
+		GetComponentRichStyle(name string, defaultStyle ...richstyle.Style) richstyle.Style
 	}); ok {
-		return provider.GetComponentRichStyle("screen--selection", rich.NullStyle())
+		return provider.GetComponentRichStyle("screen--selection", richstyle.NullStyle())
 	}
-	return rich.NullStyle()
+	return richstyle.NullStyle()
 }
 
 // richColorFromTextual converts a textual Color to a rich *Color.
-func richColorFromTextual(color txcolor.Color) *rich.Color {
+func richColorFromTextual(color txcolor.Color) *richcolor.Color {
 	if color.ANSI.Set {
 		if color.ANSI.Index < 0 {
-			value := rich.DefaultColor()
+			value := richcolor.DefaultColor()
 			return &value
 		}
-		value := rich.ColorFromAnsi(color.ANSI.Index)
+		value := richcolor.ColorFromAnsi(color.ANSI.Index)
 		return &value
 	}
-	value := rich.ColorFromTriplet(rich.ColorTriplet{
+	value := richcolor.ColorFromTriplet(richcolor.ColorTriplet{
 		Red:   richColorChannel(color.R),
 		Green: richColorChannel(color.G),
 		Blue:  richColorChannel(color.B),
@@ -3201,10 +3204,10 @@ func richColorFromTextual(color txcolor.Color) *rich.Color {
 
 // RichStyle returns a Rich Style object for this DOMNode (Python's rich_style
 // property).
-func (d *DOMNode) RichStyle() rich.Style {
+func (d *DOMNode) RichStyle() richstyle.Style {
 	background := txcolor.Color{}
 	color := txcolor.Color{R: 255, G: 255, B: 255, A: 0}
-	style := rich.Style{}
+	style := richstyle.Style{}
 	opacity := 1.0
 
 	ancestors := d.AncestorsWithSelf()
@@ -3241,7 +3244,7 @@ func (d *DOMNode) RichStyle() rich.Style {
 	if background.A != 0 {
 		backgroundColor = richColorFromTextual(background)
 	}
-	colorStyle := rich.StyleFromColor(foreground, backgroundColor)
+	colorStyle := richstyle.StyleFromColor(foreground, backgroundColor)
 	style = style.Add(&colorStyle)
 	return style
 }
@@ -3627,11 +3630,11 @@ func (d *DOMNode) ClearWatchers() {
 func (d *DOMNode) SetReactive(reactive any, value any) error {
 	name, ok := domReactiveName(reactive)
 	if !ok {
-		return NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
+		return txtexterrors.NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
 	}
 	state := d.ReactiveState()
 	if !state.HasAttribute(name) {
-		return NewDOMAttributeError(fmt.Sprintf(
+		return txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 			"No reactive called %s; Have you called super().__init__(...) in the %s constructor?",
 			txpycompat.StrRepr(name), d.className(),
 		))
@@ -3644,11 +3647,11 @@ func (d *DOMNode) SetReactive(reactive any, value any) error {
 func (d *DOMNode) MutateReactive(reactive any) error {
 	name, ok := domReactiveName(reactive)
 	if !ok {
-		return NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
+		return txtexterrors.NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
 	}
 	state := d.ReactiveState()
 	if !state.HasAttribute(name) {
-		return NewDOMAttributeError(fmt.Sprintf(
+		return txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s",
 			txpycompat.StrRepr(d.className()), txpycompat.StrRepr("_reactive_"+name),
 		))
@@ -3690,7 +3693,7 @@ func domReactiveOwnerType(reactive any) (reflect.Type, bool) {
 func domSetReactiveRaw(reactive any, value any) error {
 	setter, ok := reactive.(interface{ AttrSetRawAny(any) error })
 	if !ok {
-		return NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
+		return txtexterrors.NewDOMTypeError("A Reactive class is required; for example: MyApp.theme")
 	}
 	return setter.AttrSetRawAny(value)
 }
@@ -3701,7 +3704,7 @@ func setReactiveAlwaysByName(d *DOMNode, name string, value any) error {
 	state := d.ReactiveState()
 	attribute := state.Attribute(name)
 	if attribute == nil {
-		return NewDOMAttributeError(fmt.Sprintf(
+		return txtexterrors.NewDOMAttributeError(fmt.Sprintf(
 			"%s object has no attribute %s",
 			txpycompat.StrRepr(d.className()), txpycompat.StrRepr("_reactive_"+name),
 		))
@@ -3958,7 +3961,7 @@ func WorkersForApp(app any) *WorkerManager {
 func (d *DOMNode) RunWorker(work any, options ...RunWorkerOption) (*Worker, error) {
 	workers := d.Workers()
 	if workers == nil {
-		return nil, NewDOMError("no active app to run a worker")
+		return nil, txtexterrors.NewDOMError("no active app to run a worker")
 	}
 	return workers.NewWorker(work, d.outerSelf(), options...), nil
 }

@@ -7,7 +7,16 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -15,58 +24,58 @@ import (
 // ---------------------------------------------------------------------------
 
 type visualTestApp struct {
-	console   *rich.Console
-	options   rich.ConsoleOptions
-	ansiTheme *rich.TerminalTheme
+	console   *richconsole.Console
+	options   richgeometry.ConsoleOptions
+	ansiTheme *richcolor.TerminalTheme
 }
 
-func (a *visualTestApp) Console() *rich.Console { return a.console }
-func (a *visualTestApp) ConsoleOptions() rich.ConsoleOptions {
+func (a *visualTestApp) Console() *richconsole.Console { return a.console }
+func (a *visualTestApp) ConsoleOptions() richgeometry.ConsoleOptions {
 	return a.options
 }
-func (a *visualTestApp) AnsiTheme() *rich.TerminalTheme { return a.ansiTheme }
+func (a *visualTestApp) AnsiTheme() *richcolor.TerminalTheme { return a.ansiTheme }
 
 type visualTestScreen struct {
 	selecting       bool
-	selectionStyles *RenderStyles
+	selectionStyles *txcss.RenderStyles
 }
 
 func (s *visualTestScreen) Selecting() bool { return s.selecting }
 
-func (s *visualTestScreen) GetComponentStyles(names ...string) (*RenderStyles, error) {
+func (s *visualTestScreen) GetComponentStyles(names ...string) (*txcss.RenderStyles, error) {
 	for _, name := range names {
 		if name == "screen--selection" && s.selectionStyles != nil {
 			return s.selectionStyles, nil
 		}
 	}
-	return NewRenderStyles(nil, NewStyles(), NewStyles()), nil
+	return txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles()), nil
 }
 
 type visualTestWidget struct {
 	app            *visualTestApp
 	screen         *visualTestScreen
-	selection      *Selection
-	styles         *RenderStyles
+	selection      *txselection.Selection
+	styles         *txcss.RenderStyles
 	autoLinks      bool
 	isContainer    bool
-	linkStyle      rich.Style
-	postRender     func(renderable any, style rich.Style) any
-	postRenderSeen *rich.Style
+	linkStyle      richstyle.Style
+	postRender     func(renderable any, style richstyle.Style) any
+	postRenderSeen *richstyle.Style
 }
 
 func (w *visualTestWidget) App() any { return w.app }
-func (w *visualTestWidget) TextSelection() *Selection {
+func (w *visualTestWidget) TextSelection() *txselection.Selection {
 	return w.selection
 }
 func (w *visualTestWidget) Screen() any { return w.screen }
 func (w *visualTestWidget) GetStyle(style StyleOrString) Style {
 	return contentDefaultGetStyle(style)
 }
-func (w *visualTestWidget) Styles() *RenderStyles { return w.styles }
-func (w *visualTestWidget) AutoLinks() bool       { return w.autoLinks }
-func (w *visualTestWidget) IsContainer() bool     { return w.isContainer }
-func (w *visualTestWidget) LinkStyle() rich.Style { return w.linkStyle }
-func (w *visualTestWidget) PostRender(renderable any, style rich.Style) any {
+func (w *visualTestWidget) Styles() *txcss.RenderStyles { return w.styles }
+func (w *visualTestWidget) AutoLinks() bool             { return w.autoLinks }
+func (w *visualTestWidget) IsContainer() bool           { return w.isContainer }
+func (w *visualTestWidget) LinkStyle() richstyle.Style  { return w.linkStyle }
+func (w *visualTestWidget) PostRender(renderable any, style richstyle.Style) any {
 	seen := style
 	w.postRenderSeen = &seen
 	if w.postRender != nil {
@@ -75,17 +84,17 @@ func (w *visualTestWidget) PostRender(renderable any, style rich.Style) any {
 	return renderable
 }
 
-// visualTestRenderable is a simple rich.Renderable returning fixed segments.
+// visualTestRenderable is a simple richcore.Renderable returning fixed segments.
 type visualTestRenderable struct {
-	segments []rich.Segment
+	segments []richcore.Segment
 }
 
-func (r *visualTestRenderable) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (r *visualTestRenderable) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	return r.segments
 }
 
 func newVisualTestApp(width, height int) *visualTestApp {
-	console := rich.NewConsole(rich.WithWidth(width), rich.WithHeight(height))
+	console := richconsole.NewConsole(richconsole.WithWidth(width), richconsole.WithHeight(height))
 	return &visualTestApp{
 		console: console,
 		options: console.Options(),
@@ -97,13 +106,13 @@ func newVisualTestWidget() *visualTestWidget {
 	return &visualTestWidget{
 		app:    app,
 		screen: &visualTestScreen{},
-		styles: NewRenderStyles(nil, NewStyles(), NewStyles()),
+		styles: txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles()),
 	}
 }
 
 func visualTestIntPtr(value int) *int { return &value }
 
-func stripKeys(strips []*Strip) []string {
+func stripKeys(strips []*txrender.Strip) []string {
 	keys := make([]string, len(strips))
 	for index, strip := range strips {
 		if strip == nil {
@@ -195,7 +204,7 @@ func TestVisualize(t *testing.T) {
 	}
 
 	// Rich Text is converted to Content.
-	richText, err := rich.TextFromMarkup("[bold]Hello[/bold]")
+	richText, err := richcore.TextFromMarkup("[bold]Hello[/bold]")
 	if err != nil {
 		t.Fatalf("TextFromMarkup: %v", err)
 	}
@@ -209,7 +218,7 @@ func TestVisualize(t *testing.T) {
 	}
 
 	// Other rich renderables are wrapped in RichVisual.
-	renderable := &visualTestRenderable{segments: []rich.Segment{{Text: "hi"}}}
+	renderable := &visualTestRenderable{segments: []richcore.Segment{{Text: "hi"}}}
 	visual, err = Visualize(widget, renderable)
 	if err != nil {
 		t.Fatalf("Visualize(renderable): %v", err)
@@ -263,7 +272,7 @@ func TestVisualize(t *testing.T) {
 
 func TestRichVisualOptimalWidthAndHeight(t *testing.T) {
 	widget := newVisualTestWidget()
-	richVisual := NewRichVisual(widget, rich.NewText("hello\nworld wide"))
+	richVisual := NewRichVisual(widget, richcore.NewText("hello\nworld wide"))
 
 	if got := richVisual.GetMinimalWidth(nil); got != 1 {
 		t.Errorf("GetMinimalWidth = %d, want 1", got)
@@ -280,19 +289,19 @@ func TestRichVisualOptimalWidthAndHeight(t *testing.T) {
 	}
 
 	// Text wrapping height.
-	wrapVisual := NewRichVisual(widget, rich.NewText("hello world"))
+	wrapVisual := NewRichVisual(widget, richcore.NewText("hello world"))
 	if got := wrapVisual.GetHeight(nil, 3); got != 4 {
 		t.Errorf("GetHeight wrapped = %d, want 4", got)
 	}
 	noWrap := true
-	nowrapText := rich.NewText("hello world")
+	nowrapText := richcore.NewText("hello world")
 	nowrapText.SetNoWrap(&noWrap)
 	if got := NewRichVisual(widget, nowrapText).GetHeight(nil, 3); got != 1 {
 		t.Errorf("GetHeight nowrap = %d, want 1", got)
 	}
 
 	// Non-Text renderables measure as the default width and count newlines.
-	renderable := &visualTestRenderable{segments: []rich.Segment{
+	renderable := &visualTestRenderable{segments: []richcore.Segment{
 		{Text: "ab\ncd\n"},
 	}}
 	renderableVisual := NewRichVisual(widget, renderable)
@@ -306,7 +315,7 @@ func TestRichVisualOptimalWidthAndHeight(t *testing.T) {
 
 func TestRichVisualRenderStrips(t *testing.T) {
 	widget := newVisualTestWidget()
-	renderable := &visualTestRenderable{segments: []rich.Segment{
+	renderable := &visualTestRenderable{segments: []richcore.Segment{
 		{Text: "hello world\nsecond line\n"},
 	}}
 	richVisual := NewRichVisual(widget, renderable)
@@ -340,10 +349,10 @@ func TestRichVisualRenderStrips(t *testing.T) {
 
 func TestRichVisualPostRenderWrapping(t *testing.T) {
 	widget := newVisualTestWidget()
-	widget.postRender = func(renderable any, style rich.Style) any {
-		return &visualTestRenderable{segments: []rich.Segment{{Text: "wrapped", Style: &style}}}
+	widget.postRender = func(renderable any, style richstyle.Style) any {
+		return &visualTestRenderable{segments: []richcore.Segment{{Text: "wrapped", Style: &style}}}
 	}
-	richVisual := NewRichVisual(widget, rich.NewText("ignored"))
+	richVisual := NewRichVisual(widget, richcore.NewText("ignored"))
 	strips := richVisual.RenderStrips(10, nil, contentTestStyle(t, "red"), RenderOptions{GetStyle: contentDefaultGetStyle})
 	if len(strips) != 1 || strips[0].Text() != "wrapped" {
 		t.Fatalf("strips = %q", stripKeys(strips))
@@ -355,14 +364,14 @@ func TestRichVisualPostRenderWrapping(t *testing.T) {
 
 func TestRichVisualMeasure(t *testing.T) {
 	widget := newVisualTestWidget()
-	richVisual := NewRichVisual(widget, rich.NewText("hello"))
+	richVisual := NewRichVisual(widget, richcore.NewText("hello"))
 	measurement := richVisual.measure(widget.app.console, widget.app.options)
 	if measurement.Maximum != 5 {
 		t.Errorf("measurement = %v", measurement)
 	}
 	// Cached: a second call returns the same measurement.
-	widget.postRender = func(renderable any, style rich.Style) any {
-		return &visualTestRenderable{segments: []rich.Segment{{Text: "much longer text"}}}
+	widget.postRender = func(renderable any, style richstyle.Style) any {
+		return &visualTestRenderable{segments: []richcore.Segment{{Text: "much longer text"}}}
 	}
 	if got := richVisual.measure(widget.app.console, widget.app.options).Maximum; got != 5 {
 		t.Errorf("cached measurement = %d, want 5", got)
@@ -375,12 +384,12 @@ func TestRichVisualMeasure(t *testing.T) {
 
 func TestPadding(t *testing.T) {
 	inner := NewContent("abc")
-	padding := NewPadding(inner, Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1})
+	padding := NewPadding(inner, txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1})
 
 	if got := padding.Visual(); got != inner {
 		t.Error("Visual() mismatch")
 	}
-	if got := padding.Spacing(); got != (Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
+	if got := padding.Spacing(); got != (txgeom.Spacing{Top: 1, Right: 1, Bottom: 1, Left: 1}) {
 		t.Errorf("Spacing() = %v", got)
 	}
 	if got := padding.GetMinimalWidth(nil); got != 1 {
@@ -418,7 +427,7 @@ func TestPadding(t *testing.T) {
 	}
 
 	// Zero spacing leaves the inner strips untouched.
-	noPadding := NewPadding(inner, Spacing{})
+	noPadding := NewPadding(inner, txgeom.Spacing{})
 	strips = noPadding.RenderStrips(10, nil, NullStyle, RenderOptions{GetStyle: contentDefaultGetStyle})
 	if len(strips) != 1 || strips[0].Text() != "abc" {
 		t.Errorf("no padding strips = %q", stripKeys(strips))
@@ -426,7 +435,7 @@ func TestPadding(t *testing.T) {
 
 	// Height is reduced by the vertical padding.
 	multi := NewContent("a\nb\nc")
-	padded := NewPadding(multi, Spacing{Top: 1, Bottom: 1})
+	padded := NewPadding(multi, txgeom.Spacing{Top: 1, Bottom: 1})
 	strips = padded.RenderStrips(5, visualTestIntPtr(3), NullStyle, RenderOptions{GetStyle: contentDefaultGetStyle})
 	// height - vertical padding = 1 line of content.
 	if len(strips) != 3 {
@@ -462,14 +471,14 @@ func TestVisualToStripsBasic(t *testing.T) {
 
 func TestVisualToStripsSelection(t *testing.T) {
 	widget := newVisualTestWidget()
-	selectionStart := Offset{X: 0, Y: 0}
-	selectionEnd := Offset{X: 5, Y: 0}
-	widget.selection = &Selection{Start: &selectionStart, End: &selectionEnd}
-	base := NewStyles()
+	selectionStart := txgeom.Offset{X: 0, Y: 0}
+	selectionEnd := txgeom.Offset{X: 5, Y: 0}
+	widget.selection = &txselection.Selection{Start: &selectionStart, End: &selectionEnd}
+	base := txcss.NewStyles()
 	if err := base.SetBackground("red"); err != nil {
 		t.Fatalf("SetBackground: %v", err)
 	}
-	widget.screen.selectionStyles = NewRenderStyles(nil, base, NewStyles())
+	widget.screen.selectionStyles = txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 
 	content := NewContent("hello world")
 	strips := VisualToStrips(widget, content, 20, nil, NullStyle)
@@ -500,7 +509,7 @@ func TestVisualToStripsAutoLinks(t *testing.T) {
 	widget := newVisualTestWidget()
 	widget.autoLinks = true
 	underline := true
-	widget.linkStyle = rich.Style{Underline: &underline}
+	widget.linkStyle = richstyle.Style{Underline: &underline}
 
 	content := NewContent("click here", WithContentSpans(Span{0, 5, Style{Meta: map[string]any{"@click": "do"}}}))
 	strips := VisualToStrips(widget, content, 20, nil, NullStyle)
@@ -613,7 +622,7 @@ func TestVisualToStripsContent(t *testing.T) {
 	if second == nil || second.Color != nil || second.Bgcolor != nil {
 		t.Errorf("expected uncolored second segment, got %v", second)
 	}
-	if offset, ok := second.Meta["offset"]; !ok || offset != (Offset{X: 5, Y: 0}) {
+	if offset, ok := second.Meta["offset"]; !ok || offset != (txgeom.Offset{X: 5, Y: 0}) {
 		t.Errorf("second segment offset meta = %v, want {5 0}", second.Meta["offset"])
 	}
 }
@@ -624,41 +633,41 @@ func TestVisualToStripsContent(t *testing.T) {
 
 type visualTestReflectScreen struct {
 	selecting bool
-	styles    *RenderStyles
+	styles    *txcss.RenderStyles
 }
 
 func (s *visualTestReflectScreen) Selecting() bool { return s.selecting }
 
-func (s *visualTestReflectScreen) GetComponentStyles(names ...string) *RenderStyles {
+func (s *visualTestReflectScreen) GetComponentStyles(names ...string) *txcss.RenderStyles {
 	return s.styles
 }
 
 type visualTestReflectWidget struct {
 	app            *visualTestApp
 	screen         *visualTestReflectScreen
-	selection      Selection
-	styles         *RenderStyles
+	selection      txselection.Selection
+	styles         *txcss.RenderStyles
 	autoLinks      bool
 	isContainer    bool
-	linkStyle      rich.Style
-	postRenderSeen *rich.Style
+	linkStyle      richstyle.Style
+	postRenderSeen *richstyle.Style
 	postResult     any
 }
 
-func (w *visualTestReflectWidget) App() any                 { return w.app }
-func (w *visualTestReflectWidget) TextSelection() Selection { return w.selection }
-func (w *visualTestReflectWidget) Screen() any              { return w.screen }
-func (w *visualTestReflectWidget) Styles() *RenderStyles    { return w.styles }
+func (w *visualTestReflectWidget) App() any                             { return w.app }
+func (w *visualTestReflectWidget) TextSelection() txselection.Selection { return w.selection }
+func (w *visualTestReflectWidget) Screen() any                          { return w.screen }
+func (w *visualTestReflectWidget) Styles() *txcss.RenderStyles          { return w.styles }
 func (w *visualTestReflectWidget) GetStyle(style StyleOrString) Style {
 	return contentDefaultGetStyle(style)
 }
 func (w *visualTestReflectWidget) AutoLinks() bool   { return w.autoLinks }
 func (w *visualTestReflectWidget) IsContainer() bool { return w.isContainer }
-func (w *visualTestReflectWidget) LinkStyle() *rich.Style {
+func (w *visualTestReflectWidget) LinkStyle() *richstyle.Style {
 	style := w.linkStyle
 	return &style
 }
-func (w *visualTestReflectWidget) PostRender(renderable any, baseStyle *rich.Style) any {
+func (w *visualTestReflectWidget) PostRender(renderable any, baseStyle *richstyle.Style) any {
 	if baseStyle != nil {
 		seen := *baseStyle
 		w.postRenderSeen = &seen
@@ -671,19 +680,19 @@ func (w *visualTestReflectWidget) PostRender(renderable any, baseStyle *rich.Sty
 
 func TestVisualToStripsAlternateWidgetShapes(t *testing.T) {
 	app := newVisualTestApp(80, 24)
-	base := NewStyles()
+	base := txcss.NewStyles()
 	if err := base.SetBackground("red"); err != nil {
 		t.Fatalf("SetBackground: %v", err)
 	}
-	screenStyles := NewRenderStyles(nil, base, NewStyles())
+	screenStyles := txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 	underline := true
 	widget := &visualTestReflectWidget{
 		app:       app,
 		screen:    &visualTestReflectScreen{styles: screenStyles},
-		selection: Selection{Start: &Offset{X: 0, Y: 0}, End: &Offset{X: 3, Y: 0}},
-		styles:    NewRenderStyles(nil, NewStyles(), NewStyles()),
+		selection: txselection.Selection{Start: &txgeom.Offset{X: 0, Y: 0}, End: &txgeom.Offset{X: 3, Y: 0}},
+		styles:    txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles()),
 		autoLinks: true,
-		linkStyle: rich.Style{Underline: &underline},
+		linkStyle: richstyle.Style{Underline: &underline},
 	}
 	content := NewContent("click here", WithContentSpans(Span{0, 5, Style{Meta: map[string]any{"@click": "do"}}}))
 	strips := VisualToStrips(widget, content, 20, nil, NullStyle)
@@ -763,17 +772,17 @@ func (s *visualTestIsSelectingScreen) IsSelecting() bool { return true }
 type visualTestUnderscoreScreen struct{}
 
 type visualTestAppHost struct {
-	console *rich.Console
+	console *richconsole.Console
 }
 
-func (a *visualTestAppHost) IsRunning() bool           { return true }
-func (a *visualTestAppHost) IsClosing() bool           { return false }
-func (a *visualTestAppHost) IsClosed() bool            { return false }
-func (a *visualTestAppHost) IsExit() bool              { return false }
-func (a *visualTestAppHost) Features() map[string]bool { return nil }
-func (a *visualTestAppHost) HandleException(err error) {}
-func (a *visualTestAppHost) Screen() any               { return nil }
-func (a *visualTestAppHost) Console() *rich.Console    { return a.console }
+func (a *visualTestAppHost) IsRunning() bool               { return true }
+func (a *visualTestAppHost) IsClosing() bool               { return false }
+func (a *visualTestAppHost) IsClosed() bool                { return false }
+func (a *visualTestAppHost) IsExit() bool                  { return false }
+func (a *visualTestAppHost) Features() map[string]bool     { return nil }
+func (a *visualTestAppHost) HandleException(err error)     {}
+func (a *visualTestAppHost) Screen() any                   { return nil }
+func (a *visualTestAppHost) Console() *richconsole.Console { return a.console }
 
 type visualTestAppHostWidget struct {
 	app *visualTestAppHost
@@ -818,7 +827,7 @@ func TestVisualWidgetBoolAndLinkHelpers(t *testing.T) {
 
 	// Link style variants.
 	underline := true
-	richStyle := rich.Style{Underline: &underline}
+	richStyle := richstyle.Style{Underline: &underline}
 	if got := visualWidgetLinkStyle(&visualTestReflectWidget{linkStyle: richStyle}); !got.Equal(richStyle) {
 		t.Errorf("LinkStyle() *rich.Style = %v", got)
 	}
@@ -830,7 +839,7 @@ func TestVisualWidgetBoolAndLinkHelpers(t *testing.T) {
 	}
 
 	// App() AppHost variant.
-	appHostWidget := &visualTestAppHostWidget{app: &visualTestAppHost{console: rich.NewConsole(rich.WithWidth(80), rich.WithHeight(24))}}
+	appHostWidget := &visualTestAppHostWidget{app: &visualTestAppHost{console: richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithHeight(24))}}
 	if got := visualWidgetConsole(appHostWidget); got == nil {
 		t.Error("console from AppHost should be non-nil")
 	}
@@ -841,7 +850,7 @@ func TestVisualWidgetBoolAndLinkHelpers(t *testing.T) {
 
 func TestVisualScreenSelectionStylesVariants(t *testing.T) {
 	// Screen exposing GetComponentStyles(names ...string) *RenderStyles.
-	screenStyles := NewRenderStyles(nil, NewStyles(), NewStyles())
+	screenStyles := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	widget := &visualTestReflectWidget{screen: &visualTestReflectScreen{styles: screenStyles}}
 	if got := visualScreenSelectionStyles(widget); got != screenStyles {
 		t.Error("GetComponentStyles (single return) not used")
@@ -884,19 +893,19 @@ type visualTestUnderscoreWidget struct{ screen *visualTestUnderscoreScreen }
 func (w *visualTestUnderscoreWidget) Screen() any { return w.screen }
 
 type visualTestAppOptionsPtr struct {
-	console *rich.Console
-	options rich.ConsoleOptions
+	console *richconsole.Console
+	options richgeometry.ConsoleOptions
 }
 
-func (a *visualTestAppOptionsPtr) Console() *rich.Console { return a.console }
-func (a *visualTestAppOptionsPtr) ConsoleOptions() *rich.ConsoleOptions {
+func (a *visualTestAppOptionsPtr) Console() *richconsole.Console { return a.console }
+func (a *visualTestAppOptionsPtr) ConsoleOptions() *richgeometry.ConsoleOptions {
 	options := a.options
 	return &options
 }
 
 func TestRichVisualConsoleFallbacks(t *testing.T) {
 	// Widget without app: default console and options.
-	renderable := &visualTestRenderable{segments: []rich.Segment{{Text: "ab\ncd\n"}}}
+	renderable := &visualTestRenderable{segments: []richcore.Segment{{Text: "ab\ncd\n"}}}
 	visual := NewRichVisual(nil, renderable)
 	if got := visual.GetHeight(nil, 10); got != 2 {
 		t.Errorf("GetHeight no app = %d, want 2", got)
@@ -908,20 +917,20 @@ func TestRichVisualConsoleFallbacks(t *testing.T) {
 	if got := visual.GetOptimalWidth(nil, 7); got != 7 {
 		t.Errorf("GetOptimalWidth non-measurable = %d, want 7", got)
 	}
-	textVisual := NewRichVisual(nil, rich.NewText("hello"))
+	textVisual := NewRichVisual(nil, richcore.NewText("hello"))
 	if got := textVisual.GetOptimalWidth(nil, 40); got != 5 {
 		t.Errorf("GetOptimalWidth text no app = %d, want 5", got)
 	}
 
 	// ConsoleOptions() *rich.ConsoleOptions variant.
-	appPtr := &visualTestAppOptionsPtr{console: rich.NewConsole(rich.WithWidth(80), rich.WithHeight(24))}
+	appPtr := &visualTestAppOptionsPtr{console: richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithHeight(24))}
 	appPtr.options = appPtr.console.Options()
 	ptrWidget := &visualTestOptionsWidget{app: appPtr}
 	if got := NewRichVisual(ptrWidget, renderable).GetHeight(nil, 10); got != 2 {
 		t.Errorf("GetHeight pointer options app = %d", got)
 	}
 	// measure() caches the measurement.
-	measurable := NewRichVisual(ptrWidget, rich.NewText("hi"))
+	measurable := NewRichVisual(ptrWidget, richcore.NewText("hi"))
 	options := appPtr.console.Options()
 	if got := measurable.measure(appPtr.console, options).Maximum; got != 2 {
 		t.Errorf("measure = %d", got)
@@ -934,17 +943,17 @@ func (w *visualTestOptionsWidget) App() any { return w.app }
 
 func TestVisualWidgetPostRenderVariants(t *testing.T) {
 	// nil widget returns renderable unchanged.
-	if got := visualWidgetPostRender(nil, "x", rich.Style{}); got != "x" {
+	if got := visualWidgetPostRender(nil, "x", richstyle.Style{}); got != "x" {
 		t.Errorf("nil widget PostRender = %v", got)
 	}
 	// Widget without PostRender.
 	plain := &visualTestNoMethodsWidget{}
-	if got := visualWidgetPostRender(plain, "x", rich.Style{}); got != "x" {
+	if got := visualWidgetPostRender(plain, "x", richstyle.Style{}); got != "x" {
 		t.Errorf("default PostRender = %v", got)
 	}
 	// Widget with the canonical PostRender signature is invoked.
 	widget := &visualTestWidget{}
-	if got := visualWidgetPostRender(widget, "x", rich.Style{}); got != "x" {
+	if got := visualWidgetPostRender(widget, "x", richstyle.Style{}); got != "x" {
 		t.Errorf("canonical PostRender = %v", got)
 	}
 }
@@ -953,7 +962,7 @@ type visualTestRichCast struct {
 	renderable any
 }
 
-func (r *visualTestRichCast) Rich() rich.RenderableType { return r.renderable }
+func (r *visualTestRichCast) Rich() richgeometry.RenderableType { return r.renderable }
 
 type visualTestVisualizeNil struct{}
 
@@ -1012,7 +1021,7 @@ func TestVisualizeVariants(t *testing.T) {
 	}
 
 	// RichCast renderable is cast before wrapping.
-	cast := &visualTestRichCast{renderable: rich.NewText("cast")}
+	cast := &visualTestRichCast{renderable: richcore.NewText("cast")}
 	visual, err = Visualize(widget, cast)
 	if err != nil {
 		t.Fatalf("Visualize(RichCast): %v", err)
@@ -1021,7 +1030,7 @@ func TestVisualizeVariants(t *testing.T) {
 	if !ok {
 		t.Fatalf("Visualize(RichCast) = %T", visual)
 	}
-	if _, ok := richVisual.Renderable().(*rich.Text); !ok {
+	if _, ok := richVisual.Renderable().(*richcore.Text); !ok {
 		t.Errorf("RichCast renderable = %T", richVisual.Renderable())
 	}
 
@@ -1069,12 +1078,12 @@ func TestToStripsOptions(t *testing.T) {
 }
 
 func TestVisualMeasureRich(t *testing.T) {
-	console := rich.NewConsole(rich.WithWidth(80), rich.WithHeight(24))
+	console := richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithHeight(24))
 	if got := visualMeasureRich(console, "hello", 10, nil); got != 5 {
 		t.Errorf("measure string = %d", got)
 	}
 	// Measurable with nil container width uses console options.
-	if got := visualMeasureRich(console, rich.NewText("hello"), 10, nil); got != 5 {
+	if got := visualMeasureRich(console, richcore.NewText("hello"), 10, nil); got != 5 {
 		t.Errorf("measure Text nil container = %d", got)
 	}
 	// Non-measurable returns default.
@@ -1089,12 +1098,12 @@ func TestVisualMeasureRich(t *testing.T) {
 
 type visualTestNegativeMeasure struct{}
 
-func (m *visualTestNegativeMeasure) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+func (m *visualTestNegativeMeasure) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	return nil
 }
 
-func (m *visualTestNegativeMeasure) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
-	return rich.Measurement{Minimum: -5, Maximum: -3}
+func (m *visualTestNegativeMeasure) Measure(console richcore.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
+	return richcore.Measurement{Minimum: -5, Maximum: -3}
 }
 
 // ---------------------------------------------------------------------------
@@ -1102,10 +1111,10 @@ func (m *visualTestNegativeMeasure) Measure(console *rich.Console, options rich.
 // ---------------------------------------------------------------------------
 
 type visualTestValueSelectionWidget struct {
-	sel Selection
+	sel txselection.Selection
 }
 
-func (w *visualTestValueSelectionWidget) TextSelection() Selection { return w.sel }
+func (w *visualTestValueSelectionWidget) TextSelection() txselection.Selection { return w.sel }
 
 type visualTestAnySelectionWidget struct {
 	result any
@@ -1127,7 +1136,7 @@ func (w *visualTestAnyLinkStyleWidget) LinkStyle() any { return w.linkStyle }
 
 type visualTestNilPtrLinkStyleWidget struct{}
 
-func (w *visualTestNilPtrLinkStyleWidget) LinkStyle() *rich.Style { return nil }
+func (w *visualTestNilPtrLinkStyleWidget) LinkStyle() *richstyle.Style { return nil }
 
 type visualTestReflectionAppWidget struct{ app *visualTestApp }
 
@@ -1150,7 +1159,7 @@ func (visualTestTestError) Error() string { return "test error" }
 
 type visualTestErrorScreen struct{}
 
-func (s *visualTestErrorScreen) GetComponentStyles(names ...string) (*RenderStyles, error) {
+func (s *visualTestErrorScreen) GetComponentStyles(names ...string) (*txcss.RenderStyles, error) {
 	return nil, visualTestTestError{}
 }
 
@@ -1158,7 +1167,7 @@ type visualTestErrorScreenWidget struct{ screen *visualTestErrorScreen }
 
 func (w *visualTestErrorScreenWidget) Screen() any { return w.screen }
 
-type visualTestAnyStylesScreen struct{ styles *RenderStyles }
+type visualTestAnyStylesScreen struct{ styles *txcss.RenderStyles }
 
 func (s *visualTestAnyStylesScreen) GetComponentStyles(names ...string) any {
 	return s.styles
@@ -1177,7 +1186,7 @@ type visualTestNoGetComponentStylesScreenWidget struct {
 func (w *visualTestNoGetComponentStylesScreenWidget) Screen() any { return w.screen }
 
 func TestVisualWidgetSelectionVariants(t *testing.T) {
-	sel := Selection{Start: &Offset{X: 1, Y: 1}, End: &Offset{X: 2, Y: 1}}
+	sel := txselection.Selection{Start: &txgeom.Offset{X: 1, Y: 1}, End: &txgeom.Offset{X: 2, Y: 1}}
 	valueWidget := &visualTestValueSelectionWidget{sel: sel}
 	if got := visualWidgetSelection(valueWidget); got == nil || got.Start == nil || got.Start.X != 1 {
 		t.Errorf("value Selection = %+v", got)
@@ -1198,7 +1207,7 @@ func TestVisualWidgetSelectionVariants(t *testing.T) {
 }
 
 func TestVisualWidgetStylesVariants(t *testing.T) {
-	styles := NewRenderStyles(nil, NewStyles(), NewStyles())
+	styles := txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())
 	widget := &visualTestWidget{styles: styles}
 	if got := visualWidgetStyles(widget); got != styles {
 		t.Error("Styles() did not return styles")
@@ -1227,18 +1236,18 @@ func TestVisualWidgetStylesVariants(t *testing.T) {
 		t.Errorf("nil widget rules = %v", got)
 	}
 	horizontal, vertical := visualWidgetContentAlign(nil)
-	if horizontal != AlignHorizontalLeft || vertical != AlignVerticalTop {
+	if horizontal != txcsstypes.AlignHorizontalLeft || vertical != txcsstypes.AlignVerticalTop {
 		t.Errorf("nil content align = %v, %v", horizontal, vertical)
 	}
 	horizontal, vertical = visualWidgetContentAlign(&visualTestWidget{})
-	if horizontal != AlignHorizontalLeft || vertical != AlignVerticalTop {
+	if horizontal != txcsstypes.AlignHorizontalLeft || vertical != txcsstypes.AlignVerticalTop {
 		t.Errorf("nil styles content align = %v, %v", horizontal, vertical)
 	}
 }
 
 func TestVisualWidgetLinkStyleVariants(t *testing.T) {
 	underline := true
-	richStyle := rich.Style{Underline: &underline}
+	richStyle := richstyle.Style{Underline: &underline}
 	if got := visualWidgetLinkStyle(&visualTestAnyLinkStyleWidget{linkStyle: richStyle}); !got.IsNull() {
 		t.Errorf("non-canonical LinkStyle() any = %v, want null", got)
 	}
@@ -1279,7 +1288,7 @@ func TestVisualScreenVariants(t *testing.T) {
 		t.Errorf("error screen styles = %v", got)
 	}
 	// Non-canonical variadic method returning `any` is ignored.
-	anyWidget := &visualTestAnyStylesScreenWidget{screen: &visualTestAnyStylesScreen{styles: NewRenderStyles(nil, NewStyles(), NewStyles())}}
+	anyWidget := &visualTestAnyStylesScreenWidget{screen: &visualTestAnyStylesScreen{styles: txcss.NewRenderStyles(nil, txcss.NewStyles(), txcss.NewStyles())}}
 	if got := visualScreenSelectionStyles(anyWidget); got != nil {
 		t.Error("non-canonical GetComponentStyles should yield nil")
 	}
@@ -1300,23 +1309,23 @@ func TestVisualScreenVariants(t *testing.T) {
 	}
 }
 
-type visualTestAppNilOptions struct{ console *rich.Console }
+type visualTestAppNilOptions struct{ console *richconsole.Console }
 
-func (a *visualTestAppNilOptions) Console() *rich.Console { return a.console }
-func (a *visualTestAppNilOptions) ConsoleOptions() *rich.ConsoleOptions {
+func (a *visualTestAppNilOptions) Console() *richconsole.Console { return a.console }
+func (a *visualTestAppNilOptions) ConsoleOptions() *richgeometry.ConsoleOptions {
 	return nil
 }
 
 func TestRichVisualConsoleOptionsNilAndTabSize(t *testing.T) {
-	app := &visualTestAppNilOptions{console: rich.NewConsole(rich.WithWidth(80), rich.WithHeight(24))}
+	app := &visualTestAppNilOptions{console: richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithHeight(24))}
 	widget := &visualTestOptionsWidget{app: app}
-	renderable := &visualTestRenderable{segments: []rich.Segment{{Text: "ab\n"}}}
+	renderable := &visualTestRenderable{segments: []richcore.Segment{{Text: "ab\n"}}}
 	if got := NewRichVisual(widget, renderable).GetHeight(nil, 10); got != 1 {
 		t.Errorf("GetHeight nil options app = %d", got)
 	}
 
 	// Text with an explicit tab size exercises the TabSize branch.
-	tabbed := rich.NewText("a\tb", rich.WithTextTabSize(4))
+	tabbed := richcore.NewText("a\tb", richcore.WithTextTabSize(4))
 	height := NewRichVisual(nil, tabbed).GetHeight(nil, 80)
 	if height != 1 {
 		t.Errorf("tabbed text height = %d, want 1", height)
@@ -1324,10 +1333,10 @@ func TestRichVisualConsoleOptionsNilAndTabSize(t *testing.T) {
 }
 
 type visualTestPointerPostRenderWidget struct {
-	seen *rich.Style
+	seen *richstyle.Style
 }
 
-func (w *visualTestPointerPostRenderWidget) PostRender(renderable any, baseStyle *rich.Style) any {
+func (w *visualTestPointerPostRenderWidget) PostRender(renderable any, baseStyle *richstyle.Style) any {
 	if baseStyle != nil {
 		style := *baseStyle
 		w.seen = &style
@@ -1338,7 +1347,7 @@ func (w *visualTestPointerPostRenderWidget) PostRender(renderable any, baseStyle
 func TestVisualWidgetPostRenderFallbacks(t *testing.T) {
 	// Pointer-style interface PostRender.
 	ptrWidget := &visualTestPointerPostRenderWidget{}
-	got := visualWidgetPostRender(ptrWidget, "x", rich.NullStyle())
+	got := visualWidgetPostRender(ptrWidget, "x", richstyle.NullStyle())
 	if got != "x" {
 		t.Errorf("pointer PostRender = %v", got)
 	}
@@ -1348,7 +1357,7 @@ func TestVisualWidgetPostRenderFallbacks(t *testing.T) {
 
 	// Pointer PostRender through RichVisual.RenderStrips.
 	widget := &visualTestPointerPostRenderWidget{}
-	strips := NewRichVisual(widget, &visualTestRenderable{segments: []rich.Segment{{Text: "hi\n"}}}).
+	strips := NewRichVisual(widget, &visualTestRenderable{segments: []richcore.Segment{{Text: "hi\n"}}}).
 		RenderStrips(5, nil, NullStyle, RenderOptions{GetStyle: contentDefaultGetStyle})
 	if len(strips) != 1 || strips[0].Text() != "hi" {
 		t.Errorf("RenderStrips pointer PostRender = %q", stripKeys(strips))
@@ -1359,7 +1368,7 @@ func TestVisualWidgetPostRenderFallbacks(t *testing.T) {
 
 	// Negative height yields no strips.
 	negativeHeight := -1
-	strips = NewRichVisual(nil, &visualTestRenderable{segments: []rich.Segment{{Text: "hi\n"}}}).
+	strips = NewRichVisual(nil, &visualTestRenderable{segments: []richcore.Segment{{Text: "hi\n"}}}).
 		RenderStrips(5, &negativeHeight, NullStyle, RenderOptions{GetStyle: contentDefaultGetStyle})
 	if len(strips) != 0 {
 		t.Errorf("negative height strips = %q", stripKeys(strips))
@@ -1419,25 +1428,27 @@ func TestVisualCallVisualizeFallbacks(t *testing.T) {
 }
 
 type visualTestSliceVisual struct {
-	strips []*Strip
+	strips []*txrender.Strip
 }
 
-func (v *visualTestSliceVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*Strip {
+func (v *visualTestSliceVisual) RenderStrips(width int, height *int, style Style, options RenderOptions) []*txrender.Strip {
 	return v.strips
 }
 
-func (v *visualTestSliceVisual) GetOptimalWidth(rules RulesMap, containerWidth int) int { return 0 }
-func (v *visualTestSliceVisual) GetMinimalWidth(rules RulesMap) int                     { return 1 }
-func (v *visualTestSliceVisual) GetHeight(rules RulesMap, width int) int                { return len(v.strips) }
+func (v *visualTestSliceVisual) GetOptimalWidth(rules txcss.RulesMap, containerWidth int) int {
+	return 0
+}
+func (v *visualTestSliceVisual) GetMinimalWidth(rules txcss.RulesMap) int      { return 1 }
+func (v *visualTestSliceVisual) GetHeight(rules txcss.RulesMap, width int) int { return len(v.strips) }
 
 func TestVisualToStripsNilStrips(t *testing.T) {
-	visual := &visualTestSliceVisual{strips: []*Strip{nil, NewStrip([]rich.Segment{{Text: "ab"}})}}
+	visual := &visualTestSliceVisual{strips: []*txrender.Strip{nil, txrender.NewStrip([]richcore.Segment{{Text: "ab"}})}}
 	strips := VisualToStrips(newVisualTestWidget(), visual, 4, nil, NullStyle, WithToStripsPad(true))
 	if len(strips) != 2 || strips[0] != nil || strips[1] == nil {
 		t.Fatalf("nil strip handling = %v", stripKeys(strips))
 	}
 	// Padding handles nil strips from the inner visual.
-	padding := NewPadding(visual, Spacing{Top: 1, Bottom: 1, Left: 1, Right: 1})
+	padding := NewPadding(visual, txgeom.Spacing{Top: 1, Bottom: 1, Left: 1, Right: 1})
 	padded := padding.RenderStrips(10, nil, NullStyle, RenderOptions{GetStyle: contentDefaultGetStyle})
 	if len(padded) != 4 || padded[1] != nil {
 		t.Errorf("padded nil strip = %v", stripKeys(padded))

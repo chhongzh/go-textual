@@ -3,7 +3,10 @@ package render
 // pad.go is a faithful Go port of textual/pad.py.
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richalign "github.com/chhongzh/go-rich/align"
+	richcore "github.com/chhongzh/go-rich/core"
+	richgeometry "github.com/chhongzh/go-rich/geometry"
+	richstyle "github.com/chhongzh/go-rich/style"
 )
 
 // HorizontalPad is a Rich renderable to add padding on the left and right of a
@@ -18,14 +21,14 @@ type HorizontalPad struct {
 	// Right is the right padding.
 	Right int
 	// PadStyle is the style of the padding.
-	PadStyle rich.Style
+	PadStyle richstyle.Style
 	// Justify is the justify method ("left", "right" or "center").
-	Justify rich.JustifyMethod
+	Justify richgeometry.JustifyMethod
 }
 
 // NewHorizontalPad creates a HorizontalPad (Python's
 // HorizontalPad(renderable, left, right, pad_style, justify)).
-func NewHorizontalPad(renderable any, left, right int, padStyle rich.Style, justify rich.JustifyMethod) *HorizontalPad {
+func NewHorizontalPad(renderable any, left, right int, padStyle richstyle.Style, justify richgeometry.JustifyMethod) *HorizontalPad {
 	return &HorizontalPad{
 		Renderable: renderable,
 		Left:       left,
@@ -35,35 +38,35 @@ func NewHorizontalPad(renderable any, left, right int, padStyle rich.Style, just
 	}
 }
 
-// Render implements rich.Renderable (Python's HorizontalPad.__rich_console__).
-func (h *HorizontalPad) Render(console *rich.Console, options rich.ConsoleOptions) []rich.Segment {
+// Render implements richcore.Renderable (Python's HorizontalPad.__rich_console__).
+func (h *HorizontalPad) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
 	// Python updates options only for render_lines; the per-line Align is
 	// rendered with the original options (i.e. the full width).
 	alignOptions := options
 	width := options.MaxWidth - h.Left - h.Right
 	options = options.WithWidth(width).WithHeight(nil)
-	lines := console.RenderLines(h.Renderable, &options, rich.WithRenderLinesPad(false))
+	lines := console.RenderLines(h.Renderable, &options, richcore.WithRenderLinesPad(false))
 
-	leftPad := rich.Segment{Text: padRepeatSpaces(h.Left), Style: padStylePtr(h.PadStyle)}
-	rightPad := rich.Segment{Text: padRepeatSpaces(h.Right), Style: padStylePtr(h.PadStyle)}
+	leftPad := richcore.Segment{Text: padRepeatSpaces(h.Left), Style: padStylePtr(h.PadStyle)}
+	rightPad := richcore.Segment{Text: padRepeatSpaces(h.Right), Style: padStylePtr(h.PadStyle)}
 
-	align := rich.AlignLeft
+	align := richgeometry.AlignLeft
 	switch h.Justify {
-	case rich.JustifyRight:
-		align = rich.AlignRight
-	case rich.JustifyCenter:
-		align = rich.AlignCenter
-	case rich.JustifyLeft:
-		align = rich.AlignLeft
-	case rich.JustifyDefault, rich.JustifyFull:
+	case richgeometry.JustifyRight:
+		align = richgeometry.AlignRight
+	case richgeometry.JustifyCenter:
+		align = richgeometry.AlignCenter
+	case richgeometry.JustifyLeft:
+		align = richgeometry.AlignLeft
+	case richgeometry.JustifyDefault, richgeometry.JustifyFull:
 		// Python's mapping only accepts "left", "right" and "center"; keep the
 		// default alignment for the remaining justify methods.
-		align = rich.AlignLeft
+		align = richgeometry.AlignLeft
 	}
 
-	segments := make([]rich.Segment, 0, len(lines))
+	segments := make([]richcore.Segment, 0, len(lines))
 	for _, line := range lines {
-		padLine := make([]rich.Segment, 0, len(line)+2)
+		padLine := make([]richcore.Segment, 0, len(line)+2)
 		if h.Left != 0 {
 			padLine = append(padLine, leftPad)
 		}
@@ -71,18 +74,18 @@ func (h *HorizontalPad) Render(console *rich.Console, options rich.ConsoleOption
 		if h.Right != 0 {
 			padLine = append(padLine, rightPad)
 		}
-		aligned := rich.NewAlign(rich.NewSegments(padLine), align)
+		aligned := richalign.NewAlign(richcore.NewSegments(padLine), align)
 		segments = append(segments, aligned.Render(console, alignOptions)...)
 	}
 	return segments
 }
 
-// Measure implements rich.Measurable (Python's
+// Measure implements richcore.Measurable (Python's
 // HorizontalPad.__rich_measure__).
-func (h *HorizontalPad) Measure(console *rich.Console, options rich.ConsoleOptions) rich.Measurement {
-	measurement := rich.Measurement{}.Get(console, options, h.Renderable)
+func (h *HorizontalPad) Measure(console richcore.Console, options richgeometry.ConsoleOptions) richcore.Measurement {
+	measurement := richcore.Measurement{}.Get(console, options, h.Renderable)
 	totalPadding := h.Left + h.Right
-	return rich.Measurement{
+	return richcore.Measurement{
 		Minimum: measurement.Minimum + totalPadding,
 		Maximum: measurement.Maximum + totalPadding,
 	}
@@ -101,13 +104,13 @@ func padRepeatSpaces(n int) string {
 }
 
 // padStylePtr returns a pointer to a copy of style.
-func padStylePtr(style rich.Style) *rich.Style {
+func padStylePtr(style richstyle.Style) *richstyle.Style {
 	copied := style
 	return &copied
 }
 
 // Compile-time interface checks.
 var (
-	_ rich.Renderable = (*HorizontalPad)(nil)
-	_ rich.Measurable = (*HorizontalPad)(nil)
+	_ richcore.Renderable = (*HorizontalPad)(nil)
+	_ richcore.Measurable = (*HorizontalPad)(nil)
 )

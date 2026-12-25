@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -2606,7 +2608,7 @@ func TestCoverageWidgetsMarkdownListCompose(t *testing.T) {
 			if bullet.Symbol() != "• " {
 				t.Errorf("bullet symbol = %q, want %q", bullet.Symbol(), "• ")
 			}
-			if _, _, ok := bullet.GetSelection(Selection{}); !ok {
+			if _, _, ok := bullet.GetSelection(txselection.Selection{}); !ok {
 				t.Errorf("bullet GetSelection ok = false")
 			}
 			if bullet.Render() == nil || bullet.SymbolReactive() == nil {
@@ -2676,7 +2678,7 @@ func TestCoverageWidgetsMarkdownBulletAndFence(t *testing.T) {
 	if got := bullet.Render(); got == nil {
 		t.Errorf("bullet Render nil")
 	}
-	if text, _, ok := bullet.GetSelection(Selection{}); !ok || text != "x" {
+	if text, _, ok := bullet.GetSelection(txselection.Selection{}); !ok || text != "x" {
 		t.Errorf("GetSelection = %q,%v", text, ok)
 	}
 	var nilBullet *MarkdownBullet

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	rich "github.com/chhongzh/go-rich"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txcolor "github.com/chhongzh/go-textualize/color"
 	txcss "github.com/chhongzh/go-textualize/css"
@@ -426,7 +426,7 @@ type screenCompositor interface {
 	GetOffset(widget any) txgeom.Offset
 	GetWidgetAt(x, y int) (any, txgeom.Region, error)
 	GetWidgetsAt(x, y int) []WidgetRegion
-	GetStyleAt(x, y int) rich.Style
+	GetStyleAt(x, y int) richstyle.Style
 	GetWidgetAndOffsetAt(x, y int) (any, *txgeom.Offset)
 	FindWidget(widget any) (txgeom.MapGeometry, error)
 	Contains(widget any) bool
@@ -1425,9 +1425,9 @@ func (s *Screen) GetFocusableWidgetAt(x, y int) any {
 }
 
 // GetStyleAt returns the style under a coordinate (Python get_style_at).
-func (s *Screen) GetStyleAt(x, y int) rich.Style {
+func (s *Screen) GetStyleAt(x, y int) richstyle.Style {
 	if s.compositor == nil {
-		return rich.NullStyle()
+		return richstyle.NullStyle()
 	}
 	return s.compositor.GetStyleAt(x, y)
 }
@@ -3607,7 +3607,7 @@ func (s *Screen) CanViewEntire(widget any) bool {
 	if !s.compositorWidgetVisible(widget) {
 		return false
 	}
-	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == OverlayScreen {
+	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == txcsstypes.OverlayScreen {
 		return s.Region().ContainsRegion(layoutWidgetRegion(widget))
 	}
 	return screenWidgetCanViewEntire(s.self(), widget, s)
@@ -3619,7 +3619,7 @@ func (s *Screen) CanViewPartial(widget any) bool {
 	if !s.compositorWidgetVisible(widget) {
 		return false
 	}
-	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == OverlayScreen {
+	if styles := layoutWidgetStyles(widget); styles != nil && styles.Overlay() == txcsstypes.OverlayScreen {
 		return s.Region().ContainsRegion(layoutWidgetRegion(widget))
 	}
 	return screenWidgetCanViewPartial(s.self(), widget, s)
@@ -4074,12 +4074,12 @@ func screenSetAbsoluteOffset(node any, offset txgeom.Offset) {
 }
 
 // screenSetHoverStyle sets widget.hover_style from a rich style.
-func screenSetHoverStyle(node any, richStyle rich.Style, _ any) {
+func screenSetHoverStyle(node any, richStyle richstyle.Style, _ any) {
 	if node == nil {
 		return
 	}
 	if w := widgetOf(node); w != nil {
-		if hook, ok := domOverride[interface{ SetHoverStyle(rich.Style) error }](node); ok {
+		if hook, ok := domOverride[interface{ SetHoverStyle(richstyle.Style) error }](node); ok {
 			_ = hook.SetHoverStyle(richStyle)
 			return
 		}
@@ -4087,16 +4087,16 @@ func screenSetHoverStyle(node any, richStyle rich.Style, _ any) {
 		return
 	}
 	if dn := domNodeOf(node); dn != nil {
-		if hook, ok := domOverride[interface{ SetHoverStyle(rich.Style) error }](node); ok {
+		if hook, ok := domOverride[interface{ SetHoverStyle(richstyle.Style) error }](node); ok {
 			_ = hook.SetHoverStyle(richStyle)
 			return
 		}
 	}
-	if provider, ok := node.(interface{ SetHoverStyle(rich.Style) error }); ok {
+	if provider, ok := node.(interface{ SetHoverStyle(richstyle.Style) error }); ok {
 		_ = provider.SetHoverStyle(richStyle)
 		return
 	}
-	if provider, ok := node.(interface{ SetHoverStyle(rich.Style) }); ok {
+	if provider, ok := node.(interface{ SetHoverStyle(richstyle.Style) }); ok {
 		provider.SetHoverStyle(richStyle)
 		return
 	}

@@ -15,7 +15,16 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -125,7 +134,7 @@ func TestContentBool(t *testing.T) {
 }
 
 func TestContentFromRichText(t *testing.T) {
-	text, err := rich.TextFromMarkup("[red]Hello[/red] [blue]World[/blue]")
+	text, err := richcore.TextFromMarkup("[red]Hello[/red] [blue]World[/blue]")
 	if err != nil {
 		t.Fatalf("TextFromMarkup: %v", err)
 	}
@@ -137,8 +146,8 @@ func TestContentFromRichText(t *testing.T) {
 		t.Fatalf("plain=%q len=%d", content.Plain(), content.Len())
 	}
 	expected := []Span{
-		{Start: 0, End: 5, Style: Style{Foreground: &Color{R: 0, G: 0, B: 0, A: 1, ANSI: ANSIIndex{Set: true, Index: 1}}}},
-		{Start: 6, End: 11, Style: Style{Foreground: &Color{R: 0, G: 0, B: 0, A: 1, ANSI: ANSIIndex{Set: true, Index: 4}}}},
+		{Start: 0, End: 5, Style: Style{Foreground: &txcolor.Color{R: 0, G: 0, B: 0, A: 1, ANSI: txcolor.ANSIIndex{Set: true, Index: 1}}}},
+		{Start: 6, End: 11, Style: Style{Foreground: &txcolor.Color{R: 0, G: 0, B: 0, A: 1, ANSI: txcolor.ANSIIndex{Set: true, Index: 4}}}},
 	}
 	if !contentSpansEqual(content.Spans(), expected) {
 		t.Errorf("spans = %s", strings.Join(contentTestSpansKey(content.Spans()), " "))
@@ -505,7 +514,7 @@ func TestContentFromText(t *testing.T) {
 	if err != nil || content2 != content1 {
 		t.Errorf("from_text(Content) should return same instance (err=%v)", err)
 	}
-	text, err := rich.TextFromMarkup("[bold]Hello World")
+	text, err := richcore.TextFromMarkup("[bold]Hello World")
 	if err != nil {
 		t.Fatalf("TextFromMarkup: %v", err)
 	}
@@ -979,13 +988,13 @@ func TestContentGetOptimalAndMinimalWidth(t *testing.T) {
 	if got := content.GetOptimalWidth(nil, 80); got != 9 {
 		t.Errorf("optimal width = %d", got)
 	}
-	if got := content.GetOptimalWidth(RulesMap{"line_pad": 2}, 80); got != 13 {
+	if got := content.GetOptimalWidth(txcss.RulesMap{"line_pad": 2}, 80); got != 13 {
 		t.Errorf("optimal width with line_pad = %d", got)
 	}
 	if got := content.GetMinimalWidth(nil); got != 9 {
 		t.Errorf("minimal width = %d", got)
 	}
-	if got := content.GetMinimalWidth(RulesMap{"line_pad": 1}); got != 11 {
+	if got := content.GetMinimalWidth(txcss.RulesMap{"line_pad": 1}); got != 11 {
 		t.Errorf("minimal width with line_pad = %d", got)
 	}
 	if got := NewContent("   \n\t ").GetMinimalWidth(nil); got != 0 {
@@ -998,10 +1007,10 @@ func TestContentGetHeight(t *testing.T) {
 	if got := content.GetHeight(nil, 8); got != 3 {
 		t.Errorf("height = %d, want 3", got)
 	}
-	if got := content.GetHeight(RulesMap{"text_wrap": TextWrapNoWrap}, 8); got != 3 {
+	if got := content.GetHeight(txcss.RulesMap{"text_wrap": txcsstypes.TextWrapNoWrap}, 8); got != 3 {
 		t.Errorf("nowrap height = %d, want 3", got)
 	}
-	if got := content.GetHeight(RulesMap{"line_pad": 1}, 10); got != 3 {
+	if got := content.GetHeight(txcss.RulesMap{"line_pad": 1}, 10); got != 3 {
 		t.Errorf("line_pad height = %d", got)
 	}
 }
@@ -1068,7 +1077,7 @@ func TestContentRenderSegmentsAndRich(t *testing.T) {
 		t.Errorf("expected red foreground, got %v", segments[0].Style)
 	}
 	renderable := content.Rich()
-	if _, ok := renderable.(*rich.Segments); !ok {
+	if _, ok := renderable.(*richcore.Segments); !ok {
 		t.Errorf("Rich() returned %T", renderable)
 	}
 }
@@ -1172,7 +1181,7 @@ func TestContentIsSame(t *testing.T) {
 }
 
 func TestContentRulesHelpers(t *testing.T) {
-	rules := RulesMap{"line_pad": 3, "text_align": TextAlignCenter, "text_overflow": TextOverflowEllipsis, "text_wrap": TextWrapNoWrap}
+	rules := txcss.RulesMap{"line_pad": 3, "text_align": txcsstypes.TextAlignCenter, "text_overflow": txcsstypes.TextOverflowEllipsis, "text_wrap": txcsstypes.TextWrapNoWrap}
 	if got := contentRulesInt(rules, "line_pad", 0); got != 3 {
 		t.Errorf("line_pad = %d", got)
 	}
@@ -1705,12 +1714,12 @@ func contentOracleMakeStyle(t *testing.T, value string) StyleOrString {
 	return value
 }
 
-func contentOracleRules(rulesValue any) RulesMap {
+func contentOracleRules(rulesValue any) txcss.RulesMap {
 	if rulesValue == nil {
 		return nil
 	}
 	raw := rulesValue.(map[string]any)
-	rules := make(RulesMap, len(raw))
+	rules := make(txcss.RulesMap, len(raw))
 	for key, value := range raw {
 		if number, ok := value.(float64); ok {
 			rules[key] = int(number)
@@ -1845,10 +1854,10 @@ func contentOracleApply(t *testing.T, op map[string]any) (string, error) {
 	case "wrap":
 		opts := []WrapOption{}
 		if align, ok := op["align"].(string); ok {
-			opts = append(opts, WithWrapAlign(TextAlign(align)))
+			opts = append(opts, WithWrapAlign(txcsstypes.TextAlign(align)))
 		}
 		if overflow, ok := op["overflow"].(string); ok {
-			opts = append(opts, WithWrapOverflow(TextOverflow(overflow)))
+			opts = append(opts, WithWrapOverflow(txcsstypes.TextOverflow(overflow)))
 		}
 		return listKey(content.Wrap(contentOracleInt(op["width"]), opts...)), nil
 	case "divide":
@@ -1982,9 +1991,9 @@ func contentOracleApply(t *testing.T, op map[string]any) (string, error) {
 		}
 		options := RenderOptions{GetStyle: contentDefaultGetStyle, Rules: rules}
 		if selectionValue, ok := op["selection"].([][2]int); ok && len(selectionValue) == 2 {
-			start := Offset{X: selectionValue[0][0], Y: selectionValue[0][1]}
-			end := Offset{X: selectionValue[1][0], Y: selectionValue[1][1]}
-			options.Selection = &Selection{Start: &start, End: &end}
+			start := txgeom.Offset{X: selectionValue[0][0], Y: selectionValue[0][1]}
+			end := txgeom.Offset{X: selectionValue[1][0], Y: selectionValue[1][1]}
+			options.Selection = &txselection.Selection{Start: &start, End: &end}
 		}
 		if value, ok := op["selection_style"].(string); ok && value != "" {
 			selectionStyle := contentTestStyle(t, value)
@@ -2143,7 +2152,7 @@ func TestContentStyleHelpers(t *testing.T) {
 func TestContentRulesHelpersExtended(t *testing.T) {
 	type contentTestInt int
 	type contentTestUint uint
-	rules := RulesMap{
+	rules := txcss.RulesMap{
 		"int":     3,
 		"int8":    int8(4),
 		"int16":   int16(5),
@@ -2175,13 +2184,13 @@ func TestContentRulesHelpersExtended(t *testing.T) {
 	if got := contentRulesInt(nil, "x", 42); got != 42 {
 		t.Errorf("contentRulesInt(nil) = %d", got)
 	}
-	if got := contentRulesInt(RulesMap{"x": "str"}, "x", 42); got != 42 {
+	if got := contentRulesInt(txcss.RulesMap{"x": "str"}, "x", 42); got != 42 {
 		t.Errorf("contentRulesInt(non-number) = %d", got)
 	}
-	if got := contentRulesString(RulesMap{"x": 5}, "x", "d"); got != "d" {
+	if got := contentRulesString(txcss.RulesMap{"x": 5}, "x", "d"); got != "d" {
 		t.Errorf("contentRulesString(non-string) = %q", got)
 	}
-	if got := contentRulesString(RulesMap{"x": nil}, "x", "d"); got != "d" {
+	if got := contentRulesString(txcss.RulesMap{"x": nil}, "x", "d"); got != "d" {
 		t.Errorf("contentRulesString(nil) = %q", got)
 	}
 }
@@ -2267,32 +2276,32 @@ func TestContentOptionsExtended(t *testing.T) {
 }
 
 type contentTestApp struct {
-	console *rich.Console
-	theme   *rich.TerminalTheme
+	console *richconsole.Console
+	theme   *richcolor.TerminalTheme
 }
 
-func (a *contentTestApp) Console() *rich.Console { return a.console }
-func (a *contentTestApp) AnsiTheme() *rich.TerminalTheme {
+func (a *contentTestApp) Console() *richconsole.Console { return a.console }
+func (a *contentTestApp) AnsiTheme() *richcolor.TerminalTheme {
 	return a.theme
 }
 
 type contentTestGetConsoleApp struct {
-	console *rich.Console
+	console *richconsole.Console
 }
 
-func (a *contentTestGetConsoleApp) GetConsole() *rich.Console { return a.console }
+func (a *contentTestGetConsoleApp) GetConsole() *richconsole.Console { return a.console }
 
 type contentTestANSIThemeApp struct {
-	theme *rich.TerminalTheme
+	theme *richcolor.TerminalTheme
 }
 
-func (a *contentTestANSIThemeApp) ANSITheme() *rich.TerminalTheme { return a.theme }
+func (a *contentTestANSIThemeApp) ANSITheme() *richcolor.TerminalTheme { return a.theme }
 
 type contentTestValueThemeApp struct {
-	theme rich.TerminalTheme
+	theme richcolor.TerminalTheme
 }
 
-func (a *contentTestValueThemeApp) AnsiTheme() rich.TerminalTheme { return a.theme }
+func (a *contentTestValueThemeApp) AnsiTheme() richcolor.TerminalTheme { return a.theme }
 
 func TestContentFromRichTextExtended(t *testing.T) {
 	// String input is parsed as Rich markup.
@@ -2316,7 +2325,7 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	}
 
 	// Base style as a string.
-	baseString := rich.NewText("hi")
+	baseString := richcore.NewText("hi")
 	baseString.SetStyle("bold")
 	content, err = ContentFromRichText(baseString)
 	if err != nil {
@@ -2328,8 +2337,8 @@ func TestContentFromRichTextExtended(t *testing.T) {
 
 	// Base style as a rich Style.
 	italic := true
-	baseRich := rich.NewText("hi")
-	baseRich.SetStyle(rich.Style{Italic: &italic})
+	baseRich := richcore.NewText("hi")
+	baseRich.SetStyle(richstyle.Style{Italic: &italic})
 	content, err = ContentFromRichText(baseRich)
 	if err != nil {
 		t.Fatalf("ContentFromRichText(base style): %v", err)
@@ -2341,16 +2350,16 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	if !ok || baseStyle.Italic == nil || !*baseStyle.Italic {
 		t.Errorf("base style = %#v", content.Spans()[0].Style)
 	}
-	baseRichPtr := rich.NewText("hi")
-	baseRichPtr.SetStyle(&rich.Style{Italic: &italic})
+	baseRichPtr := richcore.NewText("hi")
+	baseRichPtr.SetStyle(&richstyle.Style{Italic: &italic})
 	if _, callErr := ContentFromRichText(baseRichPtr); callErr != nil {
 		t.Errorf("base *Style: %v", callErr)
 	}
 
 	// Span style as a rich Style (not a string).
 	boldTrue := true
-	richSpan := rich.NewText("hi")
-	richSpan.SetSpans([]rich.Span{{Start: 0, End: 2, Style: rich.Style{Bold: &boldTrue}}})
+	richSpan := richcore.NewText("hi")
+	richSpan.SetSpans([]richcore.Span{{Start: 0, End: 2, Style: richstyle.Style{Bold: &boldTrue}}})
 	content, err = ContentFromRichText(richSpan)
 	if err != nil {
 		t.Fatalf("ContentFromRichText(rich span style): %v", err)
@@ -2362,17 +2371,17 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	if !ok || spanStyle.Bold == nil || !*spanStyle.Bold {
 		t.Errorf("rich span style = %#v", content.Spans()[0].Style)
 	}
-	richSpanPtr := rich.NewText("hi")
-	richSpanPtr.SetSpans([]rich.Span{{Start: 0, End: 2, Style: &rich.Style{Bold: &boldTrue}}})
+	richSpanPtr := richcore.NewText("hi")
+	richSpanPtr.SetSpans([]richcore.Span{{Start: 0, End: 2, Style: &richstyle.Style{Bold: &boldTrue}}})
 	content, err = ContentFromRichText(richSpanPtr)
 	if err != nil || len(content.Spans()) != 1 {
 		t.Errorf("rich span *Style: %v %v", content, err)
 	}
 
 	// Explicit console resolves named colors to ANSI colors.
-	console := rich.NewConsole(rich.WithWidth(80), rich.WithHeight(24))
-	named := rich.NewText("hi")
-	named.SetSpans([]rich.Span{{Start: 0, End: 2, Style: "red"}})
+	console := richconsole.NewConsole(richconsole.WithWidth(80), richconsole.WithHeight(24))
+	named := richcore.NewText("hi")
+	named.SetSpans([]richcore.Span{{Start: 0, End: 2, Style: "red"}})
 	content, err = ContentFromRichText(named, WithRichTextConsole(console))
 	if err != nil {
 		t.Fatalf("ContentFromRichText(console): %v", err)
@@ -2383,17 +2392,17 @@ func TestContentFromRichTextExtended(t *testing.T) {
 	}
 
 	// Active app from context supplies console and ANSI theme.
-	theme := rich.NewTerminalTheme(
-		rich.ColorTriplet{Red: 1, Green: 2, Blue: 3},
-		rich.ColorTriplet{Red: 4, Green: 5, Blue: 6},
-		[]rich.ColorTriplet{{Red: 255, Green: 0, Blue: 0}},
-		[]rich.ColorTriplet{{Red: 128, Green: 0, Blue: 0}},
+	theme := richcolor.NewTerminalTheme(
+		richcolor.ColorTriplet{Red: 1, Green: 2, Blue: 3},
+		richcolor.ColorTriplet{Red: 4, Green: 5, Blue: 6},
+		[]richcolor.ColorTriplet{{Red: 255, Green: 0, Blue: 0}},
+		[]richcolor.ColorTriplet{{Red: 128, Green: 0, Blue: 0}},
 	)
 	app := &contentTestApp{console: console, theme: theme}
-	ctx := WithActiveApp(context.Background(), app)
-	ansiColor := rich.ColorFromAnsi(1)
-	indexed := rich.NewText("hi")
-	indexed.SetSpans([]rich.Span{{Start: 0, End: 2, Style: rich.Style{Color: &ansiColor}}})
+	ctx := txappctx.WithActiveApp(context.Background(), app)
+	ansiColor := richcolor.ColorFromAnsi(1)
+	indexed := richcore.NewText("hi")
+	indexed.SetSpans([]richcore.Span{{Start: 0, End: 2, Style: richstyle.Style{Color: &ansiColor}}})
 	content, err = ContentFromRichText(indexed, WithRichTextContext(ctx))
 	if err != nil {
 		t.Fatalf("ContentFromRichText(ctx): %v", err)
@@ -2412,7 +2421,7 @@ func TestContentFromRichTextExtended(t *testing.T) {
 		"ANSITheme":       &contentTestANSIThemeApp{theme: theme},
 		"AnsiTheme value": &contentTestValueThemeApp{theme: *theme},
 	} {
-		altCtx := WithActiveApp(context.Background(), testApp)
+		altCtx := txappctx.WithActiveApp(context.Background(), testApp)
 		altContent, altErr := ContentFromRichText(indexed, WithRichTextContext(altCtx))
 		if altErr != nil || len(altContent.Spans()) != 1 {
 			t.Errorf("%s: content=%v err=%v", name, altContent, altErr)
@@ -2421,7 +2430,7 @@ func TestContentFromRichTextExtended(t *testing.T) {
 
 	// An app without a console falls back to the default style parser.
 	emptyApp := &contentTestApp{}
-	emptyCtx := WithActiveApp(context.Background(), emptyApp)
+	emptyCtx := txappctx.WithActiveApp(context.Background(), emptyApp)
 	if _, err := ContentFromRichText(indexed, WithRichTextContext(emptyCtx)); err != nil {
 		t.Errorf("empty app: %v", err)
 	}
@@ -2480,12 +2489,12 @@ func TestContentRenderExtended(t *testing.T) {
 }
 
 func TestFormattedLineApplyLinkStyle(t *testing.T) {
-	line := newFormattedLine(nil, NewContent("x"), 5, 0, 0, TextAlignLeft, false)
-	clickStyle := rich.Style{Meta: map[string]any{"@click": "handler"}}
-	metaStyle := rich.Style{Meta: map[string]any{"other": 1}}
+	line := newFormattedLine(nil, NewContent("x"), 5, 0, 0, txcsstypes.TextAlignLeft, false)
+	clickStyle := richstyle.Style{Meta: map[string]any{"@click": "handler"}}
+	metaStyle := richstyle.Style{Meta: map[string]any{"other": 1}}
 	underline := true
-	linkStyle := rich.Style{Underline: &underline}
-	segments := []rich.Segment{
+	linkStyle := richstyle.Style{Underline: &underline}
+	segments := []richcore.Segment{
 		{Text: "a", Style: &clickStyle},
 		{Text: "b", Style: &metaStyle},
 		{Text: "c", Style: nil},
@@ -2570,16 +2579,16 @@ type contentTestSelectionBad struct{}
 func (s contentTestSelectionBad) GetSpan(y int) int { return 1 }
 
 func TestContentSelectionGetSpanVariants(t *testing.T) {
-	start := Offset{X: 1, Y: 0}
-	end := Offset{X: 4, Y: 0}
-	selection := Selection{Start: &start, End: &end}
+	start := txgeom.Offset{X: 1, Y: 0}
+	end := txgeom.Offset{X: 4, Y: 0}
+	selection := txselection.Selection{Start: &start, End: &end}
 	if s, e, ok := contentSelectionGetSpan(&selection, 0); !ok || s != 1 || e != 4 {
 		t.Errorf("*Selection = %d %d %v", s, e, ok)
 	}
 	if s, e, ok := contentSelectionGetSpan(selection, 0); !ok || s != 1 || e != 4 {
 		t.Errorf("Selection = %d %d %v", s, e, ok)
 	}
-	if _, _, ok := contentSelectionGetSpan((*Selection)(nil), 0); ok {
+	if _, _, ok := contentSelectionGetSpan((*txselection.Selection)(nil), 0); ok {
 		t.Error("nil *Selection should not have a span")
 	}
 	if _, _, ok := contentSelectionGetSpan(nil, 0); ok {

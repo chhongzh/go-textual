@@ -5,7 +5,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	rich "github.com/chhongzh/go-rich"
+	richcells "github.com/chhongzh/go-rich/cells"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txcsstypes "github.com/chhongzh/go-textualize/css/types"
 	txgeom "github.com/chhongzh/go-textualize/geometry"
 )
@@ -15,8 +17,8 @@ import (
 //
 // A width of zero or less produces an empty segment, matching Python's
 // `" " * width` semantics.
-func MakeBlank(width int, style rich.Style) rich.Segment {
-	return rich.Segment{Text: StripRepeatSpaces(width), Style: &style}
+func MakeBlank(width int, style richstyle.Style) richcore.Segment {
+	return richcore.Segment{Text: StripRepeatSpaces(width), Style: &style}
 }
 
 // NoCellPositionForIndex is returned when a character index does not fall
@@ -32,7 +34,7 @@ func (e *NoCellPositionForIndex) Error() string { return "NoCellPositionForIndex
 //
 // It mirrors textual._segment_tools.index_to_cell_position and returns a
 // *NoCellPositionForIndex error if index does not fall within the segments.
-func IndexToCellPosition(segments []rich.Segment, index int) (int, error) {
+func IndexToCellPosition(segments []richcore.Segment, index int) (int, error) {
 	if len(segments) == 0 {
 		return 0, &NoCellPositionForIndex{}
 	}
@@ -53,7 +55,7 @@ func IndexToCellPosition(segments []rich.Segment, index int) (int, error) {
 		text := segments[segmentIndex].Text
 		textRunes = []rune(text)
 		segmentLength = len(textRunes)
-		segmentCellLength = rich.CellLen(text)
+		segmentCellLength = richcells.CellLen(text)
 		cellPositionEnd += segmentCellLength
 		segmentEndIndex += segmentLength
 		segmentIndex++
@@ -66,7 +68,7 @@ func IndexToCellPosition(segments []rich.Segment, index int) (int, error) {
 
 	// Python: text[:index_within_segment]
 	stop := stripPySliceStop(len(textRunes), indexWithinSegment)
-	return segmentCellStart + rich.CellLen(string(textRunes[:stop])), nil
+	return segmentCellStart + richcells.CellLen(string(textRunes[:stop])), nil
 }
 
 // stripPySliceStop converts a Python slice stop value to a Go slice bound for a
@@ -89,16 +91,16 @@ func stripPySliceStop(length, stop int) int {
 //
 // It mirrors textual._segment_tools.line_crop: start is inclusive, end is
 // exclusive and total is the total cell length of segments.
-func LineCrop(segments []rich.Segment, start, end, total int) []rich.Segment {
+func LineCrop(segments []richcore.Segment, start, end, total int) []richcore.Segment {
 	pos := 0
-	var segment rich.Segment
+	var segment richcore.Segment
 	found := false
 	index := 0
 	for index < len(segments) {
 		current := segments[index]
-		endPos := pos + rich.CellLen(current.Text)
+		endPos := pos + richcells.CellLen(current.Text)
 		if endPos > start {
-			_, after := rich.SplitCells(current, start-pos)
+			_, after := richcore.SplitCells(current, start-pos)
 			segment = after
 			found = true
 			index++
@@ -108,13 +110,13 @@ func LineCrop(segments []rich.Segment, start, end, total int) []rich.Segment {
 		index++
 	}
 	if !found {
-		return []rich.Segment{}
+		return []richcore.Segment{}
 	}
 
 	if end >= total {
 		// The end crop is the end of the segments, so we can collect all
 		// remaining segments.
-		outputSegments := make([]rich.Segment, 0, len(segments)-index+1)
+		outputSegments := make([]richcore.Segment, 0, len(segments)-index+1)
 		if segment.Bool() {
 			outputSegments = append(outputSegments, segment)
 		}
@@ -122,14 +124,14 @@ func LineCrop(segments []rich.Segment, start, end, total int) []rich.Segment {
 		return outputSegments
 	}
 
-	outputSegments := make([]rich.Segment, 0)
+	outputSegments := make([]richcore.Segment, 0)
 	pos = start
 	for {
-		endPos := pos + rich.CellLen(segment.Text)
+		endPos := pos + richcells.CellLen(segment.Text)
 		if endPos < end {
 			outputSegments = append(outputSegments, segment)
 		} else {
-			before, _ := rich.SplitCells(segment, end-pos)
+			before, _ := richcore.SplitCells(segment, end-pos)
 			outputSegments = append(outputSegments, before)
 			break
 		}
@@ -146,11 +148,11 @@ func LineCrop(segments []rich.Segment, start, end, total int) []rich.Segment {
 
 // LineTrim optionally removes a cell from the start and / or end of a list of
 // segments. It mirrors textual._segment_tools.line_trim.
-func LineTrim(segments []rich.Segment, start, end bool) []rich.Segment {
-	result := make([]rich.Segment, len(segments))
+func LineTrim(segments []richcore.Segment, start, end bool) []richcore.Segment {
+	result := make([]richcore.Segment, len(segments))
 	copy(result, segments)
 	if len(result) > 0 && start {
-		_, firstSegment := rich.SplitCells(result[0], 1)
+		_, firstSegment := richcore.SplitCells(result[0], 1)
 		if firstSegment.Bool() {
 			result[0] = firstSegment
 		} else {
@@ -160,7 +162,7 @@ func LineTrim(segments []rich.Segment, start, end bool) []rich.Segment {
 	if len(result) > 0 && end {
 		lastSegment := result[len(result)-1]
 		// Python: len(last_segment.text) - 1 counts code points.
-		before, _ := rich.SplitCells(lastSegment, utf8.RuneCountInString(lastSegment.Text)-1)
+		before, _ := richcore.SplitCells(lastSegment, utf8.RuneCountInString(lastSegment.Text)-1)
 		if before.Bool() {
 			result[len(result)-1] = before
 		} else {
@@ -173,27 +175,27 @@ func LineTrim(segments []rich.Segment, start, end bool) []rich.Segment {
 // LinePad adds padding to the left and / or right of a list of segments.
 //
 // It mirrors textual._segment_tools.line_pad.
-func LinePad(segments []rich.Segment, padLeft, padRight int, style rich.Style) []rich.Segment {
+func LinePad(segments []richcore.Segment, padLeft, padRight int, style richstyle.Style) []richcore.Segment {
 	if padLeft != 0 && padRight != 0 {
-		result := make([]rich.Segment, 0, len(segments)+2)
+		result := make([]richcore.Segment, 0, len(segments)+2)
 		result = append(result, MakeBlank(padLeft, style))
 		result = append(result, segments...)
 		result = append(result, MakeBlank(padRight, style))
 		return result
 	}
 	if padLeft != 0 {
-		result := make([]rich.Segment, 0, len(segments)+1)
+		result := make([]richcore.Segment, 0, len(segments)+1)
 		result = append(result, MakeBlank(padLeft, style))
 		result = append(result, segments...)
 		return result
 	}
 	if padRight != 0 {
-		result := make([]rich.Segment, 0, len(segments)+1)
+		result := make([]richcore.Segment, 0, len(segments)+1)
 		result = append(result, segments...)
 		result = append(result, MakeBlank(padRight, style))
 		return result
 	}
-	result := make([]rich.Segment, len(segments))
+	result := make([]richcore.Segment, len(segments))
 	copy(result, segments)
 	return result
 }
@@ -202,12 +204,12 @@ func LinePad(segments []rich.Segment, padLeft, padRight int, style rich.Style) [
 //
 // It mirrors textual._segment_tools.align_lines.
 func AlignLines(
-	lines [][]rich.Segment,
-	style rich.Style,
+	lines [][]richcore.Segment,
+	style richstyle.Style,
 	size txgeom.Size,
 	horizontal txcsstypes.AlignHorizontal,
 	vertical txcsstypes.AlignVertical,
-) [][]rich.Segment {
+) [][]richcore.Segment {
 	if len(lines) == 0 {
 		return nil
 	}
@@ -215,7 +217,7 @@ func AlignLines(
 	lineLengths := make([]int, len(lines))
 	shapeWidth := 0
 	for index, line := range lines {
-		lineLength := rich.GetLineLength(line)
+		lineLength := richcore.GetLineLength(line)
 		lineLengths[index] = lineLength
 		if index == 0 || lineLength > shapeWidth {
 			shapeWidth = lineLength
@@ -223,11 +225,11 @@ func AlignLines(
 	}
 	shapeHeight := len(lineLengths)
 
-	blankLines := func(count int) [][]rich.Segment {
+	blankLines := func(count int) [][]richcore.Segment {
 		// Python: [[make_blank(width, style)]] * count (the same list is
 		// shared between the yielded lines).
-		blank := []rich.Segment{MakeBlank(width, style)}
-		result := make([][]rich.Segment, count)
+		blank := []richcore.Segment{MakeBlank(width, style)}
+		result := make([][]richcore.Segment, count)
 		for index := range result {
 			result[index] = blank
 		}
@@ -249,7 +251,7 @@ func AlignLines(
 		topBlankLines = verticalExcessSpace
 	}
 
-	var result [][]rich.Segment
+	var result [][]richcore.Segment
 	if topBlankLines != 0 {
 		result = append(result, blankLines(topBlankLines)...)
 	}
@@ -297,8 +299,8 @@ func AlignLines(
 
 // ApplyHatch replaces runs of spaces in segments with another character and
 // style. It mirrors textual._segment_tools.apply_hatch.
-func ApplyHatch(segments []rich.Segment, character string, hatchStyle rich.Style) []rich.Segment {
-	result := make([]rich.Segment, 0, len(segments))
+func ApplyHatch(segments []richcore.Segment, character string, hatchStyle richstyle.Style) []richcore.Segment {
+	result := make([]richcore.Segment, 0, len(segments))
 	for _, segment := range segments {
 		if !strings.Contains(segment.Text, " ") {
 			result = append(result, segment)
@@ -310,12 +312,12 @@ func ApplyHatch(segments []rich.Segment, character string, hatchStyle rich.Style
 				continue
 			}
 			if hatchIsSpace(token) {
-				result = append(result, rich.Segment{
+				result = append(result, richcore.Segment{
 					Text:  strings.Repeat(character, utf8.RuneCountInString(token)),
 					Style: &hatchStyle,
 				})
 			} else {
-				result = append(result, rich.Segment{Text: token, Style: style})
+				result = append(result, richcore.Segment{Text: token, Style: style})
 			}
 		}
 	}

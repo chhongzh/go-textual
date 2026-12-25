@@ -15,7 +15,14 @@ import (
 	"sort"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richconsole "github.com/chhongzh/go-rich/console"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
 )
 
 // roPythonPrelude stubs optional textual dependencies that are not installed
@@ -156,7 +163,7 @@ print(json.dumps(out))
 
 // roApplyStyles applies a style spec to Go styles. It is the counterpart of
 // apply_styles in roLayoutOracleScript.
-func roApplyStyles(t *testing.T, styles *Styles, spec roStyleSpec) {
+func roApplyStyles(t *testing.T, styles *txcss.Styles, spec roStyleSpec) {
 	t.Helper()
 	keys := make([]string, 0, len(spec))
 	for key := range spec {
@@ -193,7 +200,7 @@ func roApplyStyles(t *testing.T, styles *Styles, spec roStyleSpec) {
 			err = styles.SetPosition(roStyleString(value))
 		case "offset":
 			if items, ok := value.([]int); ok && len(items) == 2 {
-				err = styles.SetOffset(Offset{X: items[0], Y: items[1]})
+				err = styles.SetOffset(txgeom.Offset{X: items[0], Y: items[1]})
 			} else {
 				err = styles.SetOffset(value)
 			}
@@ -261,37 +268,37 @@ func roStyleSpacing(value any) any {
 	return value
 }
 
-func roStyleBorder(t *testing.T, value any) EdgeStyle {
+func roStyleBorder(t *testing.T, value any) txcsstypes.EdgeStyle {
 	t.Helper()
 	parts, ok := value.([]any)
 	if !ok || len(parts) != 2 {
 		t.Fatalf("roStyleBorder: expected [edge, color], got %#v", value)
 	}
-	edge := EdgeType(roStyleString(parts[0]))
-	var color Color
+	edge := txcsstypes.EdgeType(roStyleString(parts[0]))
+	var color txcolor.Color
 	if parts[1] != nil {
-		parsed, err := ParseColor(roStyleString(parts[1]))
+		parsed, err := txcolor.ParseColor(roStyleString(parts[1]))
 		if err != nil {
 			t.Fatalf("roStyleBorder: parse color %v: %v", parts[1], err)
 		}
 		color = parsed
 	}
-	return EdgeStyle{Edge: edge, Color: color}
+	return txcsstypes.EdgeStyle{Edge: edge, Color: color}
 }
 
 // roBuildLayoutWidget builds a fake widget for layout tests from a spec.
 func roBuildLayoutWidget(t *testing.T, spec roWidgetSpec) *ltWidget {
 	t.Helper()
-	base := NewStyles()
+	base := txcss.NewStyles()
 	roApplyStyles(t, base, spec.Styles)
-	widget := ltNewWidget(spec.Name, base, NewStyles())
+	widget := ltNewWidget(spec.Name, base, txcss.NewStyles())
 	if spec.ContentWidth != nil {
 		value := *spec.ContentWidth
-		widget.GetContentWidthFn = func(container, viewport Size) int { return value }
+		widget.GetContentWidthFn = func(container, viewport txgeom.Size) int { return value }
 	}
 	if spec.ContentHeight != nil {
 		value := *spec.ContentHeight
-		widget.GetContentHeightFn = func(container, viewport Size, width int) int { return value }
+		widget.GetContentHeightFn = func(container, viewport txgeom.Size, width int) int { return value }
 	}
 	return widget
 }
@@ -480,8 +487,8 @@ func TestRuntimeLayoutArrangeOracle(t *testing.T) {
 	for caseIndex, testCase := range cases {
 		t.Run(testCase.Name, func(t *testing.T) {
 			app := &ltApp{
-				Size:         Size{Width: testCase.Width, Height: testCase.Height},
-				ViewportSize: Size{Width: testCase.Width, Height: testCase.Height},
+				Size:         txgeom.Size{Width: testCase.Width, Height: testCase.Height},
+				ViewportSize: txgeom.Size{Width: testCase.Width, Height: testCase.Height},
 			}
 			screen := &ltScreen{layoutWidgets: map[any]map[any]struct{}{}}
 			parent := roBuildLayoutWidget(t, testCase.Parent)
@@ -499,7 +506,7 @@ func TestRuntimeLayoutArrangeOracle(t *testing.T) {
 			if err != nil {
 				t.Fatalf("GetLayout(%q): %v", testCase.Layout, err)
 			}
-			placements, err := layout.Arrange(parent, children, Size{Width: testCase.Width, Height: testCase.Height}, testCase.Greedy)
+			placements, err := layout.Arrange(parent, children, txgeom.Size{Width: testCase.Width, Height: testCase.Height}, testCase.Greedy)
 			if err != nil {
 				t.Fatalf("Arrange: %v", err)
 			}
@@ -735,9 +742,9 @@ func roStylesCacheCases() []roStylesCacheCase {
 	}
 }
 
-func roParseColorOrFail(t *testing.T, text string) Color {
+func roParseColorOrFail(t *testing.T, text string) txcolor.Color {
 	t.Helper()
-	color, err := ParseColor(text)
+	color, err := txcolor.ParseColor(text)
 	if err != nil {
 		t.Fatalf("ParseColor(%q): %v", text, err)
 	}
@@ -761,7 +768,7 @@ func roBorderLabelFromSpec(t *testing.T, spec *roBorderLabelSpec) *BorderLabelIn
 	}
 }
 
-func roStripSegments(strips []*Strip) [][]roStyleSegment {
+func roStripSegments(strips []*txrender.Strip) [][]roStyleSegment {
 	result := make([][]roStyleSegment, len(strips))
 	for lineIndex, strip := range strips {
 		segments := make([]roStyleSegment, 0, len(strip.Segments))
@@ -781,36 +788,36 @@ func TestRuntimeStylesCacheRenderOracle(t *testing.T) {
 	}
 	for caseIndex, testCase := range cases {
 		t.Run(testCase.Name, func(t *testing.T) {
-			base := NewStyles()
+			base := txcss.NewStyles()
 			roApplyStyles(t, base, testCase.Styles)
-			renderStyles := NewRenderStyles(nil, base, NewStyles())
+			renderStyles := txcss.NewRenderStyles(nil, base, txcss.NewStyles())
 
-			contentBold, err := rich.ParseStyle("bold")
+			contentBold, err := richstyle.ParseStyle("bold")
 			if err != nil {
 				t.Fatalf("ParseStyle bold: %v", err)
 			}
-			renderContentLine := func(y int) *Strip {
+			renderContentLine := func(y int) *txrender.Strip {
 				if y >= 0 && y < len(testCase.ContentLines) {
-					style := rich.Style{}
+					style := richstyle.Style{}
 					if testCase.ContentBold {
 						style = contentBold
 					}
-					return NewStrip([]rich.Segment{{Text: testCase.ContentLines[y], Style: &style}})
+					return txrender.NewStrip([]richcore.Segment{{Text: testCase.ContentLines[y], Style: &style}})
 				}
-				return NewStrip(nil)
+				return txrender.NewStrip(nil)
 			}
 
 			options := []StylesCacheRenderOption{}
 			if testCase.ContentSize != nil {
-				options = append(options, WithStylesCacheContentSize(Size{Width: testCase.ContentSize[0], Height: testCase.ContentSize[1]}))
+				options = append(options, WithStylesCacheContentSize(txgeom.Size{Width: testCase.ContentSize[0], Height: testCase.ContentSize[1]}))
 			}
 			if testCase.Padding != nil {
 				p := testCase.Padding
-				options = append(options, WithStylesCachePadding(Spacing{Top: p[0], Right: p[1], Bottom: p[2], Left: p[3]}))
+				options = append(options, WithStylesCachePadding(txgeom.Spacing{Top: p[0], Right: p[1], Bottom: p[2], Left: p[3]}))
 			}
 			if testCase.Crop != nil {
 				c := testCase.Crop
-				options = append(options, WithStylesCacheCrop(Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}))
+				options = append(options, WithStylesCacheCrop(txgeom.Region{X: c[0], Y: c[1], Width: c[2], Height: c[3]}))
 			}
 			if testCase.Opacity != nil {
 				options = append(options, WithStylesCacheOpacity(*testCase.Opacity))
@@ -819,7 +826,7 @@ func TestRuntimeStylesCacheRenderOracle(t *testing.T) {
 			cache := NewStylesCache()
 			strips, err := cache.Render(
 				renderStyles,
-				Size{Width: testCase.Width, Height: testCase.Height},
+				txgeom.Size{Width: testCase.Width, Height: testCase.Height},
 				roParseColorOrFail(t, testCase.BaseBackground),
 				roParseColorOrFail(t, testCase.Background),
 				renderContentLine,
@@ -893,7 +900,7 @@ func (w *roTextWidget) Init(owner any, options ...WidgetOption) {
 }
 
 func (w *roTextWidget) Render() any {
-	return rich.NewText(w.text)
+	return richcore.NewText(w.text)
 }
 
 type roVerticalWidget struct {
@@ -1017,15 +1024,15 @@ type roAppResult struct {
 	MountCount int          `json:"mount_count,omitempty"`
 }
 
-func roRegionArray(region Region) [4]int {
+func roRegionArray(region txgeom.Region) [4]int {
 	return [4]int{region.X, region.Y, region.Width, region.Height}
 }
 
-func roSizeArray(size Size) [2]int {
+func roSizeArray(size txgeom.Size) [2]int {
 	return [2]int{size.Width, size.Height}
 }
 
-func roSpacingArray(spacing Spacing) [4]int {
+func roSpacingArray(spacing txgeom.Spacing) [4]int {
 	return [4]int{spacing.Top, spacing.Right, spacing.Bottom, spacing.Left}
 }
 
@@ -1039,26 +1046,26 @@ func roWidgetDisplayName(widget any) string {
 	return fmt.Sprintf("%T", widget)
 }
 
-func roStyledExportText(compositor *Compositor, app *App, size Size) (string, error) {
+func roStyledExportText(compositor *Compositor, app *App, size txgeom.Size) (string, error) {
 	update, err := compositor.RenderUpdate(true, app.BackgroundScreens(), false)
 	if err != nil {
 		return "", err
 	}
-	console := rich.NewConsole(
-		rich.WithWidth(size.Width),
-		rich.WithHeight(size.Height),
-		rich.WithFile(&bytes.Buffer{}),
-		rich.WithForceTerminal(true),
-		rich.WithColorSystem("truecolor"),
-		rich.WithRecord(true),
-		rich.WithLegacyWindows(false),
-		rich.WithSafeBox(false),
+	console := richconsole.NewConsole(
+		richconsole.WithWidth(size.Width),
+		richconsole.WithHeight(size.Height),
+		richconsole.WithFile(&bytes.Buffer{}),
+		richconsole.WithForceTerminal(true),
+		richconsole.WithColorSystem("truecolor"),
+		richconsole.WithRecord(true),
+		richconsole.WithLegacyWindows(false),
+		richconsole.WithSafeBox(false),
 	)
 	console.Print(update)
-	return console.ExportText(rich.WithExportTextClear(true), rich.WithExportTextStyles(true)), nil
+	return console.ExportText(richconsole.WithExportTextClear(true), richconsole.WithExportTextStyles(true)), nil
 }
 
-func roRunAppScenario(t *testing.T, scope string, size Size) roAppResult {
+func roRunAppScenario(t *testing.T, scope string, size txgeom.Size) roAppResult {
 	t.Helper()
 	app := &roScenarioApp{scope: scope}
 	app.Init(app, WithAppCSS(roAppCSS(scope)))
@@ -1322,7 +1329,7 @@ func TestRuntimeAppHeadlessOracle(t *testing.T) {
 		{"nested-containers", "nested"},
 		{"counter-compose-css-mount-keys", "counter"},
 	}
-	size := Size{Width: 40, Height: 12}
+	size := txgeom.Size{Width: 40, Height: 12}
 	for _, scenario := range scenarios {
 		t.Run(scenario.name, func(t *testing.T) {
 			want := oracleCall[roAppResult](t, roAppOracleScript, map[string]any{

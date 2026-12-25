@@ -8,7 +8,7 @@ package textual
 // button which closes it.
 
 import (
-	rich "github.com/chhongzh/go-rich"
+	richmarkdown "github.com/chhongzh/go-rich/markdown"
 )
 
 // WelcomeMarkdown is the Markdown text displayed by Welcome (Python's
@@ -92,8 +92,8 @@ func NewWelcome(options ...any) *Welcome {
 // Welcome.compose).
 func (w *Welcome) Compose() []any {
 	// Python: Container(Static(Markdown(WELCOME_MD), id="text"), id="md")
-	// where Markdown is rich.markdown.Markdown (a Rich renderable).
-	markdown := rich.NewMarkdown(WelcomeMarkdown)
+	// where Markdown is richmarkdown.Markdown (a Rich renderable).
+	markdown := richmarkdown.NewMarkdown(WelcomeMarkdown)
 	text := NewStatic(markdown, WithID("text"))
 	container := NewContainer(WithID("md"), WithChildren(text))
 	button := NewButton("OK", WithID("close"), WithButtonVariant("success"))

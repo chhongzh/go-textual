@@ -7,7 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	rich "github.com/chhongzh/go-rich"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
 	txbinding "github.com/chhongzh/go-textualize/binding"
 	txreactive "github.com/chhongzh/go-textualize/reactive"
 )
@@ -659,17 +660,17 @@ func (d *DirectoryTree) reloadNode(node *TreeNode) {
 
 // ProcessLabel processes a string or Text into a label (Python's
 // DirectoryTree.process_label). Strings are treated as plain text, not markup.
-func (d *DirectoryTree) ProcessLabel(label any) *rich.Text {
-	var textLabel *rich.Text
+func (d *DirectoryTree) ProcessLabel(label any) *richcore.Text {
+	var textLabel *richcore.Text
 	switch value := label.(type) {
 	case string:
-		textLabel = rich.NewText(value)
-	case *rich.Text:
+		textLabel = richcore.NewText(value)
+	case *richcore.Text:
 		if value == nil {
 			panic("label must be a str or Text, not None")
 		}
 		textLabel = value
-	case rich.Text:
+	case richcore.Text:
 		textLabel = &value
 	default:
 		panic("label must be a str or Text, not " + reflect.TypeOf(label).String())
@@ -679,9 +680,9 @@ func (d *DirectoryTree) ProcessLabel(label any) *rich.Text {
 
 // RenderLabel renders a label for the given node (Python's
 // DirectoryTree.render_label).
-func (d *DirectoryTree) RenderLabel(node *TreeNode, baseStyle, style rich.Style) *rich.Text {
+func (d *DirectoryTree) RenderLabel(node *TreeNode, baseStyle, style richstyle.Style) *richcore.Text {
 	if node == nil {
-		return rich.NewText("")
+		return richcore.NewText("")
 	}
 	nodeLabel := node.label.Copy()
 	nodeLabel.Stylize(style)
@@ -712,8 +713,8 @@ func (d *DirectoryTree) RenderLabel(node *TreeNode, baseStyle, style rich.Style)
 		nodeLabel.StylizeBefore(d.GetComponentRichStylePartial(DirectoryTreeHiddenComponent))
 	}
 
-	return rich.TextAssemble([]any{
-		rich.TextPart{Text: prefix, Style: prefixStyle},
+	return richcore.TextAssemble([]any{
+		richcore.TextPart{Text: prefix, Style: prefixStyle},
 		nodeLabel,
 	})
 }

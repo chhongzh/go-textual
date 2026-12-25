@@ -25,7 +25,15 @@ import (
 	"strings"
 	"testing"
 
-	rich "github.com/chhongzh/go-rich"
+	richcolor "github.com/chhongzh/go-rich/color"
+	richcore "github.com/chhongzh/go-rich/core"
+	richstyle "github.com/chhongzh/go-rich/style"
+	txcolor "github.com/chhongzh/go-textualize/color"
+	txcss "github.com/chhongzh/go-textualize/css"
+	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txrender "github.com/chhongzh/go-textualize/render"
+	txselection "github.com/chhongzh/go-textualize/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -131,16 +139,16 @@ func TestRenderCoreOracleLayoutResolve(t *testing.T) {
 		t.Fatalf("oracle returned %d results, want %d", len(result), len(cases))
 	}
 	for index, c := range cases {
-		edges := make([]LayoutEdge, len(c.Edges))
+		edges := make([]txcss.LayoutEdge, len(c.Edges))
 		for edgeIndex, edge := range c.Edges {
 			var size *int
 			if edge.Size != nil {
 				value := *edge.Size
 				size = &value
 			}
-			edges[edgeIndex] = LayoutEdge{Size: size, Fraction: edge.Fraction, MinSize: edge.MinSize}
+			edges[edgeIndex] = txcss.LayoutEdge{Size: size, Fraction: edge.Fraction, MinSize: edge.MinSize}
 		}
-		got := LayoutResolve(c.Total, edges)
+		got := txcss.LayoutResolve(c.Total, edges)
 		if len(got) == 0 && len(result[index]) == 0 {
 			continue
 		}
@@ -267,15 +275,15 @@ func TestRenderCoreOracleSelection(t *testing.T) {
 		t.Fatalf("oracle returned %d results, want %d", len(result), len(cases))
 	}
 
-	toOffset := func(value *[2]int) *Offset {
+	toOffset := func(value *[2]int) *txgeom.Offset {
 		if value == nil {
 			return nil
 		}
-		return &Offset{X: value[0], Y: value[1]}
+		return &txgeom.Offset{X: value[0], Y: value[1]}
 	}
 
 	for index, c := range cases {
-		selection := Selection{Start: toOffset(c.Start), End: toOffset(c.End)}
+		selection := txselection.Selection{Start: toOffset(c.Start), End: toOffset(c.End)}
 		want := result[index]
 		// Python raises IndexError when the selection starts on the line just
 		// past the end of the text; Go returns an empty string instead, so
@@ -310,9 +318,9 @@ func TestRenderCoreOracleSelection(t *testing.T) {
 			}
 		}
 		if c.Offsets != nil {
-			first := Offset{X: c.Offsets[0][0], Y: c.Offsets[0][1]}
-			second := Offset{X: c.Offsets[1][0], Y: c.Offsets[1][1]}
-			ordered := SelectionFromOffsets(first, second)
+			first := txgeom.Offset{X: c.Offsets[0][0], Y: c.Offsets[0][1]}
+			second := txgeom.Offset{X: c.Offsets[1][0], Y: c.Offsets[1][1]}
+			ordered := txselection.SelectionFromOffsets(first, second)
 			gotPair := []any{nil, nil}
 			if ordered.Start != nil {
 				gotPair[0] = []int{ordered.Start.X, ordered.Start.Y}
@@ -419,7 +427,7 @@ for op in data:
 print(json.dumps(out))
 `
 
-func rcStyleColorHex(color *Color) string {
+func rcStyleColorHex(color *txcolor.Color) string {
 	if color == nil {
 		return "-"
 	}
@@ -451,9 +459,9 @@ func rcMetaKey(meta map[string]any) string {
 	for _, key := range keys {
 		value := meta[key]
 		switch typed := value.(type) {
-		case Offset:
+		case txgeom.Offset:
 			value = fmt.Sprintf("%d,%d", typed.X, typed.Y)
-		case *Offset:
+		case *txgeom.Offset:
 			if typed != nil {
 				value = fmt.Sprintf("%d,%d", typed.X, typed.Y)
 			}
@@ -701,7 +709,7 @@ func TestRenderCoreOracleStyleConversion(t *testing.T) {
 				}
 				return rcStyleKey(CombineStyles(styles)), nil
 			case "from_rich":
-				richStyle, err := rich.ParseStyle(op["text"].(string))
+				richStyle, err := richstyle.ParseStyle(op["text"].(string))
 				if err != nil {
 					return "", err
 				}
@@ -1197,9 +1205,9 @@ func TestRenderCoreOracleContentRenderStrips(t *testing.T) {
 		}
 		options := RenderOptions{GetStyle: contentDefaultGetStyle, Rules: contentOracleRules(c.Rules)}
 		if c.Selection != nil {
-			start := Offset{X: c.Selection[0][0], Y: c.Selection[0][1]}
-			end := Offset{X: c.Selection[1][0], Y: c.Selection[1][1]}
-			options.Selection = &Selection{Start: &start, End: &end}
+			start := txgeom.Offset{X: c.Selection[0][0], Y: c.Selection[0][1]}
+			end := txgeom.Offset{X: c.Selection[1][0], Y: c.Selection[1][1]}
+			options.Selection = &txselection.Selection{Start: &start, End: &end}
 		}
 		if c.SelectionStyle != "" {
 			selectionStyle := contentTestStyle(t, c.SelectionStyle)
@@ -1282,8 +1290,8 @@ func TestRenderCoreOracleBoxDrawing(t *testing.T) {
 		Combined [][]int           `json:"combined"`
 	}](t, rcBoxDrawingScript, map[string]any{"quads": quads, "pairs": pairs})
 
-	if len(BoxCharacters) != len(result.Chars) {
-		t.Errorf("len(BoxCharacters) = %d, want %d", len(BoxCharacters), len(result.Chars))
+	if len(txrender.BoxCharacters) != len(result.Chars) {
+		t.Errorf("len(BoxCharacters) = %d, want %d", len(txrender.BoxCharacters), len(result.Chars))
 	}
 	for _, quad := range quads {
 		key := fmt.Sprintf("%d,%d,%d,%d", quad[0], quad[1], quad[2], quad[3])
@@ -1291,7 +1299,7 @@ func TestRenderCoreOracleBoxDrawing(t *testing.T) {
 		if !ok {
 			t.Fatalf("oracle missing quad %s", key)
 		}
-		got, present := BoxCharacters[Quad(quad)]
+		got, present := txrender.BoxCharacters[txrender.Quad(quad)]
 		if !present {
 			t.Errorf("BoxCharacters missing quad %s", key)
 			continue
@@ -1301,7 +1309,7 @@ func TestRenderCoreOracleBoxDrawing(t *testing.T) {
 		}
 	}
 	for index, pair := range pairs {
-		got := CombineQuads(Quad(pair[0]), Quad(pair[1]))
+		got := txrender.CombineQuads(txrender.Quad(pair[0]), txrender.Quad(pair[1]))
 		want := result.Combined[index]
 		if got[0] != want[0] || got[1] != want[1] || got[2] != want[2] || got[3] != want[3] {
 			t.Errorf("CombineQuads(%v, %v) = %v, want %v", pair[0], pair[1], got, want)
@@ -1502,40 +1510,40 @@ func rcStripSpecPtr(spec rcStripSpec) *rcStripSpec {
 	return &spec
 }
 
-func rcOracleParseOptionalStyle(t *testing.T, definition *string) *rich.Style {
+func rcOracleParseOptionalStyle(t *testing.T, definition *string) *richstyle.Style {
 	t.Helper()
 	if definition == nil {
 		return nil
 	}
-	style, err := rich.ParseStyle(*definition)
+	style, err := richstyle.ParseStyle(*definition)
 	if err != nil {
 		t.Fatalf("parse style %q: %v", *definition, err)
 	}
 	return &style
 }
 
-func rcOracleMakeStrip(t *testing.T, spec *rcStripSpec) *Strip {
+func rcOracleMakeStrip(t *testing.T, spec *rcStripSpec) *txrender.Strip {
 	t.Helper()
 	if spec == nil {
 		return nil
 	}
-	segments := make([]rich.Segment, len(spec.Segments))
+	segments := make([]richcore.Segment, len(spec.Segments))
 	for index, segmentSpec := range spec.Segments {
 		style := rcOracleParseOptionalStyle(t, segmentSpec.Style)
 		if len(segmentSpec.Meta) > 0 && style != nil {
-			metaStyle := rich.StyleFromMeta(segmentSpec.Meta)
+			metaStyle := richstyle.StyleFromMeta(segmentSpec.Meta)
 			combined := style.Add(&metaStyle)
 			style = &combined
 		}
-		segments[index] = rich.Segment{Text: segmentSpec.Text, Style: style}
+		segments[index] = richcore.Segment{Text: segmentSpec.Text, Style: style}
 	}
 	if spec.CellLength != nil {
-		return NewStrip(segments, *spec.CellLength)
+		return txrender.NewStrip(segments, *spec.CellLength)
 	}
-	return NewStrip(segments)
+	return txrender.NewStrip(segments)
 }
 
-func rcStripKey(strip *Strip) string {
+func rcStripKey(strip *txrender.Strip) string {
 	if strip == nil {
 		return "<nil>"
 	}
@@ -1552,7 +1560,7 @@ func rcStripKey(strip *Strip) string {
 	return fmt.Sprintf("%s|%d|%d|%d|%s", strip.Text(), strip.CellLength(), strip.CellCount(), strip.Len(), strings.Join(segments, ";"))
 }
 
-func rcStripListKey(strips []*Strip) string {
+func rcStripListKey(strips []*txrender.Strip) string {
 	keys := make([]string, len(strips))
 	for index, strip := range strips {
 		keys[index] = rcStripKey(strip)
@@ -1560,7 +1568,7 @@ func rcStripListKey(strips []*Strip) string {
 	return strings.Join(keys, "||")
 }
 
-func rcStripLinkID(strip *Strip) string {
+func rcStripLinkID(strip *txrender.Strip) string {
 	for _, segment := range strip.Segments {
 		if segment.Style != nil {
 			if linkID := segment.Style.LinkID(); linkID != "" {
@@ -1775,38 +1783,38 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 			case "blank":
 				style := rcOracleParseOptionalStyle(t, makeOptionalStyle(op["style"]))
 				if style != nil {
-					return rcStripKey(BlankStrip(op["cell_length"].(int), *style)), nil
+					return rcStripKey(txrender.BlankStrip(op["cell_length"].(int), *style)), nil
 				}
-				return rcStripKey(BlankStrip(op["cell_length"].(int))), nil
+				return rcStripKey(txrender.BlankStrip(op["cell_length"].(int))), nil
 			case "from_lines":
 				rawLines := op["lines"].([][]rcStripSegmentSpec)
-				lines := make([][]rich.Segment, len(rawLines))
+				lines := make([][]richcore.Segment, len(rawLines))
 				for lineIndex, rawLine := range rawLines {
-					segments := make([]rich.Segment, len(rawLine))
+					segments := make([]richcore.Segment, len(rawLine))
 					for segmentIndex, segmentSpec := range rawLine {
 						style := rcOracleParseOptionalStyle(t, segmentSpec.Style)
-						segments[segmentIndex] = rich.Segment{Text: segmentSpec.Text, Style: style}
+						segments[segmentIndex] = richcore.Segment{Text: segmentSpec.Text, Style: style}
 					}
 					lines[lineIndex] = segments
 				}
 				if cellLength, ok := op["cell_length"].(int); ok {
-					return rcStripListKey(StripsFromLines(lines, cellLength)), nil
+					return rcStripListKey(txrender.StripsFromLines(lines, cellLength)), nil
 				}
-				return rcStripListKey(StripsFromLines(lines)), nil
+				return rcStripListKey(txrender.StripsFromLines(lines)), nil
 			case "join":
 				rawStrips := op["strips"].([]*rcStripSpec)
-				strips := make([]*Strip, len(rawStrips))
+				strips := make([]*txrender.Strip, len(rawStrips))
 				for stripIndex, raw := range rawStrips {
 					strips[stripIndex] = rcOracleMakeStrip(t, raw)
 				}
-				return rcStripKey(JoinStrips(strips)), nil
+				return rcStripKey(txrender.JoinStrips(strips)), nil
 			case "align":
 				rawStrips := op["strips"].([]*rcStripSpec)
-				strips := make([]*Strip, len(rawStrips))
+				strips := make([]*txrender.Strip, len(rawStrips))
 				for stripIndex, raw := range rawStrips {
 					strips[stripIndex] = rcOracleMakeStrip(t, raw)
 				}
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
@@ -1820,7 +1828,7 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 				}
 				horizontal, _ := op["horizontal"].(string)
 				vertical, _ := op["vertical"].(string)
-				return rcStripListKey(AlignStrips(strips, style, op["width"].(int), height, AlignHorizontal(horizontal), AlignVertical(vertical))), nil
+				return rcStripListKey(txrender.AlignStrips(strips, style, op["width"].(int), height, txcsstypes.AlignHorizontal(horizontal), txcsstypes.AlignVertical(vertical))), nil
 			}
 			specPtr := makeSpecPtr(op["strip"])
 			strip := rcOracleMakeStrip(t, specPtr)
@@ -1869,7 +1877,7 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 			case "discard_meta":
 				return rcStripKey(strip.DiscardMeta()), nil
 			case "apply_style":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
@@ -1877,25 +1885,25 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 			case "apply_meta":
 				return rcStripKey(strip.ApplyMeta(op["meta"].(map[string]any))), nil
 			case "style_links":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
 				return rcStripKey(strip.StyleLinks(rcStripLinkID(strip), style)), nil
 			case "apply_link_style":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
 				return rcStripKey(strip.ApplyLinkStyle(style)), nil
 			case "crop_pad":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
 				return rcStripKey(strip.CropPad(op["cell_length"].(int), op["left"].(int), op["right"].(int), style)), nil
 			case "text_align":
-				return rcStripKey(strip.TextAlign(op["width"].(int), AlignHorizontal(op["align"].(string)))), nil
+				return rcStripKey(strip.TextAlign(op["width"].(int), txcsstypes.AlignHorizontal(op["align"].(string)))), nil
 			case "apply_offsets":
 				return rcStripKey(strip.ApplyOffsets(op["x"].(int), op["y"].(int))), nil
 			case "index_to_cell_position":
@@ -1925,19 +1933,19 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 				}
 				return "F", nil
 			case "render_ansi":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
-				return StripRenderAnsi(style, rich.ColorSystem(op["color_system"].(int))), nil
+				return txrender.StripRenderAnsi(style, richcolor.ColorSystem(op["color_system"].(int))), nil
 			case "render_style":
-				style, err := rich.ParseStyle(op["style"].(string))
+				style, err := richstyle.ParseStyle(op["style"].(string))
 				if err != nil {
 					return "", err
 				}
-				return rcNormalizeLinkID(StripRenderStyle(style, op["text"].(string), rich.ColorSystem(op["color_system"].(int)))), nil
+				return rcNormalizeLinkID(txrender.StripRenderStyle(style, op["text"].(string), richcolor.ColorSystem(op["color_system"].(int)))), nil
 			case "apply_filter":
-				var filter LineFilterApplier
+				var filter txrender.LineFilterApplier
 				switch op["filter"].(string) {
 				case "monochrome":
 					filter = NewMonochrome()
@@ -1946,7 +1954,7 @@ func TestRenderCoreOracleStripOperations(t *testing.T) {
 				case "dim":
 					filter = NewDimFilter()
 				}
-				background, err := ParseColor(op["background"].(string))
+				background, err := txcolor.ParseColor(op["background"].(string))
 				if err != nil {
 					return "", err
 				}
