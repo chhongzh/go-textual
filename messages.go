@@ -156,12 +156,3 @@ func NewScrollToRegion(region txgeom.Region) *ScrollToRegion {
 	InitMessage(message)
 	return message
 }
-
-func init() {
-	RegisterMessageMeta((*Prune)(nil), MessageMeta{Bubble: false, Verbose: true})
-	RegisterMessageMeta((*ExitApp)(nil), MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta((*Update)(nil), MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta((*LayoutMessage)(nil), MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta((*UpdateScroll)(nil), MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta((*ScrollToRegion)(nil), MessageMeta{Bubble: false})
-}

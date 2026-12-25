@@ -177,16 +177,6 @@ func init() {
 		CanFocusChildren: &canFocusChildren,
 		AllowMaximize:    &allowMaximize,
 	})
-	RegisterMessageMeta((*ListViewHighlighted)(nil), MessageMeta{
-		Bubble:             true,
-		AllowSelectorMatch: []string{"item"},
-		HandlerName:        "on_list_view_highlighted",
-	})
-	RegisterMessageMeta((*ListViewSelected)(nil), MessageMeta{
-		Bubble:             true,
-		AllowSelectorMatch: []string{"item"},
-		HandlerName:        "on_list_view_selected",
-	})
 }
 
 // ---------------------------------------------------------------------------

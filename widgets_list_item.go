@@ -22,10 +22,6 @@ func init() {
 	RegisterWidgetClass(&ListItem{}, WidgetClassConfig{
 		CanFocus: &canFocus,
 	})
-	RegisterMessageMeta(&ListItemChildClicked{}, MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_list_item__child_clicked",
-	})
 }
 
 // ListItemChildClicked is a message a ListItem posts when it is clicked,

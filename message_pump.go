@@ -2297,7 +2297,7 @@ func registerInternalMessageMeta(message MessageItem, meta MessageMeta) {
 		return
 	}
 	messageMetaMu.Lock()
-	messageMetaTable[messageType] = meta
+	messageMetaTable[messageTypeKey(messageType)] = meta
 	messageMetaMu.Unlock()
 }
 

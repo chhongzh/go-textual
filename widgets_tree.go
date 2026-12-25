@@ -295,11 +295,6 @@ func init() {
 	// Class-level message metadata (Python's Message.__init_subclass__ for
 	// the nested classes Tree.NodeCollapsed, Tree.NodeExpanded,
 	// Tree.NodeHighlighted and Tree.NodeSelected).
-	RegisterMessageMeta(&TreeNodeCollapsed{}, MessageMeta{Bubble: true, HandlerName: "on_tree_node_collapsed"})
-	RegisterMessageMeta(&TreeNodeExpanded{}, MessageMeta{Bubble: true, HandlerName: "on_tree_node_expanded"})
-	RegisterMessageMeta(&TreeNodeHighlighted{}, MessageMeta{Bubble: true, HandlerName: "on_tree_node_highlighted"})
-	RegisterMessageMeta(&TreeNodeSelected{}, MessageMeta{Bubble: true, HandlerName: "on_tree_node_selected"})
-
 	css := TreeDefaultCSS
 	canFocus := true
 	allowSelect := false

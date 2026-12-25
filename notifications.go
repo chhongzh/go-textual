@@ -215,10 +215,6 @@ func (m *Notify) Repr() string {
 // Compile-time check that Notify implements MessageItem.
 var _ MessageItem = (*Notify)(nil)
 
-func init() {
-	RegisterMessageMeta(&Notify{}, MessageMeta{Bubble: false, HandlerName: "on_notify"})
-}
-
 // Notifications is a collection of notifications managed by an App (Python's
 // Notifications). Entries are keyed by Notification.Identity and preserve
 // insertion order; expired entries are removed whenever the collection is

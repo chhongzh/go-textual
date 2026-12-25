@@ -350,18 +350,6 @@ func init() {
 		CanFocus:         &canFocus,
 		AllowSelect:      &allowSelect,
 	})
-	RegisterMessageMeta((*SelectionListSelectionHighlighted)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_selection_list_selection_highlighted",
-	})
-	RegisterMessageMeta((*SelectionListSelectionToggled)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_selection_list_selection_toggled",
-	})
-	RegisterMessageMeta((*SelectionListSelectedChanged)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_selection_list_selected_changed",
-	})
 }
 
 // NewSelectionList creates a SelectionList.

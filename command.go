@@ -2161,12 +2161,6 @@ func NewCommandPaletteOptionHighlighted(highlightedEvent MessageItem) *CommandPa
 	return message
 }
 
-func init() {
-	RegisterMessageMeta(&CommandPaletteOpened{}, MessageMeta{Bubble: true})
-	RegisterMessageMeta(&CommandPaletteClosed{}, MessageMeta{Bubble: true})
-	RegisterMessageMeta(&CommandPaletteOptionHighlighted{}, MessageMeta{Bubble: true})
-}
-
 // ---------------------------------------------------------------------------
 // CommandPalette constants and CSS
 // ---------------------------------------------------------------------------

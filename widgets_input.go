@@ -225,18 +225,6 @@ func init() {
 		Bindings:         inputBindings(),
 		ComponentClasses: inputComponentClasses(),
 	})
-	RegisterMessageMeta((*InputChanged)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_input_changed",
-	})
-	RegisterMessageMeta((*InputSubmitted)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_input_submitted",
-	})
-	RegisterMessageMeta((*InputBlurred)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_input_blurred",
-	})
 }
 
 // ---------------------------------------------------------------------------

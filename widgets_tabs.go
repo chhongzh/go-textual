@@ -574,17 +574,6 @@ func (m *TabsCleared) Control() any {
 	return m.Tabs
 }
 
-func init() {
-	RegisterMessageMeta((*TabsTabMessage)(nil), MessageMeta{Bubble: true, AllowSelectorMatch: []string{"tab"}})
-	RegisterMessageMeta((*TabsTabActivated)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabsTabDisabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabsTabEnabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabsTabHidden)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabsTabShown)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabsCleared)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*UnderlineClicked)(nil), MessageMeta{Bubble: true})
-}
-
 // ---------------------------------------------------------------------------
 // Tabs errors and types
 // ---------------------------------------------------------------------------

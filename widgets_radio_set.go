@@ -135,10 +135,6 @@ func init() {
 		AllowSelect:      controlsBoolPtr(false),
 		AllowMaximize:    controlsBoolPtr(true),
 	})
-	RegisterMessageMeta((*RadioSetChanged)(nil), MessageMeta{
-		Bubble:             true,
-		AllowSelectorMatch: []string{"pressed"},
-	})
 }
 
 // NewRadioSet creates a RadioSet (Python's RadioSet(*buttons, name=None,

@@ -149,20 +149,6 @@ func (m *ScrollTo) Repr() string {
 // String returns the Python rich repr of the message.
 func (m *ScrollTo) String() string { return m.Repr() }
 
-func init() {
-	// Class metadata for the scrollbar messages (Python:
-	// ScrollMessage(Message, bubble=False), ScrollUp(ScrollMessage,
-	// verbose=True), ...). Note that Python's __init_subclass__ resets bubble to
-	// its default (True) on subclasses that do not pass bubble=False, so the
-	// subclasses bubble.
-	RegisterMessageMeta(&ScrollMessage{}, MessageMeta{Bubble: false})
-	RegisterMessageMeta(&ScrollUp{}, MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta(&ScrollDown{}, MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta(&ScrollLeft{}, MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta(&ScrollRight{}, MessageMeta{Bubble: true, Verbose: true})
-	RegisterMessageMeta(&ScrollTo{}, MessageMeta{Bubble: true, Verbose: true})
-}
-
 // ---------------------------------------------------------------------------
 // ScrollBarRender
 // ---------------------------------------------------------------------------

@@ -47,11 +47,6 @@ func init() {
 		AllowSelect: &allowSelect,
 	})
 	RegisterDOMNodeClass(&Tab{}, DOMNodeClassConfig{DefaultCSS: &css})
-	RegisterMessageMeta((*TabMessage)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabClicked)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabDisabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabEnabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabRelabelled)(nil), MessageMeta{Bubble: true})
 }
 
 // ---------------------------------------------------------------------------

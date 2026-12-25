@@ -32,11 +32,6 @@ func init() {
 		DefaultCSS:    &css,
 		AllowMaximize: &allowMaximize,
 	})
-	RegisterMessageMeta((*TabbedContentTabActivated)(nil), MessageMeta{
-		Bubble:             true,
-		AllowSelectorMatch: []string{"pane"},
-	})
-	RegisterMessageMeta((*TabbedContentCleared)(nil), MessageMeta{Bubble: true})
 }
 
 // ---------------------------------------------------------------------------

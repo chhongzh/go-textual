@@ -359,17 +359,6 @@ func NewWorkerStateChanged(worker *Worker, state WorkerState) *WorkerStateChange
 	return message
 }
 
-func init() {
-	// Class-level metadata of Python's Worker.StateChanged: namespace "worker",
-	// bubble=False. The explicit handler name avoids deriving
-	// "on_worker_worker_state_changed" from the namespace and the Go type name.
-	RegisterMessageMeta(&WorkerStateChanged{}, MessageMeta{
-		Bubble:      false,
-		Namespace:   "worker",
-		HandlerName: "on_worker_state_changed",
-	})
-}
-
 // ---------------------------------------------------------------------------
 // Worker options
 // ---------------------------------------------------------------------------

@@ -16,10 +16,6 @@ const tabPaneDefaultCSS = `
 func init() {
 	css := tabPaneDefaultCSS
 	RegisterWidgetClass(&TabPane{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterMessageMeta((*TabPaneMessage)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabPaneDisabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabPaneEnabled)(nil), MessageMeta{Bubble: true})
-	RegisterMessageMeta((*TabPaneFocused)(nil), MessageMeta{Bubble: true})
 }
 
 // ---------------------------------------------------------------------------

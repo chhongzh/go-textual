@@ -158,14 +158,6 @@ const DirectoryTreeDefaultCSS = `
     `
 
 func init() {
-	RegisterMessageMeta(&DirectoryTreeFileSelected{}, MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_directory_tree_file_selected",
-	})
-	RegisterMessageMeta(&DirectoryTreeDirectorySelected{}, MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_directory_tree_directory_selected",
-	})
 	css := DirectoryTreeDefaultCSS
 	RegisterWidgetClass(&DirectoryTree{}, WidgetClassConfig{
 		DefaultCSS:       &css,

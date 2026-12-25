@@ -34,13 +34,6 @@ func NewDriverSignalResume() *DriverSignalResume {
 	return event
 }
 
-func init() {
-	RegisterMessageMeta((*DriverSignalResume)(nil), MessageMeta{
-		Bubble:      true,
-		HandlerName: "on_signal_resume",
-	})
-}
-
 // DriverConfig holds the keyword arguments of the Driver constructor.
 type DriverConfig struct {
 	// Debug enables debug mode.

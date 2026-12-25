@@ -53,7 +53,7 @@ type MessageMeta struct {
 
 var (
 	messageMetaMu    sync.RWMutex
-	messageMetaTable = map[reflect.Type]MessageMeta{}
+	messageMetaTable = map[string]MessageMeta{}
 )
 
 // MessageTypeOf returns the canonical reflect.Type used to identify a message
@@ -85,11 +85,12 @@ func canonicalMessageType(messageType reflect.Type) reflect.Type {
 // in Python, the zero value of MessageMeta has Bubble false; use InitMessage
 // if you want the Python defaults plus selective overrides.
 func RegisterMessageMeta(messageType any, meta MessageMeta) {
-	key := MessageTypeOf(messageType)
-	if key == nil {
+	messageTypeValue := MessageTypeOf(messageType)
+	if messageTypeValue == nil {
 		return
 	}
-	meta.HandlerName = resolvedHandlerName(meta, messageTypeName(key))
+	key := messageTypeKey(messageTypeValue)
+	meta.HandlerName = resolvedHandlerName(meta, messageTypeName(messageTypeValue))
 	if meta.AllowSelectorMatch != nil {
 		meta.AllowSelectorMatch = append([]string(nil), meta.AllowSelectorMatch...)
 	}
@@ -116,9 +117,13 @@ func resolveMessageMeta(messageType reflect.Type) MessageMeta {
 	if messageType == nil {
 		return MessageMeta{HandlerName: "on_message"}
 	}
+	key := messageTypeKey(messageType)
 	messageMetaMu.RLock()
-	meta, ok := messageMetaTable[messageType]
+	meta, ok := messageMetaTable[key]
 	messageMetaMu.RUnlock()
+	if !ok {
+		meta, ok = builtinMessageMeta[key]
+	}
 	if !ok {
 		// Defaults match Message.__init_subclass__ with no arguments.
 		meta = MessageMeta{Bubble: true}
@@ -128,6 +133,27 @@ func resolveMessageMeta(messageType reflect.Type) MessageMeta {
 	}
 	meta.HandlerName = resolvedHandlerName(meta, messageTypeName(messageType))
 	return meta
+}
+
+// messageTypeKey returns a stable string key for a message type, combining
+// its package path and name. It is used instead of reflect.Type keys so the
+// metadata table never keeps message type descriptors alive.
+func messageTypeKey(messageType reflect.Type) string {
+	messageType = canonicalMessageType(messageType)
+	if messageType == nil {
+		return ""
+	}
+	base := messageType
+	if base.Kind() == reflect.Pointer {
+		base = base.Elem()
+	}
+	if name := base.Name(); name != "" {
+		if pkg := base.PkgPath(); pkg != "" {
+			return pkg + "." + name
+		}
+		return name
+	}
+	return base.String()
 }
 
 func messageTypeName(messageType reflect.Type) string {
