@@ -13,14 +13,14 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
-	txvalidation "github.com/chhongzh/go-textualize/validation"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
+	txvalidation "github.com/chhongzh/go-textual/validation"
 )
 
 // ---------------------------------------------------------------------------

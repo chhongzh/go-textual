@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"os"
 
-	textual "github.com/chhongzh/go-textualize"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	textual "github.com/chhongzh/go-textual"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 const sidebarText = `I must not fear.

@@ -10,11 +10,11 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,7 @@ package navigation
 import (
 	"reflect"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // widget_navigation.go is a faithful Go port of textual/_widget_navigation.py.

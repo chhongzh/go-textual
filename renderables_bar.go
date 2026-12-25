@@ -9,7 +9,7 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // Bar drawing characters (Python: Bar.HALF_BAR_LEFT, Bar.BAR, Bar.HALF_BAR_RIGHT).

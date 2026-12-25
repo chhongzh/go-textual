@@ -59,7 +59,7 @@ func AppErrorRenderable(err error) any {
 // -trimpath, where recorded source paths are relative and module roots cannot
 // be located from the file system.
 const (
-	appModulePath = "github.com/chhongzh/go-textualize"
+	appModulePath = "github.com/chhongzh/go-textual"
 	// richModuleSuffix identifies the go-rich module in build metadata; the
 	// full path is resolved from debug.ReadBuildInfo so it is not hardcoded.
 	richModuleSuffix = "/go-rich"

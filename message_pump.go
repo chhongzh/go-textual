@@ -12,8 +12,8 @@ import (
 	"time"
 	"unsafe"
 
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // message_pump.go is a Go port of textual/message_pump.py.

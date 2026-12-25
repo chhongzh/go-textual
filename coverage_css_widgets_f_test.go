@@ -4,11 +4,11 @@ import (
 	"math"
 	"testing"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // These tests cover the error and edge branches of css_styles_builder.go.

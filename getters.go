@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"reflect"
 
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // getters.go is a Go port of textual/getters.py.

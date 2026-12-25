@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ---------------------------------------------------------------------------

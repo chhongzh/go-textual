@@ -4,7 +4,7 @@ import (
 	richcolor "github.com/chhongzh/go-rich/color"
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // Tint applies a color on top of an existing renderable.

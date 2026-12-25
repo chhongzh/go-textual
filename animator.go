@@ -9,12 +9,12 @@ import (
 	"sync"
 	"unicode"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // animator.go is a faithful Go port of textual/_animator.py.

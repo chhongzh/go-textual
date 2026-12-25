@@ -10,14 +10,14 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txrender "github.com/chhongzh/go-textual/render"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_markdown_viewer.go is a faithful Go port of textual/widgets/_markdown_viewer.py

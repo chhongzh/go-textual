@@ -1,7 +1,7 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_list_item.go is a faithful Go port of textual/widgets/_list_item.py.

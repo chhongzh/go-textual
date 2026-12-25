@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

@@ -1,9 +1,9 @@
 package csstypes
 
 import (
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // This file is a faithful Go port of textual/css/types.py.

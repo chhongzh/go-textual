@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // drivers_linux_inline.go is a Go port of

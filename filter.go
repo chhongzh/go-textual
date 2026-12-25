@@ -4,8 +4,8 @@ import (
 	richcolor "github.com/chhongzh/go-rich/color"
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
 )
 
 // Filter is the interface implemented by line filters.

@@ -9,11 +9,11 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txrender "github.com/chhongzh/go-textual/render"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // IsVisual checks if the given object is a Visual or supports the Visual

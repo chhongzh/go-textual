@@ -6,9 +6,9 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

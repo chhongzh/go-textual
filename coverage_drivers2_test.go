@@ -14,7 +14,7 @@ import (
 	"time"
 	"unsafe"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 func TestCoverageDriversWindowsDriverLifecycle(t *testing.T) {

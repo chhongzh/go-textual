@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"sync"
 
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // await_complete.go is a Go port of textual/await_complete.py.

@@ -1,9 +1,9 @@
-# go-textualize
+# go-textual
 
 用 Go 重写 Python [textual](https://github.com/Textualize/textual)（上游版本见
 `ref/textual/pyproject.toml`，当前 8.2.8）。
 
-- Go module：`github.com/chhongzh/go-textualize`
+- Go module：`github.com/chhongzh/go-textual`
 - 根包：`package textual`（`C:\Users\chhongzh\Projects\go-textualize` 根目录）
 - 上游源码：`ref/textual/`（git submodule）；行为以 `ref/textual/src/textual/` 为唯一权威
 - Python 对照/验证依赖：`markdown-it-py`、`pygments`
@@ -16,7 +16,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/chhongzh/go-textualize/keys"
+	"github.com/chhongzh/go-textual/keys"
 )
 
 func main() {
@@ -46,13 +46,13 @@ go run ./examples/clock -test   # 无头模式打印首屏
 
 - 子包不得导入根包；依赖只能从上往下（见 PACKAGES.md 分层图）。
 - 根包与子包之间没有兼容 facade；需要 `keys`、`geometry`、`css` 等能力时直接
-  导入 `github.com/chhongzh/go-textualize/<pkg>`。
+  导入 `github.com/chhongzh/go-textual/<pkg>`。
 - Panic 与 error 使用 Go 原生 traceback 展示（`texterrors` + `go-rich/traceback`）：
   渲染 Go 栈帧、源码行与 `Unwrap` 错误链，不模拟 Python 异常、局部变量捕获等
   解释型语言概念。
 - 每个 Python 模块对应一个 Go 文件（如 `console.py` -> `console.go`，
   `widgets/_button.py` -> `widgets_button.go`）；拆出的包保持同样的文件划分。
-- 仅使用标准库 + 本地 `go-rich`（`replace ../go-rich`）。
+- 仅使用标准库 + `go-rich` 模块（`go.mod` 固定到 commit 的伪版本；本地开发通过上层 `go.work` 指向 `../go-rich`）。
 
 ## 约定
 

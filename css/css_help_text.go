@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
 )
 
 // This file is a faithful Go port of textual/css/_help_text.py.

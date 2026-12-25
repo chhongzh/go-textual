@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"strings"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_tabbed_content.go is a Go port of textual/widgets/_tabbed_content.py

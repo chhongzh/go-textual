@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // import_app.go is a Go port of textual/_import_app.py.

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // This file is a faithful Go port of textual/_node_list.py.

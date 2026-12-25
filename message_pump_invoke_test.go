@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // Tests for the callback / handler invocation helpers in message_pump.go.

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // worker.go is a faithful Go port of textual/worker.py and

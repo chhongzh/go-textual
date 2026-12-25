@@ -10,9 +10,9 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // Style represents a style in the visual interface (color and other

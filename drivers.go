@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // drivers.go contains shared helpers for the terminal drivers ported from

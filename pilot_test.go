@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

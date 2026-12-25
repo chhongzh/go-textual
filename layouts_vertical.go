@@ -3,10 +3,10 @@ package textual
 import (
 	"math/big"
 
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // layouts_vertical.go is a faithful Go port of textual/layouts/vertical.py.

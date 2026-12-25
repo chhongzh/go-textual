@@ -3,7 +3,7 @@ package textual_test
 import (
 	"testing"
 
-	textual "github.com/chhongzh/go-textualize"
+	textual "github.com/chhongzh/go-textual"
 )
 
 type pfExtButton struct {

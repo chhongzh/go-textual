@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // typedWatchOwner is a minimal ReactiveHost used by the typed watcher tests.

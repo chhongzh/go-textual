@@ -3,9 +3,9 @@ package textual
 import (
 	richcells "github.com/chhongzh/go-rich/cells"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ButtonVariant is the name of a valid button variant (Python's ButtonVariant

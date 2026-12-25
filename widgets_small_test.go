@@ -22,12 +22,12 @@ import (
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richmarkdown "github.com/chhongzh/go-rich/markdown"
 	richtable "github.com/chhongzh/go-rich/table"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------

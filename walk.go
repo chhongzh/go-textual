@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"sort"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // walk.go is a Go port of textual/walk.py.

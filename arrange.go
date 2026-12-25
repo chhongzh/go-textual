@@ -3,11 +3,11 @@ package textual
 import (
 	"fmt"
 
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // arrange.go is a faithful Go port of textual/_arrange.py.

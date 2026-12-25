@@ -13,8 +13,8 @@ import (
 	"time"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // ---------------------------------------------------------------------------

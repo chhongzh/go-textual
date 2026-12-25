@@ -11,13 +11,13 @@ import (
 
 	richcells "github.com/chhongzh/go-rich/cells"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

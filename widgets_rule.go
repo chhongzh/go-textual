@@ -4,9 +4,9 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // RuleOrientation is the valid orientations of the rule widget (Python's

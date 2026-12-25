@@ -7,9 +7,9 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	txcss "github.com/chhongzh/go-textualize/css"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcss "github.com/chhongzh/go-textual/css"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // on.go provides Go-native message handler registration and typed dispatch for

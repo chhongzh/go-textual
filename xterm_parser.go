@@ -12,9 +12,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // xterm_parser.go is a Go port of textual/_xterm_parser.py (together with the

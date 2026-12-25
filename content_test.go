@@ -19,12 +19,12 @@ import (
 	richconsole "github.com/chhongzh/go-rich/console"
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------

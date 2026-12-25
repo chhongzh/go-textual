@@ -7,12 +7,12 @@ import (
 	"math/big"
 	"testing"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // scalarTestRat builds a *big.Rat from a numerator and denominator.

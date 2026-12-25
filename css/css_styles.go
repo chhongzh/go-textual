@@ -9,11 +9,11 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

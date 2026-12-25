@@ -13,12 +13,12 @@ import (
 	"testing"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

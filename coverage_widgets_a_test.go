@@ -14,13 +14,13 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txrender "github.com/chhongzh/go-textual/render"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------

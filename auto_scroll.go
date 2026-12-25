@@ -1,7 +1,7 @@
 package textual
 
 import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // auto_scroll.go is a faithful Go port of textual/_auto_scroll.py.

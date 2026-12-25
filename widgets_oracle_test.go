@@ -16,7 +16,7 @@ import (
 	"testing"
 
 	richconsole "github.com/chhongzh/go-rich/console"
-	txbinding "github.com/chhongzh/go-textualize/binding"
+	txbinding "github.com/chhongzh/go-textual/binding"
 )
 
 // ---------------------------------------------------------------------------

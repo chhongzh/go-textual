@@ -10,8 +10,8 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 const borderOracleTablesScript = `

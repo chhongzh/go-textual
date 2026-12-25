@@ -6,7 +6,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // fuzzy.go is a faithful Go port of textual/fuzzy.py.

@@ -6,7 +6,7 @@ import (
 	"github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // BackgroundScreen tints a renderable and removes links / meta.

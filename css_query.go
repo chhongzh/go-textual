@@ -8,13 +8,13 @@ import (
 	"sort"
 	"strings"
 
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // This file is a faithful Go port of textual/css/query.py.

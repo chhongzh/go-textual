@@ -14,7 +14,7 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richtraceback "github.com/chhongzh/go-rich/traceback"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // Tests for Go-panic-aware rich tracebacks: recovered panics become

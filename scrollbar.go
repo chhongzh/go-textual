@@ -10,10 +10,10 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

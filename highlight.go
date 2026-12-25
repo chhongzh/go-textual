@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // highlight.go is a faithful Go port of textual/highlight.py.

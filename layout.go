@@ -8,13 +8,13 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // ArrangeResult is the result of Layout.Arrange: a placement for every widget

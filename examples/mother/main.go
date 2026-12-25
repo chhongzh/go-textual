@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	textual "github.com/chhongzh/go-textualize"
+	textual "github.com/chhongzh/go-textual"
 )
 
 // SYSTEM is the system prompt.

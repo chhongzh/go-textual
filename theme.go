@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"sort"
 
-	txdesign "github.com/chhongzh/go-textualize/design"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txdesign "github.com/chhongzh/go-textual/design"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // theme.go is a faithful Go port of textual/theme.py.

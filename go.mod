@@ -1,7 +1,5 @@
-module github.com/chhongzh/go-textualize
+module github.com/chhongzh/go-textual
 
 go 1.27.5
 
-require github.com/chhongzh/go-rich v0.0.0
-
-replace github.com/chhongzh/go-rich => ../go-rich
+require github.com/chhongzh/go-rich v0.0.0-20261225085046-2e175c63ff71

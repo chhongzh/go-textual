@@ -5,7 +5,7 @@ import (
 	"math"
 
 	richpanel "github.com/chhongzh/go-rich/panel"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 const scrollViewDefaultCSS = `

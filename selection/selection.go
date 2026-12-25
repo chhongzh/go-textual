@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // selection.go is a faithful Go port of textual/selection.py.

@@ -23,7 +23,7 @@ import (
 
 	richconsole "github.com/chhongzh/go-rich/console"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

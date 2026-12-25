@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	textual "github.com/chhongzh/go-textualize"
+	textual "github.com/chhongzh/go-textual"
 )
 
 const clockCSS = `

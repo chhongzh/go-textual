@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	textual "github.com/chhongzh/go-textualize"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	textual "github.com/chhongzh/go-textual"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 var splashColors = []string{

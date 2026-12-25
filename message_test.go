@@ -5,7 +5,7 @@ import (
 	"testing"
 	"unicode"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 func TestMessageCamelToSnake(t *testing.T) {

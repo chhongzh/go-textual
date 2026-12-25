@@ -7,10 +7,10 @@ import (
 	"strings"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

@@ -12,8 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // actions.go is a faithful Go port of textual/actions.py.

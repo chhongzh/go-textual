@@ -9,8 +9,8 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // RenderablesAll lists the public renderables modules, mirroring the __all__

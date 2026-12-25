@@ -7,12 +7,12 @@ import (
 	"sync"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txnavigation "github.com/chhongzh/go-textualize/navigation"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txnavigation "github.com/chhongzh/go-textual/navigation"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 func TestCSSFSSource(t *testing.T) {

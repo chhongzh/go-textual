@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"regexp"
 
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // duration.go is a faithful Go port of textual/_duration.py.

@@ -12,8 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // -----------------------------------------------------------------------------

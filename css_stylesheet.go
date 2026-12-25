@@ -17,13 +17,13 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // ---------------------------------------------------------------------------

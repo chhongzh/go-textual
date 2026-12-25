@@ -11,14 +11,14 @@ import (
 	"testing"
 	"time"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ---------------------------------------------------------------------------

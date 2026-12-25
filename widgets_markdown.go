@@ -18,9 +18,9 @@ import (
 	"unicode/utf8"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // markdownMutationLock serializes DOM/style mutations performed by markdown

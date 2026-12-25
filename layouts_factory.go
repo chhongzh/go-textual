@@ -3,8 +3,8 @@ package textual
 import (
 	"fmt"
 
-	txcss "github.com/chhongzh/go-textualize/css"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txcss "github.com/chhongzh/go-textual/css"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // layouts_factory.go is a faithful Go port of textual/layouts/factory.py.

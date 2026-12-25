@@ -14,11 +14,11 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txrender "github.com/chhongzh/go-textual/render"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ReflowResult is the result of a reflow operation. It describes the changes

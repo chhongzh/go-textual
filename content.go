@@ -21,13 +21,13 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txrender "github.com/chhongzh/go-textual/render"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // StyleOrString is a style value: either a textual Style (or *Style) or a

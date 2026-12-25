@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // pfComposeWithApp exercises App.Compose flattening of ComposeWith.

@@ -5,7 +5,7 @@ import (
 	"iter"
 	"reflect"
 
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
 )
 
 // css_query_generics.go provides typed, generic accessors for DOMQuery.

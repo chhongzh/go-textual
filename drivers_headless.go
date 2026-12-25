@@ -3,7 +3,7 @@ package textual
 import (
 	"os"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // drivers_headless.go is a Go port of textual/drivers/headless_driver.py.

@@ -7,8 +7,8 @@ import (
 	"os"
 	"sort"
 
-	textual "github.com/chhongzh/go-textualize"
-	txbinding "github.com/chhongzh/go-textualize/binding"
+	textual "github.com/chhongzh/go-textual"
+	txbinding "github.com/chhongzh/go-textual/binding"
 )
 
 // HEADERS, ROWS, LOREM_IPSUM and EXAMPLE_MARKDOWN are copied verbatim from

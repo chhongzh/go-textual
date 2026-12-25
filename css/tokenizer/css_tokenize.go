@@ -3,7 +3,7 @@ package csstokenizer
 import (
 	"sort"
 
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // This file is a faithful Go port of textual/css/tokenize.py.

@@ -1,8 +1,8 @@
 package textual
 
 import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_link.go is a faithful Go port of textual/widgets/_link.py (and the

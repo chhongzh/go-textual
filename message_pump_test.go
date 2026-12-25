@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

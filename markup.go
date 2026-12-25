@@ -8,10 +8,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // markup.go is a faithful Go port of textual/markup.py.
@@ -731,10 +731,6 @@ func markupStyleValue(style any) (any, bool) {
 		return value, true
 	}
 }
-
-// markupSpanStyleFromString normalizes a style string for a Span, matching
-// Python's span style strings.
-func markupSpanStyleFromString(style string) string { return style }
 
 // ToContent converts markup to Content (Python's markup.to_content).
 //

@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"time"
 
-	textual "github.com/chhongzh/go-textualize"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	textual "github.com/chhongzh/go-textual"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // merlinColors is a nice rainbow of colors (Python: COLORS).

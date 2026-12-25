@@ -5,9 +5,9 @@ import (
 	"math"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

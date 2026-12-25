@@ -21,7 +21,7 @@
 
 ## 工程约定
 
-- Go module：`github.com/chhongzh/go-textualize`，根包 `package textual` 为运行时核心（App、Screen、DOM、Widget、布局、合成器、样式表、内置 widget）。
+- Go module：`github.com/chhongzh/go-textual`，根包 `package textual` 为运行时核心（App、Screen、DOM、Widget、布局、合成器、样式表、内置 widget）。
 - 每个 Python 模块对应一个 Go 文件（如 `app.py` -> `app.go`，`widgets/_button.py` -> `widgets_button.go`）。
 - 导出标识符尽量与 Python 公共 API 同名（PascalCase）；私有实现保持未导出。
 - 优先使用标准库；非必要不引入第三方依赖。

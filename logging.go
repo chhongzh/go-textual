@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"os"
 
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
 )
 
 // logging.go replaces the Python logging.Handler port (textual/logging.py)

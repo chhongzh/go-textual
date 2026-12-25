@@ -8,11 +8,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcssconstants "github.com/chhongzh/go-textualize/css/constants"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcssconstants "github.com/chhongzh/go-textual/css/constants"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // This file is a faithful Go port of textual/css/tokenizer.py.

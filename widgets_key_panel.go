@@ -9,8 +9,8 @@ import (
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
 	richtable "github.com/chhongzh/go-rich/table"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // bindingsTableDefaultCSS is BindingsTable's DEFAULT_CSS (Python:

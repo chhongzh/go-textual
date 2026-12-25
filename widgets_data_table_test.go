@@ -11,9 +11,9 @@ import (
 	richcolor "github.com/chhongzh/go-rich/color"
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // ---------------------------------------------------------------------------

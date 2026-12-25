@@ -3,8 +3,8 @@ package textual
 import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
 )
 
 // loadingIndicatorDefaultCSS is LoadingIndicator's DEFAULT_CSS (Python:

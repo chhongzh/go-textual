@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txbinaryencode "github.com/chhongzh/go-textual/internal/binaryencode"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // TestKeysConstants verifies that every Python Keys enum member is present

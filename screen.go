@@ -9,17 +9,17 @@ import (
 	"sync"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txselection "github.com/chhongzh/go-textualize/selection"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txselection "github.com/chhongzh/go-textual/selection"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // UpdatePeriod is the maximum rate at which a screen updates: Python's

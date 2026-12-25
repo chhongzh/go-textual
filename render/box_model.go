@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math/big"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // box_model.go is a faithful Go port of textual/box_model.py.

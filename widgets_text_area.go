@@ -13,14 +13,14 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcells "github.com/chhongzh/go-textualize/cells"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txrender "github.com/chhongzh/go-textualize/render"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcells "github.com/chhongzh/go-textual/cells"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txrender "github.com/chhongzh/go-textual/render"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // textAreaHighlightQueries embeds the upstream tree-sitter highlight queries

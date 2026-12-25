@@ -4,8 +4,8 @@ import (
 	"unicode/utf8"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // Event is the base class for all events.

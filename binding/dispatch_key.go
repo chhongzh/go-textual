@@ -1,8 +1,8 @@
 package binding
 
 import (
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // dispatch_key.go is a faithful Go port of textual/_dispatch_key.py.

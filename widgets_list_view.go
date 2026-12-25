@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"reflect"
 
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcss "github.com/chhongzh/go-textual/css"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_list_view.go is a faithful Go port of textual/widgets/_list_view.py.

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strconv"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // This file is a faithful Go port of textual/eta.py.

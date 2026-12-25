@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	textual "github.com/chhongzh/go-textualize"
+	textual "github.com/chhongzh/go-textual"
 )
 
 const help = `## Breakpoints

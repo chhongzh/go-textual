@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
 )
 
 // This file is a faithful Go port of textual/constants.py.

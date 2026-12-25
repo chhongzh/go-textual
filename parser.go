@@ -3,7 +3,7 @@ package textual
 import (
 	"fmt"
 
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // parser.go is a Go port of textual/_parser.py.

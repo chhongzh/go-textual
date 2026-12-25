@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode"
 
-	textual "github.com/chhongzh/go-textualize"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	textual "github.com/chhongzh/go-textual"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 //go:embed calculator.tcss

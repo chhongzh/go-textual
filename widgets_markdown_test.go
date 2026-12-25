@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------

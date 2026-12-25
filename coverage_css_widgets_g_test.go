@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txnavigation "github.com/chhongzh/go-textualize/navigation"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txcss "github.com/chhongzh/go-textual/css"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txnavigation "github.com/chhongzh/go-textual/navigation"
+	txreactive "github.com/chhongzh/go-textual/reactive"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // These tests cover edge branches in widgets_list_view.go and

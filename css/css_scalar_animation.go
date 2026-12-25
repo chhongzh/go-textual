@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"math/big"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // This file is a faithful Go port of textual/css/scalar_animation.py.

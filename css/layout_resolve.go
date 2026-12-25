@@ -3,7 +3,7 @@ package css
 import (
 	"math/big"
 
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
 )
 
 // layout_resolve.go is a faithful Go port of textual/_layout_resolve.py.

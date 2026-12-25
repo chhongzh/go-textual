@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // validation.go is a faithful Go port of textual/validation.py.

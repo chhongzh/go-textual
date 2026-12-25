@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 type markupTestSpan struct {

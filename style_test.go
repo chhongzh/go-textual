@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txdesign "github.com/chhongzh/go-textualize/design"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txdesign "github.com/chhongzh/go-textual/design"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------

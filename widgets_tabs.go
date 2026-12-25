@@ -7,13 +7,13 @@ import (
 	"time"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcss "github.com/chhongzh/go-textual/css"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // ---------------------------------------------------------------------------

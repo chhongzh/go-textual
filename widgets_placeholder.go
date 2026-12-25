@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync"
 
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_placeholder.go is a faithful Go port of

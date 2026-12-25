@@ -5,7 +5,7 @@ package textual
 import (
 	"os"
 
-	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
+	txwriterthread "github.com/chhongzh/go-textual/internal/writerthread"
 )
 
 // drivers_windows.go is a Go port of textual/drivers/windows_driver.py.

@@ -5,9 +5,9 @@ import (
 
 	richalign "github.com/chhongzh/go-rich/align"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // digitsDefaultCSS is Digits' DEFAULT_CSS (Python: Digits.DEFAULT_CSS).

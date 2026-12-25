@@ -1,7 +1,7 @@
 package textual
 
 import (
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // await_remove.go is a Go port of textual/await_remove.py.

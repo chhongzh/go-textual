@@ -3,7 +3,7 @@ package textual
 import (
 	"sync"
 
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // tree_sitter.go is a Go port of textual/_tree_sitter.py.

@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
-	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txbinaryencode "github.com/chhongzh/go-textual/internal/binaryencode"
+	txwriterthread "github.com/chhongzh/go-textual/internal/writerthread"
 )
 
 // ---------------------------------------------------------------------------

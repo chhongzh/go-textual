@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txselection "github.com/chhongzh/go-textualize/selection"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txselection "github.com/chhongzh/go-textual/selection"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ---------------------------------------------------------------------------

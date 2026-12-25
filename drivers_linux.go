@@ -16,8 +16,8 @@ import (
 	"syscall"
 	"unsafe"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txwriterthread "github.com/chhongzh/go-textual/internal/writerthread"
 )
 
 // linuxTCFLSH is the ioctl request that flushes the terminal input/output

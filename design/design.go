@@ -8,7 +8,7 @@ import (
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richpadding "github.com/chhongzh/go-rich/padding"
 	richtable "github.com/chhongzh/go-rich/table"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // NumberOfShades is the number of lighten/darken shades generated for each

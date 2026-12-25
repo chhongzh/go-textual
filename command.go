@@ -13,9 +13,9 @@ import (
 
 	richalign "github.com/chhongzh/go-rich/align"
 	richcore "github.com/chhongzh/go-rich/core"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // Python representations and action names used by the command palette.

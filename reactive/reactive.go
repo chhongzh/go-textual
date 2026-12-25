@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // reactive.go is a Go port of textual/reactive.py.

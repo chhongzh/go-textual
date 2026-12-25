@@ -15,8 +15,8 @@ import (
 	"syscall"
 	"unicode/utf8"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txbinaryencode "github.com/chhongzh/go-textual/internal/binaryencode"
 )
 
 // drivers_web.go is a Go port of textual/drivers/web_driver.py.

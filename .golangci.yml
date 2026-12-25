@@ -104,7 +104,7 @@ linters:
     wrapcheck:
       ignore-package-globs:
         - github.com/chhongzh/go-rich*
-        - github.com/chhongzh/go-textualize*
+        - github.com/chhongzh/go-textual*
   exclusions:
     generated: lax
     presets:

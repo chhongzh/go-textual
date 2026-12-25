@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	richstyle "github.com/chhongzh/go-rich/style"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 func TestSimpleEventConstructorsAndFields(t *testing.T) {

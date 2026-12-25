@@ -1,9 +1,9 @@
 package textual
 
 import (
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // containers.go is a faithful Go port of textual/containers.py.

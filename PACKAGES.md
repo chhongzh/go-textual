@@ -1,6 +1,6 @@
-# go-textualize 包结构（Package layout）
+# go-textual 包结构（Package layout）
 
-本文件记录 `go-textualize` 从单一根包 `textual` 拆分出的 Go 包以及后续继续拆分的
+本文件记录 `go-textual` 从单一根包 `textual` 拆分出的 Go 包以及后续继续拆分的
 路线图。拆分目标：
 
 - **加快编译**：改动落在底层小包时只需要重编该包（及其直接依赖），不再重编
@@ -8,7 +8,7 @@
 - **映射 Python textual 的目录布局**：`geometry.py`、`color.py`、`css/scalar.py`、
   `css/tokenizer.py`、`binding.py` 等 Python 模块对应到语义清晰的 Go 包。
 - **更清晰的语义与依赖方向**：依赖只能自上而下（见下方分层图），没有循环依赖。
-- **职责清晰**：根包 `github.com/chhongzh/go-textualize`（`package textual`）只保留
+- **职责清晰**：根包 `github.com/chhongzh/go-textual`（`package textual`）只保留
   运行时核心；已拆出的 API 位于各自子包，根包代码、测试与示例直接导入子包，
   不设兼容 facade。
 
@@ -113,9 +113,9 @@ Go 测试仍位于根包（`package textual`），直接导入子包的公开 AP
 
 ```go
 import (
-	"github.com/chhongzh/go-textualize/css/types"
-	"github.com/chhongzh/go-textualize/geometry"
-	"github.com/chhongzh/go-textualize/keys"
+	"github.com/chhongzh/go-textual/css/types"
+	"github.com/chhongzh/go-textual/geometry"
+	"github.com/chhongzh/go-textual/keys"
 )
 ```
 

@@ -1,7 +1,7 @@
 package ansi
 
 import (
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // ansi_sequences.go is a Go port of textual/_ansi_sequences.py.

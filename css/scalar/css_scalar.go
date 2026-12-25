@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // This file is a faithful Go port of textual/css/scalar.py.

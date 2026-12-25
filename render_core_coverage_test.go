@@ -11,9 +11,9 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 // ---------------------------------------------------------------------------
@@ -47,11 +47,6 @@ func TestRenderCoreMarkupCoverage(t *testing.T) {
 	}
 	if got := markupRestoreBrackets("plain", openSentinel, closeSentinel); got != "plain" {
 		t.Errorf("restore without sentinels = %q", got)
-	}
-
-	// markupSpanStyleFromString returns the style unchanged.
-	if got := markupSpanStyleFromString("bold red"); got != "bold red" {
-		t.Errorf("markupSpanStyleFromString = %q", got)
 	}
 
 	// markupStyleValue resolves base style arguments.

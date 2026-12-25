@@ -8,14 +8,14 @@ import (
 	richcolor "github.com/chhongzh/go-rich/color"
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // BorderLabelInfo is the tuple (Content, Color, Color, Style) passed to

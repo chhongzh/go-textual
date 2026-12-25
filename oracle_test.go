@@ -33,15 +33,15 @@ import (
 	"strings"
 	"testing"
 
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcsserrors "github.com/chhongzh/go-textualize/css/errors"
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txbinaryencode "github.com/chhongzh/go-textualize/internal/binaryencode"
-	txkeys "github.com/chhongzh/go-textualize/keys"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcsserrors "github.com/chhongzh/go-textual/css/errors"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txbinaryencode "github.com/chhongzh/go-textual/internal/binaryencode"
+	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
 // ---------------------------------------------------------------------------

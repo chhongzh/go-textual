@@ -3,8 +3,8 @@ package textual
 import (
 	"strings"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // suggester.go is a faithful Go port of textual/suggester.py.

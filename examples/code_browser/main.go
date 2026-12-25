@@ -9,9 +9,9 @@ import (
 	"unicode/utf8"
 
 	richtraceback "github.com/chhongzh/go-rich/traceback"
-	textual "github.com/chhongzh/go-textualize"
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	textual "github.com/chhongzh/go-textual"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // codeBrowserCSS is code_browser.tcss, embedded verbatim.

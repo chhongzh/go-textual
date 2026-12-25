@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcss "github.com/chhongzh/go-textual/css"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // ---------------------------------------------------------------------------

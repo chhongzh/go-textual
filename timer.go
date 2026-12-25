@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // This file is a faithful Go port of textual/timer.py.

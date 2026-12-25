@@ -3,8 +3,8 @@ package render
 import (
 	"math/big"
 
-	txcssscalar "github.com/chhongzh/go-textualize/css/scalar"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcssscalar "github.com/chhongzh/go-textual/css/scalar"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // extrema.go is a faithful Go port of textual/_extrema.py.

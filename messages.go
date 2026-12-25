@@ -1,7 +1,7 @@
 package textual
 
 import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // messages.go is a Go port of textual/messages.py.

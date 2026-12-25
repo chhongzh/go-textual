@@ -2,9 +2,9 @@ package textual
 
 import (
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txrender "github.com/chhongzh/go-textualize/render"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txrender "github.com/chhongzh/go-textual/render"
 )
 
 // Blank draws a solid background color.

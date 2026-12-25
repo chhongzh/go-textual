@@ -12,9 +12,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txkeys "github.com/chhongzh/go-textualize/keys"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txkeys "github.com/chhongzh/go-textual/keys"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // pilot.go ports textual/pilot.py: the Pilot used by App.RunTest to drive an

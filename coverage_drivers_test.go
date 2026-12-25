@@ -23,10 +23,10 @@ import (
 	"testing"
 	"time"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
-	txwriterthread "github.com/chhongzh/go-textualize/internal/writerthread"
-	txsleep "github.com/chhongzh/go-textualize/sleep"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
+	txwriterthread "github.com/chhongzh/go-textual/internal/writerthread"
+	txsleep "github.com/chhongzh/go-textual/sleep"
 )
 
 // ---------------------------------------------------------------------------

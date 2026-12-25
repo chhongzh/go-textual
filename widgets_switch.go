@@ -3,11 +3,11 @@ package textual
 import (
 	"reflect"
 
-	txbinding "github.com/chhongzh/go-textualize/binding"
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txbinding "github.com/chhongzh/go-textual/binding"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txcss "github.com/chhongzh/go-textual/css"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_switch.go is a faithful Go port of textual/widgets/_switch.py.

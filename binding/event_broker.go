@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // event_broker.go is a faithful Go port of textual/_event_broker.py.

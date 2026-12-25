@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 
 	richcells "github.com/chhongzh/go-rich/cells"
-	txcells "github.com/chhongzh/go-textualize/cells"
+	txcells "github.com/chhongzh/go-textual/cells"
 )
 
 // Chunk is a word (and any whitespace around it) together with its start and

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"sync"
 
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // signal.go is a faithful Go port of textual/signal.py.

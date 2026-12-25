@@ -10,9 +10,9 @@ import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txansi "github.com/chhongzh/go-textualize/ansi"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txansi "github.com/chhongzh/go-textual/ansi"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
 )
 
 // TextOpacity blends the foreground color of a renderable into its background

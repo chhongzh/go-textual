@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	txansi "github.com/chhongzh/go-textualize/ansi"
+	txansi "github.com/chhongzh/go-textual/ansi"
 )
 
 // displayCaptureDriver is a non-headless driver that records everything the

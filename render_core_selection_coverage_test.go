@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txselection "github.com/chhongzh/go-textualize/selection"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txselection "github.com/chhongzh/go-textual/selection"
 )
 
 type rcPointerMethodWidget struct {

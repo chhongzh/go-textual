@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	txcontracts "github.com/chhongzh/go-textualize/contracts"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
-	txtexterrors "github.com/chhongzh/go-textualize/texterrors"
+	txcontracts "github.com/chhongzh/go-textual/contracts"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
+	txtexterrors "github.com/chhongzh/go-textual/texterrors"
 )
 
 // ---------------------------------------------------------------------------

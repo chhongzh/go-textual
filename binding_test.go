@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	txbinding "github.com/chhongzh/go-textualize/binding"
+	txbinding "github.com/chhongzh/go-textual/binding"
 )
 
 func mustBindingsMap(t *testing.T, bindings ...txbinding.BindingType) *txbinding.BindingsMap {

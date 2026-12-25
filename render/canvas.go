@@ -7,8 +7,8 @@ import (
 
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // CanvasLineType is the type of a canvas line: "thin", "heavy" or "double".

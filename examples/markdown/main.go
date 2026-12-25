@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 
-	textual "github.com/chhongzh/go-textualize"
-	txbinding "github.com/chhongzh/go-textualize/binding"
+	textual "github.com/chhongzh/go-textual"
+	txbinding "github.com/chhongzh/go-textual/binding"
 )
 
 // exampleAssets embeds the documents from ref/textual/examples so relative

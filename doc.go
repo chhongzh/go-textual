@@ -20,8 +20,8 @@ import (
 
 	richcolor "github.com/chhongzh/go-rich/color"
 	richconsole "github.com/chhongzh/go-rich/console"
-	txgeom "github.com/chhongzh/go-textualize/geometry"
-	txpycompat "github.com/chhongzh/go-textualize/internal/pycompat"
+	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 )
 
 // ScreenshotCache is the directory where screenshots are cached (Python's

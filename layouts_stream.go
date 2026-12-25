@@ -1,7 +1,7 @@
 package textual
 
 import (
-	txgeom "github.com/chhongzh/go-textualize/geometry"
+	txgeom "github.com/chhongzh/go-textual/geometry"
 )
 
 // layouts_stream.go is a faithful Go port of textual/layouts/stream.py.

@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	txcsstokenizer "github.com/chhongzh/go-textualize/css/tokenizer"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcsstokenizer "github.com/chhongzh/go-textual/css/tokenizer"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // This file is a faithful Go port of textual/css/model.py.

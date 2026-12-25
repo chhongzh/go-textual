@@ -12,8 +12,8 @@ import (
 	"strings"
 
 	richcore "github.com/chhongzh/go-rich/core"
-	textual "github.com/chhongzh/go-textualize"
-	txbinding "github.com/chhongzh/go-textualize/binding"
+	textual "github.com/chhongzh/go-textual"
+	txbinding "github.com/chhongzh/go-textual/binding"
 )
 
 // foodJSON is the content of food.json from ref/textual/examples.

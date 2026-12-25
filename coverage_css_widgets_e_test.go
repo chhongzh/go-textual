@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txcss "github.com/chhongzh/go-textualize/css"
-	txappctx "github.com/chhongzh/go-textualize/internal/appctx"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txcss "github.com/chhongzh/go-textual/css"
+	txappctx "github.com/chhongzh/go-textual/internal/appctx"
 )
 
 // These tests cover the reflection-heavy fallback paths in css_query.go.

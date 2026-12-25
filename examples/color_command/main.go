@@ -8,8 +8,8 @@ import (
 	"os"
 	"sort"
 
-	textual "github.com/chhongzh/go-textualize"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	textual "github.com/chhongzh/go-textual"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // SwitchColor is a message to tell the app to switch color (Python:

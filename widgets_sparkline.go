@@ -3,8 +3,8 @@ package textual
 import (
 	"fmt"
 
-	txcolor "github.com/chhongzh/go-textualize/color"
-	txreactive "github.com/chhongzh/go-textualize/reactive"
+	txcolor "github.com/chhongzh/go-textual/color"
+	txreactive "github.com/chhongzh/go-textual/reactive"
 )
 
 // widgets_sparkline.go is a faithful Go port of textual/widgets/_sparkline.py

@@ -3,7 +3,7 @@ package textual
 import (
 	richcore "github.com/chhongzh/go-rich/core"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcsstypes "github.com/chhongzh/go-textualize/css/types"
+	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
 
 // Border location constants (Python: _border.INNER, _border.OUTER).

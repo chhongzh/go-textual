@@ -3,7 +3,7 @@ package textual
 import (
 	richcolor "github.com/chhongzh/go-rich/color"
 	richstyle "github.com/chhongzh/go-rich/style"
-	txcolor "github.com/chhongzh/go-textualize/color"
+	txcolor "github.com/chhongzh/go-textual/color"
 )
 
 // TextAreaTheme is a theme for the TextArea widget (Python's TextAreaTheme).
