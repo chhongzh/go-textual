@@ -5007,8 +5007,8 @@ func (a *App) getDriverClass() DriverFactory {
 	if platformDriverFactory != nil {
 		return platformDriverFactory
 	}
-	// Fallback for platforms without a native full-screen driver (for
-	// example macOS): the platform-neutral inline driver.
+	// Fallback for platforms without a native full-screen driver: the
+	// platform-neutral inline driver.
 	return func(app *App, options ...DriverOption) DriverInterface {
 		return NewLinuxInlineDriver(app, options...)
 	}

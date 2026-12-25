@@ -1,14 +1,18 @@
-//go:build linux
+//go:build linux || darwin
 
 package textual
 
-// drivers_linux.go is a Go port of textual/drivers/linux_driver.py.
+// drivers_linux_driver.go is a Go port of textual/drivers/linux_driver.py.
 //
-// The LinuxDriver powers display and input on Linux (and, in Python, MacOS).
-// Raw mode is implemented with termios ioctls via the syscall package and
-// terminal signals (SIGWINCH, SIGTSTP, SIGCONT) via os/signal.
+// The LinuxDriver powers display and input on Linux and macOS (Python's
+// LinuxDriver). Raw mode is implemented with termios ioctls via the syscall
+// package and terminal signals (SIGWINCH, SIGTSTP, SIGCONT) via os/signal.
+// Platform-specific ioctl requests and descriptor-set helpers live in
+// drivers_linux_platform_linux.go and drivers_linux_platform_darwin.go.
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"os/signal"
 	"strconv"
@@ -20,51 +24,43 @@ import (
 	txwriterthread "github.com/chhongzh/go-textual/internal/writerthread"
 )
 
-// linuxTCFLSH is the ioctl request that flushes the terminal input/output
-// buffers (TCFLSH in <asm-generic/ioctls.h>). The syscall package may not
-// export it on every architecture, so it is defined here.
-const linuxTCFLSH = 0x540B
-
-// linuxTCIFLUSH is the argument to TCFLSH that flushes pending input.
-const linuxTCIFLUSH = 0
-
-// linuxWinsize mirrors struct winsize for TIOCGWINSZ.
-type linuxWinsize struct {
+// driverWinsize mirrors struct winsize for TIOCGWINSZ.
+type driverWinsize struct {
 	Row    uint16
 	Col    uint16
 	Xpixel uint16
 	Ypixel uint16
 }
 
-func linuxIoctlGetTermios(fd int) (*syscall.Termios, error) {
+func driverIoctlGetTermios(fd int) (*syscall.Termios, error) {
 	var termios syscall.Termios
 	_, _, errno := syscall.Syscall(
 		syscall.SYS_IOCTL,
 		uintptr(fd),
-		uintptr(syscall.TCGETS),
+		uintptr(driverTermiosGetRequest),
 		uintptr(unsafe.Pointer(&termios)),
 	)
 	if errno != 0 {
-		return nil, errno
+		return nil, fmt.Errorf("get termios: %w", errno)
 	}
 	return &termios, nil
 }
 
-func linuxIoctlSetTermios(fd int, termios *syscall.Termios) error {
+func driverIoctlSetTermios(fd int, termios *syscall.Termios) error {
 	_, _, errno := syscall.Syscall(
 		syscall.SYS_IOCTL,
 		uintptr(fd),
-		uintptr(syscall.TCSETS),
+		uintptr(driverTermiosSetRequest),
 		uintptr(unsafe.Pointer(termios)),
 	)
 	if errno != 0 {
-		return errno
+		return fmt.Errorf("set termios: %w", errno)
 	}
 	return nil
 }
 
-func linuxIoctlTerminalSize(fd int) (int, int, bool) {
-	var winsize linuxWinsize
+func driverIoctlTerminalSize(fd int) (int, int, bool) {
+	var winsize driverWinsize
 	_, _, errno := syscall.Syscall(
 		syscall.SYS_IOCTL,
 		uintptr(fd),
@@ -77,9 +73,9 @@ func linuxIoctlTerminalSize(fd int) (int, int, bool) {
 	return int(winsize.Col), int(winsize.Row), true
 }
 
-// linuxPatchTermios patches termios attributes for raw input mode (Python's
+// driverPatchTermios patches termios attributes for raw input mode (Python's
 // LinuxDriver._patch_lflag and _patch_iflag).
-func linuxPatchTermios(attrs *driverTermiosAttrs) {
+func driverPatchTermios(attrs *driverTermiosAttrs) {
 	if attrs == nil {
 		return
 	}
@@ -89,33 +85,32 @@ func linuxPatchTermios(attrs *driverTermiosAttrs) {
 	}
 	// If TEXTUAL_ALLOW_SIGNALS env var is set, then allow Ctrl+C to send
 	// signals.
-	var isig uint32 = syscall.ISIG
-	if os.Getenv("TEXTUAL_ALLOW_SIGNALS") != "" {
-		isig = 0
+	termios.Lflag &^= syscall.ECHO | syscall.ICANON | syscall.IEXTEN
+	if os.Getenv("TEXTUAL_ALLOW_SIGNALS") == "" {
+		termios.Lflag &^= syscall.ISIG
 	}
-	termios.Lflag &^= syscall.ECHO | syscall.ICANON | syscall.IEXTEN | isig
 	termios.Iflag &^= syscall.IXON | syscall.IXOFF | syscall.ICRNL | syscall.INLCR | syscall.IGNCR
 	// VMIN defines the number of characters read at a time in non-canonical
 	// mode.
 	termios.Cc[syscall.VMIN] = 1
 }
 
-func linuxTermiosError(err error) bool {
-	_, ok := err.(syscall.Errno)
-	return ok
+func driverTermiosError(err error) bool {
+	var errno syscall.Errno
+	return errors.As(err, &errno)
 }
 
 func init() {
-	platformTerminalSize = linuxIoctlTerminalSize
+	platformTerminalSize = driverIoctlTerminalSize
 	platformSuspendProcess = func() {
 		_ = syscall.Kill(os.Getpid(), syscall.SIGTSTP)
 	}
 	platformIsTerminal = func(fd int) bool {
-		_, err := linuxIoctlGetTermios(fd)
+		_, err := driverIoctlGetTermios(fd)
 		return err == nil
 	}
 	platformGetTermios = func(fd int) (*driverTermiosAttrs, error) {
-		termios, err := linuxIoctlGetTermios(fd)
+		termios, err := driverIoctlGetTermios(fd)
 		if err != nil {
 			return nil, err
 		}
@@ -129,17 +124,10 @@ func init() {
 		if !ok || termios == nil {
 			return driverErrorf("invalid termios attributes")
 		}
-		return linuxIoctlSetTermios(fd, termios)
+		return driverIoctlSetTermios(fd, termios)
 	}
-	platformPatchTermios = linuxPatchTermios
-	platformTCFlushInput = func(fd int) {
-		_, _, _ = syscall.Syscall(
-			syscall.SYS_IOCTL,
-			uintptr(fd),
-			uintptr(linuxTCFLSH),
-			uintptr(linuxTCIFLUSH),
-		)
-	}
+	platformPatchTermios = driverPatchTermios
+	platformTCFlushInput = driverFlushInput
 	platformInstallResizeHandler = func(handler func()) func() {
 		signals := make(chan os.Signal, 1)
 		signal.Notify(signals, syscall.SIGWINCH)
@@ -342,7 +330,7 @@ func (d *LinuxDriver) StartApplicationMode() {
 			if setErr := platformSetTermios(d.fileno, attrs); setErr != nil {
 				return
 			}
-		} else if linuxTermiosError(err) {
+		} else if driverTermiosError(err) {
 			return
 		}
 	}
@@ -485,92 +473,27 @@ func (d *LinuxDriver) joinInputThread() {
 	}
 }
 
-// linuxFDSetWords exposes the descriptor set words as uintptr values.
-// syscall.FdSet stores its bits in an array whose element width matches
-// uintptr on every Linux architecture (int32 on 32-bit, int64 on 64-bit).
-func linuxFDSetWords(set *syscall.FdSet) []uintptr {
-	if set == nil {
-		return nil
-	}
-	const wordSize = int(unsafe.Sizeof(uintptr(0)))
-	return unsafe.Slice(
-		(*uintptr)(unsafe.Pointer(&set.Bits[0])),
-		int(unsafe.Sizeof(set.Bits))/wordSize,
-	)
-}
-
-// linuxFDSet adds fd to the descriptor set.
-func linuxFDSet(set *syscall.FdSet, fd int) {
-	if fd < 0 {
-		return
-	}
-	words := linuxFDSetWords(set)
-	wordBits := int(unsafe.Sizeof(uintptr(0)) * 8)
-	word := fd / wordBits
-	if word >= len(words) {
-		return
-	}
-	words[word] |= uintptr(1) << uint(fd%wordBits)
-}
-
-// linuxFDIsSet reports whether fd is set in the descriptor set.
-func linuxFDIsSet(set *syscall.FdSet, fd int) bool {
-	if fd < 0 {
-		return false
-	}
-	words := linuxFDSetWords(set)
-	wordBits := int(unsafe.Sizeof(uintptr(0)) * 8)
-	word := fd / wordBits
-	if word >= len(words) {
-		return false
-	}
-	return words[word]&(uintptr(1)<<uint(fd%wordBits)) != 0
-}
-
 // RunInputThread waits for input and dispatches events (Python's
 // LinuxDriver.run_input_thread).
 func (d *LinuxDriver) RunInputThread() {
 	parser := NewXTermParser(d.Debug())
 	var decoder utf8IncrementalDecoder
 	fd := d.fileno
-	processEvents := func(final bool) {
+	processEvents := func() {
 		for _, event := range parser.Tick() {
-			if item, ok := event.(MessageItem); ok {
-				d.ProcessMessage(item)
-			}
+			d.ProcessMessage(event)
 		}
 	}
 	readAvailable := func(final bool) bool {
-		var readfds syscall.FdSet
-		linuxFDSet(&readfds, fd)
 		timeout := syscall.NsecToTimeval(int64(100 * 1e6))
-		n, err := syscall.Select(fd+1, &readfds, nil, nil, &timeout)
+		readable, err := driverSelectRead(fd, &timeout)
 		if err != nil {
-			if err == syscall.EINTR {
-				return true
-			}
+			return errors.Is(err, syscall.EINTR)
+		}
+		if readable && !d.readInput(parser, &decoder, fd, final) {
 			return false
 		}
-		if n > 0 && linuxFDIsSet(&readfds, fd) {
-			buffer := make([]byte, 1024*4)
-			count, readErr := syscall.Read(fd, buffer)
-			if count > 0 {
-				text := decoder.decode(buffer[:count], final)
-				if text != "" {
-					events, feedErr := parser.Feed(text)
-					if feedErr == nil {
-						for _, event := range events {
-							if item, ok := event.(MessageItem); ok {
-								d.ProcessMessage(item)
-							}
-						}
-					}
-				}
-			} else if count == 0 || readErr != nil {
-				return false
-			}
-		}
-		processEvents(final)
+		processEvents()
 		return true
 	}
 
@@ -582,6 +505,28 @@ func (d *LinuxDriver) RunInputThread() {
 	// Process any final events.
 	readAvailable(true)
 	_, _ = parser.Feed("")
+}
+
+// readInput reads and feeds one chunk of terminal input, reporting whether
+// the input stream is still open.
+func (d *LinuxDriver) readInput(parser *XTermParser, decoder *utf8IncrementalDecoder, fd int, final bool) bool {
+	buffer := make([]byte, 1024*4)
+	count, _ := syscall.Read(fd, buffer)
+	if count <= 0 {
+		return false
+	}
+	text := decoder.decode(buffer[:count], final)
+	if text == "" {
+		return true
+	}
+	events, feedErr := parser.Feed(text)
+	if feedErr != nil {
+		return true
+	}
+	for _, event := range events {
+		d.ProcessMessage(event)
+	}
+	return true
 }
 
 // ProcessMessage processes a message, intercepting the in-band window resize

@@ -1,9 +1,9 @@
-//go:build linux
+//go:build linux || darwin
 
 package textual
 
-// drivers_input_reader_linux.go is a Go port of
-// textual/drivers/_input_reader_linux.py.
+// drivers_input_reader_unix.go is a Go port of
+// textual/drivers/_input_reader_linux.py (used on Linux and macOS).
 //
 // Python's InputReader uses a selector with a timeout, yielding an empty
 // bytes object when no input is available so the caller can tick the escape
@@ -12,7 +12,7 @@ package textual
 
 import "os"
 
-// newLinuxInputReader creates the Linux input reader reading from stdin.
+// newLinuxInputReader creates the Unix input reader reading from stdin.
 func newLinuxInputReader(timeout float64) InputReader {
 	return newFileInputReader(os.Stdin, timeout, true)
 }
