@@ -39,16 +39,6 @@ const tabDefaultCSS = `
     }
     `
 
-func init() {
-	css := tabDefaultCSS
-	allowSelect := false
-	RegisterWidgetClass(&Tab{}, WidgetClassConfig{
-		DefaultCSS:  &css,
-		AllowSelect: &allowSelect,
-	})
-	RegisterDOMNodeClass(&Tab{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // ---------------------------------------------------------------------------
 // Tab messages
 // ---------------------------------------------------------------------------
@@ -247,3 +237,17 @@ var (
 	_ MessageItem = (*TabEnabled)(nil)
 	_ MessageItem = (*TabRelabelled)(nil)
 )
+
+func builtinWidgetConfigTab() *WidgetClassConfig {
+	css := tabDefaultCSS
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:  &css,
+		AllowSelect: &allowSelect,
+	}
+}
+
+func builtinDOMConfigTab() *DOMNodeClassConfig {
+	css := tabDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
+}

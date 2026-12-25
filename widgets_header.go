@@ -28,11 +28,6 @@ const HeaderIconDefaultCSS = `
     }
     `
 
-func init() {
-	css := HeaderIconDefaultCSS
-	RegisterWidgetClass(&HeaderIcon{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // HeaderIcon displays an "icon" on the left of the header (Python's
 // HeaderIcon).
 type HeaderIcon struct {
@@ -134,11 +129,6 @@ const HeaderClockSpaceDefaultCSS = `
     }
     `
 
-func init() {
-	css := HeaderClockSpaceDefaultCSS
-	RegisterWidgetClass(&HeaderClockSpace{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // HeaderClockSpace is the space taken up by the clock on the right of the
 // header (Python's HeaderClockSpace).
 type HeaderClockSpace struct {
@@ -190,11 +180,6 @@ const HeaderClockDefaultCSS = `
         content-align: center middle;
     }
     `
-
-func init() {
-	css := HeaderClockDefaultCSS
-	RegisterWidgetClass(&HeaderClock{}, WidgetClassConfig{DefaultCSS: &css})
-}
 
 // HeaderClock displays a clock on the right of the header (Python's
 // HeaderClock).
@@ -286,11 +271,6 @@ const HeaderTitleDefaultCSS = `
     }
     `
 
-func init() {
-	css := HeaderTitleDefaultCSS
-	RegisterWidgetClass(&HeaderTitle{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // HeaderTitle displays the title / subtitle in the header (Python's
 // HeaderTitle, a Static subclass).
 type HeaderTitle struct {
@@ -355,11 +335,6 @@ const HeaderDefaultCSS = `
         height: 3;
     }
     `
-
-func init() {
-	css := HeaderDefaultCSS
-	RegisterWidgetClass(&Header{}, WidgetClassConfig{DefaultCSS: &css})
-}
 
 // headerConfig holds the keyword arguments of Header.__init__.
 type headerConfig struct {
@@ -778,3 +753,28 @@ func (c *HeaderClock) OnCompose(event *Compose) { widgetComposeDirect(c, event) 
 
 // OnCompose composes and mounts any children of the HeaderTitle.
 func (t *HeaderTitle) OnCompose(event *Compose) { widgetComposeDirect(t, event) }
+
+func builtinWidgetConfigHeaderIcon() *WidgetClassConfig {
+	css := HeaderIconDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigHeaderClockSpace() *WidgetClassConfig {
+	css := HeaderClockSpaceDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigHeaderClock() *WidgetClassConfig {
+	css := HeaderClockDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigHeaderTitle() *WidgetClassConfig {
+	css := HeaderTitleDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigHeader() *WidgetClassConfig {
+	css := HeaderDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}

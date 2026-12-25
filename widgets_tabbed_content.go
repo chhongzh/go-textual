@@ -25,15 +25,6 @@ const tabbedContentDefaultCSS = `
     }
     `
 
-func init() {
-	css := tabbedContentDefaultCSS
-	allowMaximize := true
-	RegisterWidgetClass(&TabbedContent{}, WidgetClassConfig{
-		DefaultCSS:    &css,
-		AllowMaximize: &allowMaximize,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // ContentTab
 // ---------------------------------------------------------------------------
@@ -991,3 +982,12 @@ var (
 	_ MessageItem = (*TabbedContentTabActivated)(nil)
 	_ MessageItem = (*TabbedContentCleared)(nil)
 )
+
+func builtinWidgetConfigTabbedContent() *WidgetClassConfig {
+	css := tabbedContentDefaultCSS
+	allowMaximize := true
+	return &WidgetClassConfig{
+		DefaultCSS:    &css,
+		AllowMaximize: &allowMaximize,
+	}
+}

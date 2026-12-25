@@ -335,19 +335,6 @@ func optionListBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	css := OptionListDefaultCSS
-	canFocus := true
-	allowSelect := false
-	RegisterWidgetClass(&OptionList{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         optionListBindings(),
-		ComponentClasses: optionListComponentClasses(),
-		CanFocus:         &canFocus,
-		AllowSelect:      &allowSelect,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // OptionList messages
 // ---------------------------------------------------------------------------
@@ -1649,5 +1636,18 @@ func (l *OptionList) ActionSelect() {
 	l.mu.Unlock()
 	if !disabled {
 		l.PostMessage(NewOptionListOptionSelected(l, option, index))
+	}
+}
+
+func builtinWidgetConfigOptionList() *WidgetClassConfig {
+	css := OptionListDefaultCSS
+	canFocus := true
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         optionListBindings(),
+		ComponentClasses: optionListComponentClasses(),
+		CanFocus:         &canFocus,
+		AllowSelect:      &allowSelect,
 	}
 }

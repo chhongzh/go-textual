@@ -615,15 +615,6 @@ type MaskedInput struct {
 	templateReactive *txreactive.Reactive[string]
 }
 
-func init() {
-	canFocus := true
-	RegisterWidgetClass(&MaskedInput{}, WidgetClassConfig{
-		Bindings:         inputBindings(),
-		ComponentClasses: inputComponentClasses(),
-		CanFocus:         &canFocus,
-	})
-}
-
 // DOMCSSTypeName returns the Python class name used for CSS selectors.
 func (m *MaskedInput) DOMCSSTypeName() string { return "MaskedInput" }
 
@@ -1136,4 +1127,13 @@ func (m *MaskedInput) ActionDeleteLeftAll() {
 	}
 	_ = m.SetValue(value)
 	_ = m.SetCursorPosition(0)
+}
+
+func builtinWidgetConfigMaskedInput() *WidgetClassConfig {
+	canFocus := true
+	return &WidgetClassConfig{
+		Bindings:         inputBindings(),
+		ComponentClasses: inputComponentClasses(),
+		CanFocus:         &canFocus,
+	}
 }

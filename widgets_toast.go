@@ -110,39 +110,6 @@ func toastComponentClasses() []string {
 }
 
 func init() {
-	holderCSS := toastHolderDefaultCSS
-	toastCSS := toastDefaultCSS
-	rackCSS := toastRackDefaultCSS
-	systemClasses := "-textual-system"
-	inheritCSS := false
-	components := toastComponentClasses()
-
-	RegisterWidgetClass(&ToastHolder{}, WidgetClassConfig{DefaultCSS: &holderCSS})
-	RegisterDOMNodeClass(&ToastHolder{}, DOMNodeClassConfig{
-		DefaultCSS: &holderCSS,
-		InheritCSS: &inheritCSS,
-	})
-
-	RegisterWidgetClass(&Toast{}, WidgetClassConfig{
-		DefaultCSS:       &toastCSS,
-		DefaultClasses:   &systemClasses,
-		ComponentClasses: components,
-	})
-	RegisterDOMNodeClass(&Toast{}, DOMNodeClassConfig{
-		DefaultCSS:       &toastCSS,
-		ComponentClasses: components,
-		InheritCSS:       &inheritCSS,
-	})
-
-	RegisterWidgetClass(&ToastRack{}, WidgetClassConfig{
-		DefaultCSS:     &rackCSS,
-		DefaultClasses: &systemClasses,
-	})
-	RegisterDOMNodeClass(&ToastRack{}, DOMNodeClassConfig{
-		DefaultCSS: &rackCSS,
-		InheritCSS: &inheritCSS,
-	})
-
 	// Screen._extend_compose creates ToastRack(id="textual-toastrack").
 	screenToastRackFactory = func() any {
 		return NewToastRack(WithID("textual-toastrack"))
@@ -534,4 +501,58 @@ func toastFromWidget(node any) *Toast {
 		}
 	}
 	return nil
+}
+
+func builtinWidgetConfigToastHolder() *WidgetClassConfig {
+	holderCSS := toastHolderDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &holderCSS}
+}
+
+func builtinDOMConfigToastHolder() *DOMNodeClassConfig {
+	holderCSS := toastHolderDefaultCSS
+	inheritCSS := false
+	return &DOMNodeClassConfig{
+		DefaultCSS: &holderCSS,
+		InheritCSS: &inheritCSS,
+	}
+}
+
+func builtinWidgetConfigToast() *WidgetClassConfig {
+	toastCSS := toastDefaultCSS
+	systemClasses := ScrollBarDefaultClasses
+	components := toastComponentClasses()
+	return &WidgetClassConfig{
+		DefaultCSS:       &toastCSS,
+		DefaultClasses:   &systemClasses,
+		ComponentClasses: components,
+	}
+}
+
+func builtinDOMConfigToast() *DOMNodeClassConfig {
+	toastCSS := toastDefaultCSS
+	inheritCSS := false
+	components := toastComponentClasses()
+	return &DOMNodeClassConfig{
+		DefaultCSS:       &toastCSS,
+		ComponentClasses: components,
+		InheritCSS:       &inheritCSS,
+	}
+}
+
+func builtinWidgetConfigToastRack() *WidgetClassConfig {
+	rackCSS := toastRackDefaultCSS
+	systemClasses := ScrollBarDefaultClasses
+	return &WidgetClassConfig{
+		DefaultCSS:     &rackCSS,
+		DefaultClasses: &systemClasses,
+	}
+}
+
+func builtinDOMConfigToastRack() *DOMNodeClassConfig {
+	rackCSS := toastRackDefaultCSS
+	inheritCSS := false
+	return &DOMNodeClassConfig{
+		DefaultCSS: &rackCSS,
+		InheritCSS: &inheritCSS,
+	}
 }

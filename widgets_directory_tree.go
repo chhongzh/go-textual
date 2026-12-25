@@ -157,14 +157,6 @@ const DirectoryTreeDefaultCSS = `
 
     `
 
-func init() {
-	css := DirectoryTreeDefaultCSS
-	RegisterWidgetClass(&DirectoryTree{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		ComponentClasses: directoryTreeComponentClasses(),
-	})
-}
-
 // ---------------------------------------------------------------------------
 // DirectoryTree
 // ---------------------------------------------------------------------------
@@ -750,5 +742,13 @@ func (d *DirectoryTree) OnTreeNodeSelected(event *TreeNodeSelected) {
 		d.PostMessage(NewDirectoryTreeDirectorySelected(node, entry.Path))
 	} else {
 		d.PostMessage(NewDirectoryTreeFileSelected(node, entry.Path))
+	}
+}
+
+func builtinWidgetConfigDirectoryTree() *WidgetClassConfig {
+	css := DirectoryTreeDefaultCSS
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		ComponentClasses: directoryTreeComponentClasses(),
 	}
 }

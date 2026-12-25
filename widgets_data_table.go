@@ -1033,19 +1033,6 @@ func DataTableBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	canFocus := true
-	allowSelect := false
-	css := DataTableDefaultCSS
-	RegisterWidgetClass(&DataTable{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         DataTableBindings(),
-		ComponentClasses: DataTableComponentClasses(),
-		CanFocus:         &canFocus,
-		AllowSelect:      &allowSelect,
-	})
-}
-
 // CursorPriority is the type of the cursor color priority settings (Python's
 // Literal["renderable", "css"]).
 type CursorPriority = string
@@ -4637,5 +4624,18 @@ func (d *DataTable) postSelectedMessage() {
 		d.PostMessage(NewDataTableRowSelected(d, cursorCoordinate.Row, cellKey.RowKey))
 	case CursorTypeColumn:
 		d.PostMessage(NewDataTableColumnSelected(d, cursorCoordinate.Column, cellKey.ColumnKey))
+	}
+}
+
+func builtinWidgetConfigDataTable() *WidgetClassConfig {
+	canFocus := true
+	allowSelect := false
+	css := DataTableDefaultCSS
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         DataTableBindings(),
+		ComponentClasses: DataTableComponentClasses(),
+		CanFocus:         &canFocus,
+		AllowSelect:      &allowSelect,
 	}
 }

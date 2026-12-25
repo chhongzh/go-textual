@@ -53,12 +53,6 @@ const welcomeDefaultCSS = `
     }
     `
 
-func init() {
-	css := welcomeDefaultCSS
-	RegisterWidgetClass(&Welcome{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&Welcome{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // Welcome is a Textual welcome widget (Python's Welcome). It can be used as a
 // form of placeholder within an application.
 type Welcome struct {
@@ -98,4 +92,14 @@ func (w *Welcome) Compose() []any {
 	container := NewContainer(WithID("md"), WithChildren(text))
 	button := NewButton("OK", WithID("close"), WithButtonVariant("success"))
 	return []any{container, button}
+}
+
+func builtinWidgetConfigWelcome() *WidgetClassConfig {
+	css := welcomeDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigWelcome() *DOMNodeClassConfig {
+	css := welcomeDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

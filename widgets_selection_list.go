@@ -339,19 +339,6 @@ type SelectionList struct {
 	lastHighlighted *int
 }
 
-func init() {
-	css := SelectionListDefaultCSS
-	canFocus := true
-	allowSelect := false
-	RegisterWidgetClass(&SelectionList{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         selectionListBindings(),
-		ComponentClasses: selectionListComponentClasses(),
-		CanFocus:         &canFocus,
-		AllowSelect:      &allowSelect,
-	})
-}
-
 // NewSelectionList creates a SelectionList.
 //
 // Each argument may be a SelectionListSelection, a SelectionListSelection
@@ -1231,4 +1218,17 @@ func (m *SelectionList) GetContentWidth(container txgeom.Size, viewport txgeom.S
 		return 0
 	}
 	return m.OptionList.GetContentWidth(container, viewport) + selectionListGutterWidth
+}
+
+func builtinWidgetConfigSelectionList() *WidgetClassConfig {
+	css := SelectionListDefaultCSS
+	canFocus := true
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         selectionListBindings(),
+		ComponentClasses: selectionListComponentClasses(),
+		CanFocus:         &canFocus,
+		AllowSelect:      &allowSelect,
+	}
 }

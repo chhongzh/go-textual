@@ -20,12 +20,6 @@ const digitsDefaultCSS = `
     }
     `
 
-func init() {
-	css := digitsDefaultCSS
-	RegisterWidgetClass(&DigitsWidget{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&DigitsWidget{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // DigitsWidget is a widget to display numerical values using a 3x3 grid of
 // unicode characters (Python's Digits).
 type DigitsWidget struct {
@@ -121,4 +115,14 @@ func (d *DigitsWidget) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 // lines (Python's Digits.get_content_height).
 func (d *DigitsWidget) GetContentHeight(_ txgeom.Size, _ txgeom.Size, _ int) int {
 	return 3
+}
+
+func builtinWidgetConfigDigitsWidget() *WidgetClassConfig {
+	css := digitsDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigDigitsWidget() *DOMNodeClassConfig {
+	css := digitsDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

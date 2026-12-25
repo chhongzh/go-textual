@@ -17,13 +17,6 @@ import (
 //   - Subclasses may initialise an embedded ListItem by calling
 //     initListItem(owner, options...) from their own constructor.
 
-func init() {
-	canFocus := false
-	RegisterWidgetClass(&ListItem{}, WidgetClassConfig{
-		CanFocus: &canFocus,
-	})
-}
-
 // ListItemChildClicked is a message a ListItem posts when it is clicked,
 // informing its parent ListView (Python's ListItem._ChildClicked).
 type ListItemChildClicked struct {
@@ -226,4 +219,11 @@ func (i *ListItem) OnLeave(event *Leave) {
 		event.Stop()
 	}
 	i.setListClass(i.IsMouseOver(), "-hovered")
+}
+
+func builtinWidgetConfigListItem() *WidgetClassConfig {
+	canFocus := false
+	return &WidgetClassConfig{
+		CanFocus: &canFocus,
+	}
 }

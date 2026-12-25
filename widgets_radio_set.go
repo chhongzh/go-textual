@@ -126,17 +126,6 @@ func radioSetBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	RegisterWidgetClass(&RadioSet{}, WidgetClassConfig{
-		DefaultCSS:       &radioSetDefaultCSS,
-		Bindings:         radioSetBindings(),
-		CanFocus:         controlsBoolPtr(true),
-		CanFocusChildren: controlsBoolPtr(false),
-		AllowSelect:      controlsBoolPtr(false),
-		AllowMaximize:    controlsBoolPtr(true),
-	})
-}
-
 // NewRadioSet creates a RadioSet (Python's RadioSet(*buttons, name=None,
 // id=None, classes=None, disabled=False, tooltip=None, compact=False)).
 //
@@ -542,3 +531,14 @@ func (m *RadioSetChanged) Control() any {
 
 // Compile time check that RadioSetChanged implements MessageItem.
 var _ MessageItem = (*RadioSetChanged)(nil)
+
+func builtinWidgetConfigRadioSet() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:       &radioSetDefaultCSS,
+		Bindings:         radioSetBindings(),
+		CanFocus:         controlsBoolPtr(true),
+		CanFocusChildren: controlsBoolPtr(false),
+		AllowSelect:      controlsBoolPtr(false),
+		AllowMaximize:    controlsBoolPtr(true),
+	}
+}

@@ -220,11 +220,6 @@ const ruleDefaultCSS = `
     }
     `
 
-func init() {
-	css := ruleDefaultCSS
-	RegisterWidgetClass(&Rule{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // Rule is a rule widget to separate content, similar to an HTML <hr> tag
 // (Python's Rule).
 type Rule struct {
@@ -473,4 +468,9 @@ func (r *Rule) GetContentHeight(container txgeom.Size, _ txgeom.Size, _ int) int
 		return 1
 	}
 	return container.Height
+}
+
+func builtinWidgetConfigRule() *WidgetClassConfig {
+	css := ruleDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
 }

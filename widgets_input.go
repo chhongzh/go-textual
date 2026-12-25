@@ -218,15 +218,6 @@ func inputBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	css := InputDefaultCSS
-	RegisterWidgetClass(&Input{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         inputBindings(),
-		ComponentClasses: inputComponentClasses(),
-	})
-}
-
 // ---------------------------------------------------------------------------
 // Input messages
 // ---------------------------------------------------------------------------
@@ -2097,4 +2088,13 @@ func (r *compiledPattern) MatchString(value string) bool {
 		return true
 	}
 	return r.re.MatchString(value)
+}
+
+func builtinWidgetConfigInput() *WidgetClassConfig {
+	css := InputDefaultCSS
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         inputBindings(),
+		ComponentClasses: inputComponentClasses(),
+	}
 }

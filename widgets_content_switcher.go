@@ -26,12 +26,6 @@ const contentSwitcherDefaultCSS = `
     }
 `
 
-func init() {
-	css := contentSwitcherDefaultCSS
-	RegisterWidgetClass(&ContentSwitcher{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&ContentSwitcher{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // contentSwitcherCloneStringPtr returns a copy of a *string (nil stays nil).
 func contentSwitcherCloneStringPtr(value *string) *string {
 	if value == nil {
@@ -354,4 +348,14 @@ func (c *ContentSwitcher) AddContent(widget any, options ...ContentSwitcherAddOp
 		})
 	})
 	return complete, nil
+}
+
+func builtinWidgetConfigContentSwitcher() *WidgetClassConfig {
+	css := contentSwitcherDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigContentSwitcher() *DOMNodeClassConfig {
+	css := contentSwitcherDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

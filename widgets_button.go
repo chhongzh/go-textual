@@ -386,15 +386,6 @@ func buttonBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	RegisterWidgetClass(&Button{}, WidgetClassConfig{
-		DefaultCSS:  &buttonDefaultCSS,
-		Bindings:    buttonBindings(),
-		CanFocus:    controlsBoolPtr(true),
-		AllowSelect: controlsBoolPtr(false),
-	})
-}
-
 // Init initializes the embedded Button for a type that embeds Button
 // (Python's Button.__init__ hook for subclasses). It uses the default
 // configuration: no label (the CSS identifier styled), variant "default",
@@ -716,4 +707,13 @@ func (m *ButtonPressed) Control() any {
 		return nil
 	}
 	return m.Button
+}
+
+func builtinWidgetConfigButton() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:  &buttonDefaultCSS,
+		Bindings:    buttonBindings(),
+		CanFocus:    controlsBoolPtr(true),
+		AllowSelect: controlsBoolPtr(false),
+	}
 }

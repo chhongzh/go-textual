@@ -1985,15 +1985,6 @@ func TextAreaBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	css := TextAreaDefaultCSS
-	RegisterWidgetClass(&TextArea{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         TextAreaBindings(),
-		ComponentClasses: TextAreaComponentClasses(),
-	})
-}
-
 // ---------------------------------------------------------------------------
 // TextArea configuration options
 // ---------------------------------------------------------------------------
@@ -5247,4 +5238,13 @@ func (t *TextArea) appClipboard() string {
 		return provider.Clipboard()
 	}
 	return ""
+}
+
+func builtinWidgetConfigTextArea() *WidgetClassConfig {
+	css := TextAreaDefaultCSS
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         TextAreaBindings(),
+		ComponentClasses: TextAreaComponentClasses(),
+	}
 }

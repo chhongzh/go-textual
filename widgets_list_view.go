@@ -165,20 +165,6 @@ func listViewBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	css := ListViewDefaultCSS
-	canFocus := true
-	canFocusChildren := false
-	allowMaximize := true
-	RegisterWidgetClass(&ListView{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         listViewBindings(),
-		CanFocus:         &canFocus,
-		CanFocusChildren: &canFocusChildren,
-		AllowMaximize:    &allowMaximize,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // ListView messages
 // ---------------------------------------------------------------------------
@@ -1143,4 +1129,18 @@ func (l *ListView) OnListItemChildClicked(event *ListItemChildClicked) {
 		selectedIndex = *current
 	}
 	l.PostMessage(NewListViewSelected(l, event.Item, selectedIndex))
+}
+
+func builtinWidgetConfigListView() *WidgetClassConfig {
+	css := ListViewDefaultCSS
+	canFocus := true
+	canFocusChildren := false
+	allowMaximize := true
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         listViewBindings(),
+		CanFocus:         &canFocus,
+		CanFocusChildren: &canFocusChildren,
+		AllowMaximize:    &allowMaximize,
+	}
 }

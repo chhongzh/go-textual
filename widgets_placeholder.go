@@ -158,12 +158,6 @@ func placeholderActiveApp(w *Widget) any {
 	return nil
 }
 
-func init() {
-	css := placeholderDefaultCSS
-	RegisterWidgetClass(&Placeholder{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&Placeholder{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // placeholderConfig holds the keyword arguments of Placeholder.__init__ that
 // are not Widget options.
 type placeholderConfig struct {
@@ -395,4 +389,14 @@ func (p *Placeholder) OnResize(event *Resize) {
 	if p.Variant() == PlaceholderVariantSize {
 		p.Refresh()
 	}
+}
+
+func builtinWidgetConfigPlaceholder() *WidgetClassConfig {
+	css := placeholderDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigPlaceholder() *DOMNodeClassConfig {
+	css := placeholderDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

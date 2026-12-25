@@ -294,15 +294,6 @@ type SelectCurrent struct {
 	mounting         bool
 }
 
-func init() {
-	css := SelectCurrentDefaultCSS
-	allowSelect := false
-	RegisterWidgetClass(&SelectCurrent{}, WidgetClassConfig{
-		DefaultCSS:  &css,
-		AllowSelect: &allowSelect,
-	})
-}
-
 // NewSelectCurrent creates a SelectCurrent with the given placeholder.
 func NewSelectCurrent(placeholder string, options ...WidgetOption) *SelectCurrent {
 	current := &SelectCurrent{placeholder: placeholder, label: SelectNULL}
@@ -466,14 +457,6 @@ type SelectOverlay struct {
 	searchQuery      string
 	searchResetDelay float64
 	searchResetTimer *Timer
-}
-
-func init() {
-	allowSelect := false
-	RegisterWidgetClass(&SelectOverlay{}, WidgetClassConfig{
-		Bindings:    selectOverlayBindings(),
-		AllowSelect: &allowSelect,
-	})
 }
 
 // Init initializes the embedded SelectOverlay for a type that embeds it
@@ -819,18 +802,6 @@ type Select struct {
 
 	current *SelectCurrent
 	overlay *SelectOverlay
-}
-
-func init() {
-	css := SelectDefaultCSS
-	canFocus := true
-	allowSelect := false
-	RegisterWidgetClass(&Select{}, WidgetClassConfig{
-		DefaultCSS:  &css,
-		Bindings:    selectBindings(),
-		CanFocus:    &canFocus,
-		AllowSelect: &allowSelect,
-	})
 }
 
 // Init initializes the embedded Select for a type that embeds it (Python's
@@ -1357,5 +1328,34 @@ func (s *Select) ActionShowOverlay() {
 	// If we haven't opened the overlay yet, highlight the first option.
 	if s.overlay != nil && s.overlay.Highlighted() == nil {
 		s.overlay.ActionFirst()
+	}
+}
+
+func builtinWidgetConfigSelectCurrent() *WidgetClassConfig {
+	css := SelectCurrentDefaultCSS
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:  &css,
+		AllowSelect: &allowSelect,
+	}
+}
+
+func builtinWidgetConfigSelectOverlay() *WidgetClassConfig {
+	allowSelect := false
+	return &WidgetClassConfig{
+		Bindings:    selectOverlayBindings(),
+		AllowSelect: &allowSelect,
+	}
+}
+
+func builtinWidgetConfigSelect() *WidgetClassConfig {
+	css := SelectDefaultCSS
+	canFocus := true
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:  &css,
+		Bindings:    selectBindings(),
+		CanFocus:    &canFocus,
+		AllowSelect: &allowSelect,
 	}
 }

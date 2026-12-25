@@ -84,15 +84,6 @@ const helpPanelDefaultCSS = `
     `
 
 func init() {
-	css := helpPanelDefaultCSS
-	defaultClasses := "-textual-system"
-	RegisterWidgetClass(&HelpPanel{}, WidgetClassConfig{
-		DefaultCSS:     &css,
-		DefaultClasses: &defaultClasses,
-	})
-	RegisterDOMNodeClass(&HelpPanel{}, DOMNodeClassConfig{
-		DefaultCSS: &css,
-	})
 	// App.action_show_help_panel mounts HelpPanel() when the factory is set.
 	appHelpPanelFactory = func() any { return NewHelpPanel() }
 }
@@ -330,4 +321,20 @@ func (h *HelpPanel) updateHelpMarkdown(help string) {
 	_ = updater.Update(textwrapDedent(
 		strings.TrimRightFunc(help, unicode.IsSpace),
 	)).Await()
+}
+
+func builtinWidgetConfigHelpPanel() *WidgetClassConfig {
+	css := helpPanelDefaultCSS
+	defaultClasses := ScrollBarDefaultClasses
+	return &WidgetClassConfig{
+		DefaultCSS:     &css,
+		DefaultClasses: &defaultClasses,
+	}
+}
+
+func builtinDOMConfigHelpPanel() *DOMNodeClassConfig {
+	css := helpPanelDefaultCSS
+	return &DOMNodeClassConfig{
+		DefaultCSS: &css,
+	}
 }

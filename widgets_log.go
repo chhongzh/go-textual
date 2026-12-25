@@ -31,15 +31,6 @@ const LogDefaultCSS = `
     }
     `
 
-func init() {
-	css := LogDefaultCSS
-	canFocus := true
-	RegisterWidgetClass(&Log{}, WidgetClassConfig{
-		DefaultCSS: &css,
-		CanFocus:   &canFocus,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // Python str helpers used by Log
 // ---------------------------------------------------------------------------
@@ -560,4 +551,13 @@ func (l *Log) RefreshLines(yStart int, lineCount ...int) {
 		l.renderLineCache.Discard(y)
 	}
 	l.ScrollView.RefreshLines(yStart, count)
+}
+
+func builtinWidgetConfigLog() *WidgetClassConfig {
+	css := LogDefaultCSS
+	canFocus := true
+	return &WidgetClassConfig{
+		DefaultCSS: &css,
+		CanFocus:   &canFocus,
+	}
 }

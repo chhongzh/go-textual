@@ -371,6 +371,13 @@ var (
 //
 // prototype may be a pointer to (or value of) a struct embedding Widget, or a
 // reflect.Type. Registering a type replaces any previous configuration.
+type widgetProviderConfig struct {
+	config WidgetClassConfig
+	ok     bool
+}
+
+var widgetProviderConfigCache sync.Map // reflect.Type -> widgetProviderConfig
+
 func RegisterWidgetClass(prototype any, config WidgetClassConfig) {
 	var nodeType reflect.Type
 	switch value := prototype.(type) {
@@ -402,10 +409,7 @@ func LookupWidgetClass(prototype any) (WidgetClassConfig, bool) {
 		nodeType = reflect.TypeOf(prototype)
 	}
 	nodeType = domDerefType(nodeType)
-	widgetClassRegistryMu.RLock()
-	config, ok := widgetClassRegistry[nodeType]
-	widgetClassRegistryMu.RUnlock()
-	return config, ok
+	return widgetLookupClassConfig(nodeType)
 }
 
 func widgetLookupClassConfig(nodeType reflect.Type) (WidgetClassConfig, bool) {
@@ -416,7 +420,23 @@ func widgetLookupClassConfig(nodeType reflect.Type) (WidgetClassConfig, bool) {
 	widgetClassRegistryMu.RLock()
 	config, ok := widgetClassRegistry[nodeType]
 	widgetClassRegistryMu.RUnlock()
-	return config, ok
+	if ok {
+		return config, true
+	}
+	if cached, found := widgetProviderConfigCache.Load(nodeType); found {
+		entry, _ := cached.(widgetProviderConfig)
+		return entry.config, entry.ok
+	}
+	var entry widgetProviderConfig
+	if factory := builtinWidgetConfigProviders[messageTypeKey(nodeType)]; factory != nil {
+		if value := factory(); value != nil {
+			entry.config = *value
+			entry.ok = true
+		}
+	}
+	actual, _ := widgetProviderConfigCache.LoadOrStore(nodeType, entry)
+	cached, _ := actual.(widgetProviderConfig)
+	return cached.config, cached.ok
 }
 
 // widgetPseudoClasses returns Python's Widget._PSEUDO_CLASSES checks.

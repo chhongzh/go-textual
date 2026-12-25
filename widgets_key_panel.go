@@ -72,31 +72,6 @@ const keyPanelDefaultCSS = `
     }
     `
 
-func init() {
-	tableCSS := bindingsTableDefaultCSS
-	tableComponents := bindingsTableComponentClasses()
-	RegisterWidgetClass(&BindingsTable{}, WidgetClassConfig{
-		DefaultCSS:       &tableCSS,
-		ComponentClasses: tableComponents,
-	})
-	RegisterDOMNodeClass(&BindingsTable{}, DOMNodeClassConfig{
-		DefaultCSS:       &tableCSS,
-		ComponentClasses: tableComponents,
-	})
-
-	panelCSS := keyPanelDefaultCSS
-	defaultClasses := "-textual-system"
-	canFocus := false
-	RegisterWidgetClass(&KeyPanel{}, WidgetClassConfig{
-		DefaultCSS:     &panelCSS,
-		DefaultClasses: &defaultClasses,
-		CanFocus:       &canFocus,
-	})
-	RegisterDOMNodeClass(&KeyPanel{}, DOMNodeClassConfig{
-		DefaultCSS: &panelCSS,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // BindingsTable
 // ---------------------------------------------------------------------------
@@ -570,5 +545,41 @@ func (k *KeyPanel) OnUnmount(_ *Unmount) {
 	}
 	if signal := keyPanelBindingsSignal(screen); signal != nil {
 		signal.Unsubscribe(k)
+	}
+}
+
+func builtinWidgetConfigBindingsTable() *WidgetClassConfig {
+	tableCSS := bindingsTableDefaultCSS
+	tableComponents := bindingsTableComponentClasses()
+	return &WidgetClassConfig{
+		DefaultCSS:       &tableCSS,
+		ComponentClasses: tableComponents,
+	}
+}
+
+func builtinDOMConfigBindingsTable() *DOMNodeClassConfig {
+	tableCSS := bindingsTableDefaultCSS
+	tableComponents := bindingsTableComponentClasses()
+	return &DOMNodeClassConfig{
+		DefaultCSS:       &tableCSS,
+		ComponentClasses: tableComponents,
+	}
+}
+
+func builtinWidgetConfigKeyPanel() *WidgetClassConfig {
+	panelCSS := keyPanelDefaultCSS
+	defaultClasses := ScrollBarDefaultClasses
+	canFocus := false
+	return &WidgetClassConfig{
+		DefaultCSS:     &panelCSS,
+		DefaultClasses: &defaultClasses,
+		CanFocus:       &canFocus,
+	}
+}
+
+func builtinDOMConfigKeyPanel() *DOMNodeClassConfig {
+	panelCSS := keyPanelDefaultCSS
+	return &DOMNodeClassConfig{
+		DefaultCSS: &panelCSS,
 	}
 }

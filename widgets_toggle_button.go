@@ -176,16 +176,6 @@ func (t *ToggleButton) DOMComponentClasses() []string {
 	return []string{"toggle--button", "toggle--label"}
 }
 
-func init() {
-	RegisterWidgetClass(&ToggleButton{}, WidgetClassConfig{
-		DefaultCSS:       &toggleButtonDefaultCSS,
-		Bindings:         toggleButtonBindings(),
-		ComponentClasses: []string{"toggle--button", "toggle--label"},
-		CanFocus:         controlsBoolPtr(true),
-		AllowSelect:      controlsBoolPtr(false),
-	})
-}
-
 // parseToggleButtonOptions splits options into ToggleButton configuration and
 // Widget options. A raw bool sets the value.
 func parseToggleButtonOptions(options []any) (toggleButtonConfig, []WidgetOption) {
@@ -459,3 +449,13 @@ func NewToggleButtonChanged(toggleButton *ToggleButton, value bool) *ToggleButto
 
 // Compile time check that ToggleButtonChanged implements MessageItem.
 var _ MessageItem = (*ToggleButtonChanged)(nil)
+
+func builtinWidgetConfigToggleButton() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:       &toggleButtonDefaultCSS,
+		Bindings:         toggleButtonBindings(),
+		ComponentClasses: []string{"toggle--button", "toggle--label"},
+		CanFocus:         controlsBoolPtr(true),
+		AllowSelect:      controlsBoolPtr(false),
+	}
+}

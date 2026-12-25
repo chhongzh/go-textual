@@ -33,21 +33,6 @@ func linkBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	css := linkDefaultCSS
-	canFocus := true
-	bindings := linkBindings()
-	RegisterWidgetClass(&Link{}, WidgetClassConfig{
-		DefaultCSS: &css,
-		Bindings:   bindings,
-		CanFocus:   &canFocus,
-	})
-	RegisterDOMNodeClass(&Link{}, DOMNodeClassConfig{
-		DefaultCSS: &css,
-		Bindings:   bindings,
-	})
-}
-
 // linkConfig holds the Link-specific keyword arguments of Link.__init__.
 type linkConfig struct {
 	url        *string
@@ -215,5 +200,25 @@ func (l *Link) ActionOpenLink() {
 	// Python: self.app.open_url(self.url) -- new_tab defaults to True.
 	if opener, ok := app.(interface{ OpenURL(string, bool) }); ok {
 		opener.OpenURL(url, true)
+	}
+}
+
+func builtinWidgetConfigLink() *WidgetClassConfig {
+	css := linkDefaultCSS
+	canFocus := true
+	bindings := linkBindings()
+	return &WidgetClassConfig{
+		DefaultCSS: &css,
+		Bindings:   bindings,
+		CanFocus:   &canFocus,
+	}
+}
+
+func builtinDOMConfigLink() *DOMNodeClassConfig {
+	css := linkDefaultCSS
+	bindings := linkBindings()
+	return &DOMNodeClassConfig{
+		DefaultCSS: &css,
+		Bindings:   bindings,
 	}
 }

@@ -255,21 +255,6 @@ func tabsBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	underlineCSS := underlineDefaultCSS
-	RegisterWidgetClass(&Underline{}, WidgetClassConfig{
-		DefaultCSS:       &underlineCSS,
-		ComponentClasses: underlineComponentClasses(),
-	})
-	tabsCSS := tabsDefaultCSS
-	canFocus := true
-	RegisterWidgetClass(&Tabs{}, WidgetClassConfig{
-		DefaultCSS: &tabsCSS,
-		Bindings:   tabsBindings(),
-		CanFocus:   &canFocus,
-	})
-}
-
 // goroutineSuppress tracks, per goroutine, whether messages of a particular
 // kind should be suppressed while a reactive value is synchronised. It mirrors
 // Python's task-local prevent stack (contextvars) for the narrow cases where a
@@ -1647,3 +1632,21 @@ var (
 	_ MessageItem = (*TabsTabShown)(nil)
 	_ MessageItem = (*TabsCleared)(nil)
 )
+
+func builtinWidgetConfigUnderline() *WidgetClassConfig {
+	underlineCSS := underlineDefaultCSS
+	return &WidgetClassConfig{
+		DefaultCSS:       &underlineCSS,
+		ComponentClasses: underlineComponentClasses(),
+	}
+}
+
+func builtinWidgetConfigTabs() *WidgetClassConfig {
+	tabsCSS := tabsDefaultCSS
+	canFocus := true
+	return &WidgetClassConfig{
+		DefaultCSS: &tabsCSS,
+		Bindings:   tabsBindings(),
+		CanFocus:   &canFocus,
+	}
+}

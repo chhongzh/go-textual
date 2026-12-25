@@ -1592,19 +1592,6 @@ type CommandList struct {
 	commands map[*Option]*Command
 }
 
-func init() {
-	css := CommandListDefaultCSS
-	canFocus := false
-	allowSelect := false
-	RegisterWidgetClass(&CommandList{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         optionListBindings(),
-		ComponentClasses: optionListComponentClasses(),
-		CanFocus:         &canFocus,
-		AllowSelect:      &allowSelect,
-	})
-}
-
 // NewCommandList creates a CommandList, optionally with initial options
 // (Python's CommandList(*content)).
 func NewCommandList(options ...any) *CommandList {
@@ -1913,16 +1900,6 @@ SearchIcon {
 }
 `
 
-func init() {
-	css := SearchIconDefaultCSS
-	inheritCSS := false
-	RegisterWidgetClass(&SearchIcon{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&SearchIcon{}, DOMNodeClassConfig{
-		DefaultCSS: &css,
-		InheritCSS: &inheritCSS,
-	})
-}
-
 // SearchIcon is a widget for displaying a search icon before the command
 // input (Python's SearchIcon, a Static subclass with inherit_css=False).
 type SearchIcon struct {
@@ -2035,17 +2012,6 @@ func WithCommandInputID(id string) CommandInputOption {
 // (Python's CommandInput(Input)).
 type CommandInput struct {
 	Input
-}
-
-func init() {
-	css := CommandInputDefaultCSS
-	canFocus := true
-	RegisterWidgetClass(&CommandInput{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         inputBindings(),
-		ComponentClasses: inputComponentClasses(),
-		CanFocus:         &canFocus,
-	})
 }
 
 // initCommandInputBase initializes the embedded Input for a concrete
@@ -3620,4 +3586,42 @@ func commandReflectIsNil(value reflect.Value) bool {
 		return value.IsNil()
 	}
 	return false
+}
+
+func builtinWidgetConfigCommandList() *WidgetClassConfig {
+	css := CommandListDefaultCSS
+	canFocus := false
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         optionListBindings(),
+		ComponentClasses: optionListComponentClasses(),
+		CanFocus:         &canFocus,
+		AllowSelect:      &allowSelect,
+	}
+}
+
+func builtinWidgetConfigSearchIcon() *WidgetClassConfig {
+	css := SearchIconDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigSearchIcon() *DOMNodeClassConfig {
+	css := SearchIconDefaultCSS
+	inheritCSS := false
+	return &DOMNodeClassConfig{
+		DefaultCSS: &css,
+		InheritCSS: &inheritCSS,
+	}
+}
+
+func builtinWidgetConfigCommandInput() *WidgetClassConfig {
+	css := CommandInputDefaultCSS
+	canFocus := true
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         inputBindings(),
+		ComponentClasses: inputComponentClasses(),
+		CanFocus:         &canFocus,
+	}
 }

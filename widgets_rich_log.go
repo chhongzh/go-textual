@@ -27,15 +27,6 @@ const RichLogDefaultCSS = `
     }
     `
 
-func init() {
-	css := RichLogDefaultCSS
-	canFocus := true
-	RegisterWidgetClass(&RichLog{}, WidgetClassConfig{
-		DefaultCSS: &css,
-		CanFocus:   &canFocus,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // Deferred render
 // ---------------------------------------------------------------------------
@@ -677,4 +668,13 @@ func (r *RichLog) renderLineAt(y, scrollX, width int) *txrender.Strip {
 	line := r.lines[y].CropExtend(scrollX, scrollX+width, richStyle)
 	r.lineCache.Set(key, line)
 	return line
+}
+
+func builtinWidgetConfigRichLog() *WidgetClassConfig {
+	css := RichLogDefaultCSS
+	canFocus := true
+	return &WidgetClassConfig{
+		DefaultCSS: &css,
+		CanFocus:   &canFocus,
+	}
 }

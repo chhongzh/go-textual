@@ -3669,36 +3669,6 @@ const markdownFenceDefaultCSS = `
     }
     `
 
-func markdownRegisterWidgetClass(prototype any, css string, componentClasses []string) {
-	value := css
-	RegisterWidgetClass(prototype, WidgetClassConfig{
-		DefaultCSS:       &value,
-		ComponentClasses: componentClasses,
-	})
-}
-
-func init() {
-	markdownRegisterWidgetClass(&MarkdownBlock{}, markdownBlockDefaultCSS, []string{"em", "strong", "s", "code_inline"})
-	markdownRegisterWidgetClass(&MarkdownHeader{}, markdownHeaderDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH1{}, markdownH1DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH2{}, markdownH2DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH3{}, markdownH3DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH4{}, markdownH4DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH5{}, markdownH5DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownH6{}, markdownH6DefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownHorizontalRule{}, markdownHorizontalRuleDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownParagraph{}, markdownParagraphDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownBlockQuote{}, markdownBlockQuoteDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownList{}, markdownListDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownBulletList{}, markdownBulletListDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownOrderedList{}, markdownOrderedListDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownTableContent{}, markdownTableContentDefaultCSS, []string{"markdown-table--header", "markdown-table--lines"})
-	markdownRegisterWidgetClass(&MarkdownTable{}, markdownTableDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownBullet{}, markdownBulletDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownListItem{}, markdownListItemDefaultCSS, nil)
-	markdownRegisterWidgetClass(&MarkdownFence{}, markdownFenceDefaultCSS, nil)
-}
-
 // MarkdownHeader is the base class for a Markdown header.
 type MarkdownHeader struct {
 	MarkdownBlock
@@ -5132,11 +5102,6 @@ const markdownDefaultCSS = `
     }
     `
 
-func init() {
-	css := markdownDefaultCSS
-	RegisterWidgetClass(&Markdown{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // markdownConfig holds the keyword arguments of Markdown.__init__ that are not
 // Widget options.
 type markdownConfig struct {
@@ -6164,15 +6129,6 @@ const markdownTOCDefaultCSS = `
     }
     `
 
-func init() {
-	css := markdownTOCDefaultCSS
-	canFocusChildren := true
-	RegisterWidgetClass(&MarkdownTableOfContents{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		CanFocusChildren: &canFocusChildren,
-	})
-}
-
 // MarkdownTableOfContents displays a table of contents for a markdown document
 // (Python's MarkdownTableOfContents).
 type MarkdownTableOfContents struct {
@@ -6413,4 +6369,113 @@ func (t *MarkdownTableOfContents) OnTreeNodeSelected(event *TreeNodeSelected) {
 		}
 	}
 	event.Stop()
+}
+
+func builtinWidgetConfigMarkdownBlock() *WidgetClassConfig {
+	value := markdownBlockDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: []string{"em", "strong", "s", "code_inline"}}
+}
+
+func builtinWidgetConfigMarkdownHeader() *WidgetClassConfig {
+	value := markdownHeaderDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH1() *WidgetClassConfig {
+	value := markdownH1DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH2() *WidgetClassConfig {
+	value := markdownH2DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH3() *WidgetClassConfig {
+	value := markdownH3DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH4() *WidgetClassConfig {
+	value := markdownH4DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH5() *WidgetClassConfig {
+	value := markdownH5DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownH6() *WidgetClassConfig {
+	value := markdownH6DefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownHorizontalRule() *WidgetClassConfig {
+	value := markdownHorizontalRuleDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownParagraph() *WidgetClassConfig {
+	value := markdownParagraphDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownBlockQuote() *WidgetClassConfig {
+	value := markdownBlockQuoteDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownList() *WidgetClassConfig {
+	value := markdownListDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownBulletList() *WidgetClassConfig {
+	value := markdownBulletListDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownOrderedList() *WidgetClassConfig {
+	value := markdownOrderedListDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownTableContent() *WidgetClassConfig {
+	value := markdownTableContentDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: []string{"markdown-table--header", "markdown-table--lines"}}
+}
+
+func builtinWidgetConfigMarkdownTable() *WidgetClassConfig {
+	value := markdownTableDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownBullet() *WidgetClassConfig {
+	value := markdownBulletDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownListItem() *WidgetClassConfig {
+	value := markdownListItemDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdownFence() *WidgetClassConfig {
+	value := markdownFenceDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &value, ComponentClasses: nil}
+}
+
+func builtinWidgetConfigMarkdown() *WidgetClassConfig {
+	css := markdownDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigMarkdownTableOfContents() *WidgetClassConfig {
+	css := markdownTOCDefaultCSS
+	canFocusChildren := true
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		CanFocusChildren: &canFocusChildren,
+	}
 }

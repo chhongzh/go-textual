@@ -107,12 +107,6 @@ const KeyGroupDefaultCSS = `
     }
     `
 
-func init() {
-	css := KeyGroupDefaultCSS
-	RegisterWidgetClass(&KeyGroup{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterWidgetClass(&FooterLabel{}, WidgetClassConfig{})
-}
-
 // KeyGroup is a HorizontalGroup grouping keys that share a binding group
 // (Python's KeyGroup).
 type KeyGroup struct {
@@ -200,16 +194,6 @@ const FooterKeyDefaultCSS = `
 // footerKeyComponentClasses is the COMPONENT_CLASSES of FooterKey.
 func footerKeyComponentClasses() []string {
 	return []string{"footer-key--key", "footer-key--description"}
-}
-
-func init() {
-	css := FooterKeyDefaultCSS
-	allowSelect := false
-	RegisterWidgetClass(&FooterKey{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		ComponentClasses: footerKeyComponentClasses(),
-		AllowSelect:      &allowSelect,
-	})
 }
 
 // footerConfig holds the keyword arguments of Footer.__init__.
@@ -526,19 +510,6 @@ const FooterDefaultCSS = `
 
     }
     `
-
-func init() {
-	css := FooterDefaultCSS
-	canFocus := false
-	canFocusChildren := false
-	allowSelect := false
-	RegisterWidgetClass(&Footer{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		CanFocus:         &canFocus,
-		CanFocusChildren: &canFocusChildren,
-		AllowSelect:      &allowSelect,
-	})
-}
 
 // Footer is a footer widget showing the active key bindings (Python's Footer).
 type Footer struct {
@@ -1189,3 +1160,35 @@ func (k *FooterKey) OnCompose(event *Compose) { widgetComposeDirect(k, event) }
 
 // OnCompose composes and mounts any children of the FooterLabel.
 func (l *FooterLabel) OnCompose(event *Compose) { widgetComposeDirect(l, event) }
+
+func builtinWidgetConfigKeyGroup() *WidgetClassConfig {
+	css := KeyGroupDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigFooterLabel() *WidgetClassConfig {
+	return &WidgetClassConfig{}
+}
+
+func builtinWidgetConfigFooterKey() *WidgetClassConfig {
+	css := FooterKeyDefaultCSS
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		ComponentClasses: footerKeyComponentClasses(),
+		AllowSelect:      &allowSelect,
+	}
+}
+
+func builtinWidgetConfigFooter() *WidgetClassConfig {
+	css := FooterDefaultCSS
+	canFocus := false
+	canFocusChildren := false
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		CanFocus:         &canFocus,
+		CanFocusChildren: &canFocusChildren,
+		AllowSelect:      &allowSelect,
+	}
+}

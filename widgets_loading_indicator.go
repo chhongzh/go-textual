@@ -25,12 +25,6 @@ const loadingIndicatorDefaultCSS = `
     }
     `
 
-func init() {
-	css := loadingIndicatorDefaultCSS
-	RegisterWidgetClass(&LoadingIndicator{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&LoadingIndicator{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // LoadingIndicator is a widget which displays an animated loading indicator
 // (Python's LoadingIndicator).
 type LoadingIndicator struct {
@@ -117,4 +111,14 @@ func (l *LoadingIndicator) Render() any {
 	}
 	indicator.RStrip()
 	return indicator
+}
+
+func builtinWidgetConfigLoadingIndicator() *WidgetClassConfig {
+	css := loadingIndicatorDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigLoadingIndicator() *DOMNodeClassConfig {
+	css := loadingIndicatorDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

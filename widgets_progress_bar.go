@@ -101,16 +101,6 @@ func progressBarBarComponentClasses() []string {
 	return []string{"bar--bar", "bar--complete", "bar--indeterminate"}
 }
 
-func init() {
-	css := ProgressBarBarDefaultCSS
-	canFocus := false
-	RegisterWidgetClass(&ProgressBarBar{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		CanFocus:         &canFocus,
-		ComponentClasses: progressBarBarComponentClasses(),
-	})
-}
-
 // progressBarBarConfig holds the keyword arguments of Python's Bar.__init__.
 type progressBarBarConfig struct {
 	clock         any
@@ -384,11 +374,6 @@ const PercentageStatusDefaultCSS = `
     }
     `
 
-func init() {
-	css := PercentageStatusDefaultCSS
-	RegisterWidgetClass(&PercentageStatus{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // PercentageStatus is a label displaying the percentage of the progress bar
 // (Python's PercentageStatus).
 type PercentageStatus struct {
@@ -494,11 +479,6 @@ const ETAStatusDefaultCSS = `
     }
     `
 
-func init() {
-	css := ETAStatusDefaultCSS
-	RegisterWidgetClass(&ETAStatus{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // ETAStatus is a label displaying the estimated time until completion of the
 // progress bar (Python's ETAStatus).
 type ETAStatus struct {
@@ -593,15 +573,6 @@ const ProgressBarDefaultCSS = `
         layout: horizontal;
     }
     `
-
-func init() {
-	css := ProgressBarDefaultCSS
-	canFocus := false
-	RegisterWidgetClass(&ProgressBar{}, WidgetClassConfig{
-		DefaultCSS: &css,
-		CanFocus:   &canFocus,
-	})
-}
 
 // progressBarConfig holds the keyword arguments of ProgressBar.__init__.
 type progressBarConfig struct {
@@ -1204,3 +1175,32 @@ func (s *PercentageStatus) OnCompose(event *Compose) { widgetComposeDirect(s, ev
 
 // OnCompose composes and mounts any children of the ETAStatus.
 func (s *ETAStatus) OnCompose(event *Compose) { widgetComposeDirect(s, event) }
+
+func builtinWidgetConfigProgressBarBar() *WidgetClassConfig {
+	css := ProgressBarBarDefaultCSS
+	canFocus := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		CanFocus:         &canFocus,
+		ComponentClasses: progressBarBarComponentClasses(),
+	}
+}
+
+func builtinWidgetConfigPercentageStatus() *WidgetClassConfig {
+	css := PercentageStatusDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigETAStatus() *WidgetClassConfig {
+	css := ETAStatusDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinWidgetConfigProgressBar() *WidgetClassConfig {
+	css := ProgressBarDefaultCSS
+	canFocus := false
+	return &WidgetClassConfig{
+		DefaultCSS: &css,
+		CanFocus:   &canFocus,
+	}
+}

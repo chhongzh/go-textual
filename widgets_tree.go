@@ -291,22 +291,6 @@ const TreeDefaultCSS = `
 
 `
 
-func init() {
-	// Class-level message metadata (Python's Message.__init_subclass__ for
-	// the nested classes Tree.NodeCollapsed, Tree.NodeExpanded,
-	// Tree.NodeHighlighted and Tree.NodeSelected).
-	css := TreeDefaultCSS
-	canFocus := true
-	allowSelect := false
-	RegisterWidgetClass(&Tree{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		Bindings:         treeBindings(),
-		ComponentClasses: treeComponentClasses(),
-		CanFocus:         &canFocus,
-		AllowSelect:      &allowSelect,
-	})
-}
-
 // ---------------------------------------------------------------------------
 // Tree messages
 // ---------------------------------------------------------------------------
@@ -2742,4 +2726,17 @@ func (t *Tree) AddJSON(jsonData any, node ...*TreeNode) {
 //nolint:revive // AddJson is kept as a compatibility alias of AddJSON
 func (t *Tree) AddJson(jsonData any, node ...*TreeNode) {
 	t.AddJSON(jsonData, node...)
+}
+
+func builtinWidgetConfigTree() *WidgetClassConfig {
+	css := TreeDefaultCSS
+	canFocus := true
+	allowSelect := false
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		Bindings:         treeBindings(),
+		ComponentClasses: treeComponentClasses(),
+		CanFocus:         &canFocus,
+		AllowSelect:      &allowSelect,
+	}
 }

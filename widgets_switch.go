@@ -137,16 +137,6 @@ func switchBindings() []txbinding.BindingType {
 // COMPONENT_CLASSES).
 func (s *Switch) DOMComponentClasses() []string { return []string{"switch--slider"} }
 
-func init() {
-	RegisterWidgetClass(&Switch{}, WidgetClassConfig{
-		DefaultCSS:       &switchDefaultCSS,
-		Bindings:         switchBindings(),
-		ComponentClasses: []string{"switch--slider"},
-		CanFocus:         controlsBoolPtr(true),
-		AllowSelect:      controlsBoolPtr(false),
-	})
-}
-
 // NewSwitch creates a Switch (Python's Switch(value=False, *, animate=True,
 // ...)).
 //
@@ -394,3 +384,13 @@ func (m *SwitchChanged) Control() any {
 
 // Compile time check that SwitchChanged implements MessageItem.
 var _ MessageItem = (*SwitchChanged)(nil)
+
+func builtinWidgetConfigSwitch() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:       &switchDefaultCSS,
+		Bindings:         switchBindings(),
+		ComponentClasses: []string{"switch--slider"},
+		CanFocus:         controlsBoolPtr(true),
+		AllowSelect:      controlsBoolPtr(false),
+	}
+}

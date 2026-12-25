@@ -85,15 +85,6 @@ func collapsibleTitleBindings() []txbinding.BindingType {
 	}
 }
 
-func init() {
-	RegisterWidgetClass(&CollapsibleTitle{}, WidgetClassConfig{
-		DefaultCSS:  &collapsibleTitleDefaultCSS,
-		Bindings:    collapsibleTitleBindings(),
-		CanFocus:    controlsBoolPtr(true),
-		AllowSelect: controlsBoolPtr(false),
-	})
-}
-
 // NewCollapsibleTitle creates a CollapsibleTitle (Python's
 // CollapsibleTitle(*, label, collapsed_symbol, expanded_symbol, collapsed)).
 func NewCollapsibleTitle(label any, options ...any) *CollapsibleTitle {
@@ -377,13 +368,6 @@ type Collapsible struct {
 // DOMCSSTypeName returns the CSS type name.
 func (c *Collapsible) DOMCSSTypeName() string { return "Collapsible" }
 
-func init() {
-	RegisterWidgetClass(&Collapsible{}, WidgetClassConfig{
-		DefaultCSS:    &collapsibleDefaultCSS,
-		AllowMaximize: controlsBoolPtr(true),
-	})
-}
-
 // NewCollapsible creates a Collapsible (Python's Collapsible(*children,
 // title="Toggle", collapsed=True, collapsed_symbol="▶",
 // expanded_symbol="▼", ...)).
@@ -649,3 +633,19 @@ var (
 	_ MessageItem = (*CollapsibleExpanded)(nil)
 	_ MessageItem = (*CollapsibleCollapsed)(nil)
 )
+
+func builtinWidgetConfigCollapsibleTitle() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:  &collapsibleTitleDefaultCSS,
+		Bindings:    collapsibleTitleBindings(),
+		CanFocus:    controlsBoolPtr(true),
+		AllowSelect: controlsBoolPtr(false),
+	}
+}
+
+func builtinWidgetConfigCollapsible() *WidgetClassConfig {
+	return &WidgetClassConfig{
+		DefaultCSS:    &collapsibleDefaultCSS,
+		AllowMaximize: controlsBoolPtr(true),
+	}
+}

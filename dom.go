@@ -156,6 +156,13 @@ var (
 //
 // prototype may be a pointer to (or value of) a struct embedding DOMNode, or a
 // reflect.Type. Registering a type replaces any previous configuration.
+type domNodeProviderConfig struct {
+	config DOMNodeClassConfig
+	ok     bool
+}
+
+var domProviderConfigCache sync.Map // reflect.Type -> domNodeProviderConfig
+
 func RegisterDOMNodeClass(prototype any, config DOMNodeClassConfig) {
 	var nodeType reflect.Type
 	switch value := prototype.(type) {
@@ -187,13 +194,10 @@ func LookupDOMNodeClass(prototype any) (DOMNodeClassConfig, bool) {
 		nodeType = reflect.TypeOf(prototype)
 	}
 	nodeType = domDerefType(nodeType)
-	domNodeClassRegistryMu.RLock()
-	config, ok := domNodeClassRegistry[nodeType]
-	domNodeClassRegistryMu.RUnlock()
-	return config, ok
+	return lookupDOMNodeClassConfigType(nodeType)
 }
 
-func domLookupClassConfig(nodeType reflect.Type) (DOMNodeClassConfig, bool) {
+func lookupDOMNodeClassConfigType(nodeType reflect.Type) (DOMNodeClassConfig, bool) {
 	nodeType = domDerefType(nodeType)
 	if nodeType == nil {
 		return DOMNodeClassConfig{}, false
@@ -201,7 +205,31 @@ func domLookupClassConfig(nodeType reflect.Type) (DOMNodeClassConfig, bool) {
 	domNodeClassRegistryMu.RLock()
 	config, ok := domNodeClassRegistry[nodeType]
 	domNodeClassRegistryMu.RUnlock()
-	return config, ok
+	if ok {
+		return config, true
+	}
+	return domProviderClassConfig(nodeType)
+}
+
+func domProviderClassConfig(nodeType reflect.Type) (DOMNodeClassConfig, bool) {
+	if cached, found := domProviderConfigCache.Load(nodeType); found {
+		entry, _ := cached.(domNodeProviderConfig)
+		return entry.config, entry.ok
+	}
+	var entry domNodeProviderConfig
+	if factory := builtinDOMConfigProviders[messageTypeKey(nodeType)]; factory != nil {
+		if value := factory(); value != nil {
+			entry.config = *value
+			entry.ok = true
+		}
+	}
+	actual, _ := domProviderConfigCache.LoadOrStore(nodeType, entry)
+	cached, _ := actual.(domNodeProviderConfig)
+	return cached.config, cached.ok
+}
+
+func domLookupClassConfig(nodeType reflect.Type) (DOMNodeClassConfig, bool) {
+	return lookupDOMNodeClassConfigType(nodeType)
 }
 
 // ---------------------------------------------------------------------------

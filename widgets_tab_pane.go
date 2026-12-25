@@ -13,11 +13,6 @@ const tabPaneDefaultCSS = `
     }
     `
 
-func init() {
-	css := tabPaneDefaultCSS
-	RegisterWidgetClass(&TabPane{}, WidgetClassConfig{DefaultCSS: &css})
-}
-
 // ---------------------------------------------------------------------------
 // TabPane messages
 // ---------------------------------------------------------------------------
@@ -173,3 +168,8 @@ var (
 	_ MessageItem = (*TabPaneEnabled)(nil)
 	_ MessageItem = (*TabPaneFocused)(nil)
 )
+
+func builtinWidgetConfigTabPane() *WidgetClassConfig {
+	css := tabPaneDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}

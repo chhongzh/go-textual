@@ -27,16 +27,6 @@ const staticDefaultCSS = `
     }
     `
 
-func init() {
-	css := staticDefaultCSS
-	inheritBindings := false
-	RegisterWidgetClass(&Static{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&Static{}, DOMNodeClassConfig{
-		DefaultCSS:      &css,
-		InheritBindings: &inheritBindings,
-	})
-}
-
 // staticConfig holds the keyword arguments of Static.__init__ that are not
 // Widget options.
 type staticConfig struct {
@@ -190,4 +180,18 @@ func (s *Static) Update(content any, layout ...bool) error {
 	}
 	s.Refresh(WithDOMRefreshLayout(useLayout))
 	return nil
+}
+
+func builtinWidgetConfigStatic() *WidgetClassConfig {
+	css := staticDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigStatic() *DOMNodeClassConfig {
+	css := staticDefaultCSS
+	inheritBindings := false
+	return &DOMNodeClassConfig{
+		DefaultCSS:      &css,
+		InheritBindings: &inheritBindings,
+	}
 }

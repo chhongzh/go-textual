@@ -55,12 +55,6 @@ const (
 	LabelVariantAccent    LabelVariant = "accent"
 )
 
-func init() {
-	css := labelDefaultCSS
-	RegisterWidgetClass(&Label{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&Label{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // labelConfig holds the keyword arguments of Label.__init__ that are not
 // Static/Widget options.
 type labelConfig struct {
@@ -142,4 +136,14 @@ func NewLabel(content any, options ...any) *Label {
 		_ = label.AddClass(config.variant)
 	}
 	return label
+}
+
+func builtinWidgetConfigLabel() *WidgetClassConfig {
+	css := labelDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigLabel() *DOMNodeClassConfig {
+	css := labelDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

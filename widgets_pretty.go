@@ -17,12 +17,6 @@ const prettyDefaultCSS = `
     }
     `
 
-func init() {
-	css := prettyDefaultCSS
-	RegisterWidgetClass(&Pretty{}, WidgetClassConfig{DefaultCSS: &css})
-	RegisterDOMNodeClass(&Pretty{}, DOMNodeClassConfig{DefaultCSS: &css})
-}
-
 // Pretty is a pretty-printing widget. It pretty-prints any object using Rich's
 // Pretty renderable (Python's Pretty).
 type Pretty struct {
@@ -73,4 +67,14 @@ func (p *Pretty) Update(object any) {
 	p.prettyRenderable = richpretty.NewPretty(object)
 	p.ClearCachedDimensions()
 	p.Refresh(WithDOMRefreshLayout(true))
+}
+
+func builtinWidgetConfigPretty() *WidgetClassConfig {
+	css := prettyDefaultCSS
+	return &WidgetClassConfig{DefaultCSS: &css}
+}
+
+func builtinDOMConfigPretty() *DOMNodeClassConfig {
+	css := prettyDefaultCSS
+	return &DOMNodeClassConfig{DefaultCSS: &css}
 }

@@ -28,17 +28,6 @@ const tooltipDefaultCSS = `
     `
 
 func init() {
-	css := tooltipDefaultCSS
-	defaultClasses := "-textual-system"
-	inheritCSS := false
-	RegisterWidgetClass(&Tooltip{}, WidgetClassConfig{
-		DefaultCSS:     &css,
-		DefaultClasses: &defaultClasses,
-	})
-	RegisterDOMNodeClass(&Tooltip{}, DOMNodeClassConfig{
-		DefaultCSS: &css,
-		InheritCSS: &inheritCSS,
-	})
 	// Screen._extend_compose creates Tooltip(id="textual-tooltip").
 	screenTooltipFactory = func() any {
 		return NewTooltip(WithID("textual-tooltip"))
@@ -90,4 +79,22 @@ func NewTooltip(options ...any) *Tooltip {
 	tooltip := &Tooltip{}
 	initStaticWidget(tooltip, &tooltip.Static, content, config, widgetOptions)
 	return tooltip
+}
+
+func builtinWidgetConfigTooltip() *WidgetClassConfig {
+	css := tooltipDefaultCSS
+	defaultClasses := ScrollBarDefaultClasses
+	return &WidgetClassConfig{
+		DefaultCSS:     &css,
+		DefaultClasses: &defaultClasses,
+	}
+}
+
+func builtinDOMConfigTooltip() *DOMNodeClassConfig {
+	css := tooltipDefaultCSS
+	inheritCSS := false
+	return &DOMNodeClassConfig{
+		DefaultCSS: &css,
+		InheritCSS: &inheritCSS,
+	}
 }

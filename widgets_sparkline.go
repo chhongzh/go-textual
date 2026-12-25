@@ -40,19 +40,6 @@ func sparklineWidgetComponentClasses() []string {
 	return []string{"sparkline--max-color", "sparkline--min-color"}
 }
 
-func init() {
-	css := sparklineWidgetDefaultCSS
-	components := sparklineWidgetComponentClasses()
-	RegisterWidgetClass(&SparklineWidget{}, WidgetClassConfig{
-		DefaultCSS:       &css,
-		ComponentClasses: components,
-	})
-	RegisterDOMNodeClass(&SparklineWidget{}, DOMNodeClassConfig{
-		DefaultCSS:       &css,
-		ComponentClasses: components,
-	})
-}
-
 // sparklineWidgetMax is the default summary function: the maximum value in a
 // bucket (Python's built-in max, used by _max_factory).
 func sparklineWidgetMax(values []float64) float64 {
@@ -298,4 +285,22 @@ func (s *SparklineWidget) Render() any {
 		WithSparklineSummaryFunction[float64](s.SummaryFunction()),
 	}
 	return NewSparkline[float64](data, size.Width, options...)
+}
+
+func builtinWidgetConfigSparklineWidget() *WidgetClassConfig {
+	css := sparklineWidgetDefaultCSS
+	components := sparklineWidgetComponentClasses()
+	return &WidgetClassConfig{
+		DefaultCSS:       &css,
+		ComponentClasses: components,
+	}
+}
+
+func builtinDOMConfigSparklineWidget() *DOMNodeClassConfig {
+	css := sparklineWidgetDefaultCSS
+	components := sparklineWidgetComponentClasses()
+	return &DOMNodeClassConfig{
+		DefaultCSS:       &css,
+		ComponentClasses: components,
+	}
 }
