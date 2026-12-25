@@ -316,7 +316,7 @@ func domFullClassChain(owner any) []typeNode {
 // ...) with attribute lookup on each class in the MRO. In Go a derived type
 // declares a typed method (DOMDefaultCSS, DOMBindings, ...) or registers a
 // DOMNodeClassConfig. The interfaces below give each option a compile-time
-// shape; domNodeProvider checks that the concrete chain entry itself declares
+// shape; provider checks that the concrete chain entry itself declares
 // the method (rather than promoting it from an embedded base), then calls it
 // through the interface.
 
@@ -415,9 +415,9 @@ func domDeclaredMethod(t reflect.Type, iface reflect.Type) (reflect.Method, bool
 	return reflect.Method{}, false
 }
 
-// domNodeProvider returns node.val as T when the concrete type of node declares
+// provider returns node.val as T when the concrete type of node declares
 // the methods of T. Promoted methods inherited from embedded bases are ignored.
-func domNodeProvider[T any](node typeNode) (T, bool) {
+func (node typeNode) provider[T any]() (T, bool) {
 	var zero T
 	iface := reflect.TypeFor[T]()
 	if !domTypeDeclaresInterface(node.typ, iface) {
@@ -451,7 +451,7 @@ func domTypeProvider[T any](t reflect.Type) (T, bool) {
 
 // domTypeDefaultCSS resolves the DEFAULT_CSS class variable for a chain entry.
 func domTypeDefaultCSS(node typeNode) (string, bool) {
-	if provider, ok := domNodeProvider[domDefaultCSSProvider](node); ok {
+	if provider, ok := node.provider[domDefaultCSSProvider](); ok {
 		return provider.DOMDefaultCSS(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.DefaultCSS != nil {
@@ -468,7 +468,7 @@ func domTypeScopedCSS(node typeNode) (bool, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return false, false
 	}
-	if provider, ok := domNodeProvider[domScopedCSSProvider](node); ok {
+	if provider, ok := node.provider[domScopedCSSProvider](); ok {
 		return provider.DOMScopedCSS(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.ScopedCSS != nil {
@@ -482,7 +482,7 @@ func domTypeInheritCSS(node typeNode) (bool, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return false, false
 	}
-	if provider, ok := domNodeProvider[domInheritCSSProvider](node); ok {
+	if provider, ok := node.provider[domInheritCSSProvider](); ok {
 		return provider.DOMInheritCSS(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.InheritCSS != nil {
@@ -496,7 +496,7 @@ func domTypeInheritBindings(node typeNode) (bool, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return false, false
 	}
-	if provider, ok := domNodeProvider[domInheritBindingsProvider](node); ok {
+	if provider, ok := node.provider[domInheritBindingsProvider](); ok {
 		return provider.DOMInheritBindings(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.InheritBindings != nil {
@@ -511,7 +511,7 @@ func domTypeInheritComponentClasses(node typeNode) (bool, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return false, false
 	}
-	if provider, ok := domNodeProvider[domInheritComponentClassesProvider](node); ok {
+	if provider, ok := node.provider[domInheritComponentClassesProvider](); ok {
 		return provider.DOMInheritComponentClasses(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.InheritComponentClasses != nil {
@@ -525,7 +525,7 @@ func domTypeHelp(node typeNode) (string, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return "", false
 	}
-	if provider, ok := domNodeProvider[domHelpProvider](node); ok {
+	if provider, ok := node.provider[domHelpProvider](); ok {
 		return provider.DOMHelp(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.Help != nil {
@@ -540,7 +540,7 @@ func domTypeBindingGroupTitle(node typeNode) (string, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return "", false
 	}
-	if provider, ok := domNodeProvider[domBindingGroupTitleProvider](node); ok {
+	if provider, ok := node.provider[domBindingGroupTitleProvider](); ok {
 		return provider.DOMBindingGroupTitle(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.BindingGroupTitle != nil {
@@ -555,7 +555,7 @@ func domTypeCSSTypeNameOption(node typeNode) (string, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return "", false
 	}
-	if provider, ok := domNodeProvider[domCSSTypeNameProvider](node); ok {
+	if provider, ok := node.provider[domCSSTypeNameProvider](); ok {
 		return provider.DOMCSSTypeName(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.CSSTypeName != nil {
@@ -608,7 +608,7 @@ func domTypeComponentClasses(node typeNode) ([]string, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return nil, false
 	}
-	if provider, ok := domNodeProvider[domComponentClassesProvider](node); ok {
+	if provider, ok := node.provider[domComponentClassesProvider](); ok {
 		return provider.DOMComponentClasses(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.ComponentClasses != nil {
@@ -624,7 +624,7 @@ func domTypeBindings(node typeNode) ([]txbinding.BindingType, bool) {
 	if domIsBaseDOMNodeType(node.typ) {
 		return nil, false
 	}
-	if provider, ok := domNodeProvider[domBindingsProvider](node); ok {
+	if provider, ok := node.provider[domBindingsProvider](); ok {
 		return provider.DOMBindings(), true
 	}
 	if config, ok := domLookupClassConfig(node.typ); ok && config.Bindings != nil {
@@ -640,7 +640,7 @@ func domTypePseudoClasses(node typeNode) (map[string]func(*DOMNode) bool, bool) 
 	if domIsBaseDOMNodeType(node.typ) {
 		return nil, false
 	}
-	if provider, ok := domNodeProvider[domPseudoClassesProvider](node); ok {
+	if provider, ok := node.provider[domPseudoClassesProvider](); ok {
 		if checks := provider.DOMPseudoClasses(); checks != nil {
 			return checks, true
 		}
@@ -1007,7 +1007,7 @@ func domOverride[T any](value any) (T, bool) {
 		if domDerefType(node.typ) == widgetStructType {
 			continue
 		}
-		if provider, ok := domNodeProvider[T](node); ok {
+		if provider, ok := node.provider[T](); ok {
 			return provider, true
 		}
 	}

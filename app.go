@@ -983,7 +983,7 @@ func appOuterNodes(owner any) []typeNode {
 func appOwnerProvider[T any](owner any) (T, bool) {
 	var zero T
 	for _, node := range appOuterNodes(owner) {
-		if provider, ok := domNodeProvider[T](node); ok {
+		if provider, ok := node.provider[T](); ok {
 			return provider, true
 		}
 	}
@@ -2304,7 +2304,7 @@ func (a *App) CopyToClipboard(text string) {
 // goroutine itself, or when fn panics (the panic is returned as a
 // *richtraceback.PanicError).
 func (a *App) CallFromThread(fn func()) error {
-	_, err := callFromThread(a, func() (struct{}, error) {
+	_, err := a.callFromThread(func() (struct{}, error) {
 		if fn != nil {
 			fn()
 		}
@@ -2315,7 +2315,7 @@ func (a *App) CallFromThread(fn func()) error {
 
 // CallFromThreadE is like CallFromThread for callbacks that return an error.
 func (a *App) CallFromThreadE(fn func() error) error {
-	_, err := callFromThread(a, func() (struct{}, error) {
+	_, err := a.callFromThread(func() (struct{}, error) {
 		if fn == nil {
 			return struct{}{}, nil
 		}
@@ -2327,7 +2327,7 @@ func (a *App) CallFromThreadE(fn func() error) error {
 // CallFromThreadResult runs fn on the app's message loop goroutine from
 // another goroutine and returns its typed result.
 func (a *App) CallFromThreadResult[R any](fn func() R) (R, error) {
-	return callFromThread(a, func() (R, error) {
+	return a.callFromThread(func() (R, error) {
 		var zero R
 		if fn == nil {
 			return zero, nil
@@ -2336,7 +2336,7 @@ func (a *App) CallFromThreadResult[R any](fn func() R) (R, error) {
 	})
 }
 
-func callFromThread[R any](a *App, fn func() (R, error)) (R, error) {
+func (a *App) callFromThread[R any](fn func() (R, error)) (R, error) {
 	var zero R
 	if a == nil {
 		return zero, errors.New("App is not running")

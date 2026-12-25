@@ -614,11 +614,10 @@ type domEscapeToMinimizeBoolProvider interface{ DOMEscapeToMinimize() bool }
 type domModalBoolPtrProvider interface{ DOMModal() *bool }
 type domModalBoolProvider interface{ DOMModal() bool }
 
-// screenClassOptionalString resolves an Optional[str] class variable across
+// classOptionalString resolves an Optional[str] class variable across
 // the screen's class chain. The second result reports whether the class
 // declared the attribute (a declared nil means an explicit None).
-func screenClassOptionalString[Tp any, Ts any](
-	s *Screen,
+func (s *Screen) classOptionalString[Tp any, Ts any](
 	fromPtr func(Tp) *string,
 	fromString func(Ts) string,
 	registry func(ScreenClassConfig) *string,
@@ -630,14 +629,14 @@ func screenClassOptionalString[Tp any, Ts any](
 				return &copied, true
 			}
 		}
-		if provider, ok := domNodeProvider[Tp](node); ok {
+		if provider, ok := node.provider[Tp](); ok {
 			if value := fromPtr(provider); value != nil {
 				copied := *value
 				return &copied, true
 			}
 			return nil, true
 		}
-		if provider, ok := domNodeProvider[Ts](node); ok {
+		if provider, ok := node.provider[Ts](); ok {
 			value := fromString(provider)
 			return &value, true
 		}
@@ -645,10 +644,9 @@ func screenClassOptionalString[Tp any, Ts any](
 	return nil, false
 }
 
-// screenClassOptionalBool resolves an Optional[bool] class variable across
+// classOptionalBool resolves an Optional[bool] class variable across
 // the screen's class chain.
-func screenClassOptionalBool[Tp any, Ts any](
-	s *Screen,
+func (s *Screen) classOptionalBool[Tp any, Ts any](
 	fromPtr func(Tp) *bool,
 	fromBool func(Ts) bool,
 	registry func(ScreenClassConfig) *bool,
@@ -660,14 +658,14 @@ func screenClassOptionalBool[Tp any, Ts any](
 				return &copied, true
 			}
 		}
-		if provider, ok := domNodeProvider[Tp](node); ok {
+		if provider, ok := node.provider[Tp](); ok {
 			if value := fromPtr(provider); value != nil {
 				copied := *value
 				return &copied, true
 			}
 			return nil, true
 		}
-		if provider, ok := domNodeProvider[Ts](node); ok {
+		if provider, ok := node.provider[Ts](); ok {
 			value := fromBool(provider)
 			return &value, true
 		}
@@ -677,7 +675,7 @@ func screenClassOptionalBool[Tp any, Ts any](
 
 // classTitle resolves Python Screen.TITLE.
 func (s *Screen) classTitle() any {
-	value, ok := screenClassOptionalString(s,
+	value, ok := s.classOptionalString(
 		func(p domTitlePtrProvider) *string { return p.DOMTitle() },
 		func(p domTitleStringProvider) string { return p.DOMTitle() },
 		func(c ScreenClassConfig) *string { return c.Title },
@@ -690,7 +688,7 @@ func (s *Screen) classTitle() any {
 
 // classSubTitle resolves Python Screen.SUB_TITLE.
 func (s *Screen) classSubTitle() any {
-	value, ok := screenClassOptionalString(s,
+	value, ok := s.classOptionalString(
 		func(p domSubTitlePtrProvider) *string { return p.DOMSubTitle() },
 		func(p domSubTitleStringProvider) string { return p.DOMSubTitle() },
 		func(c ScreenClassConfig) *string { return c.SubTitle },
@@ -703,7 +701,7 @@ func (s *Screen) classSubTitle() any {
 
 // classAutoFocus resolves Python Screen.AUTO_FOCUS.
 func (s *Screen) classAutoFocus() (*string, bool) {
-	return screenClassOptionalString(s,
+	return s.classOptionalString(
 		func(p domAutoFocusPtrProvider) *string { return p.DOMAutoFocus() },
 		func(p domAutoFocusStringProvider) string { return p.DOMAutoFocus() },
 		func(c ScreenClassConfig) *string { return c.AutoFocus },
@@ -712,7 +710,7 @@ func (s *Screen) classAutoFocus() (*string, bool) {
 
 // classAllowInMaximizedView resolves Python Screen.ALLOW_IN_MAXIMIZED_VIEW.
 func (s *Screen) classAllowInMaximizedView() (*string, bool) {
-	return screenClassOptionalString(s,
+	return s.classOptionalString(
 		func(p domAllowInMaximizedViewPtrProvider) *string { return p.DOMAllowInMaximizedView() },
 		func(p domAllowInMaximizedViewStringProvider) string { return p.DOMAllowInMaximizedView() },
 		func(c ScreenClassConfig) *string { return c.AllowInMaximizedView },
@@ -725,7 +723,7 @@ func (s *Screen) classCSS() (string, bool) {
 		if config, ok := screenClassRegistryEntry(node); ok && config.CSS != nil {
 			return *config.CSS, true
 		}
-		if provider, ok := domNodeProvider[domCSSProvider](node); ok {
+		if provider, ok := node.provider[domCSSProvider](); ok {
 			return provider.DOMCSS(), true
 		}
 	}
@@ -738,7 +736,7 @@ func (s *Screen) classCSSPath() (any, bool) {
 		if config, ok := screenClassRegistryEntry(node); ok && config.CSSPath != nil {
 			return config.CSSPath, true
 		}
-		if provider, ok := domNodeProvider[domCSSPathProvider](node); ok {
+		if provider, ok := node.provider[domCSSPathProvider](); ok {
 			return provider.DOMCSSPath(), true
 		}
 	}
@@ -751,7 +749,7 @@ func (s *Screen) classCommands() ([]any, bool) {
 		if config, ok := screenClassRegistryEntry(node); ok && config.Commands != nil {
 			return append([]any(nil), config.Commands...), true
 		}
-		if provider, ok := domNodeProvider[domCommandsProvider](node); ok {
+		if provider, ok := node.provider[domCommandsProvider](); ok {
 			return provider.DOMCommands(), true
 		}
 	}
@@ -764,7 +762,7 @@ func (s *Screen) classHorizontalBreakpoints() ([]ScreenBreakpoint, bool) {
 		if config, ok := screenClassRegistryEntry(node); ok && config.HorizontalBreakpoints != nil {
 			return append([]ScreenBreakpoint(nil), config.HorizontalBreakpoints...), true
 		}
-		if provider, ok := domNodeProvider[domHorizontalBreakpointsProvider](node); ok {
+		if provider, ok := node.provider[domHorizontalBreakpointsProvider](); ok {
 			return provider.DOMHorizontalBreakpoints(), true
 		}
 	}
@@ -777,7 +775,7 @@ func (s *Screen) classVerticalBreakpoints() ([]ScreenBreakpoint, bool) {
 		if config, ok := screenClassRegistryEntry(node); ok && config.VerticalBreakpoints != nil {
 			return append([]ScreenBreakpoint(nil), config.VerticalBreakpoints...), true
 		}
-		if provider, ok := domNodeProvider[domVerticalBreakpointsProvider](node); ok {
+		if provider, ok := node.provider[domVerticalBreakpointsProvider](); ok {
 			return provider.DOMVerticalBreakpoints(), true
 		}
 	}
@@ -786,7 +784,7 @@ func (s *Screen) classVerticalBreakpoints() ([]ScreenBreakpoint, bool) {
 
 // classModal resolves Python Screen.MODAL.
 func (s *Screen) classModal() bool {
-	value, ok := screenClassOptionalBool(s,
+	value, ok := s.classOptionalBool(
 		func(p domModalBoolPtrProvider) *bool { return p.DOMModal() },
 		func(p domModalBoolProvider) bool { return p.DOMModal() },
 		func(c ScreenClassConfig) *bool { return c.Modal },
@@ -796,7 +794,7 @@ func (s *Screen) classModal() bool {
 
 // classEscapeToMinimize resolves Python Screen.ESCAPE_TO_MINIMIZE.
 func (s *Screen) classEscapeToMinimize() (*bool, bool) {
-	return screenClassOptionalBool(s,
+	return s.classOptionalBool(
 		func(p domEscapeToMinimizeBoolPtrProvider) *bool { return p.DOMEscapeToMinimize() },
 		func(p domEscapeToMinimizeBoolProvider) bool { return p.DOMEscapeToMinimize() },
 		func(c ScreenClassConfig) *bool { return c.EscapeToMinimize },

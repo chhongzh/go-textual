@@ -259,7 +259,7 @@ type domBorderSubtitleProvider interface{ DOMBorderSubtitle() string }
 func widgetClassOption[T any, V any](owner any, extract func(T) V, registry func(WidgetClassConfig) *V) (V, bool) {
 	var zero V
 	for _, node := range domFullClassChain(owner) {
-		if provider, ok := domNodeProvider[T](node); ok {
+		if provider, ok := node.provider[T](); ok {
 			return extract(provider), true
 		}
 		if config, ok := widgetLookupClassConfig(node.typ); ok {
@@ -1443,7 +1443,7 @@ func (w *Widget) widgetHookOuter() any {
 // a widget subclass in the embedding chain. Base types (Widget and DOMNode)
 // are never matched, so callers can safely fall back to their own
 // implementation.
-func widgetOverride[T any](w *Widget) (T, bool) {
+func (w *Widget) widgetOverride[T any]() (T, bool) {
 	var zero T
 	if w == nil {
 		return zero, false
@@ -1455,7 +1455,7 @@ func widgetOverride[T any](w *Widget) (T, bool) {
 		if domDerefType(node.typ) == widgetStructType {
 			break
 		}
-		if provider, ok := domNodeProvider[T](node); ok {
+		if provider, ok := node.provider[T](); ok {
 			return provider, true
 		}
 	}
@@ -5303,9 +5303,9 @@ func (w *Widget) scrollTo(x *float64, y *float64, config scrollConfig) {
 // dispatchScrollTo calls a subclass ScrollTo override when present, otherwise
 // the base scroll scheduling (Python's dynamic `self.scroll_to(...)`).
 func (w *Widget) dispatchScrollTo(x *float64, y *float64, config scrollConfig) {
-	if hook, ok := widgetOverride[interface {
+	if hook, ok := w.widgetOverride[interface {
 		ScrollTo(*float64, *float64, ...ScrollOption)
-	}](w); ok {
+	}](); ok {
 		hook.ScrollTo(x, y, scrollConfigOptions(config)...)
 		return
 	}
