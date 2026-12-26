@@ -44,9 +44,6 @@ func cssPathSingle(value any) (string, bool) {
 	case string:
 		return path, true
 	case fmt.Stringer:
-		if path == nil {
-			return "", false
-		}
 		return path.String(), true
 	}
 	return "", false
@@ -66,9 +63,6 @@ func CSSPathTypeAsList(cssPath any) ([]string, error) {
 		}
 		return append([]string(nil), value.Paths...), nil
 	case interface{ CSSPaths() []string }:
-		if value == nil {
-			break
-		}
 		if rv := reflect.ValueOf(value); rv.Kind() == reflect.Pointer && rv.IsNil() {
 			break
 		}
@@ -78,9 +72,6 @@ func CSSPathTypeAsList(cssPath any) ([]string, error) {
 	case string:
 		return []string{value}, nil
 	case fmt.Stringer:
-		if value == nil {
-			break
-		}
 		if rv := reflect.ValueOf(value); rv.Kind() == reflect.Pointer && rv.IsNil() {
 			break
 		}
@@ -144,13 +135,13 @@ func cssBasePathOf(obj any) (string, bool) {
 		}
 	}
 	rv := reflect.ValueOf(obj)
-	for rv.IsValid() && (rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface) {
+	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
 		if rv.IsNil() {
 			return "", false
 		}
 		rv = rv.Elem()
 	}
-	if !rv.IsValid() || rv.Kind() != reflect.Struct {
+	if rv.Kind() != reflect.Struct {
 		return "", false
 	}
 	for _, name := range []string{"BasePath", "BASE_PATH", "_BASE_PATH"} {
@@ -176,16 +167,14 @@ func cssBasePathOf(obj any) (string, bool) {
 	// Go has no inspect.getfile equivalent for types. Callers may register a
 	// base path for a type with RegisterCSSBasePath.
 	typ := reflect.TypeOf(obj)
-	if typ != nil && typ.Kind() == reflect.Pointer {
+	if typ.Kind() == reflect.Pointer {
 		typ = typ.Elem()
 	}
-	if typ != nil {
-		cssBasePathRegistryMu.RLock()
-		base, ok := cssBasePathRegistry[typ]
-		cssBasePathRegistryMu.RUnlock()
-		if ok {
-			return base, true
-		}
+	cssBasePathRegistryMu.RLock()
+	base, ok := cssBasePathRegistry[typ]
+	cssBasePathRegistryMu.RUnlock()
+	if ok {
+		return base, true
 	}
 	return "", false
 }

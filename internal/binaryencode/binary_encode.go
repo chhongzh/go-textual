@@ -339,7 +339,7 @@ func dumpValue(buffer *bytes.Buffer, value reflect.Value) error {
 		if value.Type() == tupleType {
 			return dumpSequence(buffer, value, 't', 'e')
 		}
-		if value.Type().Elem().Kind() == reflect.Uint8 && value.Type().Elem() == byteType {
+		if value.Type().Elem() == byteType {
 			// Python bytes.
 			data := value.Bytes()
 			buffer.WriteString(strconv.Itoa(len(data)))

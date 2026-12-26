@@ -25,7 +25,7 @@ var builtinMessageMeta = map[string]MessageMeta{
 	"github.com/chhongzh/go-textual.DirectoryTreeFileSelected":          {Bubble: true, HandlerName: "on_directory_tree_file_selected"},
 	"github.com/chhongzh/go-textual.DriverSignalResume":                 {Bubble: true, HandlerName: "on_signal_resume"},
 	"github.com/chhongzh/go-textual.Enter":                              {Bubble: true, Verbose: true},
-	"github.com/chhongzh/go-textual.Event":                              {Bubble: true, Verbose: false},
+	"github.com/chhongzh/go-textual.Event":                              {Bubble: true},
 	"github.com/chhongzh/go-textual.ExitApp":                            {Bubble: true, Verbose: true},
 	"github.com/chhongzh/go-textual.Focus":                              {Bubble: false},
 	"github.com/chhongzh/go-textual.Hide":                               {Bubble: false},

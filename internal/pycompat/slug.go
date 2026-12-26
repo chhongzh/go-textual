@@ -264,7 +264,7 @@ var slugCaseFoldSpecial = map[rune]string{
 	0xFB17: "\u0574\u056D",
 }
 
-// slugCaseFold mirrors Python's str.casefold() (full Unicode case folding).
+// SlugCaseFold mirrors Python's str.casefold() (full Unicode case folding).
 func SlugCaseFold(text string) string {
 	var builder strings.Builder
 	builder.Grow(len(text))
@@ -289,7 +289,7 @@ func SlugCaseFold(text string) string {
 	return builder.String()
 }
 
-// slugQuote percent-encodes text like Python's urllib.parse.quote(text) with
+// SlugQuote percent-encodes text like Python's urllib.parse.quote(text) with
 // its default safe='/' (unreserved characters plus '/' are left untouched,
 // everything else is encoded from its UTF-8 bytes with uppercase hex).
 func SlugQuote(text string) string {

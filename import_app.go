@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -105,10 +106,10 @@ func ShebangPython(candidate string) bool {
 	}
 	line := buffer[:read]
 	// Match Python's binary readline(): up to and including the first \n.
-	if index := strings.IndexByte(string(line), '\n'); index >= 0 {
+	if index := bytes.IndexByte(line, '\n'); index >= 0 {
 		line = line[:index+1]
 	}
-	return len(line) >= 2 && line[0] == '#' && line[1] == '!' && strings.Contains(string(line), "python")
+	return len(line) >= 2 && line[0] == '#' && line[1] == '!' && bytes.Contains(line, []byte("python"))
 }
 
 // ImportApp imports an app from a path or import name (Python's import_app).

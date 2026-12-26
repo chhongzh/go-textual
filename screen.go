@@ -398,6 +398,7 @@ type Screen struct {
 	arrangeCache     *txpycompat.FIFOCache[screenArrangeKey, DockArrangeResult]
 	dirtyWidgets     map[any]struct{}
 	screenMu         sync.Mutex
+	layoutMu         sync.Mutex
 }
 
 // screenCallback is a callback scheduled to run after the screen is repainted
@@ -416,7 +417,7 @@ type screenArrangeKey struct {
 
 // screenCompositor is the subset of the compositor used by Screen. The real
 // Compositor (compositor.go) is adapted to this interface by
-// screenCompositorFactory; a built-in fallback is used until it is wired.
+// screenCompositorFactory.
 type screenCompositor interface {
 	Clear()
 	UpdateWidgets(widgets map[any]struct{})
@@ -804,14 +805,12 @@ func (s *Screen) classEscapeToMinimize() (*bool, bool) {
 func (s *Screen) initCSSPaths() {
 	paths := []string{}
 	cssPath := s.CSSPath
-	declared := cssPath != nil
-	if !declared {
+	if cssPath == nil {
 		if value, ok := s.classCSSPath(); ok && value != nil {
 			cssPath = value
-			declared = true
 		}
 	}
-	if declared && cssPath != nil {
+	if cssPath != nil {
 		list, err := CSSPathTypeAsList(cssPath)
 		if err == nil {
 			for _, path := range list {
@@ -988,18 +987,16 @@ func (s *Screen) assignSelections(selections map[any]txselection.Selection, orde
 	}
 }
 
-// screenOrderedSelectionKeys returns widget keys in a stable order, keeping
-// the previous order where possible.
+// screenOrderedSelectionKeys returns widget keys sorted by layout position
+// (top-to-bottom, then left-to-right).
 func screenOrderedSelectionKeys(selections, _ map[any]txselection.Selection) []any {
-	keys := make([]any, 0, len(selections))
-	seen := map[any]struct{}{}
-	orderKey := func(widget any) (int, int) {
-		region := layoutWidgetRegion(widget)
-		return region.Y, region.X
-	}
 	sorted := make([]any, 0, len(selections))
 	for widget := range selections {
 		sorted = append(sorted, widget)
+	}
+	orderKey := func(widget any) (int, int) {
+		region := layoutWidgetRegion(widget)
+		return region.Y, region.X
 	}
 	sort.SliceStable(sorted, func(i, j int) bool {
 		yi, xi := orderKey(sorted[i])
@@ -1009,13 +1006,7 @@ func screenOrderedSelectionKeys(selections, _ map[any]txselection.Selection) []a
 		}
 		return xi < xj
 	})
-	for _, widget := range sorted {
-		if _, ok := seen[widget]; !ok {
-			seen[widget] = struct{}{}
-			keys = append(keys, widget)
-		}
-	}
-	return keys
+	return sorted
 }
 
 // screenSelectionUpdated calls widget.selection_updated(selection).
@@ -1164,16 +1155,7 @@ func (s *Screen) ActiveBindings() map[string]txbinding.ActiveBinding {
 				continue
 			}
 			enabled := state != nil && *state
-			if existing, ok := bindingsMap[pair.Key]; ok {
-				if pair.Binding.Priority && !existing.Binding.Priority {
-					bindingsMap[pair.Key] = txbinding.ActiveBinding{
-						Node:    namespace.Node,
-						Binding: pair.Binding,
-						Enabled: enabled,
-						Tooltip: pair.Binding.Tooltip,
-					}
-				}
-			} else {
+			if existing, ok := bindingsMap[pair.Key]; !ok || (pair.Binding.Priority && !existing.Binding.Priority) {
 				bindingsMap[pair.Key] = txbinding.ActiveBinding{
 					Node:    namespace.Node,
 					Binding: pair.Binding,
@@ -1261,12 +1243,8 @@ func (s *Screen) maximizeWidgets(maximized any) []any {
 	selector := screenAppAllowInMaximizedView(s.appAny())
 	if s.AllowInMaximizedView != nil {
 		selector = *s.AllowInMaximizedView
-	} else if value, ok := s.classAllowInMaximizedView(); ok {
-		if value == nil {
-			selector = screenAppAllowInMaximizedView(s.appAny())
-		} else {
-			selector = *value
-		}
+	} else if value, ok := s.classAllowInMaximizedView(); ok && value != nil {
+		selector = *value
 	}
 	widgets := map[any]struct{}{maximized: {}}
 	if selector != "" {
@@ -1324,10 +1302,7 @@ func (s *Screen) Render() any {
 			return a.Render()
 		}
 	}
-	blank, err := NewBlank(background)
-	if err != nil {
-		return blank
-	}
+	blank, _ := NewBlank(background)
 	return blank
 }
 
@@ -2161,7 +2136,6 @@ func (s *Screen) SetFocus(widget any, flags ...bool) {
 		fromAppFocus = flags[1]
 	}
 	if screenSameWidget(widget, s.Focused) {
-		// Widget is already focused.
 		return
 	}
 	focused, blurred := s.applyFocus(widget, scrollVisible, fromAppFocus)
@@ -2268,17 +2242,11 @@ func (s *Screen) UpdateAutoFocus() {
 	if !screenAppAppFocus(app) {
 		return
 	}
-	var autoFocus string
+	autoFocus := screenAppAutoFocus(app)
 	if s.AutoFocus != nil {
 		autoFocus = *s.AutoFocus
-	} else if value, ok := s.classAutoFocus(); ok {
-		if value != nil {
-			autoFocus = *value
-		} else {
-			autoFocus = screenAppAutoFocus(app)
-		}
-	} else {
-		autoFocus = screenAppAutoFocus(app)
+	} else if value, ok := s.classAutoFocus(); ok && value != nil {
+		autoFocus = *value
 	}
 	if autoFocus != "" && s.Focused == nil {
 		query, err := s.Query(autoFocus)
@@ -2383,10 +2351,12 @@ func (s *Screen) OnTimerUpdate() {
 		dirty := s.dirtyWidgetsCopyLocked()
 		s.screenMu.Unlock()
 		if len(dirty) > 0 {
+			s.layoutMu.Lock()
 			if s.compositor != nil {
 				s.compositor.UpdateWidgets(dirty)
 			}
-			s.compositorRefresh()
+			s.compositorRefreshLocked()
+			s.layoutMu.Unlock()
 		}
 
 		if s.takeRecomposeRequired() {
@@ -2477,6 +2447,13 @@ func (s *Screen) PopResultCallback() {
 
 // compositorRefresh performs a compositor refresh (Python _compositor_refresh).
 func (s *Screen) compositorRefresh() {
+	s.layoutMu.Lock()
+	defer s.layoutMu.Unlock()
+	s.compositorRefreshLocked()
+}
+
+// compositorRefreshLocked is compositorRefresh; the caller must hold layoutMu.
+func (s *Screen) compositorRefreshLocked() {
 	app := s.appAny()
 	if app == nil || s.compositor == nil {
 		return
@@ -2595,6 +2572,8 @@ func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
 	if s.compositor == nil {
 		return
 	}
+	s.layoutMu.Lock()
+	defer s.layoutMu.Unlock()
 	s.screenMu.Lock()
 	dirty := s.dirtyWidgetsCopyLocked()
 	s.screenMu.Unlock()
@@ -2613,7 +2592,7 @@ func (s *Screen) refreshLayout(size *txgeom.Size, scroll bool) {
 		if screenAppBatchCount(s.appAny()) > 0 {
 			s.CallLater(func() { s.compositorRefresh() })
 		} else {
-			s.compositorRefresh()
+			s.compositorRefreshLocked()
 		}
 	}
 
@@ -4510,31 +4489,28 @@ func screenCallScreenResized(screen any, size txgeom.Size) {
 // screenAppPopScreen calls app.pop_screen() and returns an AwaitComplete.
 func screenAppPopScreen(app any) *AwaitComplete {
 	if a := appOf(app); a != nil {
-		await, err := a.PopScreen()
-		if err != nil {
-			return NewAwaitComplete(func() error { return err })
-		}
-		if await != nil {
-			return await
-		}
-		return NothingAwaitComplete()
+		return screenPopScreenResult(a.PopScreen())
 	}
 	if provider, ok := app.(interface {
 		PopScreen() (*AwaitComplete, error)
 	}); ok {
-		await, err := provider.PopScreen()
-		if err != nil {
-			return NewAwaitComplete(func() error { return err })
-		}
-		if await != nil {
-			return await
-		}
-		return NothingAwaitComplete()
+		return screenPopScreenResult(provider.PopScreen())
 	}
 	if provider, ok := app.(interface{ PopScreen() *AwaitComplete }); ok {
 		if await := provider.PopScreen(); await != nil {
 			return await
 		}
+	}
+	return NothingAwaitComplete()
+}
+
+// screenPopScreenResult converts a PopScreen result into an AwaitComplete.
+func screenPopScreenResult(await *AwaitComplete, err error) *AwaitComplete {
+	if err != nil {
+		return NewAwaitComplete(func() error { return err })
+	}
+	if await != nil {
+		return await
 	}
 	return NothingAwaitComplete()
 }

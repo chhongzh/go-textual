@@ -74,9 +74,6 @@ func CSSPathFS(value any) (fs.FS, []string, bool) {
 		StylesheetFS() fs.FS
 		CSSPaths() []string
 	}:
-		if typed == nil {
-			return nil, nil, false
-		}
 		fsys := typed.StylesheetFS()
 		if fsys == nil {
 			return nil, typed.CSSPaths(), false
@@ -144,13 +141,7 @@ func (s *Stylesheet) FS() fs.FS {
 // it is valid. Leading "./" and "/" are stripped and backslashes are treated
 // as path separators.
 func cssFSValidPath(filename string) (string, bool) {
-	name := strings.ReplaceAll(filename, "\\", "/")
-	name = strings.TrimLeft(name, "/")
-	name = path.Clean(name)
-	if name == "." || name == "" || !fs.ValidPath(name) {
-		return "", false
-	}
-	return name, true
+	return fsCleanAssetPath(filename)
 }
 
 // fsCleanAssetPath normalises a document path for use with fs.FS.
@@ -158,7 +149,7 @@ func fsCleanAssetPath(filename string) (string, bool) {
 	name := strings.ReplaceAll(filename, "\\", "/")
 	name = strings.TrimLeft(name, "/")
 	name = path.Clean(name)
-	if name == "." || name == "" || !fs.ValidPath(name) {
+	if name == "." || !fs.ValidPath(name) {
 		return "", false
 	}
 	return name, true

@@ -85,10 +85,7 @@ func (s *Sleeper) SleepContext(ctx context.Context, sleepTime float64) error {
 	case <-done:
 		return nil
 	case <-ctx.Done():
-		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("sleep cancelled: %w", err)
-		}
-		return nil
+		return fmt.Errorf("sleep cancelled: %w", ctx.Err())
 	}
 }
 
@@ -104,20 +101,13 @@ func (s *Sleeper) Close() {
 // CheckSleeps profiles how accurately the runtime sleeps (Python's
 // check_sleeps). It is a diagnostic helper retained for parity.
 func CheckSleeps(w io.Writer) error {
-	sleeper := NewSleeper()
-	defer sleeper.Close()
-
-	profileSleep := func(sleepFor float64) float64 {
-		start := time.Now()
-		for time.Since(start).Seconds() < sleepFor {
-			time.Sleep(0)
-		}
-		return time.Since(start).Seconds()
-	}
-
 	for t := 15; t < 120; t += 5 {
 		sleepTime := 1.0 / float64(t)
-		elapsed := profileSleep(sleepTime)
+		start := time.Now()
+		for time.Since(start).Seconds() < sleepTime {
+			time.Sleep(0)
+		}
+		elapsed := time.Since(start).Seconds()
 		difference := (elapsed / sleepTime * 100) - 100
 		if _, err := fmt.Fprintf(w, "sleep=%.01fms clock=%.01fms diff=%.02f%%\n",
 			sleepTime*1000, elapsed*1000, difference); err != nil {

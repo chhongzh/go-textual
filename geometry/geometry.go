@@ -47,7 +47,7 @@ func Clamp[T ~int | ~float64](value, minimum, maximum T) T {
 	return value
 }
 
-// geomIntRange mirrors Python's range(start, stop) as an iter.Seq.
+// GeomIntRange mirrors Python's range(start, stop) as an iter.Seq.
 func GeomIntRange(start, stop int) iter.Seq[int] {
 	return func(yield func(int) bool) {
 		for i := start; i < stop; i++ {
@@ -58,8 +58,8 @@ func GeomIntRange(start, stop int) iter.Seq[int] {
 	}
 }
 
-// geomAbsInt returns the absolute value of v.
-func geomAbsInt(v int) int {
+// abs returns the absolute value of v.
+func abs(v int) int {
 	if v < 0 {
 		return -v
 	}
@@ -322,7 +322,7 @@ func (r Region) GetScrollToVisible(region Region, top bool) Offset {
 		a := left - windowLeft
 		b := left - (windowRight - region.Width)
 		deltaX = a
-		if geomAbsInt(b) < geomAbsInt(a) {
+		if abs(b) < abs(a) {
 			deltaX = b
 		}
 	}
@@ -335,7 +335,7 @@ func (r Region) GetScrollToVisible(region Region, top bool) Offset {
 		a := regionTop - windowTop
 		b := regionTop - (windowBottom - region.Height)
 		deltaY = a
-		if geomAbsInt(b) < geomAbsInt(a) {
+		if abs(b) < abs(a) {
 			deltaY = b
 		}
 	}
@@ -570,11 +570,10 @@ func (r Region) Intersection(region Region) Region {
 	cx2 := cx1 + w2
 	cy2 := cy1 + h2
 
-	var rx1, rx2, ry1, ry2 int
-	rx1 = regionClampAxis(x1, cx1, cx2)
-	ry1 = regionClampAxis(y1, cy1, cy2)
-	rx2 = regionClampAxis(x2, cx1, cx2)
-	ry2 = regionClampAxis(y2, cy1, cy2)
+	rx1 := regionClampAxis(x1, cx1, cx2)
+	ry1 := regionClampAxis(y1, cy1, cy2)
+	rx2 := regionClampAxis(x2, cx1, cx2)
+	ry2 := regionClampAxis(y2, cy1, cy2)
 	return Region{rx1, ry1, rx2 - rx1, ry2 - ry1}
 }
 
@@ -802,19 +801,13 @@ func (s Spacing) Height() int {
 // MaxWidth returns the space between regions in the X direction if margins
 // overlap, i.e. max(left, right).
 func (s Spacing) MaxWidth() int {
-	if s.Left > s.Right {
-		return s.Left
-	}
-	return s.Right
+	return max(s.Left, s.Right)
 }
 
 // MaxHeight returns the space between regions in the Y direction if margins
 // overlap, i.e. max(top, bottom).
 func (s Spacing) MaxHeight() int {
-	if s.Top > s.Bottom {
-		return s.Top
-	}
-	return s.Bottom
+	return max(s.Top, s.Bottom)
 }
 
 // TopLeft returns a pair of integers for the left and top space.
@@ -830,7 +823,7 @@ func (s Spacing) BottomRight() (int, int) {
 // Totals returns a pair of integers for the total horizontal and vertical
 // space.
 func (s Spacing) Totals() (int, int) {
-	return s.Left + s.Right, s.Top + s.Bottom
+	return s.Width(), s.Height()
 }
 
 // CSS returns a string containing the spacing in CSS format.

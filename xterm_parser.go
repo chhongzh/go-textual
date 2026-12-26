@@ -14,6 +14,7 @@ import (
 
 	txansi "github.com/chhongzh/go-textual/ansi"
 	txgeom "github.com/chhongzh/go-textual/geometry"
+	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
 	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
@@ -83,14 +84,13 @@ const (
 // xtermNoneLiteral is Python's None repr, used in debug output.
 const xtermNoneLiteral = "None"
 
-// SPECIAL_KEY_TO_CHARACTER gives explicit characters for keys, used in Kitty protocol parsing.
+// specialKeyToCharacter gives explicit characters for keys, used in Kitty protocol parsing.
 var specialKeyToCharacter = map[string]string{
 	"backspace":  "\x7f",
 	keyNameEnter: "\r",
 	"tab":        "\t",
 }
 
-// MARK: keyboard-protocol.
 var FunctionalKeys = map[string]string{
 	"27u":    keyNameEscape,
 	"13u":    keyNameEnter,
@@ -232,8 +232,6 @@ var ModifierFunctionalKeys = map[string]struct{}{
 	"right_super":      {},
 }
 
-// MARK: end keyboard-protocol
-
 // Regexps mirroring the compiled patterns in _xterm_parser.py. Note that
 // Python's \d also matches non-ASCII decimal digits; these patterns accept
 // ASCII digits only, which is what terminals send.
@@ -251,9 +249,7 @@ var (
 var isITerm = os.Getenv("LC_TERMINAL") == "iTerm2" || os.Getenv("TERM_PROGRAM") == "iTerm.app"
 
 // Configuration read from the environment, mirroring the constants in
-// textual/constants.py that the parser consults. (If constants.go defines
-// EscapeDelay / DisableKittyKey / SmoothScroll these can be switched over to
-// use them.)
+// textual/constants.py that the parser consults.
 var (
 	xtermEscapeDelay     = xtermEnvEscapeDelay()
 	xtermDisableKittyKey = os.Getenv("TEXTUAL_DISABLE_KITTY_KEY") == "1"
@@ -512,8 +508,6 @@ func (p *XTermParser) handleSequenceCharacter(newCharacter rune, events *[]Termi
 		pixelWidth := parseIntColonPrefix(match[4])
 		pixelSize := txgeom.Size{Width: pixelWidth, Height: pixelHeight}
 		resizeEvent := ResizeFromDimensions(txgeom.Size{Width: width, Height: height}, &pixelSize)
-		p.TerminalSize = sizePtr(resizeEvent.Size)
-		p.TerminalPixelSize = resizeEvent.PixelSize
 		p.MousePixels = true
 		p.emit(events, resizeEvent)
 		p.toTop(events)
@@ -612,9 +606,9 @@ func (p *XTermParser) emit(events *[]TerminalEvent, event TerminalEvent) {
 func (p *XTermParser) onKeyToken(event *Key, events *[]TerminalEvent) {
 	if event.Key == string(txkeys.KeysIgnore) {
 		p.debugLog("ignored=" + pyRepr(derefString(event.Character)))
-	} else {
-		p.emit(events, event)
+		return
 	}
+	p.emit(events, event)
 }
 
 // sendSequence sends the escape key and reissues the sequence as keys.
@@ -777,16 +771,12 @@ func parseExtendedKeySequence(sequence string) []*Key {
 	parts = append(parts, "", "", "")
 	codepointString, modifiersString, textString := parts[0], parts[1], parts[2]
 	codepoint := 1
-	if codepointString != "" {
-		if value, err := strconv.Atoi(codepointString); err == nil {
-			codepoint = value
-		}
+	if value, err := strconv.Atoi(codepointString); err == nil {
+		codepoint = value
 	}
 	modifiers := 0
-	if modifiersString != "" {
-		if value, err := strconv.Atoi(modifiersString); err == nil {
-			modifiers = value
-		}
+	if value, err := strconv.Atoi(modifiersString); err == nil {
+		modifiers = value
 	}
 
 	var keyEvents []*Key
@@ -959,42 +949,7 @@ func derefString(s *string) string {
 
 // pyRepr formats a string like Python's repr() (used for debug logging only).
 func pyRepr(s string) string {
-	quote := byte('\'')
-	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
-		quote = '"'
-	}
-	var builder strings.Builder
-	builder.WriteByte(quote)
-	for _, r := range s {
-		switch r {
-		case '\\':
-			builder.WriteString(`\\`)
-		case '\n':
-			builder.WriteString(`\n`)
-		case '\r':
-			builder.WriteString(`\r`)
-		case '\t':
-			builder.WriteString(`\t`)
-		case rune(quote):
-			builder.WriteByte('\\')
-			builder.WriteByte(quote)
-		default:
-			switch {
-			case r < 0x20 || r == 0x7f:
-				fmt.Fprintf(&builder, `\x%02x`, r)
-			case unicode.IsPrint(r):
-				builder.WriteRune(r)
-			case r < 0x100:
-				fmt.Fprintf(&builder, `\x%02x`, r)
-			case r < 0x10000:
-				fmt.Fprintf(&builder, `\u%04x`, r)
-			default:
-				fmt.Fprintf(&builder, `\U%08x`, r)
-			}
-		}
-	}
-	builder.WriteByte(quote)
-	return builder.String()
+	return txpycompat.StrRepr(s)
 }
 
 // debugEventString returns a compact, Python-like representation of an event

@@ -79,6 +79,8 @@ type ScalarAnimation struct {
 	Duration float64
 }
 
+// ScalarAnimationLinear returns easing, or the identity function when easing
+// is nil.
 func ScalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
 	if easing == nil {
 		return func(factor float64) float64 { return factor }
@@ -86,7 +88,7 @@ func ScalarAnimationLinear(easing func(float64) float64) func(float64) float64 {
 	return easing
 }
 
-// scalarAnimationResolve resolves a Scalar or ScalarOffset value into its
+// ScalarAnimationResolve resolves a Scalar or ScalarOffset value into its
 // resolved form (Python's `value.resolve(size, viewport)`).
 func ScalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) {
 	switch typed := value.(type) {
@@ -111,7 +113,7 @@ func ScalarAnimationResolve(value any, size, viewport txgeom.Size) (any, error) 
 	}
 }
 
-// scalarAnimationNormalizeValue dereferences pointers to Scalar/ScalarOffset.
+// ScalarAnimationNormalizeValue dereferences pointers to Scalar/ScalarOffset.
 func ScalarAnimationNormalizeValue(value any) (any, error) {
 	switch typed := value.(type) {
 	case txcssscalar.Scalar:

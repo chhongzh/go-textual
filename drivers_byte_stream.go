@@ -140,10 +140,8 @@ func (p *ByteStreamParser[T]) Feed(data []byte) ([]T, error) {
 			p.buffer = nil
 			p.responses <- byteStreamReadResponse{data: remaining}
 			p.awaitNext()
-			if p.finished && p.parseErr == nil {
-				return nil, NewParseError("end of file reached")
-			}
-		} else if p.finished && p.parseErr == nil {
+		}
+		if p.finished && p.parseErr == nil {
 			return nil, NewParseError("end of file reached")
 		}
 		result = append(result, p.drainTokens()...)
@@ -278,13 +276,11 @@ func byteStreamDecodeType(b byte) string {
 	if b < 0x80 {
 		return string(rune(b))
 	}
-	text := strings.ToValidUTF8(string([]byte{b}), "")
-	return text
+	return strings.ToValidUTF8(string([]byte{b}), "")
 }
 
 // byteStreamParseErrorIsEOF reports whether err is a ParseEOF.
 func byteStreamParseErrorIsEOF(err error) bool {
-	parseEOF := &ParseEOF{}
-	ok := errors.As(err, &parseEOF)
-	return ok
+	var parseEOF *ParseEOF
+	return errors.As(err, &parseEOF)
 }

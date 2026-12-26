@@ -36,11 +36,7 @@ type jsonObject []jsonMember
 func parseJSON(data []byte) (any, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.UseNumber()
-	value, err := parseJSONValue(decoder)
-	if err != nil {
-		return nil, err
-	}
-	return value, nil
+	return parseJSONValue(decoder)
 }
 
 // parseJSONValue decodes the next JSON value from decoder.

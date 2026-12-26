@@ -76,19 +76,22 @@ func filterColorTriplet(color *richcolor.Color, theme *richcolor.TerminalTheme, 
 	return color.GetTruecolor(theme, foreground)
 }
 
+// filterMonochromeColor converts a rich color to its monochrome equivalent,
+// returning nil for a nil color.
+func filterMonochromeColor(color *richcolor.Color) *richcolor.Color {
+	if color == nil {
+		return nil
+	}
+	return richColorFromTextual(filterColorFromRich(color).Monochrome())
+}
+
 // MonochromeStyle converts colors in a style to monochrome (Python's
 // monochrome_style).
 func MonochromeStyle(style richstyle.Style) richstyle.Style {
-	var color, background *richcolor.Color
-	if style.Color != nil {
-		mono := filterColorFromRich(style.Color).Monochrome()
-		color = richColorFromTextual(mono)
-	}
-	if style.Bgcolor != nil {
-		mono := filterColorFromRich(style.Bgcolor).Monochrome()
-		background = richColorFromTextual(mono)
-	}
-	colorStyle := richstyle.StyleFromColor(color, background)
+	colorStyle := richstyle.StyleFromColor(
+		filterMonochromeColor(style.Color),
+		filterMonochromeColor(style.Bgcolor),
+	)
 	return style.Add(&colorStyle)
 }
 
@@ -185,11 +188,9 @@ func DimColor(background, color *richcolor.Color, factor ...float64) *richcolor.
 //
 // background is the textual background color and factor is the blend factor.
 func DimStyle(style richstyle.Style, background txcolor.Color, factor float64) richstyle.Style {
-	var backgroundColor *richcolor.Color
-	if style.Bgcolor == nil || style.Bgcolor.IsDefault() {
+	backgroundColor := style.Bgcolor
+	if backgroundColor == nil || backgroundColor.IsDefault() {
 		backgroundColor = txcss.StyleRichColor(background)
-	} else {
-		backgroundColor = style.Bgcolor
 	}
 	var color *richcolor.Color
 	if style.Color != nil {
@@ -262,6 +263,16 @@ func NewANSIToTruecolor(terminalTheme *richcolor.TerminalTheme, enabled ...bool)
 // TerminalTheme returns the terminal theme used by the filter.
 func (a *ANSIToTruecolor) TerminalTheme() *richcolor.TerminalTheme { return a.terminalTheme }
 
+// filterTruecolorColor converts a rich color without a triplet to its
+// truecolor equivalent, reporting whether the color changed.
+func filterTruecolorColor(color *richcolor.Color, theme *richcolor.TerminalTheme, foreground bool) (*richcolor.Color, bool) {
+	if color == nil || color.HasTriplet {
+		return color, false
+	}
+	converted := richcolor.ColorFromTriplet(color.GetTruecolor(theme, foreground))
+	return &converted, true
+}
+
 // TruecolorStyle replaces system colors with truecolor equivalents (Python's
 // ANSIToTruecolor.truecolor_style).
 //
@@ -271,19 +282,9 @@ func (a *ANSIToTruecolor) TruecolorStyle(style richstyle.Style, background *rich
 	if theme == nil {
 		theme = richcolor.DefaultTerminalTheme
 	}
-	changed := false
-	color := style.Color
-	if color != nil && !color.HasTriplet {
-		converted := richcolor.ColorFromTriplet(color.GetTruecolor(theme, true))
-		color = &converted
-		changed = true
-	}
-	bgcolor := style.Bgcolor
-	if bgcolor != nil && !bgcolor.HasTriplet {
-		converted := richcolor.ColorFromTriplet(bgcolor.GetTruecolor(theme, false))
-		bgcolor = &converted
-		changed = true
-	}
+	color, colorChanged := filterTruecolorColor(style.Color, theme, true)
+	bgcolor, bgcolorChanged := filterTruecolorColor(style.Bgcolor, theme, false)
+	changed := colorChanged || bgcolorChanged
 	if style.Dim != nil && *style.Dim && color != nil {
 		dimBackground := background
 		if bgcolor != nil {

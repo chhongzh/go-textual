@@ -224,19 +224,20 @@ func controlsAppAnimator(app any) *Animator {
 		return appImpl.animator
 	}
 	value := reflect.ValueOf(app)
-	for value.IsValid() && (value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface) {
+	for value.Kind() == reflect.Pointer || value.Kind() == reflect.Interface {
 		if value.IsNil() {
 			return nil
 		}
 		value = value.Elem()
 	}
-	if value.IsValid() && value.Kind() == reflect.Struct {
-		if field := value.FieldByName("App"); field.IsValid() && field.CanAddr() {
+	if value.Kind() == reflect.Struct {
+		field := value.FieldByName("App")
+		if field.CanAddr() {
 			if appImpl, ok := field.Addr().Interface().(*App); ok && appImpl != nil {
 				return appImpl.animator
 			}
 		}
-		if field := value.FieldByName("App"); field.IsValid() && field.Kind() == reflect.Pointer && !field.IsNil() {
+		if field.Kind() == reflect.Pointer && !field.IsNil() {
 			if appImpl, ok := field.Interface().(*App); ok && appImpl != nil {
 				return appImpl.animator
 			}

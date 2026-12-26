@@ -123,9 +123,6 @@ func (r *handlerRegistry) snapshot() []*registeredHandler {
 	}
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	if len(r.entries) == 0 {
-		return nil
-	}
 	return append([]*registeredHandler(nil), r.entries...)
 }
 
@@ -237,11 +234,9 @@ func (p *MessagePump) OnSelectorTarget[T any](selector string, target func(T) an
 			if item.Sender() == nil {
 				return false, nil
 			}
-			var node any
+			node := item.Control()
 			if target != nil {
 				node = target(value)
-			} else {
-				node = item.Control()
 			}
 			if node == nil {
 				return false, nil
@@ -288,9 +283,6 @@ func messageAs[T any](item MessageItem) (T, bool) {
 		return value, true
 	}
 	targetType := reflect.TypeOf((*T)(nil)).Elem()
-	if targetType == nil {
-		return zero, false
-	}
 	if !MessageEmbeds(item, targetType) {
 		return zero, false
 	}
@@ -1285,7 +1277,7 @@ func builtinHandlerFor(message MessageItem) (builtinHandler, bool) {
 // *TimerEvent payload instead of the timerEventMessage adapter.
 func builtinHandlerArg(item MessageItem, param reflect.Type, methodName string) (reflect.Value, bool) {
 	itemType := reflect.TypeOf(item)
-	if param == builtinMessageItemType || (itemType != nil && param == itemType) {
+	if param == builtinMessageItemType || param == itemType {
 		if itemType == nil {
 			return reflect.Zero(param), true
 		}

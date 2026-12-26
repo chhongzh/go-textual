@@ -625,12 +625,7 @@ func (p *MessagePump) App() AppHost {
 		node.mu.Lock()
 		owner := node.owner
 		node.mu.Unlock()
-		if owner != nil {
-			if host, ok := owner.(AppHost); ok {
-				return host
-			}
-		}
-		if host, ok := any(node).(AppHost); ok {
+		if host, ok := owner.(AppHost); ok {
 			return host
 		}
 	}
@@ -943,14 +938,7 @@ func (p *MessagePump) LastError() error {
 // The stack is shared by pumps attached to the same parent, mirroring the
 // ContextVar that Python uses.
 func (p *MessagePump) PushPrevent(messageTypes ...any) func() {
-	p.ensureInit()
-	normalized := normalizeMessageTypes(messageTypes)
-	if len(normalized) == 0 {
-		return func() {}
-	}
-	p.preventStack.push(normalized)
-	var once sync.Once
-	return func() { once.Do(p.preventStack.pop) }
+	return p.pushPreventTypes(normalizeMessageTypes(messageTypes))
 }
 
 // Prevent is an alias for PushPrevent. The returned function must be called to
@@ -1456,16 +1444,16 @@ func voidCallback(callback func()) func() error {
 // CallNext schedules a callback to run immediately after processing the
 // current message. A nil callback panics.
 func (p *MessagePump) CallNext(callback func()) {
-	p.callNextTyped(voidCallback(callback), callback == nil)
+	p.callNextTyped(voidCallback(callback))
 }
 
 // CallNextErr is like CallNext for callbacks that return an error.
 func (p *MessagePump) CallNextErr(callback func() error) {
-	p.callNextTyped(callback, callback == nil)
+	p.callNextTyped(callback)
 }
 
-func (p *MessagePump) callNextTyped(callback func() error, isNil bool) {
-	if isNil {
+func (p *MessagePump) callNextTyped(callback func() error) {
+	if callback == nil {
 		panic("callback must not be nil")
 	}
 	p.ensureInit()
@@ -1630,7 +1618,7 @@ func (p *MessagePump) OnTimer(event MessageItem) error {
 		return nil
 	}
 	callback := payload.Callback
-	if err := runTypedCallback(func() error { callback(); return nil }); err != nil {
+	if err := runTypedCallback(voidCallback(callback)); err != nil {
 		return NewCallbackError(
 			fmt.Sprintf("unable to run callback %v; %v", callback, err),
 			callback,
@@ -1661,18 +1649,14 @@ func (p *MessagePump) OnInvokeLater(event MessageItem) error {
 		if !app.IsRunning() {
 			return nil
 		}
-		if target := app.Screen(); target != nil {
-			if host, ok := target.(InvokeLaterHost); ok {
-				host.InvokeLater(callbackMessage.Callback, sender)
-				return nil
-			}
+		if host, ok := app.Screen().(InvokeLaterHost); ok {
+			host.InvokeLater(callbackMessage.Callback, sender)
+			return nil
 		}
 		if host, ok := app.(InvokeLaterHost); ok {
 			host.InvokeLater(callbackMessage.Callback, sender)
 			return nil
 		}
-		p.addAfterRefresh(callbackMessage.Callback)
-		return nil
 	}
 	p.addAfterRefresh(callbackMessage.Callback)
 	return nil
@@ -1854,9 +1838,7 @@ func (p *MessagePump) handleException(err error) {
 	if err == nil {
 		return
 	}
-	p.mu.Lock()
-	p.errors = append(p.errors, err)
-	p.mu.Unlock()
+	p.HandleException(err)
 	if value, ok := p.ownerHook("HandleException"); ok {
 		if handler, ok := value.(interface{ HandleException(error) }); ok {
 			if callErr := recoverHandlerCall(func() error {
@@ -1999,7 +1981,6 @@ func (p *MessagePump) processMessagesLoop() error {
 			p.handleException(dispatchErr)
 		}
 
-		// finally block
 		p.MessageSignal().Publish(message)
 
 		currentTime := messageNow()

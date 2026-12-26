@@ -72,9 +72,8 @@ func (c *ColorCommands) Search(ctx context.Context, query string) textual.Hits {
 		for _, color := range colorNames {
 			score := matcher.Match(color)
 			if score > 0 {
-				name := color
 				hit := textual.NewHit(score, matcher.Highlight(color), func() {
-					c.postSwitchColor(name)
+					c.postSwitchColor(color)
 				})
 				if !yield(hit) {
 					return

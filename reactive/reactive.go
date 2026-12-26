@@ -433,7 +433,7 @@ func (s *ReactiveState) HasAttribute(name string) bool {
 	return ok
 }
 
-// attribute returns the descriptor registered for name, or nil.
+// Attribute returns the descriptor registered for name, or nil.
 func (s *ReactiveState) Attribute(name string) ReactiveAttribute {
 	if s == nil {
 		return nil
@@ -482,8 +482,8 @@ func (s *ReactiveState) GetAttribute(name string) (any, bool) {
 	return attribute.attrGetAny(), true
 }
 
-// getAttributeValue is GetAttribute without triggering the descriptor's Get
-// when it is not registered.
+// GetAttributeValue returns the current value of the named reactive attribute;
+// it is equivalent to GetAttribute.
 func (s *ReactiveState) GetAttributeValue(name string) (any, bool) {
 	return s.GetAttribute(name)
 }
@@ -508,7 +508,7 @@ func (s *ReactiveState) orderedAttributes() []ReactiveAttribute {
 	return attributes
 }
 
-// addWatcher registers a watcher for the named attribute and returns its
+// AddWatcherLocked registers a watcher for the named attribute and returns its
 // registration id. Duplicate detection for any-typed callbacks is performed
 // by the caller while holding the same lock via watcherExistsLocked.
 func (s *ReactiveState) AddWatcherLocked(name string, watcher ReactiveWatcher) uint64 {
@@ -572,7 +572,7 @@ func (s *ReactiveState) removeWatcher(name string, id uint64) {
 	s.Watchers[name] = kept
 }
 
-// watcherCount reports how many watchers are registered for name.
+// WatcherCount reports how many watchers are registered for name.
 func (s *ReactiveState) WatcherCount(name string) int {
 	if s == nil {
 		return 0
@@ -929,7 +929,7 @@ func (r *Reactive[T]) initializeAttribute() {
 	}
 	r.hasValue = true
 	if r.toggleClass != "" && r.host != nil {
-		r.host.ReactiveSetClass(ReactiveTruthy(any(r.Value)), strings.Fields(r.toggleClass)...)
+		r.host.ReactiveSetClass(ReactiveTruthy(r.Value), strings.Fields(r.toggleClass)...)
 	}
 	if r.init {
 		r.checkWatchers(r.Value)
@@ -1039,10 +1039,10 @@ func (r *Reactive[T]) set(value T, always bool) error {
 	// Toggle classes using the value's truthiness. This happens even when the
 	// value has not changed.
 	if r.toggleClass != "" {
-		host.ReactiveSetClass(ReactiveTruthy(any(value)), strings.Fields(r.toggleClass)...)
+		host.ReactiveSetClass(ReactiveTruthy(value), strings.Fields(r.toggleClass)...)
 	}
 	// If the value has changed, or this is the first time setting the value...
-	if always || r.alwaysUpdate || !reactiveValuesEqual(any(currentValue), any(value)) {
+	if always || r.alwaysUpdate || !reactiveValuesEqual(currentValue, value) {
 		r.Value = value
 		r.checkWatchers(currentValue)
 		if r.runCompute {
@@ -1082,11 +1082,11 @@ func (r *Reactive[T]) checkWatchers(oldValue T) {
 	watchers := state.watchersSnapshot(r.name)
 	for _, watcher := range watchers {
 		if watcher.invoke != nil {
-			watcher.invoke(any(oldValue), any(newValue))
+			watcher.invoke(oldValue, newValue)
 			continue
 		}
 		if watcher.Dispatch != nil {
-			watcher.Dispatch(watcher.Node, any(oldValue), any(newValue))
+			watcher.Dispatch(watcher.Node, oldValue, newValue)
 		}
 	}
 }
@@ -1108,7 +1108,7 @@ func (r *Reactive[T]) computeAndCheck() {
 	value := r.compute()
 	r.Value = value
 	r.hasValue = true
-	if !compare || !reactiveValuesEqual(any(value), any(current)) {
+	if !compare || !reactiveValuesEqual(value, current) {
 		r.checkWatchers(current)
 	}
 }
@@ -1203,7 +1203,7 @@ func (r *Reactive[T]) attrHasCompute() bool { return r.hasCompute() }
 // attrComputeAndCheck implements reactiveAttribute.
 func (r *Reactive[T]) attrComputeAndCheck() { r.computeAndCheck() }
 
-// attrSetAlwaysAny implements reactiveAttribute.
+// AttrSetAlwaysAny implements reactiveAttribute.
 func (r *Reactive[T]) AttrSetAlwaysAny(value any) error {
 	typed, ok := ReactiveCastValue[T](value)
 	if !ok {
@@ -1251,11 +1251,11 @@ func (r *Reactive[T]) attrWatchInvoker(callback any) (func(node ReactiveHost, ol
 func (r *Reactive[T]) AttrWatchAny(callback func(value any)) func(node ReactiveHost, oldValue, newValue any) {
 	return func(_ ReactiveHost, _ any, newValue any) {
 		typed, _ := newValue.(T)
-		callback(any(typed))
+		callback(typed)
 	}
 }
 
-// reactiveCastValue converts value to T, allowing nil for nilable T.
+// ReactiveCastValue converts value to T, allowing nil for nilable T.
 //
 //nolint:revive // exported name is part of the public API.
 func ReactiveCastValue[T any](value any) (T, bool) {
@@ -1370,7 +1370,7 @@ func InvokeWatcher[T any](watcherObject ReactiveHost, watchFunction any, oldValu
 		return
 	}
 	if anyWatcher, anyErr := adaptWatchFunc[any](watchFunction); anyErr == nil && anyWatcher != nil {
-		scheduleReactiveAwait(watcherObject, anyWatcher(any(oldValue), any(value)))
+		scheduleReactiveAwait(watcherObject, anyWatcher(oldValue, value))
 		return
 	}
 	if err == nil {
@@ -1410,7 +1410,7 @@ func scheduleReactiveAwait(host ReactiveHost, awaitable Awaitable) {
 	host.ReactiveCallNext(func() { _ = AwaitWatcher(host, awaitable) })
 }
 
-// funcValueID returns the identity of a function value as the address of its
+// FuncValueID returns the identity of a function value as the address of its
 // closure object (the runtime funcval). Unlike the code pointer, this
 // distinguishes method values bound to different receivers and distinct
 // closures, while still returning the same id for the same function value
@@ -1421,7 +1421,7 @@ func FuncValueID(fn any) uintptr {
 		return 0
 	}
 	value := reflect.ValueOf(fn)
-	if !value.IsValid() || value.Kind() != reflect.Func || value.IsNil() {
+	if value.Kind() != reflect.Func || value.IsNil() {
 		return 0
 	}
 	// An interface holding a func value stores a pointer to the funcval in its
@@ -1433,11 +1433,11 @@ func FuncValueID(fn any) uintptr {
 	return uintptr((*emptyInterface)(unsafe.Pointer(&fn)).data)
 }
 
-// sameWatcherCallback reports whether two external watcher callbacks are the
+// SameWatcherCallback reports whether two external watcher callbacks are the
 // same callback value, mirroring Python's `callback == callback_from_list`
 // duplicate check.
 //
-// Function values are compared by identity (see funcValueID) rather than by
+// Function values are compared by identity (see FuncValueID) rather than by
 // code pointer: two method values bound to different receivers, or two
 // closures created from the same function literal, are distinct callbacks;
 // passing the same function value twice is a duplicate.
@@ -1572,10 +1572,7 @@ func WatchReactive(node ReactiveHost, obj ReactiveHost, attributeName string, ca
 		}
 	}
 	if initWatcher {
-		current, ok := state.GetAttributeValue(attributeName)
-		if !ok {
-			current = nil
-		}
+		current, _ := state.GetAttributeValue(attributeName)
 		dispatch(node, current, current)
 	}
 	state.Mu.Lock()
@@ -1610,7 +1607,7 @@ func (s *ReactiveState) watcherExistsLocked(name string, callback any) bool {
 // Generic value helpers
 // ---------------------------------------------------------------------------
 
-// reactiveTruthy mirrors Python's bool(value) for the value types reactive
+// ReactiveTruthy mirrors Python's bool(value) for the value types reactive
 // attributes can hold.
 //
 //nolint:revive // exported name is part of the public API.

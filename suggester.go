@@ -144,10 +144,7 @@ func (s *Suggester) GetSuggestionFor(requester txcontracts.MessageTarget, value 
 	var suggestion *string
 	cached := false
 	if s.Cache != nil {
-		if cachedSuggestion, ok := s.Cache.Get(normalizedValue); ok {
-			suggestion = cachedSuggestion
-			cached = true
-		}
+		suggestion, cached = s.Cache.Get(normalizedValue)
 	}
 	if !cached {
 		if result, ok := s.GetSuggestion(normalizedValue); ok {

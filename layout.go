@@ -76,9 +76,6 @@ func (r *DockArrangeResult) GetVisiblePlacements(region txgeom.Region) []WidgetP
 	visiblePlacements := r.SpatialMap().GetValuesInRegion(region)
 	culled := make([]WidgetPlacement, 0, len(visiblePlacements))
 	for _, placement := range visiblePlacements {
-		if placement == nil {
-			continue
-		}
 		if placement.Fixed || region.Overlaps(placement.Region.Add(placement.Offset)) {
 			culled = append(culled, *placement)
 		}
@@ -799,10 +796,7 @@ func layoutWidgetIsContainer(widget any) bool {
 	if provider, ok := widget.(interface{ IsContainer() bool }); ok {
 		return provider.IsContainer()
 	}
-	if children := layoutWidgetChildren(widget); len(children) > 0 {
-		return true
-	}
-	return false
+	return len(layoutWidgetChildren(widget)) > 0
 }
 
 // layoutWidgetIsScrollable returns widget.is_scrollable.
@@ -1051,7 +1045,6 @@ func layoutWidgetGetScrollableRegion(widget any, region txgeom.Region) (txgeom.R
 	}
 	if styles.ScrollbarGutter() == txcsstypes.ScrollbarGutterStable {
 		showVertical = true
-		scrollbarSizeVertical = styles.ScrollbarSizeVertical()
 	}
 	switch {
 	case showHorizontal && showVertical:
@@ -1371,10 +1364,7 @@ func layoutWidgetOpacity(widget any) float64 {
 // layoutWidgetParent returns widget.parent (or nil).
 func layoutWidgetParent(widget any) any {
 	if w := widgetOf(widget); w != nil {
-		if parent := w.ParentNode(); parent != nil {
-			return parent
-		}
-		return nil
+		return w.ParentNode()
 	}
 	if dn := domNodeOf(widget); dn != nil {
 		return dn.ParentNode()
@@ -1393,10 +1383,7 @@ func layoutWidgetAutoLinks(widget any) bool {
 	if provider, ok := widget.(interface{ AutoLinks() bool }); ok {
 		return provider.AutoLinks()
 	}
-	if widget == nil {
-		return false
-	}
-	return true
+	return widget != nil
 }
 
 // layoutWidgetHoverStyle returns widget.hover_style as a textual Style.
@@ -1511,13 +1498,14 @@ func layoutWidgetGetLineFilters(widget any) []Filter {
 	if w := widgetOf(widget); w != nil {
 		return w.GetLineFilters()
 	}
-	if a := appOf(layoutWidgetApp(widget)); a != nil {
+	app := layoutWidgetApp(widget)
+	if a := appOf(app); a != nil {
 		return a.GetLineFilters()
 	}
 	if provider, ok := widget.(interface{ GetLineFilters() []Filter }); ok {
 		return provider.GetLineFilters()
 	}
-	if provider, ok := layoutWidgetApp(widget).(interface{ GetLineFilters() []Filter }); ok {
+	if provider, ok := app.(interface{ GetLineFilters() []Filter }); ok {
 		return provider.GetLineFilters()
 	}
 	return nil
@@ -1858,10 +1846,7 @@ func layoutWidgetParentAutoHeight(widget any) bool {
 // layoutComparePaintOrder compares two painting order tuples lexicographically
 // (Python tuple comparison). It returns -1, 0 or 1.
 func layoutComparePaintOrder(a, b []txgeom.PaintOrder) int {
-	limit := len(a)
-	if len(b) < limit {
-		limit = len(b)
-	}
+	limit := min(len(a), len(b))
 	for index := 0; index < limit; index++ {
 		for component := 0; component < 3; component++ {
 			if a[index][component] < b[index][component] {

@@ -15,6 +15,7 @@ package textual
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"unicode"
 )
@@ -145,10 +146,8 @@ func (h *HelpPanel) OnMount(_ *Mount) {
 		}, true)
 	}
 	initial := func() { h.UpdateHelp(helpPanelFocusedWidget(screen)) }
-	if pump := screenPumpOf(screen); pump != nil {
-		if pump.CallLater(initial) {
-			return
-		}
+	if pump := screenPumpOf(screen); pump != nil && pump.CallLater(initial) {
+		return
 	}
 	initial()
 }
@@ -163,12 +162,8 @@ func helpPanelSetShowHelp(h *HelpPanel, show bool) {
 	}
 	_ = h.SetClassWithUpdate(show, false, "-show-help")
 	update := func() { h.UpdateNodeStyles() }
-	if screen := h.Screen(); screen != nil {
-		if pump := screenPumpOf(screen); pump != nil {
-			if pump.CallLater(update) {
-				return
-			}
-		}
+	if pump := screenPumpOf(h.Screen()); pump != nil && pump.CallLater(update) {
+		return
 	}
 	update()
 }
@@ -235,36 +230,21 @@ func textwrapDedent(text string) string {
 			nonBlank = append(nonBlank, line)
 		}
 	}
-	minLine, maxLine := "", ""
-	if len(nonBlank) > 0 {
-		minLine, maxLine = nonBlank[0], nonBlank[0]
-		for _, line := range nonBlank[1:] {
-			if line < minLine {
-				minLine = line
-			}
-			if line > maxLine {
-				maxLine = line
-			}
-		}
-	}
 	margin := 0
-	for margin < len(minLine) && margin < len(maxLine) {
-		c := minLine[margin]
-		if c != maxLine[margin] || (c != ' ' && c != '\t') {
-			break
+	if len(nonBlank) > 0 {
+		minLine, maxLine := slices.Min(nonBlank), slices.Max(nonBlank)
+		for margin < len(minLine) && margin < len(maxLine) {
+			c := minLine[margin]
+			if c != maxLine[margin] || (c != ' ' && c != '\t') {
+				break
+			}
+			margin++
 		}
-		margin++
 	}
 	dedented := make([]string, len(lines))
 	for index, line := range lines {
-		if helpPanelLineIsSpace(line) {
-			dedented[index] = ""
-			continue
-		}
-		if margin < len(line) {
+		if !helpPanelLineIsSpace(line) && margin < len(line) {
 			dedented[index] = line[margin:]
-		} else {
-			dedented[index] = ""
 		}
 	}
 	return strings.Join(dedented, "\n")

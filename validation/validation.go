@@ -14,30 +14,6 @@ import (
 )
 
 // validation.go is a faithful Go port of textual/validation.py.
-//
-// It provides the validation framework used by the Input widget and any other
-// "stringly typed" input: ValidationResult, Failure, the Validator interface
-// and the built-in validators Regex, Number, Integer, Length, Function and URL.
-//
-// Python's nested failure classes (Regex.NoResults, Number.NotANumber,
-// Number.NotInRange, Integer.NotAnInteger, Length.Incorrect,
-// Function.ReturnedFalse, URL.InvalidURL) are represented by a Failure.Kind
-// field; the corresponding constructors (NewRegexNoResults, ...) set the kind
-// and run the same description defaulting as Python's Failure.__post_init__.
-//
-// Custom validators embed ValidatorBase and implement Validate, mirroring
-// Python's Validator subclassing pattern:
-//
-//	type Palindrome struct {
-//	    textual.ValidatorBase
-//	}
-//
-//	func (p *Palindrome) Validate(value string) textual.ValidationResult {
-//	    if value == reverse(value) {
-//	        return p.Success()
-//	    }
-//	    return textual.ValidatorFailure(p, nil, &value)
-//	}
 
 // ---------------------------------------------------------------------------
 // ValidationResult
@@ -74,15 +50,11 @@ func FailureValidationResult(failures ...Failure) ValidationResult {
 // The merged result is successful when every input is valid; otherwise it
 // contains all of the input failures in order.
 func MergeValidationResults(results ...ValidationResult) ValidationResult {
-	isValid := true
 	failures := make([]Failure, 0)
 	for _, result := range results {
-		if !result.IsValid() {
-			isValid = false
-		}
 		failures = append(failures, result.Failures...)
 	}
-	if isValid {
+	if len(failures) == 0 {
 		return SuccessValidationResult()
 	}
 	return FailureValidationResult(failures...)
@@ -341,12 +313,8 @@ func (v *ValidatorBase) Success() ValidationResult {
 // When no failures are supplied a single Failure is constructed for this
 // validator with the given description and value; otherwise the supplied
 // failures are returned (description and value are ignored, as in Python).
-func (v *ValidatorBase) Failure(description *string, value *string, failures ...Failure) ValidationResult {
-	var validator Validator
-	if typed, ok := any(v).(Validator); ok {
-		validator = typed
-	}
-	return validatorFailure(validator, description, value, failures...)
+func (*ValidatorBase) Failure(description *string, value *string, failures ...Failure) ValidationResult {
+	return validatorFailure(nil, description, value, failures...)
 }
 
 // validatorFailure implements Validator.failure for the given validator.
@@ -389,9 +357,7 @@ type Regex struct {
 	// Flags is the Python re flag bitmask (Python's Regex.flags).
 	Flags int
 
-	compiled   *regexp.Regexp
-	compileErr error
-	compiledOK bool
+	compiled *regexp.Regexp
 }
 
 // RegexOption configures a Regex created by NewRegex.
@@ -421,8 +387,9 @@ func NewRegex(pattern string, options ...RegexOption) *Regex {
 			option(regex)
 		}
 	}
-	regex.compiled, regex.compileErr = CompilePythonRegex(pattern, regex.Flags)
-	regex.compiledOK = regex.compileErr == nil
+	if compiled, err := CompilePythonRegex(pattern, regex.Flags); err == nil {
+		regex.compiled = compiled
+	}
 	return regex
 }
 
@@ -433,7 +400,7 @@ const (
 	regexFlagDotAll     = 16
 )
 
-// compilePythonRegex compiles a Python regular expression for full matching.
+// CompilePythonRegex compiles a Python regular expression for full matching.
 func CompilePythonRegex(pattern string, flags int) (*regexp.Regexp, error) {
 	var inline strings.Builder
 	if flags&regexFlagIgnoreCase != 0 {
@@ -458,7 +425,7 @@ func CompilePythonRegex(pattern string, flags int) (*regexp.Regexp, error) {
 
 // fullmatch reports whether the value matches the pattern in full.
 func (r *Regex) fullmatch(value string) bool {
-	if r.compiledOK && r.compiled != nil {
+	if r.compiled != nil {
 		return r.compiled.MatchString(value)
 	}
 	// Fall back to compiling (for a Regex built as a struct literal).
@@ -589,10 +556,7 @@ func numberRangeFailureDescription(minimum, maximum any) *string {
 // *Number or an *Integer (so failures carry the right validator).
 func validateNumberValue(validator Validator, value string, minimum, maximum any) ValidationResult {
 	floatValue, ok := ValidationPythonFloat(value)
-	if !ok {
-		return FailureValidationResult(newKindFailure(validator, FailureKindNumberNotANumber, value))
-	}
-	if math.IsNaN(floatValue) || math.IsInf(floatValue, 0) {
+	if !ok || math.IsNaN(floatValue) || math.IsInf(floatValue, 0) {
 		return FailureValidationResult(newKindFailure(validator, FailureKindNumberNotANumber, value))
 	}
 	if !validateNumberRange(floatValue, minimum, maximum) {
@@ -1169,10 +1133,8 @@ func validationURLParse(value string) (scheme string, netloc string, err error) 
 	// Netloc: present when the remainder starts with "//".
 	if strings.HasPrefix(text, "//") {
 		delimiter := len(text)
-		for _, char := range []byte{'/', '?', '#'} {
-			if found := strings.IndexByte(text[2:], char); found >= 0 && 2+found < delimiter {
-				delimiter = 2 + found
-			}
+		if found := strings.IndexAny(text[2:], "/?#"); found >= 0 {
+			delimiter = 2 + found
 		}
 		netloc = text[2:delimiter]
 		openBracket := strings.ContainsRune(netloc, '[')
@@ -1238,5 +1200,5 @@ func ValidationCheckBracketedHost(hostname string) error {
 	return nil
 }
 
-// stringPtr returns a pointer to the given string.
+// StringPtr returns a pointer to the given string.
 func StringPtr(value string) *string { return &value }

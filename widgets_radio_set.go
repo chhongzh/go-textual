@@ -223,6 +223,28 @@ func (r *RadioSet) SetSelected(index *int) error {
 	return r.selectedReactive.Set(index)
 }
 
+// SetPressedIndex programmatically presses the radio button at index without
+// posting RadioButtonChanged or RadioSetChanged. It updates the pressed button,
+// every button's value, and the selected highlight. Out-of-range indexes and
+// non-button children are ignored.
+func (r *RadioSet) SetPressedIndex(index int) {
+	children := r.Children()
+	if index < 0 || index >= len(children) {
+		return
+	}
+	target := radioButtonOf(children[index])
+	if target == nil {
+		return
+	}
+	for i, child := range children {
+		if button := radioButtonOf(child); button != nil {
+			radioSetSetButtonValue(button, i == index, true)
+		}
+	}
+	r.pressedButton = target
+	_ = r.SetSelected(&index)
+}
+
 // SelectedReactive returns the bound `_selected` reactive.
 func (r *RadioSet) SelectedReactive() *txreactive.Reactive[*int] { return r.selectedReactive }
 
@@ -421,9 +443,6 @@ func radioSetCandidateDisabled(candidate any) bool {
 // the candidate's own disabled state.
 func radioSetFindNextEnabled(candidates []any, anchor *int, direction txnavigation.Direction) *int {
 	if anchor == nil {
-		if len(candidates) == 0 {
-			return nil
-		}
 		if direction == txnavigation.DirectionForward {
 			for index, candidate := range candidates {
 				if !radioSetCandidateDisabled(candidate) {

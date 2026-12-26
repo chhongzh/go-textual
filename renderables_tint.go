@@ -39,10 +39,6 @@ func TintProcessSegments(
 
 	filter := newRenderablesANSIToTruecolor(ansiTheme)
 	backgroundRichColor := renderablesRichColor(bg)
-	if backgroundRichColor == nil {
-		defaultColor := richcolor.DefaultColor()
-		backgroundRichColor = &defaultColor
-	}
 
 	nullStyle := richstyle.NullStyle()
 	result := make([]richcore.Segment, 0, len(segments))

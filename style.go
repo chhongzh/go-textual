@@ -3,8 +3,9 @@ package textual
 import (
 	"fmt"
 	"hash/fnv"
+	"maps"
 	"reflect"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -299,17 +300,17 @@ func (s Style) Equal(other Style) bool {
 	if s.AutoColor != other.AutoColor {
 		return false
 	}
-	if !styleColorPtrEqual(s.Background, other.Background) ||
-		!styleColorPtrEqual(s.Foreground, other.Foreground) ||
-		!styleBoolPtrEqual(s.Bold, other.Bold) ||
-		!styleBoolPtrEqual(s.Dim, other.Dim) ||
-		!styleBoolPtrEqual(s.Italic, other.Italic) ||
-		!styleBoolPtrEqual(s.Underline, other.Underline) ||
-		!styleBoolPtrEqual(s.Underline2, other.Underline2) ||
-		!styleBoolPtrEqual(s.Reverse, other.Reverse) ||
-		!styleBoolPtrEqual(s.Strike, other.Strike) ||
-		!styleBoolPtrEqual(s.Blink, other.Blink) ||
-		!styleStringPtrEqual(s.Link, other.Link) {
+	if !stylePtrEqual(s.Background, other.Background) ||
+		!stylePtrEqual(s.Foreground, other.Foreground) ||
+		!stylePtrEqual(s.Bold, other.Bold) ||
+		!stylePtrEqual(s.Dim, other.Dim) ||
+		!stylePtrEqual(s.Italic, other.Italic) ||
+		!stylePtrEqual(s.Underline, other.Underline) ||
+		!stylePtrEqual(s.Underline2, other.Underline2) ||
+		!stylePtrEqual(s.Reverse, other.Reverse) ||
+		!stylePtrEqual(s.Strike, other.Strike) ||
+		!stylePtrEqual(s.Blink, other.Blink) ||
+		!stylePtrEqual(s.Link, other.Link) {
 		return false
 	}
 	return styleMetaEqual(s.Meta, other.Meta)
@@ -383,11 +384,7 @@ func styleWriteMetaCanonical(b *strings.Builder, meta map[string]any) {
 		b.WriteString(stylePyNone)
 		return
 	}
-	keys := make([]string, 0, len(meta))
-	for key := range meta {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := styleSortedMetaKeys(meta)
 	b.WriteByte('{')
 	for _, key := range keys {
 		b.WriteString(strconv.Quote(key))
@@ -442,21 +439,7 @@ func styleWriteMetaValue(b *strings.Builder, value any) {
 	}
 }
 
-func styleColorPtrEqual(a, b *txcolor.Color) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
-	return *a == *b
-}
-
-func styleBoolPtrEqual(a, b *bool) bool {
-	if a == nil || b == nil {
-		return a == nil && b == nil
-	}
-	return *a == *b
-}
-
-func styleStringPtrEqual(a, b *string) bool {
+func stylePtrEqual[T comparable](a, b *T) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
 	}
@@ -518,14 +501,7 @@ func styleCloneColor(value *txcolor.Color) *txcolor.Color {
 }
 
 func styleCloneMeta(meta map[string]any) map[string]any {
-	if meta == nil {
-		return nil
-	}
-	cloned := make(map[string]any, len(meta))
-	for key, value := range meta {
-		cloned[key] = value
-	}
-	return cloned
+	return maps.Clone(meta)
 }
 
 // ---------------------------------------------------------------------------
@@ -650,12 +626,7 @@ func styleOnOff(name string, value bool) string {
 }
 
 func styleSortedMetaKeys(meta map[string]any) []string {
-	keys := make([]string, 0, len(meta))
-	for key := range meta {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(meta))
 }
 
 // Python literal spellings used by styleMetaPyRepr.
@@ -791,7 +762,7 @@ func stylePickBool(base, override *bool) *bool {
 	return styleCloneBool(override)
 }
 
-// Combine adds a number of styles and returns the result (Python's
+// CombineStyles adds a number of styles and returns the result (Python's
 // Style.combine). An empty slice returns the null style.
 func CombineStyles(styles []Style) Style {
 	if len(styles) == 0 {

@@ -124,6 +124,18 @@ func (d decimal) String() string {
 	return sign + mantissa + "E" + expSign + strconv.Itoa(exponent)
 }
 
+// roundHalfEven rounds quotient up when remainder/divisor is above one half,
+// or exactly one half with an odd quotient (ROUND_HALF_EVEN).
+func roundHalfEven(quotient, remainder, divisor *big.Int) {
+	twice := new(big.Int).Lsh(remainder, 1)
+	switch comparison := twice.Cmp(divisor); {
+	case comparison > 0:
+		quotient.Add(quotient, big.NewInt(1))
+	case comparison == 0 && quotient.Bit(0) == 1:
+		quotient.Add(quotient, big.NewInt(1))
+	}
+}
+
 // roundDecimal rounds a sign/magnitude/exp value to decimalPrecision digits
 // using ROUND_HALF_EVEN.
 func roundDecimal(neg bool, coeff *big.Int, exp int) decimal {
@@ -135,13 +147,7 @@ func roundDecimal(neg bool, coeff *big.Int, exp int) decimal {
 		drop := digits - decimalPrecision
 		divisor := pow10(drop)
 		quotient, remainder := new(big.Int).QuoRem(coeff, divisor, new(big.Int))
-		twice := new(big.Int).Lsh(remainder, 1)
-		switch comparison := twice.Cmp(divisor); {
-		case comparison > 0:
-			quotient.Add(quotient, big.NewInt(1))
-		case comparison == 0 && quotient.Bit(0) == 1:
-			quotient.Add(quotient, big.NewInt(1))
-		}
+		roundHalfEven(quotient, remainder, divisor)
 		coeff = quotient
 		exp += drop
 		if len(coeff.String()) > decimalPrecision {
@@ -226,13 +232,7 @@ func (d decimal) div(other decimal) (decimal, error) {
 	}
 	quotient, remainder := new(big.Int).QuoRem(scaledNum, scaledDen, new(big.Int))
 	if remainder.Sign() != 0 {
-		twice := new(big.Int).Lsh(remainder, 1)
-		switch comparison := twice.Cmp(scaledDen); {
-		case comparison > 0:
-			quotient.Add(quotient, big.NewInt(1))
-		case comparison == 0 && quotient.Bit(0) == 1:
-			quotient.Add(quotient, big.NewInt(1))
-		}
+		roundHalfEven(quotient, remainder, scaledDen)
 	}
 	exp := adjustedExp - (decimalPrecision - 1)
 	if len(quotient.String()) > decimalPrecision {

@@ -124,10 +124,7 @@ func (s *ScrollView) ScrollTo(x *float64, y *float64, options ...ScrollOption) {
 
 // RefreshLine refreshes a single line (Python's refresh_line).
 func (s *ScrollView) RefreshLine(y int) {
-	width := s.VirtualSize().Width
-	if sizeWidth := s.Size().Width; sizeWidth > width {
-		width = sizeWidth
-	}
+	width := max(s.VirtualSize().Width, s.Size().Width)
 	s.RefreshRegions([]txgeom.Region{{
 		X:      0,
 		Y:      y - s.ScrollOffset().Y,
@@ -142,10 +139,7 @@ func (s *ScrollView) RefreshLines(yStart int, lineCount ...int) {
 	if len(lineCount) > 0 {
 		count = lineCount[0]
 	}
-	width := s.VirtualSize().Width
-	if sizeWidth := s.Size().Width; sizeWidth > width {
-		width = sizeWidth
-	}
+	width := max(s.VirtualSize().Width, s.Size().Width)
 	s.RefreshRegions([]txgeom.Region{{
 		X:      0,
 		Y:      yStart - s.ScrollOffset().Y,

@@ -102,14 +102,7 @@ func RegisterMessageMeta(messageType any, meta MessageMeta) {
 // MessageMetaFor returns the resolved class-level metadata for a message value
 // or type.
 func MessageMetaFor(message any) MessageMeta {
-	var messageType reflect.Type
-	switch value := message.(type) {
-	case reflect.Type:
-		messageType = canonicalMessageType(value)
-	default:
-		messageType = MessageTypeOf(message)
-	}
-	return resolveMessageMeta(messageType)
+	return resolveMessageMeta(MessageTypeOf(message))
 }
 
 func resolveMessageMeta(messageType reflect.Type) MessageMeta {
@@ -357,9 +350,7 @@ func InitMessage(item MessageItem, options ...MessageOption) {
 	base.customMeta = len(options) > 0
 	base.self = item
 	if base.sender == nil {
-		if active := currentActiveMessagePump(); active != nil {
-			base.sender = active
-		}
+		base.sender = currentActiveMessagePump()
 	}
 	if !base.timeSet {
 		base.Time = messageNow()
@@ -404,12 +395,6 @@ func ensureMessageMeta(item MessageItem) {
 		return
 	}
 	meta := resolveMessageMeta(messageType)
-	if base.customMeta && base.meta != nil && base.metaForType == messageType {
-		// Keep custom values while refreshing the derived handler name.
-		copied := *base.meta
-		copied.HandlerName = resolveMessageMeta(messageType).HandlerName
-		meta = copied
-	}
 	base.meta = &meta
 	base.metaForType = messageType
 	base.self = item

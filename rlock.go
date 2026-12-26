@@ -66,12 +66,10 @@ func (l *RLock) Release() error {
 		l.count = 0
 		return errors.New("RLock.release called too many times")
 	}
-	if l.owner == goroutine {
-		if l.count == 0 {
-			l.owner = 0
-			l.locked = false
-			<-l.sem
-		}
+	if l.owner == goroutine && l.count == 0 {
+		l.owner = 0
+		l.locked = false
+		<-l.sem
 	}
 	return nil
 }

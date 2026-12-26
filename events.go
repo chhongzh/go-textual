@@ -139,12 +139,7 @@ func NewResize(size, virtualSize txgeom.Size, containerSize, pixelSize *txgeom.S
 // ResizeFromDimensions constructs a Resize from basic dimensions (Python's
 // Resize.from_dimensions). pixels may be nil if unknown.
 func ResizeFromDimensions(cells txgeom.Size, pixels *txgeom.Size) *Resize {
-	var pixelSize *txgeom.Size
-	if pixels != nil {
-		copied := *pixels
-		pixelSize = &copied
-	}
-	return NewResize(cells, cells, nil, pixelSize)
+	return NewResize(cells, cells, nil, pixels)
 }
 
 // CanReplace reports whether another message may supersede this one. Resize
@@ -1093,7 +1088,3 @@ func copyStringPtr(value *string) *string {
 	copied := *value
 	return &copied
 }
-
-// eventsInit registers the class-level metadata (bubble, verbose, no_dispatch
-// and handler names) of every built-in event and of the message types defined
-// alongside them.

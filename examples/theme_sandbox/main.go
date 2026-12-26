@@ -542,14 +542,18 @@ func (a *ChangingThemeApp) Compose() []any {
 func (a *ChangingThemeApp) OnMount(_ *textual.Mount) {
 	_ = a.SetTheme("textual-light")
 
-	if node, err := a.QueryOne(textual.QueryTypeOf[*textual.TextArea]()); err == nil {
-		if textArea, ok := node.(*textual.TextArea); ok {
-			_ = textArea.SetSelection(textual.NewTextAreaSelection(
-				textual.NewLocation(0, 0),
-				textual.NewLocation(1, 10),
-			))
-		}
+	node, err := a.QueryOne(textual.QueryTypeOf[*textual.TextArea]())
+	if err != nil {
+		return
 	}
+	textArea, ok := node.(*textual.TextArea)
+	if !ok {
+		return
+	}
+	_ = textArea.SetSelection(textual.NewTextAreaSelection(
+		textual.NewLocation(0, 0),
+		textual.NewLocation(1, 10),
+	))
 }
 
 // OnOptionListOptionHighlighted changes the app theme when a theme is

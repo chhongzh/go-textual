@@ -230,9 +230,6 @@ func NewBinding(key, action string, opts ...BindingOption) Binding {
 // It returns a tuple of (modifier list, key).
 func (b Binding) ParseKey() (modifiers []string, key string) {
 	parts := strings.Split(b.Key, "+")
-	if len(parts) == 0 {
-		return nil, ""
-	}
 	return parts[:len(parts)-1], parts[len(parts)-1]
 }
 
@@ -579,10 +576,8 @@ func BindingsMapMerge(bindings []*BindingsMap) *BindingsMap {
 			values := source.KeyToBindings[key]
 			if _, exists := keys[key]; !exists {
 				order = append(order, key)
-				keys[key] = append([]Binding(nil), values...)
-			} else {
-				keys[key] = append(keys[key], values...)
 			}
+			keys[key] = append(keys[key], values...)
 		}
 	}
 	return &BindingsMap{KeyToBindings: keys, keyOrder: order}
@@ -816,10 +811,11 @@ func (m *BindingsMap) Bind(keys string, action string, opts ...BindingOption) {
 //
 // It returns a *NoBinding error when the key has no bindings.
 func (m *BindingsMap) GetBindingsForKey(key string) ([]Binding, error) {
-	if m != nil {
-		if bindings, ok := m.KeyToBindings[key]; ok {
-			return bindings, nil
-		}
+	if m == nil {
+		return nil, NewNoBinding(key)
+	}
+	if bindings, ok := m.KeyToBindings[key]; ok {
+		return bindings, nil
 	}
 	return nil, NewNoBinding(key)
 }

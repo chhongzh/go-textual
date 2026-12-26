@@ -336,6 +336,24 @@ func screenshotQuoteAll(values []string) []string {
 	return result
 }
 
+// screenshotDimensions parses the "lines" and "columns" fence attributes,
+// defaulting to 24 rows and 80 columns.
+func screenshotDimensions(attrs map[string]string) (rows, columns int) {
+	rows = 24
+	if rawLines := attrs["lines"]; rawLines != "" {
+		if parsed, err := strconv.Atoi(rawLines); err == nil {
+			rows = parsed
+		}
+	}
+	columns = 80
+	if rawColumns := attrs["columns"]; rawColumns != "" {
+		if parsed, err := strconv.Atoi(rawColumns); err == nil {
+			columns = parsed
+		}
+	}
+	return rows, columns
+}
+
 // FormatSVG is a Markdown custom fence formatter that inserts an SVG
 // screenshot (Python's format_svg).
 //
@@ -371,18 +389,7 @@ func FormatSVG(attrs map[string]string) (svg string) {
 	}
 	fmt.Printf("screenshotting %s\n", txpycompat.StrRepr(path))
 
-	rows := 24
-	if rawLines := attrs["lines"]; rawLines != "" {
-		if parsed, parseErr := strconv.Atoi(rawLines); parseErr == nil {
-			rows = parsed
-		}
-	}
-	columns := 80
-	if rawColumns := attrs["columns"]; rawColumns != "" {
-		if parsed, parseErr := strconv.Atoi(rawColumns); parseErr == nil {
-			columns = parsed
-		}
-	}
+	rows, columns := screenshotDimensions(attrs)
 	hover := attrs["hover"]
 	options := []ScreenshotOption{
 		WithScreenshotPress(press...),
@@ -415,18 +422,7 @@ func Rich(renderable any, attrs map[string]string) string {
 	if rawTitle, ok := attrs["title"]; ok {
 		title = rawTitle
 	}
-	rows := 24
-	if rawLines := attrs["lines"]; rawLines != "" {
-		if parsed, err := strconv.Atoi(rawLines); err == nil {
-			rows = parsed
-		}
-	}
-	columns := 80
-	if rawColumns := attrs["columns"]; rawColumns != "" {
-		if parsed, err := strconv.Atoi(rawColumns); err == nil {
-			columns = parsed
-		}
-	}
+	rows, columns := screenshotDimensions(attrs)
 	console := richconsole.NewConsole(
 		richconsole.WithRecord(true),
 		richconsole.WithForceTerminal(true),

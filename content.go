@@ -85,23 +85,7 @@ func contentRuneCount(text string) int {
 // (negative indices count from the end, out-of-range indices are clamped).
 func contentRuneSlice(text string, start, stop int) string {
 	runes := []rune(text)
-	length := len(runes)
-	if start < 0 {
-		start += length
-		if start < 0 {
-			start = 0
-		}
-	} else if start > length {
-		start = length
-	}
-	if stop < 0 {
-		stop += length
-		if stop < 0 {
-			stop = 0
-		}
-	} else if stop > length {
-		stop = length
-	}
+	start, stop = contentNormalizeSlice(start, stop, len(runes))
 	if stop <= start {
 		return ""
 	}
@@ -1147,57 +1131,45 @@ func ContentAssemble(parts []any, opts ...ContentAssembleOption) *Content {
 	var text strings.Builder
 	var spans []Span
 	position := 0
+	appendTuple := func(tuple ContentTuple) {
+		text.WriteString(tuple.Text)
+		if contentStyleTruthy(tuple.Style) {
+			spans = append(spans, Span{
+				Start: position,
+				End:   position + contentRuneCount(tuple.Text),
+				Style: tuple.Style,
+			})
+		}
+		position += contentRuneCount(tuple.Text)
+	}
+	appendContent := func(content *Content) {
+		text.WriteString(content.Plain())
+		for _, span := range content.Spans() {
+			spans = append(spans, Span{
+				Start: span.Start + position,
+				End:   span.End + position,
+				Style: span.Style,
+			})
+		}
+		position += content.Len()
+	}
 	for _, part := range parts {
 		switch value := part.(type) {
 		case string:
 			text.WriteString(value)
 			position += contentRuneCount(value)
 		case ContentTuple:
-			text.WriteString(value.Text)
-			if contentStyleTruthy(value.Style) {
-				spans = append(spans, Span{
-					Start: position,
-					End:   position + contentRuneCount(value.Text),
-					Style: value.Style,
-				})
-			}
-			position += contentRuneCount(value.Text)
+			appendTuple(value)
 		case *ContentTuple:
-			if value == nil {
-				continue
+			if value != nil {
+				appendTuple(*value)
 			}
-			text.WriteString(value.Text)
-			if contentStyleTruthy(value.Style) {
-				spans = append(spans, Span{
-					Start: position,
-					End:   position + contentRuneCount(value.Text),
-					Style: value.Style,
-				})
-			}
-			position += contentRuneCount(value.Text)
 		case *Content:
-			if value == nil {
-				continue
+			if value != nil {
+				appendContent(value)
 			}
-			text.WriteString(value.Plain())
-			for _, span := range value.Spans() {
-				spans = append(spans, Span{
-					Start: span.Start + position,
-					End:   span.End + position,
-					Style: span.Style,
-				})
-			}
-			position += value.Len()
 		case Content:
-			text.WriteString(value.Plain())
-			for _, span := range value.Spans() {
-				spans = append(spans, Span{
-					Start: span.Start + position,
-					End:   span.End + position,
-					Style: span.Style,
-				})
-			}
-			position += value.Len()
+			appendContent(&value)
 		}
 	}
 	if options.end != "" {
@@ -1568,9 +1540,8 @@ func contentFormatNoWrap(line *Content, y int, config contentWrapConfig) []*form
 // contentFormatWrapped formats a wrapped line (the wrapping branch of
 // Content.wrapAndFormat).
 func contentFormatWrapped(line *Content, y int, config contentWrapConfig) []*formattedLine {
-	contentLine := newFormattedLine(config.getStyle, line, config.width, 0, y, config.align, false)
 	offsets := richcells.DivideLine(line.Plain(), config.width-config.linePad*2, config.overflow == txcsstypes.TextOverflowFold)
-	dividedLines := contentLine.content.Divide(offsets)
+	dividedLines := line.Divide(offsets)
 	ellipsis := config.overflow == txcsstypes.TextOverflowEllipsis
 	truncatedLines := make([]*Content, len(dividedLines))
 	for index, item := range richcells.LoopLast(dividedLines) {
@@ -1583,9 +1554,7 @@ func contentFormatWrapped(line *Content, y int, config contentWrapConfig) []*for
 	newLines := make([]*formattedLine, 0, len(truncatedLines))
 	for index, content := range truncatedLines {
 		offset := 0
-		if index == 0 {
-			offset = 0
-		} else if index-1 < len(offsets) {
+		if index > 0 && index-1 < len(offsets) {
 			offset = offsets[index-1]
 		}
 		formatted := content.RStripEnd(config.width).Pad(config.linePad, config.linePad)
@@ -1680,7 +1649,6 @@ func (line *formattedLine) toStrip(style Style) ([]richcore.Segment, int) {
 			}
 		}
 		segments := make([]richcore.Segment, 0)
-		x = line.x
 		var textStyle Style
 		for wordIndex, word := range words {
 			for _, part := range word.Render(style, "", getStyle) {
@@ -1698,14 +1666,13 @@ func (line *formattedLine) toStrip(style Style) ([]richcore.Segment, int) {
 		return segments, width
 	}
 
+	padSegment := func(pad int) richcore.Segment {
+		richStyle := style.BackgroundStyle().RichStyle()
+		return richcore.Segment{Text: strings.Repeat(" ", max(pad, 0)), Style: &richStyle}
+	}
 	segments := make([]richcore.Segment, 0)
 	if padLeft != 0 {
-		richStyle := style.BackgroundStyle().RichStyle()
-		spaces := 0
-		if padLeft > 0 {
-			spaces = padLeft
-		}
-		segments = append(segments, richcore.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
+		segments = append(segments, padSegment(padLeft))
 	}
 	for _, part := range content.Render(style, "", getStyle) {
 		richStyle := style.Add(part.Style).RichStyleWithOffset(x, y)
@@ -1713,12 +1680,7 @@ func (line *formattedLine) toStrip(style Style) ([]richcore.Segment, int) {
 		x += contentRuneCount(part.Text)
 	}
 	if padRight != 0 {
-		richStyle := style.BackgroundStyle().RichStyle()
-		spaces := 0
-		if padRight > 0 {
-			spaces = padRight
-		}
-		segments = append(segments, richcore.Segment{Text: strings.Repeat(" ", spaces), Style: &richStyle})
+		segments = append(segments, padSegment(padRight))
 	}
 	return segments, content.CellLength() + padLeft + padRight
 }
@@ -1962,11 +1924,7 @@ func contentTrimSpans(text string, spans []Span) []Span {
 		if span.End < maxOffset {
 			result = append(result, span)
 		} else {
-			end := span.End
-			if maxOffset < end {
-				end = maxOffset
-			}
-			result = append(result, Span{Start: span.Start, End: end, Style: span.Style})
+			result = append(result, Span{Start: span.Start, End: maxOffset, Style: span.Style})
 		}
 	}
 	return result
@@ -2044,7 +2002,7 @@ func (c *Content) Join(lines []any) *Content {
 		panic(fmt.Sprintf("Content.Join expects Content or string, got %T", line))
 	}
 
-	if c.Plain() != "" {
+	if c.Bool() {
 		for index, line := range lines {
 			process(toContent(line))
 			if index != len(lines)-1 {
@@ -2212,8 +2170,9 @@ func (c *Content) Truncate(maxWidth int, opts ...TruncateOption) *Content {
 	return c
 }
 
-// PadLeft pads the left with a given character (Python's Content.pad_left).
-func (c *Content) PadLeft(count int, character ...string) *Content {
+// contentPadCharacter returns the padding character, defaulting to a space and
+// requiring exactly one rune.
+func contentPadCharacter(character []string) string {
 	char := " "
 	if len(character) > 0 {
 		char = character[0]
@@ -2221,6 +2180,12 @@ func (c *Content) PadLeft(count int, character ...string) *Content {
 	if contentRuneCount(char) != 1 {
 		panic("Character must be a string of length 1")
 	}
+	return char
+}
+
+// PadLeft pads the left with a given character (Python's Content.pad_left).
+func (c *Content) PadLeft(count int, character ...string) *Content {
+	char := contentPadCharacter(character)
 	if count != 0 {
 		prefix := ""
 		if count > 0 {
@@ -2275,13 +2240,7 @@ func (c *Content) ExtendRight(count int, character ...string) *Content {
 
 // PadRight pads the right with a given character (Python's Content.pad_right).
 func (c *Content) PadRight(count int, character ...string) *Content {
-	char := " "
-	if len(character) > 0 {
-		char = character[0]
-	}
-	if contentRuneCount(char) != 1 {
-		panic("Character must be a string of length 1")
-	}
+	char := contentPadCharacter(character)
 	if count != 0 {
 		suffix := ""
 		if count > 0 {
@@ -2300,13 +2259,7 @@ func (c *Content) PadRight(count int, character ...string) *Content {
 // Pad pads both the left and right edges with a given number of characters
 // (Python's Content.pad).
 func (c *Content) Pad(left, right int, character ...string) *Content {
-	char := " "
-	if len(character) > 0 {
-		char = character[0]
-	}
-	if contentRuneCount(char) != 1 {
-		panic("Character must be a string of length 1")
-	}
+	char := contentPadCharacter(character)
 	if left != 0 || right != 0 {
 		leftText, rightText := "", ""
 		if left > 0 {
@@ -2372,11 +2325,7 @@ func (c *Content) RightCrop(amount ...int) *Content {
 		if span.End < maxOffset {
 			spans = append(spans, span)
 		} else {
-			end := span.End
-			if maxOffset < end {
-				end = maxOffset
-			}
-			spans = append(spans, Span{Start: span.Start, End: end, Style: span.Style})
+			spans = append(spans, Span{Start: span.Start, End: maxOffset, Style: span.Style})
 		}
 	}
 	stop := -crop
@@ -2397,6 +2346,30 @@ func (c *Content) RightCrop(amount ...int) *Content {
 	return newContent(text, spans, cellLength, false)
 }
 
+// contentStyleRange resolves the optional start and end offsets of a style
+// range, returning the start offset, the span end clamped to length, and
+// whether the range is non-empty.
+func contentStyleRange(length int, rangeArgs []int) (int, int, bool) {
+	start := 0
+	if len(rangeArgs) > 0 {
+		start = rangeArgs[0]
+	}
+	end := length
+	if len(rangeArgs) > 1 {
+		end = rangeArgs[1]
+	}
+	if start < 0 {
+		start = length + start
+	}
+	if end < 0 {
+		end = length + end
+	}
+	if start >= length || end <= start {
+		return 0, 0, false
+	}
+	return start, min(end, length), true
+}
+
 // Stylize applies a style to the text, or a portion of the text (Python's
 // Content.stylize).
 //
@@ -2406,32 +2379,9 @@ func (c *Content) Stylize(style StyleOrString, rangeArgs ...int) *Content {
 	if !contentStyleTruthy(style) {
 		return c
 	}
-	length := c.Len()
-	start := 0
-	if len(rangeArgs) > 0 {
-		start = rangeArgs[0]
-	}
-	end := length
-	hasEnd := false
-	if len(rangeArgs) > 1 {
-		end = rangeArgs[1]
-		hasEnd = true
-	}
-	if start < 0 {
-		start = length + start
-	}
-	if !hasEnd {
-		end = length
-	}
-	if end < 0 {
-		end = length + end
-	}
-	if start >= length || end <= start {
+	start, spanEnd, ok := contentStyleRange(c.Len(), rangeArgs)
+	if !ok {
 		return c
-	}
-	spanEnd := end
-	if length < end {
-		spanEnd = length
 	}
 	spans := make([]Span, 0, len(c.spans)+1)
 	spans = append(spans, c.spans...)
@@ -2445,32 +2395,9 @@ func (c *Content) StylizeBefore(style StyleOrString, rangeArgs ...int) *Content 
 	if !contentStyleTruthy(style) {
 		return c
 	}
-	length := c.Len()
-	start := 0
-	if len(rangeArgs) > 0 {
-		start = rangeArgs[0]
-	}
-	end := length
-	hasEnd := false
-	if len(rangeArgs) > 1 {
-		end = rangeArgs[1]
-		hasEnd = true
-	}
-	if start < 0 {
-		start = length + start
-	}
-	if !hasEnd {
-		end = length
-	}
-	if end < 0 {
-		end = length + end
-	}
-	if start >= length || end <= start {
+	start, spanEnd, ok := contentStyleRange(c.Len(), rangeArgs)
+	if !ok {
 		return c
-	}
-	spanEnd := end
-	if length < end {
-		spanEnd = length
 	}
 	spans := make([]Span, 0, len(c.spans)+1)
 	spans = append(spans, Span{Start: start, End: spanEnd, Style: style})

@@ -44,7 +44,7 @@ func ApplyOpacity(segments []richcore.Segment, baseBackground txcolor.Color, opa
 	return result
 }
 
-// applyOpacity is the unexported name matching Python's _apply_opacity.
+// ApplyOpacityX is an alias of ApplyOpacity matching Python's _apply_opacity.
 func ApplyOpacityX(segments []richcore.Segment, baseBackground txcolor.Color, opacity float64) []richcore.Segment {
 	return ApplyOpacity(segments, baseBackground, opacity)
 }

@@ -1,9 +1,11 @@
 package textual
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -181,18 +183,45 @@ func markupTransformEscapedBrackets(text string) (string, rune, rune) {
 	}
 	var builder strings.Builder
 	builder.Grow(len(text))
-	previous := rune(-1)
-	for _, r := range text {
-		if previous == '\\' {
-			switch r {
-			case '[':
-				r = openSentinel
-			case ']':
-				r = closeSentinel
-			}
+	runes := []rune(text)
+	for i := 0; i < len(runes); {
+		if runes[i] != '\\' {
+			builder.WriteRune(runes[i])
+			i++
+			continue
 		}
-		builder.WriteRune(r)
-		previous = r
+		j := i
+		for j < len(runes) && runes[j] == '\\' {
+			j++
+		}
+		if j < len(runes) && runes[j] == '[' {
+			count := j - i
+			if count%2 == 1 {
+				for k := i; k < j; k++ {
+					builder.WriteRune('\\')
+				}
+				builder.WriteRune(openSentinel)
+			} else {
+				for k := 0; k < count/2; k++ {
+					builder.WriteRune('\\')
+				}
+				builder.WriteRune('[')
+			}
+			i = j + 1
+			continue
+		}
+		if j < len(runes) && runes[j] == ']' {
+			for k := i; k < j; k++ {
+				builder.WriteRune('\\')
+			}
+			builder.WriteRune(closeSentinel)
+			i = j + 1
+			continue
+		}
+		for k := i; k < j; k++ {
+			builder.WriteRune(runes[k])
+		}
+		i = j
 	}
 	return builder.String(), openSentinel, closeSentinel
 }
@@ -365,8 +394,6 @@ func parseStyle(style string, variables map[string]string) (Style, error) {
 			return NullStyle, err
 		}
 		referenceTokens = tokens
-	} else {
-		referenceTokens = map[string][]txcsstokenizer.Token{}
 	}
 
 	parser.styleStream = newStyleTokenStream(style, txcsstypes.CSSLocation{Path: "inline style", Variable: ""})
@@ -559,24 +586,23 @@ func (p *styleParser) build() Style {
 		}
 	}
 	for name, value := range p.styles {
-		v := value
 		switch name {
 		case markupStyleBold:
-			parsedStyle.Bold = &v
+			parsedStyle.Bold = &value
 		case "dim":
-			parsedStyle.Dim = &v
+			parsedStyle.Dim = &value
 		case markupStyleItalic:
-			parsedStyle.Italic = &v
+			parsedStyle.Italic = &value
 		case "underline":
-			parsedStyle.Underline = &v
+			parsedStyle.Underline = &value
 		case "underline2":
-			parsedStyle.Underline2 = &v
+			parsedStyle.Underline2 = &value
 		case markupStyleReverse:
-			parsedStyle.Reverse = &v
+			parsedStyle.Reverse = &value
 		case markupStyleStrike:
-			parsedStyle.Strike = &v
+			parsedStyle.Strike = &value
 		case "blink":
-			parsedStyle.Blink = &v
+			parsedStyle.Blink = &value
 		}
 	}
 	if len(p.meta) > 0 {
@@ -706,7 +732,7 @@ func markupSafeSubstitute(template string, variables map[string]any) string {
 // ToContent
 // ---------------------------------------------------------------------------
 
-// markupStyleSpanStyle converts a base style argument (string or Style) into
+// markupStyleValue converts a base style argument (string or Style) into
 // the style stored in a span. It mirrors Python's `style: str | Style`.
 func markupStyleValue(style any) (any, bool) {
 	switch value := style.(type) {
@@ -808,9 +834,45 @@ func markupTextProcessor(templateVariables map[string]any) func(string) string {
 
 // addText appends a markup text token to the output.
 func (p *toContentParser) addText(tokenValue string) {
-	value := p.processText(strings.ReplaceAll(tokenValue, `\[`, `[`))
+	value := p.processText(markupResolveTextEscapes(tokenValue))
 	p.text.WriteString(value)
 	p.position += utf8.RuneCountInString(value)
+}
+
+// markupResolveTextEscapes resolves escaped brackets in a text token: a run of
+// n backslashes before a literal '[' becomes floor(n/2) backslashes plus '['.
+// Backslashes elsewhere (including before ']') stay literal.
+func markupResolveTextEscapes(text string) string {
+	if !strings.Contains(text, "[") || !strings.Contains(text, "\\") {
+		return text
+	}
+	runes := []rune(text)
+	var builder strings.Builder
+	builder.Grow(len(text))
+	for i := 0; i < len(runes); {
+		if runes[i] != '\\' {
+			builder.WriteRune(runes[i])
+			i++
+			continue
+		}
+		j := i
+		for j < len(runes) && runes[j] == '\\' {
+			j++
+		}
+		if j < len(runes) && runes[j] == '[' {
+			for k := 0; k < (j-i)/2; k++ {
+				builder.WriteRune('\\')
+			}
+			builder.WriteRune('[')
+			i = j + 1
+			continue
+		}
+		for k := i; k < j; k++ {
+			builder.WriteRune('\\')
+		}
+		i = j
+	}
+	return builder.String()
 }
 
 // openTag processes an open_tag token at tokens[index] and returns the index
@@ -939,13 +1001,5 @@ func (p *toContentParser) content(style any) *Content {
 
 // sortSpansByStart stably sorts spans by their Start offset.
 func sortSpansByStart(spans []Span) {
-	for i := 1; i < len(spans); i++ {
-		current := spans[i]
-		j := i - 1
-		for j >= 0 && spans[j].Start > current.Start {
-			spans[j+1] = spans[j]
-			j--
-		}
-		spans[j+1] = current
-	}
+	slices.SortStableFunc(spans, func(a, b Span) int { return cmp.Compare(a.Start, b.Start) })
 }

@@ -1,6 +1,7 @@
 package render
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -176,27 +177,14 @@ func LineTrim(segments []richcore.Segment, start, end bool) []richcore.Segment {
 //
 // It mirrors textual._segment_tools.line_pad.
 func LinePad(segments []richcore.Segment, padLeft, padRight int, style richstyle.Style) []richcore.Segment {
-	if padLeft != 0 && padRight != 0 {
-		result := make([]richcore.Segment, 0, len(segments)+2)
-		result = append(result, MakeBlank(padLeft, style))
-		result = append(result, segments...)
-		result = append(result, MakeBlank(padRight, style))
-		return result
-	}
+	result := make([]richcore.Segment, 0, len(segments)+2)
 	if padLeft != 0 {
-		result := make([]richcore.Segment, 0, len(segments)+1)
 		result = append(result, MakeBlank(padLeft, style))
-		result = append(result, segments...)
-		return result
 	}
+	result = append(result, segments...)
 	if padRight != 0 {
-		result := make([]richcore.Segment, 0, len(segments)+1)
-		result = append(result, segments...)
 		result = append(result, MakeBlank(padRight, style))
-		return result
 	}
-	result := make([]richcore.Segment, len(segments))
-	copy(result, segments)
 	return result
 }
 
@@ -215,14 +203,10 @@ func AlignLines(
 	}
 	width, height := size.Width, size.Height
 	lineLengths := make([]int, len(lines))
-	shapeWidth := 0
 	for index, line := range lines {
-		lineLength := richcore.GetLineLength(line)
-		lineLengths[index] = lineLength
-		if index == 0 || lineLength > shapeWidth {
-			shapeWidth = lineLength
-		}
+		lineLengths[index] = richcore.GetLineLength(line)
 	}
+	shapeWidth := slices.Max(lineLengths)
 	shapeHeight := len(lineLengths)
 
 	blankLines := func(count int) [][]richcore.Segment {
@@ -237,10 +221,7 @@ func AlignLines(
 	}
 
 	topBlankLines, bottomBlankLines := 0, 0
-	verticalExcessSpace := height - shapeHeight
-	if verticalExcessSpace < 0 {
-		verticalExcessSpace = 0
-	}
+	verticalExcessSpace := max(0, height-shapeHeight)
 	switch vertical {
 	case txcsstypes.AlignVerticalTop:
 		bottomBlankLines = verticalExcessSpace
@@ -267,11 +248,7 @@ func AlignLines(
 			}
 		}
 	case txcsstypes.AlignHorizontalCenter:
-		leftSpace := width - shapeWidth
-		if leftSpace < 0 {
-			leftSpace = 0
-		}
-		leftSpace /= 2
+		leftSpace := max(0, width-shapeWidth) / 2
 		for index, line := range lines {
 			cellLength := lineLengths[index]
 			if cellLength == width {
@@ -358,7 +335,7 @@ func hatchRuneIsSpace(character rune) bool {
 	return unicode.IsSpace(character) || (character >= 0x1c && character <= 0x1f)
 }
 
-// stripRepeatSpaces returns n spaces, or "" when n <= 0 (Python's " " * n).
+// StripRepeatSpaces returns n spaces, or "" when n <= 0 (Python's " " * n).
 func StripRepeatSpaces(n int) string {
 	if n <= 0 {
 		return ""

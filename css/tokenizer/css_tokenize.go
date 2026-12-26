@@ -1,7 +1,8 @@
 package csstokenizer
 
 import (
-	"sort"
+	"maps"
+	"slices"
 
 	txcsstypes "github.com/chhongzh/go-textual/css/types"
 )
@@ -114,11 +115,7 @@ var CSSDeclarationValues = []ExpectToken{
 
 // cssExpectTokens concatenates token lists in order.
 func cssExpectTokens(groups ...[]ExpectToken) []ExpectToken {
-	var tokens []ExpectToken
-	for _, group := range groups {
-		tokens = append(tokens, group...)
-	}
-	return tokens
+	return slices.Concat(groups...)
 }
 
 // ---------------------------------------------------------------------------
@@ -274,7 +271,7 @@ var ExpectDeclarationContentSolo = NewExpect(
 	)...,
 ).ExpectEOF(true)
 
-// expectStyleToken is the expectation of the style tokenizer (Python's
+// ExpectStyleToken is the expectation of the style tokenizer (Python's
 // StyleTokenizerState.EXPECT).
 var ExpectStyleToken = NewExpect(
 	"style token",
@@ -337,7 +334,7 @@ type TokenizerState struct {
 	// StatePop is the set of token names that pop the state stack (Python's
 	// STATE_POP).
 	StatePop map[string]string
-	// expect is the current expectation.
+	// CurrentExpect is the current expectation.
 	CurrentExpect *Expect
 }
 
@@ -366,10 +363,15 @@ func (s *TokenizerState) Expect(expect *Expect) {
 // TokenizerState.__call__). On error the tokens produced so far are returned
 // along with the error.
 func (s *TokenizerState) Tokenize(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
-	stream := &pushdownTokenStream{
+	return collectTokens(&pushdownTokenStream{
 		state:     s,
 		tokenizer: NewTokenizer(code, readFrom),
-	}
+	})
+}
+
+// collectTokens drains stream into a slice. On error the tokens produced so far
+// are returned along with the error.
+func collectTokens(stream TokenStream) ([]Token, error) {
 	var tokens []Token
 	for {
 		token, ok, err := stream.Next()
@@ -377,11 +379,10 @@ func (s *TokenizerState) Tokenize(code string, readFrom txcsstypes.CSSLocation) 
 			return tokens, err
 		}
 		if !ok {
-			break
+			return tokens, nil
 		}
 		tokens = append(tokens, token)
 	}
-	return tokens, nil
 }
 
 // pushdownTokenStream implements the generic TokenizerState loop lazily.
@@ -442,7 +443,7 @@ type TCSSTokenizerState struct {
 	StateMap map[string]*Expect
 }
 
-// tcssStateMap returns the default CSS tokenizer state transitions.
+// TcssStateMap returns the default CSS tokenizer state transitions.
 func TcssStateMap() map[string]*Expect {
 	return map[string]*Expect{
 		"variable_name":            ExpectVariableNameContinue,
@@ -474,19 +475,7 @@ func NewTCSSTokenizerState() *TCSSTokenizerState {
 // Tokenize tokenizes code (Python's TCSSTokenizerState.__call__). On error the
 // tokens produced so far are returned along with the error.
 func (s *TCSSTokenizerState) Tokenize(code string, readFrom txcsstypes.CSSLocation) ([]Token, error) {
-	stream := NewTCSSTokenStream(s, code, readFrom)
-	var tokens []Token
-	for {
-		token, ok, err := stream.Next()
-		if err != nil {
-			return tokens, err
-		}
-		if !ok {
-			break
-		}
-		tokens = append(tokens, token)
-	}
-	return tokens, nil
+	return collectTokens(NewTCSSTokenStream(s, code, readFrom))
 }
 
 // DeclarationTokenizerState tokenizes declarations without a surrounding rule
@@ -634,11 +623,7 @@ func TokenizeStyle(code string, readFrom txcsstypes.CSSLocation) ([]Token, error
 // The returned mapping holds the tokens for each variable name. Keys are
 // tokenized in sorted order so that an error is reported deterministically.
 func TokenizeValues(values map[string]string) (map[string][]Token, error) {
-	names := make([]string, 0, len(values))
-	for name := range values {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(values))
 	valueTokens := make(map[string][]Token, len(values))
 	for _, name := range names {
 		tokens, err := TokenizeValue(values[name], txcsstypes.CSSLocation{Path: "__name__", Variable: ""})

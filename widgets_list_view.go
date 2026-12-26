@@ -451,7 +451,7 @@ func (l *ListView) isValidIndex(index *int) bool {
 // watch_index).
 func (l *ListView) WatchIndex(oldIndex, newIndex *int) {
 	nodes := l.Children()
-	if newIndex != nil && *newIndex >= 0 && *newIndex < len(nodes) {
+	if l.isValidIndex(newIndex) {
 		selectedWidget := widgetOf(nodes[*newIndex])
 		scroll := func() {
 			l.ScrollToWidget(nodes[*newIndex], WithScrollAnimate(false))
@@ -470,13 +470,14 @@ func (l *ListView) WatchIndex(oldIndex, newIndex *int) {
 		}
 	}
 
-	if newIndex != nil && *newIndex >= 0 && *newIndex < len(nodes) {
+	if l.isValidIndex(newIndex) {
 		childWidget := widgetOf(nodes[*newIndex])
 		if childWidget != nil && !childWidget.Disabled() {
-			if newChild := listItemFromNode(nodes[*newIndex]); newChild != nil {
+			newChild := listItemFromNode(nodes[*newIndex])
+			if newChild != nil {
 				_ = newChild.SetHighlighted(true)
 			}
-			message := NewListViewHighlighted(l, listItemFromNode(nodes[*newIndex]))
+			message := NewListViewHighlighted(l, newChild)
 			message.SetSender(&l.MessagePump)
 			l.PostMessage(message)
 			return
@@ -555,7 +556,7 @@ func (l *ListView) PostRegister(app any) {
 	startedDefer, appBase := listViewPostRegisterMount(l, app)
 	if hadPending {
 		l.applyInitialIndex()
-		if startedDefer && appBase != nil {
+		if startedDefer {
 			// Apply the highlighted item's styles before child pumps start.
 			appBase.updateStylesNow(l.outerSelf(), true)
 		}
@@ -693,7 +694,7 @@ func widgetComposeOnScreenPump(owner any) {
 	w.pendingChildren = nil
 	composed, err := ComposeWidgets(w.outerSelf())
 	if err != nil {
-		if started && appBase != nil {
+		if started {
 			appBase.endDeferredStarts()
 		}
 		w.handleException(fmt.Errorf("%s compose() method returned an invalid result; %w", widgetRepr(w), err))
@@ -706,7 +707,7 @@ func widgetComposeOnScreenPump(owner any) {
 			w.handleException(err)
 		}
 	}
-	if started && appBase != nil {
+	if started {
 		appBase.endDeferredStarts()
 	}
 }
@@ -776,23 +777,21 @@ func listViewPostRegisterMount(owner any, app any) (bool, *App) {
 		startupFinished = appBase.startupFinished
 		appBase.deferredStartMu.Unlock()
 	}
-	if !startupFinished {
+	mountPending := func() {
 		if pending := append([]any(nil), w.pendingChildren...); len(pending) > 0 {
 			w.pendingChildren = nil
 			if err := widgetDirectMount(owner, pending); err != nil {
 				w.handleException(err)
 			}
 		}
+	}
+	if !startupFinished {
+		mountPending()
 		widgetDeferSubtreeAfterScreenResume(owner, appBase)
 		return false, appBase
 	}
 	startedDefer, appBase, pump := widgetDeferredStartScope(owner, app)
-	if pending := append([]any(nil), w.pendingChildren...); len(pending) > 0 {
-		w.pendingChildren = nil
-		if err := widgetDirectMount(owner, pending); err != nil {
-			w.handleException(err)
-		}
-	}
+	mountPending()
 	if startedDefer {
 		widgetScheduleDeferredEnd(appBase, pump)
 	}
@@ -852,16 +851,21 @@ func (l *ListView) OnMount(_ *Mount) {
 // List manipulation
 // ---------------------------------------------------------------------------
 
-// Extend appends multiple new ListItems to the end of the ListView (Python's
-// extend).
-func (l *ListView) Extend(items ...*ListItem) (*AwaitMount, error) {
+// listViewWidgets returns the non-nil items as mountable widget values.
+func listViewWidgets(items []*ListItem) []any {
 	widgets := make([]any, 0, len(items))
 	for _, item := range items {
 		if item != nil {
 			widgets = append(widgets, item)
 		}
 	}
-	return l.Mount(widgets)
+	return widgets
+}
+
+// Extend appends multiple new ListItems to the end of the ListView (Python's
+// extend).
+func (l *ListView) Extend(items ...*ListItem) (*AwaitMount, error) {
+	return l.Mount(listViewWidgets(items))
 }
 
 // Append appends a new ListItem to the end of the ListView (Python's append).
@@ -928,13 +932,20 @@ func (l *ListView) runOnScreenPump(fn func()) {
 
 // Insert inserts new ListItems at the specified index (Python's insert).
 func (l *ListView) Insert(index int, items ...*ListItem) (*AwaitMount, error) {
-	widgets := make([]any, 0, len(items))
-	for _, item := range items {
-		if item != nil {
-			widgets = append(widgets, item)
-		}
+	return l.Mount(listViewWidgets(items), WithMountBefore(index))
+}
+
+// revalidateIndex forces a re-validation of the highlighted index and updates
+// the highlighted item when the index itself does not change.
+func (l *ListView) revalidateIndex(index int) {
+	// Force a re-validation of the index.
+	_ = l.SetIndex(&index)
+	// If the index hasn't changed, the watcher won't be called,
+	// but we need to update the highlighted item.
+	if after := l.Index(); after != nil && index == *after {
+		value := widgetOptIntOf(index)
+		l.dispatchWatchIndex(value, value)
 	}
-	return l.Mount(widgets, WithMountBefore(index))
 }
 
 // Pop removes the last ListItem, or the ListItem at index, from the ListView
@@ -947,11 +958,10 @@ func (l *ListView) Pop(index ...int) (*AwaitComplete, error) {
 	if len(items) == 0 {
 		return nil, fmt.Errorf("pop from empty list")
 	}
-	requested := -1
+	normalized := -1
 	if len(index) > 0 {
-		requested = index[0]
+		normalized = index[0]
 	}
-	normalized := requested
 	if normalized < 0 {
 		normalized += len(items)
 	}
@@ -970,15 +980,7 @@ func (l *ListView) Pop(index ...int) (*AwaitComplete, error) {
 					next := *current - 1
 					_ = l.SetIndex(&next)
 				} else if normalized == *current {
-					oldIndex := *current
-					// Force a re-validation of the index.
-					_ = l.SetIndex(&oldIndex)
-					// If the index hasn't changed, the watcher won't be called,
-					// but we need to update the highlighted item.
-					if after := l.Index(); after != nil && oldIndex == *after {
-						value := widgetOptIntOf(oldIndex)
-						l.dispatchWatchIndex(value, value)
-					}
+					l.revalidateIndex(*current)
 				}
 			}
 		})
@@ -1022,15 +1024,7 @@ func (l *ListView) RemoveItems(indices []int) *AwaitComplete {
 					next := *current - removedBeforeHighlighted
 					_ = l.SetIndex(&next)
 				} else if _, removed := normalizedIndices[*current]; removed {
-					oldIndex := *current
-					// Force a re-validation of the index.
-					_ = l.SetIndex(&oldIndex)
-					// If the index hasn't changed, the watcher won't be called,
-					// but we need to update the highlighted item.
-					if after := l.Index(); after != nil && oldIndex == *after {
-						value := widgetOptIntOf(oldIndex)
-						l.dispatchWatchIndex(value, value)
-					}
+					l.revalidateIndex(*current)
 				}
 			}
 		})

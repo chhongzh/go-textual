@@ -172,22 +172,26 @@ func tabsRunOnScreenPump(node any, fn func()) {
 	if fn == nil {
 		return
 	}
-	if dn := domNodeOf(node); dn != nil {
-		if screen := dn.Screen(); screen != nil {
-			if pump := screenPumpOf(screen); pump != nil {
-				// appRunOnScreenPump only checks currentActiveMessagePump, which is
-				// not set while Screen.OnIdle invokes refresh callbacks; compare the
-				// pump's loop goroutine as well to avoid waiting on ourselves.
-				if id := pump.loopGoroutine.Load(); id != 0 && id == currentGoroutineID() {
-					fn()
-					return
-				}
-			}
-			appRunOnScreenPump(screen, fn)
+	dn := domNodeOf(node)
+	if dn == nil {
+		fn()
+		return
+	}
+	screen := dn.Screen()
+	if screen == nil {
+		fn()
+		return
+	}
+	if pump := screenPumpOf(screen); pump != nil {
+		// appRunOnScreenPump only checks currentActiveMessagePump, which is
+		// not set while Screen.OnIdle invokes refresh callbacks; compare the
+		// pump's loop goroutine as well to avoid waiting on ourselves.
+		if id := pump.loopGoroutine.Load(); id != 0 && id == currentGoroutineID() {
+			fn()
 			return
 		}
 	}
-	fn()
+	appRunOnScreenPump(screen, fn)
 }
 
 // ---------------------------------------------------------------------------
@@ -738,12 +742,8 @@ func (t *Tabs) initTabs(owner any, tabArgs []any, widgetOptions []WidgetOption, 
 	}
 
 	t.activeReactive = txreactive.NewReactive("", txreactive.WithReactiveInit(false))
-	t.activeReactive.Validate(func(value string) string {
-		return t.ValidateActive(value)
-	})
-	_ = t.activeReactive.Watch(func(previouslyActive, active string) {
-		t.WatchActive(previouslyActive, active)
-	})
+	t.activeReactive.Validate(t.ValidateActive)
+	_ = t.activeReactive.Watch(t.WatchActive)
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = t.activeReactive.Bind(host, "active")
 	}
@@ -820,7 +820,7 @@ func tabsIsAncestor(ancestor any, node any) bool {
 	return false
 }
 
-// tabCountOf returns the number of tabs in the tabs list.
+// tabListTabs returns the tabs in the tab list.
 func (t *Tabs) tabListTabs() []*Tab {
 	query, err := t.Query("#tabs-list > Tab")
 	if err != nil || query == nil {
@@ -909,7 +909,7 @@ func (t *Tabs) tabsAddTarget(spec any, position string) (any, error) {
 		}
 		return node, nil
 	}
-	if tabsAsTab(spec) == nil || !tabsIsAncestor(t, spec) {
+	if !tabsIsAncestor(t, spec) {
 		return nil, NewTabsTabError(fmt.Sprintf(
 			"Request to add a tab %s a tab that isn't part of this tab collection", position,
 		))
@@ -1159,7 +1159,7 @@ func (t *Tabs) ActiveTab() *Tab {
 	return tabsAsTab(node)
 }
 
-// FindUnderline returns the Underline widget of these tabs, or nil.
+// findUnderline returns the Underline widget of these tabs, or nil.
 func (t *Tabs) findUnderline() *Underline {
 	node, err := t.QueryOne(reflect.TypeOf(Underline{}))
 	if err != nil {
@@ -1305,12 +1305,8 @@ func (t *Tabs) applyActiveClass(activeTab *Tab) {
 func (t *Tabs) WatchActive(previouslyActive, active string) {
 	if active != "" {
 		node, err := t.QueryOne("#tabs-list > #"+active, reflect.TypeOf(Tab{}))
-		if err != nil {
-			t.applyActiveClass(nil)
-			return
-		}
 		activeTab := tabsAsTab(node)
-		if activeTab == nil {
+		if err != nil || activeTab == nil {
 			t.applyActiveClass(nil)
 			return
 		}
@@ -1455,7 +1451,7 @@ func (t *Tabs) scrollActiveTab() {
 	if !t.IsMounted() {
 		// Defer scrolling until mounting has completed so the screen pump is
 		// not asked to run while it waits for this widget to mount.
-		t.CallLater(func() { t.scrollActiveTab() })
+		t.CallLater(t.scrollActiveTab)
 		return
 	}
 	activeTab := t.ActiveTab()

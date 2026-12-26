@@ -107,7 +107,8 @@ func GetEasing(name string) (func(float64) float64, bool) {
 func easingInOutExpo(x float64) float64 {
 	if 0 < x && x < 0.5 {
 		return math.Pow(2, 20*x-10) / 2
-	} else if 0.5 <= x && x < 1 {
+	}
+	if 0.5 <= x && x < 1 {
 		return (2 - math.Pow(2, -20*x+10)) / 2
 	}
 	return x
@@ -144,7 +145,8 @@ func easingInOutElastic(x float64) float64 {
 	c := 2 * math.Pi / 4.5
 	if 0 < x && x < 0.5 {
 		return -(math.Pow(2, 20*x-10) * math.Sin((20*x-11.125)*c)) / 2
-	} else if 0.5 <= x && x < 1 {
+	}
+	if 0.5 <= x && x < 1 {
 		return (math.Pow(2, -20*x+10)*math.Sin((20*x-11.125)*c))/2 + 1
 	}
 	return x

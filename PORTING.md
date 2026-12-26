@@ -1,17 +1,45 @@
-# Textual Go 移植约定（所有 workflow agent 必读）
+# 移植说明
 
-- 目标目录：`C:\Users\chhongzh\Projects\go-textualize`，根包 `package textual`（所有 `.go` 文件直接放仓库根目录）。
-- Python 源码权威：`ref/textual/src/textual/*.py`、`ref/textual/src/textual/css/*.py`、`ref/textual/src/textual/widgets/*.py`；测试参考：`ref/textual/tests/`。
-- 模块路径：`github.com/chhongzh/go-textual`，依赖 `github.com/chhongzh/go-rich`（`go.mod` 使用伪版本，本地开发由上层 `go.work` 指向 `../go-rich`）。
-- 文件映射：每个 Python 模块一个同名 Go 文件：
-  - `geometry.py` -> `geometry.go`，`_xterm_parser.py` -> `xterm_parser.go`
-  - `css/scalar.py` -> `css_scalar.go`，`css/parse.py` -> `css_parse.go`
-  - `widgets/_button.py` -> `widgets_button.go`，`widgets/_data_table.py` -> `widgets_data_table.go`
-- 导出标识符用 Go PascalCase 对应 Python 公共名；私有辅助函数不导出。
-- Rich 互操作：直接导入 go-rich 子包（如 `core`、`style`、`color`、`console`、`geometry`），不再有根包 `rich` 或兼容 facade。
-- 核心几何类型（由 geometry agent 在 geometry.go 实现，其他 agent 直接使用）：
-  - `Offset{X, Y int}`、`Size{Width, Height int}`、`Region{X, Y, Width, Height int}`、`Spacing{Top, Right, Bottom, Left int}`、`Shape`、`Clamp[T]` 等，完整方法见 geometry.py。
-- 核心 Color 类型（由 color agent 在 color.go 实现）：`Color{R, G, B, A float64}`（0..1，或按 Python 实际存储方式），`HSL`、`HSV`、`Lab`、`Gradient`、`ColorParseError` 及 color.py 全部方法。
-- 兼容性原则：行为（布局、渲染、事件、错误、边界条件）以 Python 为准；Go 侧可用结构体字段/函数选项替代 Python kwargs，但方法语义与默认值保持一致。
-- 不要修改不属于你负责的文件；需要跨文件改动时在返回结果里说明。
-- 完成后用 `gofmt` 格式化你的文件；写表驱动 Go 测试到对应 `*_test.go`；可用 Python 作为 oracle（`PYTHONPATH=ref/textual/src python -c ...`）。
+`go-textual` 是 Python [Textual](https://github.com/Textualize/textual) 的 Go 重写。`ref/textual/` 是上游仓库的 git submodule（当前 8.2.8）：`ref/textual/src/textual/` 定义行为，`ref/textual/tests/` 是行为基准。
+
+## 模块映射
+
+每个 Python 模块对应一个 Go 文件；拆出的子包保持同样的划分。
+
+| Python | Go |
+|---|---|
+| `geometry.py` | `geometry/geometry.go` |
+| `_xterm_parser.py` | `xterm_parser.go` |
+| `css/scalar.py` | `css/scalar/css_scalar.go` |
+| `css/parse.py` | `css/css_parse.go` |
+| `widgets/_button.py` | `widgets_button.go` |
+| `widgets/_data_table.py` | `widgets_data_table.go` |
+
+导出标识符与 Python 公共名对应并转 PascalCase，私有辅助函数不导出。Python 的 keyword arguments 用函数选项（`With...`）或结构体字段表达，方法语义与默认值保持一致。
+
+## 行为对齐
+
+- 布局、CSS 解析与优先级、事件与消息、焦点、渲染输出（ANSI、换行、宽度、裁剪、样式叠加）以 Python 实现为准。
+- 存疑时直接运行上游代码作对照，Python 侧依赖 `markdown-it-py` 与 `pygments`：
+
+```bash
+PYTHONPATH=ref/textual/src python -c "..."
+```
+
+## Go 原生差异
+
+- 不保留 Python 兼容层，也不移植只在解释型语言中有意义的概念（异常类型、局部变量捕获等）。
+- Traceback 只处理 Go 的 panic 与 error：`texterrors` 把恢复的 panic 包装为携带 `runtime/debug.Stack` 栈帧的 `*traceback.PanicError`，普通 error 沿 `Unwrap` 链展开，渲染由 `go-rich/traceback` 完成。框架栈帧由 `AppFrameSuppressed` 过滤。
+- 跨包边界使部分原本未导出的符号必须导出（如 `keys.IsAlnum`、`css.ProcessEnum`）。这些符号没有 facade 重导出，稳定性弱于面向用户的公开 API。
+- 运行时类型名包含子包路径，如 `*geometry.Offset` 而非 `*textual.Offset`。
+- 根包测试仍是较大的测试包，`go test .` 的编译时间是主要耗时来源。
+
+## 验证
+
+```bash
+gofmt -l .                         # 忽略 ref/
+go build ./...
+go vet ./...
+go test ./...                      # 全量较慢，可分批：go test ./geometry ./color ./css
+golangci-lint run ./...
+```

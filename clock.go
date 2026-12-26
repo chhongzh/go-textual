@@ -76,7 +76,6 @@ func NewMockClock(t ...float64) *MockClock {
 func (m *MockClock) Clone() *MockClock {
 	clock := NewMockClock(m.current)
 	clock.getTime = m.getTime
-	clock.current = m.current
 	return clock
 }
 

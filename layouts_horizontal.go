@@ -47,19 +47,12 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size txgeom.Size,
 	if len(boxMargins) > 0 {
 		width := 0
 		for index := 0; index+1 < len(boxMargins); index++ {
-			right := boxMargins[index].Right
-			left := boxMargins[index+1].Left
-			if left > right {
-				right = left
-			}
-			width += right
+			width += max(boxMargins[index].Right, boxMargins[index+1].Left)
 		}
 		width += boxMargins[0].Left + boxMargins[len(boxMargins)-1].Right
 		height := boxMargins[0].Top + boxMargins[0].Bottom
 		for _, margin := range boxMargins[1:] {
-			if total := margin.Top + margin.Bottom; total > height {
-				height = total
-			}
+			height = max(height, margin.Top+margin.Bottom)
 		}
 		resolveMargin = txgeom.Size{Width: width, Height: height}
 	}
@@ -85,12 +78,7 @@ func (l *HorizontalLayout) Arrange(parent any, children []any, size txgeom.Size,
 
 	margins := make([]int, 0, len(boxModels))
 	for index := 0; index+1 < len(boxModels); index++ {
-		right := boxModels[index].Margin.Right
-		left := boxModels[index+1].Margin.Left
-		if left > right {
-			right = left
-		}
-		margins = append(margins, right)
+		margins = append(margins, max(boxModels[index].Margin.Right, boxModels[index+1].Margin.Left))
 	}
 	if len(boxModels) > 0 {
 		margins = append(margins, boxModels[len(boxModels)-1].Margin.Right)

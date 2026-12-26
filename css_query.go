@@ -324,9 +324,7 @@ func queryReflectIterSeq(value reflect.Value) ([]any, bool) {
 	}
 	var collected []any
 	yield := reflect.MakeFunc(yieldType, func(args []reflect.Value) []reflect.Value {
-		if len(args) > 0 {
-			collected = append(collected, txcss.CssReflectNodeValue(args[0]))
-		}
+		collected = append(collected, txcss.CssReflectNodeValue(args[0]))
 		return []reflect.Value{reflect.ValueOf(true)}
 	})
 	value.Call([]reflect.Value{yield})
@@ -468,26 +466,17 @@ func queryDirectChildren(node any) []any {
 	// Fall back to a deep walker, retaining only direct children when parent
 	// links allow us to identify them.
 	if nodes, ok := queryWalkChildren(node, false); ok {
-		var direct []any
-		haveParentInfo := false
-		for _, child := range nodes {
-			parent := txcss.CssNodeParent(child)
-			if parent != nil {
-				haveParentInfo = true
-				if querySameNode(parent, node) {
-					direct = append(direct, child)
-				}
-			}
-		}
-		if haveParentInfo {
-			return direct
-		}
-		return nodes
+		return queryKeepDirectChildren(node, nodes)
 	}
-	children := txcss.StyleWalkChildren(node, false)
+	return queryKeepDirectChildren(node, txcss.StyleWalkChildren(node, false))
+}
+
+// queryKeepDirectChildren filters nodes to the direct children of node when
+// parent links are available, returning nodes unchanged otherwise.
+func queryKeepDirectChildren(node any, nodes []any) []any {
 	var direct []any
 	haveParentInfo := false
-	for _, child := range children {
+	for _, child := range nodes {
 		parent := txcss.CssNodeParent(child)
 		if parent != nil {
 			haveParentInfo = true
@@ -499,7 +488,7 @@ func queryDirectChildren(node any) []any {
 	if haveParentInfo {
 		return direct
 	}
-	return children
+	return nodes
 }
 
 // queryAllDescendants returns all descendants of a node in depth-first order.
@@ -701,34 +690,32 @@ func (q *DOMQuery) Slice(start, stop int) []any {
 // Repr
 // ---------------------------------------------------------------------------
 
-func (q *DOMQuery) queryExpression() string {
-	if q == nil || len(q.filters) == 0 {
-		return ""
-	}
-	parts := make([]string, len(q.filters))
-	for index, selectorSets := range q.filters {
+// queryJoinSelectorSets formats each selector set group as comma separated
+// CSS and joins the groups with separator.
+func queryJoinSelectorSets(groups [][]txcss.SelectorSet, separator string) string {
+	parts := make([]string, len(groups))
+	for index, selectorSets := range groups {
 		css := make([]string, len(selectorSets))
 		for setIndex, selectorSet := range selectorSets {
 			css[setIndex] = selectorSet.CSS()
 		}
 		parts[index] = strings.Join(css, ",")
 	}
-	return strings.Join(parts, " AND ")
+	return strings.Join(parts, separator)
+}
+
+func (q *DOMQuery) queryExpression() string {
+	if q == nil || len(q.filters) == 0 {
+		return ""
+	}
+	return queryJoinSelectorSets(q.filters, " AND ")
 }
 
 func (q *DOMQuery) excludeExpression() string {
 	if q == nil || len(q.excludes) == 0 {
 		return ""
 	}
-	parts := make([]string, len(q.excludes))
-	for index, selectorSets := range q.excludes {
-		css := make([]string, len(selectorSets))
-		for setIndex, selectorSet := range selectorSets {
-			css[setIndex] = selectorSet.CSS()
-		}
-		parts[index] = strings.Join(css, ",")
-	}
-	return strings.Join(parts, " OR ")
+	return queryJoinSelectorSets(q.excludes, " OR ")
 }
 
 // QueryExpression returns the filter expression (Python's __rich_repr__ query).
@@ -869,6 +856,19 @@ func queryNodeString(node any) string {
 	return fmt.Sprintf("%v", node)
 }
 
+// queryCheckNodeType returns a WrongType error when node is not an instance of
+// expectType.
+func queryCheckNodeType(node any, expectType reflect.Type) error {
+	if queryIsInstance(node, expectType) {
+		return nil
+	}
+	return NewWrongType(fmt.Sprintf(
+		"Query value is the wrong type; expected type %s, found %s",
+		txcssscalar.ScalarPyReprString(queryTypeName(expectType)),
+		queryNodeString(node),
+	))
+}
+
 // First returns the first matching node (Python's first).
 func (q *DOMQuery) First(expectType ...reflect.Type) (any, error) {
 	nodes := q.Nodes()
@@ -876,12 +876,10 @@ func (q *DOMQuery) First(expectType ...reflect.Type) (any, error) {
 		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on %s", q.Repr(), queryNodeRepr(q.node)))
 	}
 	first := nodes[0]
-	if len(expectType) > 0 && expectType[0] != nil && !queryIsInstance(first, expectType[0]) {
-		return nil, NewWrongType(fmt.Sprintf(
-			"Query value is the wrong type; expected type %s, found %s",
-			txcssscalar.ScalarPyReprString(queryTypeName(expectType[0])),
-			queryNodeString(first),
-		))
+	if len(expectType) > 0 && expectType[0] != nil {
+		if err := queryCheckNodeType(first, expectType[0]); err != nil {
+			return nil, err
+		}
 	}
 	return first, nil
 }
@@ -905,12 +903,10 @@ func (q *DOMQuery) Last(expectType ...reflect.Type) (any, error) {
 		return nil, NewNoMatches(fmt.Sprintf("No nodes match %s on dom%s", q.Repr(), queryNodeRepr(q.node)))
 	}
 	last := nodes[len(nodes)-1]
-	if len(expectType) > 0 && expectType[0] != nil && !queryIsInstance(last, expectType[0]) {
-		return nil, NewWrongType(fmt.Sprintf(
-			"Query value is the wrong type; expected type %s, found %s",
-			txcssscalar.ScalarPyReprString(queryTypeName(expectType[0])),
-			queryNodeString(last),
-		))
+	if len(expectType) > 0 && expectType[0] != nil {
+		if err := queryCheckNodeType(last, expectType[0]); err != nil {
+			return nil, err
+		}
 	}
 	return last, nil
 }
@@ -1147,17 +1143,8 @@ func queryFieldWriteClasses(field reflect.Value, classes map[string]struct{}) {
 			return
 		}
 		valueType := field.Type().Elem()
-		if field.IsNil() {
-			field.Set(reflect.MakeMap(field.Type()))
-		}
-		cleared := reflect.MakeMap(field.Type())
-		field.Set(cleared)
-		keys := make([]string, 0, len(classes))
-		for name := range classes {
-			keys = append(keys, name)
-		}
-		sort.Strings(keys)
-		for _, name := range keys {
+		field.Set(reflect.MakeMap(field.Type()))
+		for _, name := range txcss.StyleSortedKeys(classes) {
 			var value reflect.Value
 			switch valueType.Kind() {
 			case reflect.Bool:
@@ -1175,12 +1162,7 @@ func queryFieldWriteClasses(field reflect.Value, classes map[string]struct{}) {
 		if field.Type().Elem().Kind() != reflect.String {
 			return
 		}
-		keys := make([]string, 0, len(classes))
-		for name := range classes {
-			keys = append(keys, name)
-		}
-		sort.Strings(keys)
-		slice, ok := queryConvertStringSlice(keys, field.Type())
+		slice, ok := queryConvertStringSlice(txcss.StyleSortedKeys(classes), field.Type())
 		if ok {
 			field.Set(slice)
 		}
@@ -1482,9 +1464,6 @@ func cssReflectError(value reflect.Value) error {
 		}
 		value = value.Elem()
 	}
-	if value.Kind() != reflect.Pointer && value.Kind() != reflect.Interface && !value.CanInterface() {
-		return nil
-	}
 	if value.CanInterface() {
 		if err, ok := value.Interface().(error); ok && err != nil {
 			return err
@@ -1565,6 +1544,24 @@ func queryMergeInlineStyles(node any, styles *txcss.Styles) error {
 	return nil
 }
 
+// queryApplyStyleProperties sets each style property on every node in sorted
+// key order.
+func queryApplyStyleProperties(nodes []any, properties map[string]any) error {
+	keys := make([]string, 0, len(properties))
+	for key := range properties {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, node := range nodes {
+		for _, key := range keys {
+			if err := querySetStyleProperty(node, key, properties[key]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // SetStyles sets styles on matched nodes (Python's set_styles).
 //
 // css is parsed as declarations (an empty string behaves like Python's
@@ -1577,17 +1574,8 @@ func (q *DOMQuery) SetStyles(css string, updateStyles ...map[string]any) (*DOMQu
 	}
 	nodes := q.Nodes()
 	if len(updateStyles) > 0 && updateStyles[0] != nil {
-		keys := make([]string, 0, len(updateStyles[0]))
-		for key := range updateStyles[0] {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		for _, node := range nodes {
-			for _, key := range keys {
-				if err := querySetStyleProperty(node, key, updateStyles[0][key]); err != nil {
-					return q, err
-				}
-			}
+		if err := queryApplyStyleProperties(nodes, updateStyles[0]); err != nil {
+			return q, err
 		}
 	}
 
@@ -1613,17 +1601,8 @@ func (q *DOMQuery) UpdateStyles(updateStyles map[string]any) (*DOMQuery, error) 
 	if updateStyles == nil {
 		return q, nil
 	}
-	keys := make([]string, 0, len(updateStyles))
-	for key := range updateStyles {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, node := range q.Nodes() {
-		for _, key := range keys {
-			if err := querySetStyleProperty(node, key, updateStyles[key]); err != nil {
-				return q, err
-			}
-		}
+	if err := queryApplyStyleProperties(q.Nodes(), updateStyles); err != nil {
+		return q, err
 	}
 	return q, nil
 }
@@ -1830,9 +1809,7 @@ func queryScreenResetFocus(screen any, focused any, avoiding []any) bool {
 			firstArg := reflect.ValueOf(focused)
 			paramFocused := methodType.In(0)
 			if !firstArg.IsValid() || !firstArg.Type().AssignableTo(paramFocused) {
-				if paramFocused.Kind() == reflect.Interface {
-					firstArg = reflect.ValueOf(focused)
-				} else {
+				if paramFocused.Kind() != reflect.Interface {
 					continue
 				}
 			}

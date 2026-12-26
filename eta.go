@@ -191,11 +191,7 @@ func (e *ETA) Speed() (float64, bool) {
 	}
 	timeDelta := recentSampleTime - progressStartTime
 	distance := progress2 - progress1
-	speed := 0.0
-	if timeDelta != 0 {
-		speed = distance / timeDelta
-	}
-	return speed, true
+	return distance / timeDelta, true
 }
 
 // GetETA returns the estimated seconds until completion and whether an

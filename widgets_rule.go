@@ -57,12 +57,16 @@ var ruleValidLineStyles = map[LineStyle]struct{}{
 
 // ruleOrientationNames is the sorted list of valid orientations used in error
 // messages (Python: friendly_list(_VALID_RULE_ORIENTATIONS)).
-var ruleOrientationNames = []string{"horizontal", "vertical"}
+var ruleOrientationNames = []string{
+	string(RuleOrientationHorizontal), string(RuleOrientationVertical),
+}
 
 // ruleLineStyleNames is the sorted list of valid line styles used in error
 // messages (Python: friendly_list(_VALID_LINE_STYLES)).
 var ruleLineStyleNames = []string{
-	string(LineStyleAscii), "blank", "dashed", "double", "heavy", "hidden", "none", "solid", "thick",
+	string(LineStyleAscii), string(LineStyleBlank), string(LineStyleDashed), string(LineStyleDouble),
+	string(LineStyleHeavy), string(LineStyleHidden), string(LineStyleNone), string(LineStyleSolid),
+	string(LineStyleThick),
 }
 
 // ruleHorizontalLineChars is Python's _HORIZONTAL_LINE_CHARS.
@@ -322,18 +326,12 @@ func NewVerticalRule(options ...any) *Rule {
 // bindRuleReactives creates and binds the Rule reactive attributes.
 func (r *Rule) bindRuleReactives() {
 	r.orientationReactive = txreactive.NewReactive(RuleOrientationHorizontal)
-	r.orientationReactive.Validate(func(value RuleOrientation) RuleOrientation {
-		return r.ValidateOrientation(value)
-	})
-	_ = r.orientationReactive.Watch(func(oldValue, newValue RuleOrientation) {
-		r.WatchOrientation(oldValue, newValue)
-	})
+	r.orientationReactive.Validate(r.ValidateOrientation)
+	_ = r.orientationReactive.Watch(r.WatchOrientation)
 	_ = r.orientationReactive.Bind(r, "orientation")
 
 	r.lineStyleReactive = txreactive.NewReactive(LineStyleSolid)
-	r.lineStyleReactive.Validate(func(value LineStyle) LineStyle {
-		return r.ValidateLineStyle(value)
-	})
+	r.lineStyleReactive.Validate(r.ValidateLineStyle)
 	_ = r.lineStyleReactive.Bind(r, "line_style")
 }
 

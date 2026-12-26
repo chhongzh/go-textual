@@ -106,17 +106,9 @@ func detectTerminalSize(fd int) txgeom.Size {
 }
 
 // driverTerminalSize is the _get_terminal_size implementation shared by the
-// Linux and inline drivers: detect the terminal size, clamping zero values to
-// 80x25.
+// Linux and inline drivers.
 func driverTerminalSize(fd int) txgeom.Size {
-	size := detectTerminalSize(fd)
-	if size.Width == 0 {
-		size.Width = 80
-	}
-	if size.Height == 0 {
-		size.Height = 25
-	}
-	return size
+	return detectTerminalSize(fd)
 }
 
 // driverSleep sleeps for the given number of seconds.
@@ -146,9 +138,9 @@ type driverWriter interface {
 	Write(p []byte) (int, error)
 }
 
-// writeString writes text to w, ignoring errors (mirroring Python's
-// file.write which raises on failure, but terminal writes are best-effort in
-// the Go port).
+// writeString writes text to w and returns the write error; a nil w is a
+// no-op. Python's file.write raises on failure, but terminal writes are
+// best-effort in the Go port.
 func writeString(w driverWriter, text string) error {
 	if w == nil {
 		return nil

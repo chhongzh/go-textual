@@ -172,7 +172,7 @@ func (b *StylesBuilder) EnsureStyles() *Styles {
 	return b.StylesValue
 }
 
-// setRule stores a rule directly, matching Python's
+// SetRule stores a rule directly, matching Python's
 // `self.styles._rules[name] = value` assignments (preserving insertion order).
 func (b *StylesBuilder) SetRule(name string, value any) {
 	styles := b.EnsureStyles()
@@ -187,7 +187,7 @@ func (b *StylesBuilder) SetRule(name string, value any) {
 	styles.Rules[name] = value
 }
 
-// markImportant adds a rule name to the styles' important set.
+// MarkImportant adds a rule name to the styles' important set.
 func (b *StylesBuilder) MarkImportant(name string) {
 	styles := b.EnsureStyles()
 	styles.mu.Lock()
@@ -235,7 +235,7 @@ func (b *StylesBuilder) AddDeclaration(declaration Declaration) *txcsserrors.Dec
 
 	tokens := declaration.Tokens
 
-	if len(tokens) > 0 && tokens[len(tokens)-1].Name == "important" {
+	if tokens[len(tokens)-1].Name == "important" {
 		tokens = tokens[:len(tokens)-1]
 		b.MarkImportant(ruleName)
 	}
@@ -264,7 +264,7 @@ func (b *StylesBuilder) AddDeclaration(declaration Declaration) *txcsserrors.Dec
 	return nil
 }
 
-// processEnumMultiple is generic code to process a declaration with up to two
+// ProcessEnumMultiple is generic code to process a declaration with up to two
 // enumerations, like `overflow: auto auto` (Python's _process_enum_multiple).
 func (b *StylesBuilder) ProcessEnumMultiple(name string, tokens []txcsstokenizer.Token, validValues map[string]struct{}, count int) ([]string, error) {
 	if len(tokens) == 0 {
@@ -294,7 +294,7 @@ func (b *StylesBuilder) ProcessEnumMultiple(name string, tokens []txcsstokenizer
 	return results, nil
 }
 
-// processEnum processes a declaration that expects an enum (Python's
+// ProcessEnum processes a declaration that expects an enum (Python's
 // _process_enum).
 func (b *StylesBuilder) ProcessEnum(name string, tokens []txcsstokenizer.Token, validValues map[string]struct{}) (string, error) {
 	if len(tokens) != 1 {
@@ -464,39 +464,35 @@ func (b *StylesBuilder) processTextOverflow(_ string, tokens []txcsstokenizer.To
 	return nil
 }
 
-// processFractional handles opacity and text-opacity (Python's
+// ProcessFractional handles opacity and text-opacity (Python's
 // _process_fractional).
 func (b *StylesBuilder) ProcessFractional(name string, tokens []txcsstokenizer.Token) error {
 	if len(tokens) == 0 {
 		return nil
 	}
 	token := tokens[0]
-	failed := false
-	if len(tokens) != 1 {
-		failed = true
-	} else {
-		ruleName := strings.ReplaceAll(name, "-", "_")
-		switch {
-		case token.Name == cssScalar && strings.HasSuffix(token.Value, "%"):
-			value, err := txcssscalar.PercentageStringToFloat(token.Value)
-			if err != nil {
-				failed = true
-			} else {
-				b.EnsureStyles().SetRule(ruleName, value)
-			}
-		case token.Name == cssNumber:
-			value, err := txcssscalar.ScalarParsePyFloat(token.Value)
-			if err != nil {
-				failed = true
-			} else {
-				b.EnsureStyles().SetRule(ruleName, txgeom.Clamp(value, 0.0, 1.0))
-			}
-		default:
-			failed = true
-		}
-	}
-	if failed {
+	fractionalError := func() error {
 		return declarationError(name, token, FractionalPropertyHelpText(name, StylingContextCSS))
+	}
+	if len(tokens) != 1 {
+		return fractionalError()
+	}
+	ruleName := strings.ReplaceAll(name, "-", "_")
+	switch {
+	case token.Name == cssScalar && strings.HasSuffix(token.Value, "%"):
+		value, err := txcssscalar.PercentageStringToFloat(token.Value)
+		if err != nil {
+			return fractionalError()
+		}
+		b.EnsureStyles().SetRule(ruleName, value)
+	case token.Name == cssNumber:
+		value, err := txcssscalar.ScalarParsePyFloat(token.Value)
+		if err != nil {
+			return fractionalError()
+		}
+		b.EnsureStyles().SetRule(ruleName, txgeom.Clamp(value, 0.0, 1.0))
+	default:
+		return fractionalError()
 	}
 	return nil
 }
@@ -516,7 +512,7 @@ func (b *StylesBuilder) distributeImportance(prefix string, suffixes ...string) 
 	}
 }
 
-// processSpace handles padding and margin (Python's _process_space).
+// ProcessSpace handles padding and margin (Python's _process_space).
 func (b *StylesBuilder) ProcessSpace(name string, tokens []txcsstokenizer.Token) error {
 	space := make([]int, 0, len(tokens))
 	for _, token := range tokens {
@@ -548,7 +544,7 @@ func (b *StylesBuilder) ProcessSpace(name string, tokens []txcsstokenizer.Token)
 	return nil
 }
 
-// processSpacePartial handles granular margin / padding declarations
+// ProcessSpacePartial handles granular margin / padding declarations
 // (Python's _process_space_partial).
 func (b *StylesBuilder) ProcessSpacePartial(name string, tokens []txcsstokenizer.Token) error {
 	if len(tokens) != 1 {
@@ -567,12 +563,7 @@ func (b *StylesBuilder) ProcessSpacePartial(name string, tokens []txcsstokenizer
 	}
 
 	underscored := strings.ReplaceAll(name, "-", "_")
-	styleName := underscored
-	edge := ""
-	if index := strings.IndexByte(underscored, '_'); index >= 0 {
-		styleName = underscored[:index]
-		edge = underscored[index+1:]
-	}
+	styleName, edge, _ := strings.Cut(underscored, "_")
 
 	current := txgeom.Spacing{}
 	builderStyles := b.EnsureStyles()
@@ -610,7 +601,7 @@ func (b *StylesBuilder) ProcessSpacePartial(name string, tokens []txcsstokenizer
 	return nil
 }
 
-// parseBorder parses a border or outline value (Python's _parse_border).
+// ParseBorder parses a border or outline value (Python's _parse_border).
 func (b *StylesBuilder) ParseBorder(name string, tokens []txcsstokenizer.Token) (txcsstypes.EdgeStyle, error) {
 	borderType := "solid"
 	borderColor := txcolor.NewColor(0, 255, 0)
@@ -743,10 +734,7 @@ func (b *StylesBuilder) ProcessKeyline(name string, tokens []txcsstokenizer.Toke
 		return declarationError(name, tokens[0], KeylineHelpText())
 	}
 	keylineStyle := cssNone
-	keylineColor, err := txcolor.ParseColor("green")
-	if err != nil {
-		keylineColor = txcolor.NewColor(0, 128, 0)
-	}
+	keylineColor := txcolor.NewColor(0, 128, 0)
 	keylineAlpha := 1.0
 	for _, token := range tokens {
 		switch token.Name {
@@ -889,7 +877,7 @@ func (b *StylesBuilder) ProcessLayout(name string, tokens []txcsstokenizer.Token
 	return nil
 }
 
-// processColor processes a simple color declaration (Python's process_color).
+// ProcessColor processes a simple color declaration (Python's process_color).
 func (b *StylesBuilder) ProcessColor(name string, tokens []txcsstokenizer.Token) error {
 	name = strings.ReplaceAll(name, "-", "_")
 
@@ -1473,10 +1461,6 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 
 	characterToken := tokens[0]
 	colorToken := tokens[1]
-	var opacityTokens []txcsstokenizer.Token
-	if len(tokens) == 3 {
-		opacityTokens = tokens[2:]
-	}
 
 	switch characterToken.Name {
 	case cssToken:
@@ -1523,20 +1507,19 @@ func (b *StylesBuilder) ProcessHatch(name string, tokens []txcsstokenizer.Token)
 		return declarationError(name, colorToken, fmt.Sprintf("Expected a color; found %s", txcssscalar.ScalarPyReprString(colorToken.Value)))
 	}
 
-	if len(opacityTokens) > 0 {
-		opacityToken := opacityTokens[0]
-		if opacityToken.Name == cssScalar {
-			opacityScalar, err := txcssscalar.ParseScalar(opacityToken.Value)
-			if err != nil {
-				return err
-			}
-			if opacityScalar.Unit != txcssscalar.UnitPercent {
-				return declarationError(name, opacityToken, "hatch alpha must be given as a percentage.")
-			}
-			opacity = txgeom.Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
-		} else {
+	if len(tokens) == 3 {
+		opacityToken := tokens[2]
+		if opacityToken.Name != cssScalar {
 			return declarationError(name, opacityToken, fmt.Sprintf("expected a percentage here; found %s", txcssscalar.ScalarPyReprString(opacityToken.Value)))
 		}
+		opacityScalar, err := txcssscalar.ParseScalar(opacityToken.Value)
+		if err != nil {
+			return err
+		}
+		if opacityScalar.Unit != txcssscalar.UnitPercent {
+			return declarationError(name, opacityToken, "hatch alpha must be given as a percentage.")
+		}
+		opacity = txgeom.Clamp(opacityScalar.Value/100.0, 0.0, 1.0)
 	}
 
 	characterOrSpace := character

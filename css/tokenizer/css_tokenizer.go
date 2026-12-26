@@ -160,9 +160,7 @@ func cssTranslateRegex(pattern string) string {
 		}
 		switch c {
 		case '[':
-			if !inClass {
-				inClass = true
-			}
+			inClass = true
 		case ']':
 			inClass = false
 		}
@@ -361,7 +359,7 @@ func (e *Expect) Search(line string, pos int) *ExpectMatch {
 	return newExpectMatch(line, indices, bytePos)
 }
 
-// cssRuneIndexToByte converts a character (rune) offset in s to a byte offset.
+// CssRuneIndexToByte converts a character (rune) offset in s to a byte offset.
 // Offsets before the start of the string map to 0; offsets past the end map to
 // len(s).
 //
@@ -456,7 +454,7 @@ func (t Token) String() string { return t.Value }
 // Line splitting
 // ---------------------------------------------------------------------------
 
-// cssIsPyLineBoundary reports whether r is a line boundary recognised by
+// CssIsPyLineBoundary reports whether r is a line boundary recognised by
 // Python's str.splitlines().
 //
 //nolint:revive // legacy exported name
@@ -468,7 +466,7 @@ func CssIsPyLineBoundary(r rune) bool {
 	return false
 }
 
-// cssSplitLines splits text on Python's line boundaries, keeping the line
+// CssSplitLines splits text on Python's line boundaries, keeping the line
 // endings (Python's str.splitlines(keepends=True)).
 //
 //nolint:revive // legacy exported name
@@ -561,7 +559,7 @@ func (t *Tokenizer) GetToken(expect *Expect) (Token, error) {
 			t.LineNo++
 			t.ColNo = 0
 		} else {
-			start, _ := match.Span()
+			start := match.Start()
 			colNo = start
 			precedingText = line[CssRuneIndexToByte(line, t.ColNo):CssRuneIndexToByte(line, colNo)]
 			t.ColNo = colNo
@@ -670,7 +668,7 @@ func (t *Tokenizer) SkipTo(expect *Expect) (Token, error) {
 			lineNo++
 			colNo = 0
 		} else {
-			start, _ := match.Span()
+			start := match.Start()
 			t.LineNo = lineNo
 			t.ColNo = start
 			return t.GetToken(expect)
@@ -683,7 +681,7 @@ func (t *Tokenizer) SkipTo(expect *Expect) (Token, error) {
 // textual/css/_error_tools.py used by the tokenizer)
 // ---------------------------------------------------------------------------
 
-// cssSortedKeys returns the keys of a string set sorted by lower case, then
+// CssSortedKeys returns the keys of a string set sorted by lower case, then
 // by value, for deterministic iteration (Python sets have no defined order).
 //
 //nolint:revive // legacy exported name
@@ -702,7 +700,7 @@ func CssSortedKeys(set map[string]struct{}) []string {
 	return keys
 }
 
-// cssFriendlyList generates a readable list of words, e.g.
+// CssFriendlyList generates a readable list of words, e.g.
 // "'foo', 'bar', or 'baz'" (Python's _error_tools.friendly_list).
 //
 //nolint:revive // legacy exported name
@@ -736,7 +734,7 @@ func CssFriendlyList(words []string, joiner string, omitEmpty ...bool) string {
 	}
 }
 
-// cssGetSuggestion returns a close match of word amongst possibilities, or ""
+// CssGetSuggestion returns a close match of word amongst possibilities, or ""
 // if no close matches could be found (Python's suggestions.get_suggestion).
 //
 // It reuses the difflib.SequenceMatcher port written for color suggestions,

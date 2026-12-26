@@ -133,12 +133,10 @@ func bindingsTableGroupTitle(node any) string {
 // bindingsTableKeyDisplay returns the key display for a binding using the
 // app's get_key_display method (Python: self.app.get_key_display(binding)).
 func bindingsTableKeyDisplay(app any, binding txbinding.Binding) string {
-	if app != nil {
-		if provider, ok := app.(interface {
-			GetKeyDisplay(txbinding.Binding) string
-		}); ok {
-			return provider.GetKeyDisplay(binding)
-		}
+	if provider, ok := app.(interface {
+		GetKeyDisplay(txbinding.Binding) string
+	}); ok {
+		return provider.GetKeyDisplay(binding)
 	}
 	return binding.Key
 }
@@ -369,9 +367,6 @@ func keyPanelBindingsSignal(screen any) *txreactive.Signal[any] {
 
 // keyPanelAppFocus reports whether the app has focus (Python: app.app_focus).
 func keyPanelAppFocus(app any) bool {
-	if app == nil {
-		return false
-	}
 	if provider, ok := app.(interface{ AppFocus() bool }); ok {
 		return provider.AppFocus()
 	}
@@ -381,9 +376,6 @@ func keyPanelAppFocus(app any) bool {
 // keyPanelAnsiColor reports app.ansi_color as a bool (nil counts as false for
 // set_class).
 func keyPanelAnsiColor(app any) bool {
-	if app == nil {
-		return false
-	}
 	if provider, ok := app.(interface{ AnsiColor() bool }); ok {
 		return provider.AnsiColor()
 	}
@@ -410,10 +402,7 @@ func (k *KeyPanel) Recompose() error {
 	}
 	for _, child := range k.Children() {
 		dn := domNodeOf(child)
-		if dn == nil {
-			continue
-		}
-		if dn.HasClass("-textual-system") {
+		if dn == nil || dn.HasClass("-textual-system") {
 			continue
 		}
 		if k.nodes != nil {
@@ -472,10 +461,11 @@ func (k *KeyPanel) callBindingsChanged(screen any) {
 // to the screen pump so the after-refresh callback is attributed to (and runs
 // with) the screen pump as the active pump.
 func keyPanelCallAfterRefresh(screen any, run func()) {
-	if screen == nil || run == nil {
-		if run != nil {
-			run()
-		}
+	if run == nil {
+		return
+	}
+	if screen == nil {
+		run()
 		return
 	}
 	post := func() {
@@ -525,12 +515,8 @@ func (k *KeyPanel) OnMount(_ *Mount) {
 	_ = k.SetClassWithUpdate(ansi, false, "-ansi-scrollbar")
 	if changed {
 		update := func() { k.UpdateNodeStyles() }
-		if k.mountScreen != nil {
-			if pump := screenPumpOf(k.mountScreen); pump != nil {
-				if pump.CallLater(update) {
-					return
-				}
-			}
+		if pump := screenPumpOf(k.mountScreen); pump != nil && pump.CallLater(update) {
+			return
 		}
 		update()
 	}

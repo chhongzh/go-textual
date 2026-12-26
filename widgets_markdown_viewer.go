@@ -26,7 +26,7 @@ type Navigator struct {
 
 // NewNavigator creates a Navigator.
 func NewNavigator() *Navigator {
-	return &Navigator{Stack: []string{}, Index: 0}
+	return &Navigator{Stack: []string{}}
 }
 
 // Location returns the current location (Python's location property).
@@ -379,7 +379,7 @@ func markdownViewerFSLocation(fsys fs.FS, location string) string {
 		return location
 	}
 	relative, err := filepath.Rel(cwd, location)
-	if err != nil || relative == "" || strings.HasPrefix(relative, ".."+string(filepath.Separator)) || relative == ".." {
+	if err != nil || strings.HasPrefix(relative, ".."+string(filepath.Separator)) || relative == ".." {
 		return location
 	}
 	return strings.ReplaceAll(relative, "\\", "/")
@@ -404,10 +404,10 @@ func (v *MarkdownViewer) Go(location string) error {
 	return nil
 }
 
-// Back goes back one level in the history (Python's MarkdownViewer.back).
-func (v *MarkdownViewer) Back() error {
+// moveHistory applies a navigator step and loads the resulting location.
+func (v *MarkdownViewer) moveHistory(step func(*Navigator) bool) error {
 	navigator := v.Navigator()
-	if navigator == nil || !navigator.Back() {
+	if navigator == nil || !step(navigator) {
 		return nil
 	}
 	document := v.Document()
@@ -421,22 +421,15 @@ func (v *MarkdownViewer) Back() error {
 	return nil
 }
 
+// Back goes back one level in the history (Python's MarkdownViewer.back).
+func (v *MarkdownViewer) Back() error {
+	return v.moveHistory((*Navigator).Back)
+}
+
 // Forward goes forward one level in the history (Python's
 // MarkdownViewer.forward).
 func (v *MarkdownViewer) Forward() error {
-	navigator := v.Navigator()
-	if navigator == nil || !navigator.Forward() {
-		return nil
-	}
-	document := v.Document()
-	if document == nil {
-		return nil
-	}
-	if err := document.Load(markdownViewerFSLocation(document.SourceFS(), navigator.Location())); err != nil {
-		return err
-	}
-	v.PostMessage(NewMarkdownViewerNavigatorUpdated())
-	return nil
+	return v.moveHistory((*Navigator).Forward)
 }
 
 // OnMarkdownLinkClicked navigates to clicked links (Python's
@@ -522,10 +515,12 @@ func (v *MarkdownViewer) OnMarkdownTableOfContentsSelected(message *MarkdownTabl
 			if blockID == "" {
 				return
 			}
-			if node, err := v.QueryOne("#" + blockID); err == nil {
-				if block := widgetOf(node); block != nil {
-					v.ScrollToWidget(block, WithScrollTop(true))
-				}
+			node, err := v.QueryOne("#" + blockID)
+			if err != nil {
+				return
+			}
+			if block := widgetOf(node); block != nil {
+				v.ScrollToWidget(block, WithScrollTop(true))
 			}
 		}
 		if app := markdownUnderlyingApp(v.App()); app != nil {

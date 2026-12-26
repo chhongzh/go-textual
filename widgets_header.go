@@ -52,15 +52,20 @@ func NewHeaderIcon(options ...any) *HeaderIcon {
 	return icon
 }
 
-// initHeaderIcon initialises a HeaderIcon (or a type embedding it).
-func (h *HeaderIcon) initHeaderIcon(owner any, options ...any) {
+// headerWidgetOptions filters options down to non-nil WidgetOption values.
+func headerWidgetOptions(options []any) []WidgetOption {
 	widgetOptions := make([]WidgetOption, 0, len(options))
 	for _, option := range options {
 		if value, ok := option.(WidgetOption); ok && value != nil {
 			widgetOptions = append(widgetOptions, value)
 		}
 	}
-	h.Widget.Init(owner, widgetOptions...)
+	return widgetOptions
+}
+
+// initHeaderIcon initialises a HeaderIcon (or a type embedding it).
+func (h *HeaderIcon) initHeaderIcon(owner any, options ...any) {
+	h.Widget.Init(owner, headerWidgetOptions(options)...)
 	h.iconReactive = txreactive.NewReactive("⭘", txreactive.WithReactiveInit(true))
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = h.iconReactive.Bind(host, "icon")
@@ -153,13 +158,7 @@ func NewHeaderClockSpace(options ...any) *HeaderClockSpace {
 
 // initHeaderClockSpace initialises a HeaderClockSpace (or a type embedding it).
 func (s *HeaderClockSpace) initHeaderClockSpace(owner any, options ...any) {
-	widgetOptions := make([]WidgetOption, 0, len(options))
-	for _, option := range options {
-		if value, ok := option.(WidgetOption); ok && value != nil {
-			widgetOptions = append(widgetOptions, value)
-		}
-	}
-	s.Widget.Init(owner, widgetOptions...)
+	s.Widget.Init(owner, headerWidgetOptions(options)...)
 }
 
 // DOMCSSTypeName returns the Python class name used for CSS selectors.
@@ -207,13 +206,7 @@ func NewHeaderClock(options ...any) *HeaderClock {
 
 // initHeaderClock initialises a HeaderClock (or a type embedding it).
 func (c *HeaderClock) initHeaderClock(owner any, options ...any) {
-	optionValues := make([]any, 0, len(options))
-	for _, option := range options {
-		if value, ok := option.(WidgetOption); ok && value != nil {
-			optionValues = append(optionValues, value)
-		}
-	}
-	c.initHeaderClockSpace(owner, optionValues...)
+	c.initHeaderClockSpace(owner, options...)
 	c.timeFormatReactive = txreactive.NewReactive("%X", txreactive.WithReactiveInit(true))
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = c.timeFormatReactive.Bind(host, "time_format")
@@ -354,18 +347,12 @@ func WithHeaderShowClock(show bool) HeaderOption {
 
 // WithHeaderIcon sets the icon character shown at the top left.
 func WithHeaderIcon(icon string) HeaderOption {
-	return func(config *headerConfig) {
-		value := icon
-		config.icon = &value
-	}
+	return func(config *headerConfig) { config.icon = &icon }
 }
 
 // WithHeaderTimeFormat sets the strftime format used by the clock.
 func WithHeaderTimeFormat(format string) HeaderOption {
-	return func(config *headerConfig) {
-		value := format
-		config.timeFormat = &value
-	}
+	return func(config *headerConfig) { config.timeFormat = &format }
 }
 
 // Header is a header widget with icon and clock (Python's Header).
@@ -602,7 +589,7 @@ func (h *Header) OnClick() {
 	_ = h.ToggleClass("-tall")
 }
 
-// screenTitleValue extracts an optional title string from a Screen.Title /
+// headerOptionalTitle extracts an optional title string from a Screen.Title /
 // Screen.SubTitle field value. The second result reports whether the value is
 // set (not None).
 func headerOptionalTitle(value any) (string, bool) {
@@ -685,16 +672,22 @@ func (h *Header) titleKey() string {
 	return h.ScreenTitle() + "\x00" + h.ScreenSubTitle()
 }
 
+// findTitleWidget looks up the HeaderTitle child widget.
+func (h *Header) findTitleWidget() *HeaderTitle {
+	node, err := h.QueryOne("HeaderTitle", reflect.TypeOf(HeaderTitle{}))
+	if err != nil || node == nil {
+		return nil
+	}
+	typed, _ := node.(*HeaderTitle)
+	return typed
+}
+
 // updateTitle updates the HeaderTitle child with the formatted title.
 func (h *Header) updateTitle() {
 	title := h.titleWidget
 	if title == nil {
-		if node, err := h.QueryOne("HeaderTitle", reflect.TypeOf(HeaderTitle{})); err == nil && node != nil {
-			if typed, ok := node.(*HeaderTitle); ok {
-				title = typed
-				h.titleWidget = typed
-			}
-		}
+		title = h.findTitleWidget()
+		h.titleWidget = title
 	}
 	if title == nil {
 		return
@@ -715,11 +708,7 @@ func (h *Header) pollScreenTitle() {
 // Header._on_mount).
 func (h *Header) OnMount(_ *Mount) {
 	if h.titleWidget == nil {
-		if node, err := h.QueryOne("HeaderTitle", reflect.TypeOf(HeaderTitle{})); err == nil && node != nil {
-			if typed, ok := node.(*HeaderTitle); ok {
-				h.titleWidget = typed
-			}
-		}
+		h.titleWidget = h.findTitleWidget()
 	}
 	if app := h.App(); app != nil {
 		if host, ok := app.(txreactive.ReactiveHost); ok {

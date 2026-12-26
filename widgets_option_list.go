@@ -3,6 +3,7 @@ package textual
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"sync"
 
@@ -532,13 +533,7 @@ func (l *OptionList) Init(owner any, options ...WidgetOption) {
 
 func newOptionList(content []OptionListContent, options []OptionListOption) *OptionList {
 	list := &OptionList{}
-	return initOptionList(list, list, content, options)
-}
-
-// initOptionList initialises list for owner. owner is the outer widget type
-// (normally list itself, or a subclass such as *SelectOverlay).
-func initOptionList(list *OptionList, owner any, content []OptionListContent, options []OptionListOption) *OptionList {
-	return initOptionListWith(list, owner, content, options, nil)
+	return initOptionListWith(list, list, content, options, nil)
 }
 
 func initOptionListWith(list *OptionList, owner any, content []OptionListContent, options []OptionListOption, extraWidgetOptions []WidgetOption) *OptionList {
@@ -714,16 +709,8 @@ func (l *OptionList) ValidateHighlighted(highlighted *int) *int {
 	if count == 0 {
 		return nil
 	}
-	value := *highlighted
-	if value < 0 {
-		zero := 0
-		return &zero
-	}
-	if value >= count {
-		last := count - 1
-		return &last
-	}
-	return cloneOptionalInt(&value)
+	value := max(0, min(*highlighted, count-1))
+	return &value
 }
 
 // WatchHighlighted reacts to the highlighted option having changed (Python's
@@ -1124,11 +1111,7 @@ func (l *OptionList) heights() map[int]int {
 	l.updateLines()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	result := make(map[int]int, len(l.lineCache.heights))
-	for key, value := range l.lineCache.heights {
-		result[key] = value
-	}
-	return result
+	return maps.Clone(l.lineCache.heights)
 }
 
 // indexToLine returns the _index_to_line cache (Python's _index_to_line).
@@ -1136,11 +1119,7 @@ func (l *OptionList) indexToLine() map[int]int {
 	l.updateLines()
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	result := make(map[int]int, len(l.lineCache.indexToLine))
-	for key, value := range l.lineCache.indexToLine {
-		result[key] = value
-	}
-	return result
+	return maps.Clone(l.lineCache.indexToLine)
 }
 
 // clearCaches clears the option render cache and line cache and refreshes
@@ -1293,10 +1272,7 @@ func (l *OptionList) getOptionRender(option *Option, style Style) []*txrender.St
 	}
 	l.mu.Lock()
 	visual := l.getVisualLocked(option)
-	metaIndex := 0
-	if index, known := l.optionToIndex[option]; known {
-		metaIndex = index
-	}
+	metaIndex := l.optionToIndex[option]
 	divider := option.divider
 	l.mu.Unlock()
 	if !padding.IsZero() {
@@ -1591,9 +1567,6 @@ func (l *OptionList) movePage(direction txnavigation.Direction) {
 		return
 	}
 	y = txgeom.Clamp(y+int(direction)*height, 0, len(lines)-1)
-	if y < 0 || y >= len(lines) {
-		return
-	}
 	optionIndex := lines[y].optionIndex
 	_ = l.SetHighlighted(txnavigation.FindNextEnabledNoWrap(options, &optionIndex, direction, true))
 }

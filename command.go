@@ -171,7 +171,7 @@ func (h Hit) Less(other CommandHit) bool {
 
 // Equal reports whether the hit is equal to other (Python's Hit.__eq__).
 //
-// As in Python, two Hts are equal when their scores are equal, and a Hit is
+// As in Python, two Hits are equal when their scores are equal, and a Hit is
 // equal to a DiscoveryHit when their text is equal (Python returns
 // NotImplemented from Hit.__eq__ and falls back to DiscoveryHit.__eq__).
 func (h Hit) Equal(other CommandHit) bool {
@@ -908,10 +908,6 @@ func NewSystemCommandsProviderFactory() ProviderFactory {
 	return func(screen any, matchStyle *Style) Provider {
 		app := commandPaletteAppOf(screen)
 		provider := NewSystemCommandsProvider(app, screen)
-		if matchStyle != nil {
-			style := *matchStyle
-			provider.MatchStyle = &style
-		}
 		adapter := newSystemCommandsProviderAdapter(provider)
 		adapter.SetMatchStyle(matchStyle)
 		return adapter
@@ -921,9 +917,7 @@ func NewSystemCommandsProviderFactory() ProviderFactory {
 // AsCommandProvider adapts an existing SystemCommandsProvider to the
 // Provider interface.
 func AsCommandProvider(provider *SystemCommandsProvider) Provider {
-	adapter := newSystemCommandsProviderAdapter(provider)
-	adapter.SetMatchStyle(adapter.MatchStyle())
-	return adapter
+	return newSystemCommandsProviderAdapter(provider)
 }
 
 // SetMatchStyle sets the match style used for highlighting (and propagates it
@@ -1694,8 +1688,6 @@ func (l *CommandList) Options() []*Command {
 	return result
 }
 
-// HighlightedOption returns the currently highlighted command, or nil
-// (Python's OptionList.highlighted_option).
 // OptionCount returns the number of options in the list.
 func (l *CommandList) OptionCount() int {
 	if l == nil {
@@ -1704,6 +1696,8 @@ func (l *CommandList) OptionCount() int {
 	return l.OptionList.OptionCount()
 }
 
+// HighlightedOption returns the currently highlighted command, or nil
+// (Python's OptionList.highlighted_option).
 func (l *CommandList) HighlightedOption() *Command {
 	if l == nil {
 		return nil
@@ -2300,12 +2294,11 @@ func CommandPaletteBindings() []txbinding.BindingType {
 
 // commandPaletteConfig collects the keyword arguments of NewCommandPalette.
 type commandPaletteConfig struct {
-	providers    ProviderSource
-	providersSet bool
-	placeholder  string
-	name         *string
-	id           *string
-	classes      string
+	providers   ProviderSource
+	placeholder string
+	name        *string
+	id          *string
+	classes     string
 }
 
 // CommandPaletteOption configures a CommandPalette created with
@@ -2318,7 +2311,6 @@ type CommandPaletteOption func(*commandPaletteConfig)
 func WithCommandPaletteProviders(providers ProviderSource) CommandPaletteOption {
 	return func(config *commandPaletteConfig) {
 		config.providers = providers
-		config.providersSet = true
 	}
 }
 
@@ -2399,7 +2391,7 @@ func NewCommandPalette(options ...CommandPaletteOption) *CommandPalette {
 		RunOnSelect: CommandPaletteRunOnSelect,
 		placeholder: config.placeholder,
 	}
-	if config.providersSet && config.providers != nil {
+	if config.providers != nil {
 		palette.suppliedProviders = append(ProviderSource(nil), config.providers...)
 	}
 	widgetOptions := make([]WidgetOption, 0, 3)
@@ -2945,12 +2937,9 @@ func (p *CommandPalette) SearchFor(ctx context.Context, searchValue string) Hits
 		providers := append([]Provider(nil), p.providers...)
 		p.mu.Unlock()
 
-		// Set up a channel to stream in the command hits from all providers.
 		hits := make(chan CommandHit)
 		var waitGroup sync.WaitGroup
 
-		// Fire up an instance of each command provider, in a goroutine, and
-		// have them go start looking for hits.
 		for _, provider := range providers {
 			if provider == nil {
 				continue
@@ -2963,10 +2952,8 @@ func (p *CommandPalette) SearchFor(ctx context.Context, searchValue string) Hits
 			close(hits)
 		}()
 
-		// Set up a delay for showing that we're busy.
 		p.startBusyCountdown()
 
-		// Assume the search isn't aborted.
 		aborted := false
 		for hit := range hits {
 			if !yield(hit) {
@@ -3095,8 +3082,6 @@ func (p *CommandPalette) gatherCommands(ctx context.Context, searchValue string)
 	commandID := 0
 	p.setShowBusy(false)
 
-	// A flag to keep track of if the current content of the command hit list
-	// needs to be cleared.
 	clearCurrent := true
 	lastUpdate := GetTime()
 
@@ -3130,7 +3115,6 @@ func (p *CommandPalette) gatherCommands(ctx context.Context, searchValue string)
 		p.refreshCommandList(commandList, gatheredCommands, clearCurrent)
 	}
 
-	// One way or another, we're not busy any more.
 	p.setShowBusy(false)
 
 	// If we didn't get any hits, and we're not cancelled, that would mean
@@ -3214,7 +3198,6 @@ func (p *CommandPalette) buildPrompt(hit CommandHit) *Content {
 		parts = append(parts, content)
 	}
 
-	// Optional help text.
 	if help := hit.HitHelp(); help != nil && *help != "" {
 		helpStyle := p.componentStyle("command-palette--help-text")
 		helpContent, err := ContentFromMarkup(*help)

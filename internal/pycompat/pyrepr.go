@@ -10,7 +10,7 @@ import (
 	"unicode"
 )
 
-// pyStrRepr formats a string like Python's repr() (used in error messages).
+// StrRepr formats a string like Python's repr() (used in error messages).
 func StrRepr(s string) string {
 	quote := byte('\'')
 	if strings.ContainsRune(s, '\'') && !strings.ContainsRune(s, '"') {
@@ -50,7 +50,7 @@ func StrRepr(s string) string {
 	return builder.String()
 }
 
-// pyTupleRepr formats a slice of strings like a Python tuple repr, e.g.
+// TupleRepr formats a slice of strings like a Python tuple repr, e.g.
 //
 //	[]string{"a"}                   -> "('a',)"
 //	[]string{"a", "b"}              -> "('a', 'b')"

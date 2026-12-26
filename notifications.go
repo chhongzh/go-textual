@@ -203,8 +203,7 @@ func NewNotify(notification Notification) *Notify {
 	return message
 }
 
-// NotifyName returns the name of the notification (Python's Notify.name? no;
-// kept for symmetry: message name is "Notify").
+// Repr returns a Python-like representation of the Notify message.
 func (m *Notify) Repr() string {
 	if m == nil {
 		return "Notify(None)"
@@ -321,9 +320,7 @@ func (n *Notifications) All() []Notification {
 	n.reapLocked()
 	result := make([]Notification, 0, len(n.order))
 	for _, identity := range n.order {
-		if notification, ok := n.items[identity]; ok {
-			result = append(result, notification)
-		}
+		result = append(result, n.items[identity])
 	}
 	n.mu.Unlock()
 	return result

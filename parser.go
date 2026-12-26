@@ -225,10 +225,7 @@ func (p *Parser[T]) drainTokens() []T {
 
 // parseError returns the error returned by the parse function, if any.
 func (p *Parser[T]) parseError() error {
-	if p.parseErr != nil {
-		return p.parseErr
-	}
-	return nil
+	return p.parseErr
 }
 
 // Tick should be called at regular intervals to check for timeouts (Python's

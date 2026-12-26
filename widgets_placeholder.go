@@ -128,8 +128,7 @@ func placeholderNextColorOffset(app any) int {
 	if app == nil {
 		return 0
 	}
-	appType := reflect.TypeOf(app)
-	if appType == nil || !appType.Comparable() {
+	if !reflect.TypeOf(app).Comparable() {
 		return 0
 	}
 	placeholderColorsMu.Lock()
@@ -235,9 +234,6 @@ func NewPlaceholder(label string, options ...any) *Placeholder {
 }
 
 func (p *Placeholder) initPlaceholder(owner any, label string, config placeholderConfig, widgetOptions []WidgetOption) {
-	if owner == nil {
-		owner = p
-	}
 	p.Widget.Init(owner, widgetOptions...)
 
 	// Create and cache renderables for all the variants.

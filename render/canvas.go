@@ -30,7 +30,7 @@ var canvasLineTypeIndex = map[CanvasLineType]int{
 	CanvasLineDouble: 3,
 }
 
-// canvasLineTypeValue returns the quad value for a line type, panicking on an
+// CanvasLineTypeValue returns the quad value for a line type, panicking on an
 // unknown value like Python's dictionary lookup (KeyError). An empty line
 // type is treated as "thin" so the zero value of the primitive structs is
 // useful.
@@ -40,7 +40,7 @@ func CanvasLineTypeValue(lineType CanvasLineType) int {
 	}
 	index, ok := canvasLineTypeIndex[lineType]
 	if !ok {
-		panic(fmt.Sprintf("KeyError: %q", string(lineType)))
+		panic(fmt.Sprintf("KeyError: %q", lineType))
 	}
 	return index
 }
@@ -69,14 +69,18 @@ type HorizontalLine struct {
 	LineType CanvasLineType
 }
 
+// canvasLineTypeOrDefault returns the first supplied line type, or "thin".
+func canvasLineTypeOrDefault(lineTypes []CanvasLineType) CanvasLineType {
+	if len(lineTypes) > 0 {
+		return lineTypes[0]
+	}
+	return CanvasLineThin
+}
+
 // NewHorizontalLine creates a HorizontalLine. The optional line type defaults
 // to "thin".
 func NewHorizontalLine(origin txgeom.Offset, length int, color txcolor.Color, lineType ...CanvasLineType) *HorizontalLine {
-	lt := CanvasLineThin
-	if len(lineType) > 0 {
-		lt = lineType[0]
-	}
-	return &HorizontalLine{Origin: origin, Length: length, Color: color, LineType: lt}
+	return &HorizontalLine{Origin: origin, Length: length, Color: color, LineType: canvasLineTypeOrDefault(lineType)}
 }
 
 // Render draws the horizontal line on to the canvas (Python's
@@ -94,15 +98,15 @@ func (h HorizontalLine) Render(canvas *Canvas) {
 	inRange := func(value int) bool { return value >= xLo && value < xHi }
 
 	if inRange(x) {
-		boxLine[x] = CombineQuads(canvasBoxGet(boxLine, x), Quad{0, lineTypeIndex, 0, 0})
+		boxLine[x] = CombineQuads(boxLine[x], Quad{0, lineTypeIndex, 0, 0})
 	}
 	if inRange(right) {
-		boxLine[right] = CombineQuads(canvasBoxGet(boxLine, right), Quad{0, 0, 0, lineTypeIndex})
+		boxLine[right] = CombineQuads(boxLine[right], Quad{0, 0, 0, lineTypeIndex})
 	}
 
 	lineQuad := Quad{0, lineTypeIndex, 0, lineTypeIndex}
 	for boxX := range canvas.XRange(x+1, x+h.Length-1) {
-		boxLine[boxX] = CombineQuads(canvasBoxGet(boxLine, boxX), lineQuad)
+		boxLine[boxX] = CombineQuads(boxLine[boxX], lineQuad)
 	}
 
 	canvas.Spans[y] = append(canvas.Spans[y], canvasSpan{Start: x, End: x + h.Length, Color: h.Color})
@@ -119,11 +123,7 @@ type VerticalLine struct {
 // NewVerticalLine creates a VerticalLine. The optional line type defaults to
 // "thin".
 func NewVerticalLine(origin txgeom.Offset, length int, color txcolor.Color, lineType ...CanvasLineType) *VerticalLine {
-	lt := CanvasLineThin
-	if len(lineType) > 0 {
-		lt = lineType[0]
-	}
-	return &VerticalLine{Origin: origin, Length: length, Color: color, LineType: lt}
+	return &VerticalLine{Origin: origin, Length: length, Color: color, LineType: canvasLineTypeOrDefault(lineType)}
 }
 
 // Render draws the vertical line on to the canvas (Python's
@@ -140,16 +140,16 @@ func (v VerticalLine) Render(canvas *Canvas) {
 	inRange := func(value int) bool { return value >= yLo && value < yHi }
 
 	if inRange(y) {
-		box[y][x] = CombineQuads(canvasBoxGet(box[y], x), Quad{0, 0, lineTypeIndex, 0})
+		box[y][x] = CombineQuads(box[y][x], Quad{0, 0, lineTypeIndex, 0})
 	}
 	bottom := y + v.Length - 1
 	if inRange(bottom) {
-		box[bottom][x] = CombineQuads(canvasBoxGet(box[bottom], x), Quad{lineTypeIndex, 0, 0, 0})
+		box[bottom][x] = CombineQuads(box[bottom][x], Quad{lineTypeIndex, 0, 0, 0})
 	}
 	lineQuad := Quad{lineTypeIndex, 0, lineTypeIndex, 0}
 
 	for boxY := range canvas.YRange(y+1, y+v.Length-1) {
-		box[boxY][x] = CombineQuads(canvasBoxGet(box[boxY], x), lineQuad)
+		box[boxY][x] = CombineQuads(box[boxY][x], lineQuad)
 	}
 
 	span := canvasSpan{Start: x, End: x + 1, Color: v.Color}
@@ -170,11 +170,7 @@ type Rectangle struct {
 // NewRectangle creates a Rectangle. The optional line type defaults to
 // "thin".
 func NewRectangle(origin txgeom.Offset, width, height int, color txcolor.Color, lineType ...CanvasLineType) *Rectangle {
-	lt := CanvasLineThin
-	if len(lineType) > 0 {
-		lt = lineType[0]
-	}
-	return &Rectangle{Origin: origin, Width: width, Height: height, Color: color, LineType: lt}
+	return &Rectangle{Origin: origin, Width: width, Height: height, Color: color, LineType: canvasLineTypeOrDefault(lineType)}
 }
 
 // Render draws the rectangle on to the canvas (Python's Rectangle.render).
@@ -211,10 +207,7 @@ type Canvas struct {
 
 // NewCanvas creates a Canvas of the given width and height (in cells).
 func NewCanvas(width, height int) *Canvas {
-	allocHeight := height
-	if allocHeight < 0 {
-		allocHeight = 0
-	}
+	allocHeight := max(height, 0)
 	blankLine := []rune(StripRepeatSpaces(width))
 	canvas := &Canvas{
 		width:  width,
@@ -260,15 +253,6 @@ func (c *Canvas) XRange(start, end int) iter.Seq[int] {
 func (c *Canvas) YRange(start, end int) iter.Seq[int] {
 	lo, hi := c.yBounds(start, end)
 	return txgeom.GeomIntRange(lo, hi)
-}
-
-// canvasBoxGet returns the quad stored for offset in a box row, or the zero
-// quad when absent (Python's defaultdict default).
-func canvasBoxGet(boxLine map[int]Quad, offset int) Quad {
-	if quad, ok := boxLine[offset]; ok {
-		return quad
-	}
-	return Quad{}
 }
 
 // canvasSpanPoint is an entry in the span boundary list used while rendering.
@@ -355,12 +339,9 @@ func renderCanvasSpans(rawSpans []canvasSpan, text string, width int, color txco
 			continue
 		}
 		styleIndex := 0
-		if len(active) > 0 {
-			styleIndex = -1
-			for id := range active {
-				if id > styleIndex {
-					styleIndex = id
-				}
+		for id := range active {
+			if id > styleIndex {
+				styleIndex = id
 			}
 		}
 		foreground := richstyle.StyleFromColor(StripRichColor(colors[styleIndex]))
@@ -393,29 +374,19 @@ func canvasSpanPoints(rawSpans []canvasSpan, width int) []canvasSpanPoint {
 	return points
 }
 
-// canvasPySlice implements Python string slicing text[start:end] with
+// CanvasPySlice implements Python string slicing text[start:end] with
 // negative indices and clamping (no step).
 func CanvasPySlice(text string, start, end int) string {
 	runes := []rune(text)
 	length := len(runes)
 	if start < 0 {
 		start += length
-		if start < 0 {
-			start = 0
-		}
 	}
 	if end < 0 {
 		end += length
-		if end < 0 {
-			end = 0
-		}
 	}
-	if start > length {
-		start = length
-	}
-	if end > length {
-		end = length
-	}
+	start = min(max(start, 0), length)
+	end = min(max(end, 0), length)
 	if end <= start {
 		return ""
 	}

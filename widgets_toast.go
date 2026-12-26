@@ -16,6 +16,7 @@ package textual
 // notifications.go; there is no reflection over notification attributes.
 
 import (
+	"slices"
 	"strings"
 	"sync"
 )
@@ -147,12 +148,9 @@ func toastNotificationSame(first, second Notification) bool {
 // toastNotificationIn reports whether notification is in notifications
 // (Python's `notification in notifications`).
 func toastNotificationIn(notification Notification, notifications []Notification) bool {
-	for _, candidate := range notifications {
-		if toastNotificationSame(notification, candidate) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(notifications, func(candidate Notification) bool {
+		return toastNotificationSame(notification, candidate)
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -421,13 +419,9 @@ func (r *ToastRack) Show(notifications []Notification) {
 
 	// Python: self.display = bool(notifications), where the Notifications
 	// collection reaps expired entries before testing truthiness.
-	hasActive := false
-	for _, notification := range notifications {
-		if !notification.HasExpired() {
-			hasActive = true
-			break
-		}
-	}
+	hasActive := slices.ContainsFunc(notifications, func(notification Notification) bool {
+		return !notification.HasExpired()
+	})
 	r.SetDisplay(hasActive)
 
 	// Look for any stale toasts and remove them.

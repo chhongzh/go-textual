@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// SLEEP_GRANULARITY: the minimum time to wait between CPU-time samples.
 const (
 	// SleepGranularity is the granularity (in seconds) of the sleeps used by
 	// WaitForIdle (Python's SLEEP_GRANULARITY).
@@ -39,7 +38,7 @@ func WithMaxSleep(seconds float64) WaitForIdleOption {
 	return func(config *waitForIdleConfig) { config.maxSleep = seconds }
 }
 
-// waitProcessTimeSamples are the runtime metrics summed to approximate
+// waitProcessTimeNames are the runtime metrics summed to approximate
 // Python's time.process_time() (user + GC + scavenge CPU time of the process).
 var waitProcessTimeNames = [...]string{
 	"/cpu/classes/user:cpu-seconds",
@@ -67,10 +66,6 @@ func processTimeSeconds() float64 {
 	return total
 }
 
-// waitForIdleSleep sleeps for the given number of seconds, returning early if
-// the context is cancelled. Unlike SleepContext it does not subtract the
-// asyncio overhead compensation (Python's _wait imports asyncio.sleep
-// directly).
 // cancelledError returns the context cancellation error wrapped so callers can
 // match it with errors.Is, or nil when the context is still live.
 func cancelledError(ctx context.Context) error {
@@ -80,6 +75,10 @@ func cancelledError(ctx context.Context) error {
 	return nil
 }
 
+// waitForIdleSleep sleeps for the given number of seconds, returning early if
+// the context is cancelled. Unlike SleepContext it does not subtract the
+// asyncio overhead compensation (Python's _wait imports asyncio.sleep
+// directly).
 func waitForIdleSleep(ctx context.Context, seconds float64) error {
 	if seconds <= 0 {
 		return cancelledError(ctx)

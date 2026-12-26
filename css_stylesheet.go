@@ -1,7 +1,6 @@
 package textual
 
 import (
-	"errors"
 	"fmt"
 	"hash/fnv"
 	"io/fs"
@@ -154,25 +153,25 @@ func (e *StylesheetErrors) ErrorCount() int {
 	return len(e.Errors())
 }
 
+// stylesheetErrorPlural returns the plural suffix for a count.
+func stylesheetErrorPlural(count int) string {
+	if count == 1 {
+		return ""
+	}
+	return "s"
+}
+
 // Summary returns the final summary line without markup, e.g.
 // "CSS parsing failed: 1 error found in stylesheet".
 func (e *StylesheetErrors) Summary() string {
 	count := e.ErrorCount()
-	plural := "s"
-	if count == 1 {
-		plural = ""
-	}
-	return fmt.Sprintf("CSS parsing failed: %d error%s found in stylesheet", count, plural)
+	return fmt.Sprintf("CSS parsing failed: %d error%s found in stylesheet", count, stylesheetErrorPlural(count))
 }
 
 // summaryMarkup returns the markup of the final summary line.
 func (e *StylesheetErrors) summaryMarkup() string {
 	count := e.ErrorCount()
-	plural := "s"
-	if count == 1 {
-		plural = ""
-	}
-	return fmt.Sprintf(" [b][red]CSS parsing failed:[/] %d error%s found in stylesheet", count, plural)
+	return fmt.Sprintf(" [b][red]CSS parsing failed:[/] %d error%s found in stylesheet", count, stylesheetErrorPlural(count))
 }
 
 // stylesheetErrorLocation returns the 1-indexed line and column and the code
@@ -201,19 +200,13 @@ func stylesheetErrorPath(token txcsstokenizer.Token, lineNo, colNo int) (pathStr
 		filename = filepath.Base(linkPath)
 	}
 
-	if widgetVar != "" {
-		if linkPath != "" {
-			pathString = linkPath
-		} else {
-			pathString = filename
-		}
-		widgetString = fmt.Sprintf(" in %s:%d:%d", widgetVar, lineNo, colNo)
-		return pathString, widgetString
-	}
+	pathString = filename
 	if linkPath != "" {
 		pathString = linkPath
-	} else {
-		pathString = filename
+	}
+	if widgetVar != "" {
+		widgetString = fmt.Sprintf(" in %s:%d:%d", widgetVar, lineNo, colNo)
+		return pathString, widgetString
 	}
 	return fmt.Sprintf("%s:%d:%d", pathString, lineNo, colNo), ""
 }
@@ -226,14 +219,8 @@ func stylesheetSnippetLines(code string, lineNo int) []string {
 	for index, line := range rawLines {
 		lines[index] = strings.TrimRight(line, "\r\n\v\f\x1c\x1d\x1e\u0085\u2028\u2029")
 	}
-	start := lineNo - 2
-	if start < 1 {
-		start = 1
-	}
-	end := lineNo + 2
-	if end > len(lines) {
-		end = len(lines)
-	}
+	start := max(1, lineNo-2)
+	end := min(len(lines), lineNo+2)
 	snippet := make([]string, 0, end-start+1)
 	for number := start; number <= end; number++ {
 		marker := "  "
@@ -1164,9 +1151,6 @@ func stylesheetNodeIdentity(node any) string {
 		if value.IsNil() {
 			return ""
 		}
-		if value.Kind() == reflect.Pointer {
-			return fmt.Sprintf("%T:%x", node, value.Pointer())
-		}
 		return fmt.Sprintf("%T:%x", node, value.Pointer())
 	default:
 		return fmt.Sprintf("%T:%v", node, node)
@@ -1866,7 +1850,6 @@ func (s *Stylesheet) ReplaceRules(node any, rules txcss.RulesMap, animate ...boo
 func stylesheetReplaceAnimatedRules(node any, styles *txcss.RenderStyles, base *txcss.Styles, rules txcss.RulesMap, modifiedRuleKeys map[string]struct{}) error {
 	newStyles := txcss.NewStyles(txcss.WithStylesRules(rules))
 	if newStyles.Equal(base) {
-		// Nothing to animate, return early.
 		return nil
 	}
 	currentRenderRules := styles.GetRenderRules()
@@ -2251,7 +2234,3 @@ func (s *Stylesheet) UpdateNodes(nodes []any, animate ...bool) error {
 	}
 	return nil
 }
-
-// errStylesheetUnused is a compile-time guard to keep errors imported for
-// callers relying on errors.As with *StylesheetParseError.
-var _ = errors.As

@@ -24,7 +24,7 @@ import (
 // Value helpers
 // ---------------------------------------------------------------------------
 
-// stylePyRepr formats a Go value like Python's repr(), for error messages.
+// StylePyRepr formats a Go value like Python's repr(), for error messages.
 func StylePyRepr(value any) string {
 	switch v := value.(type) {
 	case nil:
@@ -65,7 +65,7 @@ func StylePyRepr(value any) string {
 	return fmt.Sprintf("%v", value)
 }
 
-// stylePyStr formats a Go value like Python's str(), for error messages.
+// StylePyStr formats a Go value like Python's str(), for error messages.
 func StylePyStr(value any) string {
 	switch v := value.(type) {
 	case nil:
@@ -106,7 +106,7 @@ func StylePyStr(value any) string {
 	return fmt.Sprintf("%v", value)
 }
 
-// styleAsString converts a value to a string if it is a string or a named
+// StyleAsString converts a value to a string if it is a string or a named
 // string type (such as Display or EdgeType).
 func StyleAsString(value any) (string, bool) {
 	if value == nil {
@@ -122,7 +122,7 @@ func StyleAsString(value any) (string, bool) {
 	return "", false
 }
 
-// styleAsNumber converts an int, float or bool (or named numeric type) to a
+// StyleAsNumber converts an int, float or bool (or named numeric type) to a
 // float64, mirroring Python's isinstance(value, (int, float)).
 func StyleAsNumber(value any) (float64, bool) {
 	switch v := value.(type) {
@@ -155,7 +155,7 @@ func StyleAsNumber(value any) (float64, bool) {
 	return 0, false
 }
 
-// styleAsIntValue converts an int, float or bool to an int like Python's
+// StyleAsIntValue converts an int, float or bool to an int like Python's
 // int(value) (truncating floats toward zero).
 func StyleAsIntValue(value any) (int, bool) {
 	switch v := value.(type) {
@@ -192,7 +192,7 @@ func StyleAsIntValue(value any) (int, bool) {
 	return 0, false
 }
 
-// styleTruthy implements Python truthiness for bool(value).
+// StyleTruthy implements Python truthiness for bool(value).
 func StyleTruthy(value any) bool {
 	if value == nil {
 		return false
@@ -256,7 +256,7 @@ func styleStringListValue(value any) ([]string, bool) {
 	return result, true
 }
 
-// styleSortedKeys returns the keys of a string set in sorted order.
+// StyleSortedKeys returns the keys of a string set in sorted order.
 func StyleSortedKeys(values map[string]struct{}) []string {
 	keys := make([]string, 0, len(values))
 	for key := range values {
@@ -782,8 +782,9 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 
 	if newValue.Unit != txcssscalar.UnitAuto {
 		if !p.allows(newValue.Unit) {
-			symbols := make([]string, 0, len(p.allowedUnits()))
-			for _, unit := range p.allowedUnits() {
+			units := p.allowedUnits()
+			symbols := make([]string, 0, len(units))
+			for _, unit := range units {
 				symbols = append(symbols, unit.Symbol())
 			}
 			return txcsserrors.NewStyleValueError(
@@ -791,7 +792,7 @@ func (p *ScalarProperty) Set(base *StylesBase, value any) error {
 			)
 		}
 		if newValue.IsPercent() {
-			newValue = txcssscalar.Scalar{Value: float64(newValue.Value), Unit: p.PercentUnit, PercentUnit: txcssscalar.UnitWidth}
+			newValue = txcssscalar.Scalar{Value: newValue.Value, Unit: p.PercentUnit, PercentUnit: txcssscalar.UnitWidth}
 		}
 	}
 
@@ -956,7 +957,7 @@ func styleNormalizeEdgeType(edge txcsstypes.EdgeType) txcsstypes.EdgeType {
 	return edge
 }
 
-// styleSplitBorderValue unpacks a single border definition (EdgeStyle,
+// StyleSplitBorderValue unpacks a single border definition (EdgeStyle,
 // BorderSpec, or a 2-element pair) into an edge and raw color.
 func StyleSplitBorderValue(value any) (txcsstypes.EdgeType, any, error) {
 	switch typed := value.(type) {
@@ -1011,7 +1012,7 @@ func StyleSplitBorderValue(value any) (txcsstypes.EdgeType, any, error) {
 	return "", nil, fmt.Errorf("cannot unpack %s object", StylePyStr(value))
 }
 
-// styleParseBorderColor converts the raw color component of a border
+// StyleParseBorderColor converts the raw color component of a border
 // definition to a Color, wrapping color parse errors in StyleValueError.
 func StyleParseBorderColor(color any) (txcolor.Color, error) {
 	switch typed := color.(type) {
@@ -1034,7 +1035,7 @@ func StyleParseBorderColor(color any) (txcolor.Color, error) {
 	}
 }
 
-// styleNormalizeBorderValue normalizes a single border definition: it unpacks
+// StyleNormalizeBorderValue normalizes a single border definition: it unpacks
 // the edge and color, normalizes the edge type and parses the color.
 func StyleNormalizeBorderValue(value any) (txcsstypes.EdgeStyle, error) {
 	edge, color, err := StyleSplitBorderValue(value)
@@ -1048,7 +1049,7 @@ func StyleNormalizeBorderValue(value any) (txcsstypes.EdgeStyle, error) {
 	return txcsstypes.EdgeStyle{Edge: styleNormalizeEdgeType(edge), Color: parsedColor}, nil
 }
 
-// styleAsEdgeStyle converts a stored rule value to an EdgeStyle without
+// StyleAsEdgeStyle converts a stored rule value to an EdgeStyle without
 // normalizing (used by getters and CSS rendering).
 func StyleAsEdgeStyle(value any) (txcsstypes.EdgeStyle, bool) {
 	switch typed := value.(type) {
@@ -1067,9 +1068,6 @@ func StyleAsEdgeStyle(value any) (txcsstypes.EdgeStyle, bool) {
 				return txcsstypes.EdgeStyle{Edge: typed.Edge, Color: color}, true
 			}
 		}
-	}
-	if text, ok := StyleAsString(value); ok {
-		_ = text
 	}
 	if edge, color, err := StyleSplitBorderValue(value); err == nil {
 		switch typedColor := color.(type) {
@@ -1207,6 +1205,9 @@ func (p *BoxProperty) SetProperty(base *StylesBase, value any) error {
 	return p.Set(base, value)
 }
 
+// boxEdgeNames lists the four border and outline edge suffixes in CSS order.
+var boxEdgeNames = []string{"top", cssRight, cssBottom, cssLeft}
+
 // BorderProperty is a descriptor for full borders and outlines (Python's
 // BorderProperty).
 type BorderProperty struct {
@@ -1316,7 +1317,7 @@ func (p *BorderProperty) Set(base *StylesBase, border any) error {
 
 // clearBorderEdges removes the border/outline rules for every edge.
 func (p *BorderProperty) clearBorderEdges(base *StylesBase) {
-	for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
+	for _, edge := range boxEdgeNames {
 		base.ClearRule(p.boxPropertyName(edge))
 	}
 }
@@ -1324,7 +1325,7 @@ func (p *BorderProperty) clearBorderEdges(base *StylesBase) {
 // clearBorderEdgeColors sets the edge type of every border/outline edge to the
 // empty edge type while keeping its colour.
 func (p *BorderProperty) clearBorderEdgeColors(base *StylesBase) error {
-	for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
+	for _, edge := range boxEdgeNames {
 		name := p.boxPropertyName(edge)
 		raw, ok := base.RawRule(name)
 		if !ok || raw == nil {
@@ -1344,7 +1345,7 @@ func (p *BorderProperty) clearBorderEdgeColors(base *StylesBase) error {
 func (p *BorderProperty) applyBorderEdges(base *StylesBase, normalized []txcsstypes.EdgeStyle) error {
 	switch len(normalized) {
 	case 1:
-		for _, edge := range []string{"top", cssRight, cssBottom, cssLeft} {
+		for _, edge := range boxEdgeNames {
 			if err := p.setEdge(base, edge, normalized[0]); err != nil {
 				return err
 			}
@@ -1404,7 +1405,6 @@ func parseBorderValue(border any) (bool, []any, error) {
 			if _, firstString := StyleAsString(items[0]); firstString {
 				return true, []any{border}, nil
 			}
-			return false, items, nil
 		}
 		return false, items, nil
 	}
@@ -1682,7 +1682,7 @@ type StyleLayout interface {
 	LayoutName() string
 }
 
-// namedLayout is a lightweight layout placeholder used until the layouts port
+// NamedLayout is a lightweight layout placeholder used until the layouts port
 // registers real layout factories.
 type NamedLayout struct {
 	Name string
@@ -1725,7 +1725,7 @@ func GetStyleLayout(name string) (any, error) {
 	return factory(), nil
 }
 
-// styleLayoutName extracts the layout name from a layout object.
+// StyleLayoutName extracts the layout name from a layout object.
 func StyleLayoutName(layout any) string {
 	if layout == nil {
 		return ""
@@ -1778,8 +1778,7 @@ func (p *LayoutProperty) PropertyName() string {
 
 // Get returns the layout object, or nil when unset.
 func (p *LayoutProperty) Get(base *StylesBase) any {
-	value := base.getRuleOrDefault(p.PropertyName(), nil)
-	return value
+	return base.getRuleOrDefault(p.PropertyName(), nil)
 }
 
 // GetProperty returns the layout object.
@@ -2797,10 +2796,10 @@ func (p *HatchProperty) SetProperty(base *StylesBase, value any) error {
 // Property table
 // ---------------------------------------------------------------------------
 
-// stylePropertyByName maps every StylesBase property name to its descriptor.
+// StylePropertyByName maps every StylesBase property name to its descriptor.
 var StylePropertyByName map[string]StyleProperty
 
-// styleRuleProperties maps every rule name (RULE_NAMES) to its descriptor.
+// StyleRuleProperties maps every rule name (RULE_NAMES) to its descriptor.
 var StyleRuleProperties map[string]StyleProperty
 
 var (

@@ -10,9 +10,8 @@ import (
 
 // theme.go is a faithful Go port of textual/theme.py.
 //
-// It defines the Theme dataclass (an application theme) and the builtin
-// themes. Python's ThemeProvider (a command palette provider) is defined in
-// It also defines ThemeProvider, a command palette provider for themes.
+// It defines the Theme dataclass (an application theme), the builtin themes,
+// and ThemeProvider, a command palette provider for themes.
 
 // Theme defines a theme for the application.
 //
@@ -198,36 +197,21 @@ func (t *Theme) ToColorSystem() (*txdesign.DesignColorSystem, error) {
 		txdesign.WithColorSystemVariables(t.Variables),
 		txdesign.WithColorSystemANSI(t.ANSI),
 	}
-	if t.Secondary != "" {
-		options = append(options, txdesign.WithColorSystemSecondary(t.Secondary))
+	addColor := func(value string, option func(string) txdesign.ColorSystemOption) {
+		if value != "" {
+			options = append(options, option(value))
+		}
 	}
-	if t.Warning != "" {
-		options = append(options, txdesign.WithColorSystemWarning(t.Warning))
-	}
-	if t.Error != "" {
-		options = append(options, txdesign.WithColorSystemError(t.Error))
-	}
-	if t.Success != "" {
-		options = append(options, txdesign.WithColorSystemSuccess(t.Success))
-	}
-	if t.Accent != "" {
-		options = append(options, txdesign.WithColorSystemAccent(t.Accent))
-	}
-	if t.Foreground != "" {
-		options = append(options, txdesign.WithColorSystemForeground(t.Foreground))
-	}
-	if t.Background != "" {
-		options = append(options, txdesign.WithColorSystemBackground(t.Background))
-	}
-	if t.Surface != "" {
-		options = append(options, txdesign.WithColorSystemSurface(t.Surface))
-	}
-	if t.Panel != "" {
-		options = append(options, txdesign.WithColorSystemPanel(t.Panel))
-	}
-	if t.Boost != "" {
-		options = append(options, txdesign.WithColorSystemBoost(t.Boost))
-	}
+	addColor(t.Secondary, txdesign.WithColorSystemSecondary)
+	addColor(t.Warning, txdesign.WithColorSystemWarning)
+	addColor(t.Error, txdesign.WithColorSystemError)
+	addColor(t.Success, txdesign.WithColorSystemSuccess)
+	addColor(t.Accent, txdesign.WithColorSystemAccent)
+	addColor(t.Foreground, txdesign.WithColorSystemForeground)
+	addColor(t.Background, txdesign.WithColorSystemBackground)
+	addColor(t.Surface, txdesign.WithColorSystemSurface)
+	addColor(t.Panel, txdesign.WithColorSystemPanel)
+	addColor(t.Boost, txdesign.WithColorSystemBoost)
 	return txdesign.NewColorSystem(t.Primary, options...)
 }
 
@@ -763,8 +747,7 @@ type ThemeProviderOption func(*ThemeProvider)
 // characters.
 func WithThemeProviderMatchStyle(style Style) ThemeProviderOption {
 	return func(provider *ThemeProvider) {
-		value := style
-		provider.MatchStyle = &value
+		provider.MatchStyle = &style
 	}
 }
 

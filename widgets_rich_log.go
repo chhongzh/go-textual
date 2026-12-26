@@ -551,7 +551,6 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 
 	renderOptions = renderOptions.UpdateWidth(renderWidth)
 
-	// Render into (possibly) wrapped lines.
 	segments := console.Render(renderable, &renderOptions)
 	lines := richcore.SplitLines(segments)
 
@@ -564,7 +563,6 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 		r.appendRenderedLines(lines, renderWidth)
 	}
 
-	// Update the virtual size.
 	_ = r.SetVirtualSize(txgeom.Size{Width: r.widestLineWidth, Height: len(r.lines)})
 
 	if autoScroll {
@@ -577,10 +575,8 @@ func (r *RichLog) writeInternal(content any, config richLogWriteConfig) *RichLog
 // and the available content region (Python's width handling in RichLog.write).
 func (r *RichLog) richLogRenderWidth(config richLogWriteConfig, renderable any, console richcore.Console, renderOptions richgeometry.ConsoleOptions) int {
 	if config.width != nil {
-		// Use the width specified by the caller.
 		return *config.width
 	}
-	// Compute the width based on available information.
 	renderWidth := richcore.MeasureRenderables(console, renderOptions, renderable).Maximum
 	scrollableContentWidth := r.ScrollableContentRegion().Width
 	if (config.expand && renderWidth < scrollableContentWidth) ||

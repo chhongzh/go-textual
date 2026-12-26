@@ -44,10 +44,8 @@ func (l *Lazy) ComposeAddChild(widget any) error {
 	if l == nil {
 		return nil
 	}
-	if l.ReplaceWidget != nil {
-		if provider, ok := l.ReplaceWidget.(interface{ ComposeAddChild(any) error }); ok {
-			return provider.ComposeAddChild(widget)
-		}
+	if provider, ok := l.ReplaceWidget.(interface{ ComposeAddChild(any) error }); ok {
+		return provider.ComposeAddChild(widget)
 	}
 	return l.DOMNode.ComposeAddChild(widget)
 }
@@ -185,17 +183,13 @@ func lazyMountHostOf(parent any) LazyMountHost {
 		return host
 	}
 	if dom := domNodeOf(parent); dom != nil {
-		if owner := dom.Owner(); owner != nil {
-			if host, ok := owner.(LazyMountHost); ok {
-				return host
-			}
+		if host, ok := dom.Owner().(LazyMountHost); ok {
+			return host
 		}
 	}
 	if pump, ok := parent.(*MessagePump); ok {
-		if owner := pump.Owner(); owner != nil {
-			if host, ok := owner.(LazyMountHost); ok {
-				return host
-			}
+		if host, ok := pump.Owner().(LazyMountHost); ok {
+			return host
 		}
 	}
 	return nil

@@ -312,7 +312,7 @@ func (d *WebDriver) processBytePackets(packets []BytePacket, parser *XTermParser
 			}
 			continue
 		}
-		if metaErr := d.onMetaBytes(packet.Type, packet.Payload); metaErr != nil && errors.Is(metaErr, errWebExitInput) {
+		if errors.Is(d.onMetaBytes(packet.Type, packet.Payload), errWebExitInput) {
 			return true
 		}
 	}
@@ -333,11 +333,7 @@ func (d *WebDriver) onMetaBytes(_ string, payload []byte) error {
 	if err := json.Unmarshal(payload, &payloadMap); err != nil {
 		return fmt.Errorf("decode meta payload: %w", err)
 	}
-	typeValue, ok := payloadMap[webMetaTypeKey]
-	if !ok {
-		typeValue = map[string]any{}
-	}
-	packetName, isString := typeValue.(string)
+	packetName, isString := payloadMap[webMetaTypeKey].(string)
 	if !isString {
 		return nil
 	}
@@ -351,8 +347,8 @@ func (d *WebDriver) OnMeta(packetType string, payload map[string]any) error {
 	case "resize":
 		width := jsonIntValue(payload["width"])
 		height := jsonIntValue(payload["height"])
-		d.SetSize(&txgeom.Size{Width: width, Height: height})
 		requestedSize := txgeom.Size{Width: width, Height: height}
+		d.SetSize(&requestedSize)
 		if d.app != nil {
 			d.app.PostMessage(NewResize(requestedSize, requestedSize, nil, nil))
 		}
@@ -386,9 +382,7 @@ func (d *WebDriver) OnMeta(packetType string, payload map[string]any) error {
 		if !found || fileLike == nil {
 			return nil
 		}
-		if requestedSize < 0 {
-			requestedSize = 0
-		}
+		requestedSize = max(requestedSize, 0)
 		chunk := make([]byte, requestedSize)
 		count, err := fileLike.Read(chunk)
 		if err != nil && err != io.EOF {

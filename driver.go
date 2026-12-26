@@ -250,10 +250,8 @@ func (d *BaseDriver) ProcessMessage(message MessageItem) {
 	}
 	d.mu.Unlock()
 
-	if message.IsMouseEvent() {
-		if mouse := driverMouseEventOf(message); mouse != nil && (offsetX != 0 || offsetY != 0) {
-			driverShiftMouseEvent(mouse, -offsetX, -offsetY)
-		}
+	if message.IsMouseEvent() && (offsetX != 0 || offsetY != 0) {
+		driverShiftMouseEvent(driverMouseEventOf(message), -offsetX, -offsetY)
 	}
 
 	switch msg := message.(type) {

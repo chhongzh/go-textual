@@ -132,7 +132,7 @@ func ParseAction(action string) (ActionParseResult, error) {
 
 	argsMatch := reActionArgs.FindStringSubmatch(action)
 	actionName := action
-	var actionArgs []any
+	actionArgs := []any{}
 	if argsMatch != nil {
 		actionName = argsMatch[1]
 		actionArgsString := argsMatch[2]
@@ -140,15 +140,8 @@ func ParseAction(action string) (ActionParseResult, error) {
 			// Wrap in a tuple to disambiguate a comma-separated list of
 			// values from a single tuple argument, exactly as Python does.
 			value, err := EvalActionLiteral("(" + actionArgsString + ",)")
-			if err != nil {
-				return ActionParseResult{}, NewActionError(fmt.Sprintf(
-					"unable to parse %s in action %s",
-					txpycompat.StrRepr(actionArgsString),
-					txpycompat.StrRepr(action),
-				))
-			}
 			tuple, ok := value.(ActionTuple)
-			if !ok {
+			if err != nil || !ok {
 				return ActionParseResult{}, NewActionError(fmt.Sprintf(
 					"unable to parse %s in action %s",
 					txpycompat.StrRepr(actionArgsString),
@@ -156,11 +149,7 @@ func ParseAction(action string) (ActionParseResult, error) {
 				))
 			}
 			actionArgs = []any(tuple)
-		} else {
-			actionArgs = []any{}
 		}
-	} else {
-		actionArgs = []any{}
 	}
 
 	namespace := ""
@@ -204,7 +193,7 @@ type ActionLiteralNode struct {
 	funcName string
 }
 
-var errActionLiteral = fmt.Errorf("invalid Python literal")
+var errActionLiteral = errors.New("invalid Python literal")
 
 type ActionLiteralParser struct {
 	Src string
@@ -291,12 +280,11 @@ func (p *ActionLiteralParser) parseExpression() (ActionLiteralNode, error) {
 			return ActionLiteralNode{}, err
 		}
 		leftCopy := left
-		rightCopy := right
 		left = ActionLiteralNode{
 			Kind:  ActionNodeBinary,
 			Value: string(operator),
 			Left:  &leftCopy,
-			Right: &rightCopy,
+			Right: &right,
 		}
 	}
 	return left, nil
@@ -331,11 +319,9 @@ func (p *ActionLiteralParser) parsePrimary() (ActionLiteralNode, error) {
 	if c == '(' {
 		return p.parseParen()
 	}
-	// List.
 	if c == '[' {
 		return p.parseList()
 	}
-	// Dict or set.
 	if c == '{' {
 		return p.parseDictOrSet()
 	}
@@ -357,7 +343,6 @@ func (p *ActionLiteralParser) parsePrimary() (ActionLiteralNode, error) {
 		}
 		return ActionLiteralNode{}, errActionLiteral
 	}
-	// Number.
 	if isDecimalDigit(c) {
 		return p.ParseNumber()
 	}
@@ -683,12 +668,7 @@ func scanNumberFraction(src string, index int, intPart string) (fracPart string,
 	if index < len(src) && src[index] == '.' {
 		index++
 		if index < len(src) && isDecimalDigit(src[index]) {
-			digits, after, ok := scanDigitRun(src, index, isDecimalDigit)
-			if !ok {
-				return "", true, index, errActionLiteral
-			}
-			fracPart = digits
-			index = after
+			fracPart, index, _ = scanDigitRun(src, index, isDecimalDigit)
 		}
 		if intPart == "" && fracPart == "" {
 			return "", true, index, errActionLiteral
@@ -727,11 +707,9 @@ func formatPyFloatText(intPart, fracPart, exponent string) string {
 		numberText = "0"
 	}
 	if fracPart == "" {
-		numberText += "." + "0"
-	} else {
-		numberText += "." + fracPart
+		fracPart = "0"
 	}
-	return numberText + exponent
+	return numberText + "." + fracPart + exponent
 }
 
 // parseImaginarySuffix parses the optional imaginary suffix (j/J) at index.

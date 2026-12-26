@@ -259,11 +259,6 @@ func (p *Pilot) timerUpdate() error {
 // Key presses
 // ---------------------------------------------------------------------------
 
-// pilotCharacterIsAlnum mirrors Python str.isalnum for a single character.
-func pilotCharacterIsAlnum(r rune) bool {
-	return txkeys.IsAlnum(r)
-}
-
 // Press simulates key-presses (Python Pilot.press).
 func (p *Pilot) Press(keys ...string) error {
 	if len(keys) == 0 {
@@ -335,7 +330,7 @@ func (p *Pilot) pressKeysViaDriver(keys []string) error {
 		key := rawKey
 		if utf8.RuneCountInString(key) == 1 {
 			r, _ := utf8.DecodeRuneInString(key)
-			if !pilotCharacterIsAlnum(r) {
+			if !txkeys.IsAlnum(r) {
 				key = txkeys.CharacterToKey(key)
 			}
 		}
@@ -553,19 +548,10 @@ func pilotResolveMouseTarget(screen any, widget any) (any, error) {
 	if pilotIsWidgetInstance(widget) {
 		return widget, nil
 	}
-	selector := widget
-	switch v := widget.(type) {
-	case string:
-		selector = v
-	case reflect.Type:
-		selector = v
-	default:
-		rv := reflect.ValueOf(widget)
-		if rv.IsValid() && rv.Kind() == reflect.Pointer && rv.IsNil() {
-			selector = rv.Type().Elem()
-		}
+	if rv := reflect.ValueOf(widget); rv.IsValid() && rv.Kind() == reflect.Pointer && rv.IsNil() {
+		return pilotQueryOne(screen, rv.Type().Elem())
 	}
-	return pilotQueryOne(screen, selector)
+	return pilotQueryOne(screen, widget)
 }
 
 // pilotQueryOne calls screen.query_one(selector).
@@ -783,10 +769,7 @@ func (p *Pilot) waitForScreen(timeout float64) (bool, error) {
 	timer := time.NewTimer(time.Duration(timeout * float64(time.Second)))
 	defer timer.Stop()
 
-	var exceptionCh <-chan struct{}
-	if channel := p.exceptionEvent(); channel != nil {
-		exceptionCh = channel
-	}
+	exceptionCh := p.exceptionEvent()
 	ctx := p.Context()
 
 	select {

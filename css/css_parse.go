@@ -3,6 +3,7 @@ package css
 import (
 	"errors"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -46,11 +47,11 @@ func IsIDSelector(selector string) bool {
 // Errors
 // ---------------------------------------------------------------------------
 
-// errListIndexOutOfRange is returned where Python raises IndexError (for
+// ErrListIndexOutOfRange is returned where Python raises IndexError (for
 // example a pseudo-class with no preceding selector).
 var ErrListIndexOutOfRange = errors.New("list index out of range")
 
-// errGeneratorStopIteration mirrors the RuntimeError("generator raised
+// ErrGeneratorStopIteration mirrors the RuntimeError("generator raised
 // StopIteration") that Python raises (PEP 479) when parse_rule_set's bare
 // next(tokens) exhausts the token stream.
 var ErrGeneratorStopIteration = errors.New("generator raised StopIteration")
@@ -110,7 +111,7 @@ type DeclarationBuilder interface {
 	Styles() *Styles
 }
 
-// placeholderDeclarationBuilder is the builder used until the StylesBuilder
+// PlaceholderDeclarationBuilder is the builder used until the StylesBuilder
 // port registers via RegisterDeclarationBuilder. It accepts every declaration
 // and returns empty styles.
 type PlaceholderDeclarationBuilder struct {
@@ -162,7 +163,7 @@ func cssNewBuilder(factory func() DeclarationBuilder) DeclarationBuilder {
 	return NewDeclarationBuilder()
 }
 
-// cssErrorToken extracts the Token from a DeclarationError.Token value.
+// CssErrorToken extracts the Token from a DeclarationError.Token value.
 //
 //nolint:revive // legacy exported name
 func CssErrorToken(value any) txcsstokenizer.Token {
@@ -220,7 +221,7 @@ selectorLoop:
 				combinatorNone = false
 			}
 		case "new_selector":
-			ruleSelectors = append(ruleSelectors, append([]Selector(nil), selectors...))
+			ruleSelectors = append(ruleSelectors, slices.Clone(selectors))
 			selectors = nil
 			combinatorNone = true
 		case "declaration_set_start":
@@ -246,12 +247,12 @@ selectorLoop:
 		}
 	}
 	if len(selectors) > 0 {
-		ruleSelectors = append(ruleSelectors, append([]Selector(nil), selectors...))
+		ruleSelectors = append(ruleSelectors, slices.Clone(selectors))
 	}
 	return SelectorSetFromSelectors(ruleSelectors), nil
 }
 
-// combineSelectors combines two lists of selectors, processing any nesting
+// CombineSelectors combines two lists of selectors, processing any nesting
 // (Python's combine_selectors inside parse_rule_set).
 func CombineSelectors(selectors1, selectors2 []Selector) ([]Selector, error) {
 	if len(selectors2) > 0 && selectors2[0].Type == SelectorTypeNested {
@@ -304,7 +305,7 @@ selectorLoop:
 				combinatorNone = false
 			}
 		case "new_selector":
-			ruleSelectors = append(ruleSelectors, append([]Selector(nil), selectors...))
+			ruleSelectors = append(ruleSelectors, slices.Clone(selectors))
 			selectors = nil
 			combinatorNone = true
 		case "declaration_set_start":
@@ -350,7 +351,7 @@ selectorLoop:
 			}
 			selectors = append([]Selector{scoped}, selectors...)
 		}
-		ruleSelectors = append(ruleSelectors, append([]Selector(nil), selectors...))
+		ruleSelectors = append(ruleSelectors, slices.Clone(selectors))
 	}
 	return ruleSelectors, token, nil
 }
@@ -405,7 +406,7 @@ func parseRuleSet(builderFactory func() DeclarationBuilder, scope string, tokens
 		return nil, parseErr
 	}
 	builder := cssNewBuilder(builderFactory)
-	declaration := Declaration{Token: token, Name: ""}
+	declaration := Declaration{Token: token}
 	var ruleErrors []RuleError
 	var nestedRules []RuleSet
 
@@ -782,24 +783,28 @@ func (s *substituteTokenStream) expandVarValueReference(token txcsstokenizer.Tok
 	}
 	before := append([]txcsstokenizer.Token(nil), refHolder.tokens...)
 	s.scope.appendTokens(s.varHolder, before)
-	var expandFrom []txcsstokenizer.Token
+	expandFrom := before
 	if refHolder == s.varHolder {
 		// Extending a list with itself doubles it in Python; the
 		// reference tokens iterated below are the extended list.
 		expandFrom = append([]txcsstokenizer.Token(nil), s.varHolder.tokens...)
-	} else {
-		expandFrom = before
 	}
 	expansion := make([]txcsstokenizer.Token, len(expandFrom))
 	for index, refToken := range expandFrom {
-		expansion[index] = refToken.WithReference(&txcsstokenizer.ReferencedBy{
-			Name:     refName,
-			Location: token.Location,
-			Length:   utf8.RuneCountInString(token.Value),
-			Code:     token.Code,
-		})
+		expansion[index] = refToken.WithReference(newReferencedBy(refName, token))
 	}
 	return expansion, nil
+}
+
+// newReferencedBy builds the reference information attached to tokens
+// substituted for a variable reference.
+func newReferencedBy(refName string, token txcsstokenizer.Token) *txcsstokenizer.ReferencedBy {
+	return &txcsstokenizer.ReferencedBy{
+		Name:     refName,
+		Location: token.Location,
+		Length:   utf8.RuneCountInString(token.Value),
+		Code:     token.Code,
+	}
 }
 
 // expandReference substitutes a variable reference token with the tokens of
@@ -810,12 +815,7 @@ func (s *substituteTokenStream) expandReference(token txcsstokenizer.Token) ([]t
 	if !ok {
 		return nil, cssUnresolvedVariableError(refName, s.scope.names(), token)
 	}
-	reference := &txcsstokenizer.ReferencedBy{
-		Name:     refName,
-		Location: token.Location,
-		Length:   utf8.RuneCountInString(token.Value),
-		Code:     token.Code,
-	}
+	reference := newReferencedBy(refName, token)
 	expansion := make([]txcsstokenizer.Token, len(holder.tokens))
 	for index, refToken := range holder.tokens {
 		expansion[index] = refToken.WithReference(reference)

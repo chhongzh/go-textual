@@ -108,7 +108,7 @@ func LoopFromIndex[T any](values []T, index int, direction int, wrap bool) iter.
 	}
 }
 
-// loopPyMod computes Python's non-negative modulo a % b for b > 0.
+// LoopPyMod computes Python's non-negative modulo a % b for b > 0.
 func LoopPyMod(a, b int) int {
 	result := a % b
 	if result < 0 {

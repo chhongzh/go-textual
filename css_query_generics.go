@@ -94,10 +94,8 @@ func (q *DOMQuery) ResultsAs[T any]() iter.Seq[T] {
 			return
 		}
 		for node := range q.Results(QueryTypeOf[T]()) {
-			if value, ok := node.(T); ok {
-				if !yield(value) {
-					return
-				}
+			if value, ok := node.(T); ok && !yield(value) {
+				return
 			}
 		}
 	}

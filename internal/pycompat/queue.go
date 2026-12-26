@@ -116,10 +116,7 @@ func (q *Queue[T]) GetContext(ctx context.Context) (T, error) {
 		select {
 		case <-ctx.Done():
 			var zero T
-			if err := ctx.Err(); err != nil {
-				return zero, fmt.Errorf("queue get cancelled: %w", err)
-			}
-			return zero, nil
+			return zero, fmt.Errorf("queue get cancelled: %w", ctx.Err())
 		case <-notify:
 		}
 	}

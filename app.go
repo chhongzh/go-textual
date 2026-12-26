@@ -51,10 +51,6 @@ const (
 )
 
 // ---------------------------------------------------------------------------
-// Logging
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
 // Exceptions
 // ---------------------------------------------------------------------------
 
@@ -749,10 +745,6 @@ func (a *App) Init(owner any, options ...AppOption) {
 		a.currentMode = appDefaultModeName
 	}
 	a.screenStacks[a.currentMode] = []any{}
-	for name, screen := range a.installedScreens {
-		_ = name
-		_ = screen
-	}
 	// Modes working copy.
 	a.modes = map[string]any{}
 	for name, mode := range a.config.modes {
@@ -1450,19 +1442,13 @@ func (a *App) validateTheme(themeName string) string {
 
 // validateThemeChecked validates a theme name for SetTheme.
 func (a *App) validateThemeChecked(themeName string) error {
-	if a.registeredThemes == nil {
-		return NewInvalidThemeError(fmt.Sprintf(
-			"Theme '%s' has not been registered. Call 'App.register_theme' before setting the 'App.theme' attribute.",
-			themeName,
-		))
+	if _, ok := a.registeredThemes[themeName]; ok {
+		return nil
 	}
-	if _, ok := a.registeredThemes[themeName]; !ok {
-		return NewInvalidThemeError(fmt.Sprintf(
-			"Theme '%s' has not been registered. Call 'App.register_theme' before setting the 'App.theme' attribute.",
-			themeName,
-		))
-	}
-	return nil
+	return NewInvalidThemeError(fmt.Sprintf(
+		"Theme '%s' has not been registered. Call 'App.register_theme' before setting the 'App.theme' attribute.",
+		themeName,
+	))
 }
 
 // watchTheme applies a theme when the theme reactive changes (Python's
@@ -2129,10 +2115,7 @@ func (a *App) GetInlineHeight() int {
 	size := a.Size()
 	result := 0
 	for _, screen := range a.screenStackRef() {
-		height := appScreenInlineHeight(screen, size)
-		if height > result {
-			result = height
-		}
+		result = max(result, appScreenInlineHeight(screen, size))
 	}
 	return result
 }
@@ -4095,9 +4078,6 @@ func appPascalCase(name string) string {
 	for _, part := range strings.FieldsFunc(name, func(r rune) bool {
 		return r == '_' || r == '-' || r == ' ' || r == '.'
 	}) {
-		if part == "" {
-			continue
-		}
 		r, size := utf8.DecodeRuneInString(part)
 		builder.WriteRune(unicode.ToUpper(r))
 		builder.WriteString(part[size:])
@@ -4488,11 +4468,7 @@ func (a *App) removeScreen(screen any) error {
 	if a == nil || screen == nil {
 		return nil
 	}
-	await := a.Prune([]any{screen}, a)
-	if await != nil {
-		return await.Await()
-	}
-	return nil
+	return a.Prune([]any{screen}, a).Await()
 }
 
 // pushScreenInternal implements push_screen and returns the await mount plus
@@ -6156,13 +6132,10 @@ func (a *App) DispatchAction(namespace any, actionName string, params []any) (bo
 			continue
 		}
 		results, err := appCallMethodWithParams(method, params)
-		if err != nil {
-			if _, isSkip := errors.AsType[*txbinding.SkipAction](err); isSkip {
-				return false, nil
-			}
-			return false, err
+		if err == nil {
+			err = firstErrorResult(results)
 		}
-		if err := firstErrorResult(results); err != nil {
+		if err != nil {
 			if _, isSkip := errors.AsType[*txbinding.SkipAction](err); isSkip {
 				return false, nil
 			}
@@ -6289,33 +6262,26 @@ func (a *App) BrokerEvent(eventName string, event any, defaultNamespace any) boo
 		_, _ = a.RunAction(typed, defaultNamespace)
 		return true
 	case txbinding.ActionTuple:
-		if len(typed) != 2 {
-			return false
-		}
-		actionName := fmt.Sprint(typed[0])
-		actionParams := appAnySlice(typed[1])
-		parsed, err := txbinding.ParseAction(actionName)
-		if err != nil {
-			return false
-		}
-		parsed.Arguments = actionParams
-		_, _ = a.RunAction(parsed, defaultNamespace)
-		return true
+		return a.runBrokerActionTuple(typed, defaultNamespace)
 	case []any:
-		if len(typed) != 2 {
-			return false
-		}
-		actionName := fmt.Sprint(typed[0])
-		actionParams := appAnySlice(typed[1])
-		parsed, err := txbinding.ParseAction(actionName)
-		if err != nil {
-			return false
-		}
-		parsed.Arguments = actionParams
-		_, _ = a.RunAction(parsed, defaultNamespace)
-		return true
+		return a.runBrokerActionTuple(typed, defaultNamespace)
 	}
 	return false
+}
+
+func (a *App) runBrokerActionTuple(tuple []any, defaultNamespace any) bool {
+	if len(tuple) != 2 {
+		return false
+	}
+	actionName := fmt.Sprint(tuple[0])
+	actionParams := appAnySlice(tuple[1])
+	parsed, err := txbinding.ParseAction(actionName)
+	if err != nil {
+		return false
+	}
+	parsed.Arguments = actionParams
+	_, _ = a.RunAction(parsed, defaultNamespace)
+	return true
 }
 
 func appEventStyle(event any) (richstyle.Style, bool) {
@@ -6794,10 +6760,10 @@ func (a *App) ActionFocusNext() {
 	if screen := a.Screen(); screen != nil {
 		if base := appScreenBase(screen); base != nil {
 			base.FocusNext()
-		} else {
-			if s := screenOf(screen); s != nil {
-				s.FocusNext()
-			}
+			return
+		}
+		if s := screenOf(screen); s != nil {
+			s.FocusNext()
 		}
 	}
 }
@@ -6808,10 +6774,10 @@ func (a *App) ActionFocusPrevious() {
 	if screen := a.Screen(); screen != nil {
 		if base := appScreenBase(screen); base != nil {
 			base.FocusPrevious()
-		} else {
-			if s := screenOf(screen); s != nil {
-				s.FocusPrevious()
-			}
+			return
+		}
+		if s := screenOf(screen); s != nil {
+			s.FocusPrevious()
 		}
 	}
 }
@@ -7060,7 +7026,7 @@ func (a *App) RefreshNotifications() {
 	}
 	notifications := a.Notifications()
 	a.CallLater(func() {
-		if w := widgetOf(toastRack); w != nil {
+		if widgetOf(toastRack) != nil {
 			if hook, ok := domOverride[interface{ Update([]any) }](toastRack); ok {
 				hook.Update(notifications)
 				return
@@ -7068,7 +7034,6 @@ func (a *App) RefreshNotifications() {
 			if hook, ok := domOverride[interface{ Show([]any) }](toastRack); ok {
 				hook.Show(notifications)
 			}
-			_ = w
 		}
 	})
 }
@@ -7312,16 +7277,7 @@ func (a *App) DeliverText(pathOrFile any, options ...DeliverOption) (string, err
 	if config.encoding != nil && *config.encoding != "" {
 		encoding = *config.encoding
 	}
-	mimeType := ""
-	if config.mimeType != nil {
-		mimeType = *config.mimeType
-	}
-	if mimeType == "" && fileName != nil {
-		mimeType = appGuessMimeType(*fileName)
-	}
-	if mimeType == "" {
-		mimeType = "text/plain"
-	}
+	mimeType := appDeliveryMimeType(config, fileName, "text/plain")
 	return a.deliverBinaryInternal(binary, config, fileName, encoding, mimeType)
 }
 
@@ -7332,6 +7288,12 @@ func (a *App) DeliverBinary(pathOrFile any, options ...DeliverOption) (string, e
 	if err != nil {
 		return "", err
 	}
+	mimeType := appDeliveryMimeType(config, fileName, "application/octet-stream")
+	return a.deliverBinaryInternal(binary, config, fileName, "", mimeType)
+}
+
+// appDeliveryMimeType resolves the MIME type for a delivered file.
+func appDeliveryMimeType(config deliverOptions, fileName *string, fallback string) string {
 	mimeType := ""
 	if config.mimeType != nil {
 		mimeType = *config.mimeType
@@ -7340,9 +7302,9 @@ func (a *App) DeliverBinary(pathOrFile any, options ...DeliverOption) (string, e
 		mimeType = appGuessMimeType(*fileName)
 	}
 	if mimeType == "" {
-		mimeType = "application/octet-stream"
+		mimeType = fallback
 	}
-	return a.deliverBinaryInternal(binary, config, fileName, "", mimeType)
+	return mimeType
 }
 
 func (a *App) deliverBinaryInternal(binary io.Reader, config deliverOptions, fileName *string, encoding string, mimeType string) (string, error) {
@@ -7549,6 +7511,14 @@ func appDerefString(value *string) string {
 	return *value
 }
 
+// appScreenshotFilename returns filename, or a generated screenshot name.
+func appScreenshotFilename(a *App, filename *string, timeFormat *string) string {
+	if filename != nil && *filename != "" {
+		return *filename
+	}
+	return txpycompat.GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
+}
+
 // SaveScreenshot saves an SVG screenshot of the current screen (Python's
 // save_screenshot). filename, path and timeFormat may be nil.
 func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string) (string, error) {
@@ -7556,12 +7526,7 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 	if path != nil && *path != "" {
 		directory = *path
 	}
-	var svgFilename string
-	if filename != nil && *filename != "" {
-		svgFilename = *filename
-	} else {
-		svgFilename = txpycompat.GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
-	}
+	svgFilename := appScreenshotFilename(a, filename, timeFormat)
 	svgPath := appExpandUser(filepath.Join(directory, svgFilename))
 	svg := a.ExportScreenshot("", false)
 	if err := os.WriteFile(svgPath, []byte(svg), 0o600); err != nil {
@@ -7573,12 +7538,7 @@ func (a *App) SaveScreenshot(filename *string, path *string, timeFormat *string)
 // DeliverScreenshot delivers a screenshot of the app (Python's
 // deliver_screenshot).
 func (a *App) DeliverScreenshot(filename *string, path *string, timeFormat *string) (string, error) {
-	var svgFilename string
-	if filename != nil && *filename != "" {
-		svgFilename = *filename
-	} else {
-		svgFilename = txpycompat.GenerateDatetimeFilename(a.Title(), ".svg", appDerefString(timeFormat))
-	}
+	svgFilename := appScreenshotFilename(a, filename, timeFormat)
 	svg := a.ExportScreenshot("", false)
 	options := []DeliverOption{
 		WithDeliverSaveFilename(svgFilename),
@@ -8048,9 +8008,7 @@ func (a *App) runStartupSequence() error {
 		}
 	}
 
-	if host, ok := any(a).(txreactive.ReactiveHost); ok {
-		txreactive.InitializeReactives(host)
-	}
+	txreactive.InitializeReactives(a)
 	if defaultScreen != nil && a.Screen() != defaultScreen && a.stylesheet != nil {
 		_ = a.stylesheet.Apply(defaultScreen)
 	}
@@ -8331,10 +8289,10 @@ func (a *App) appPruneRefreshParent(parentNode any) {
 	}
 	if wd := appWidgetBase(parentNode); wd != nil {
 		wd.Refresh(WithDOMRefreshLayout(true))
-	} else {
-		if w := widgetOf(parentNode); w != nil {
-			w.Refresh(WithDOMRefreshLayout(true))
-		}
+		return
+	}
+	if w := widgetOf(parentNode); w != nil {
+		w.Refresh(WithDOMRefreshLayout(true))
 	}
 }
 

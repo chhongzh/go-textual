@@ -164,8 +164,8 @@ func (w *Widget) GetDefaultCSS() []DefaultCSSRule {
 	rules := make([]DefaultCSSRule, 0, len(chain))
 	for tieBreaker, node := range chain {
 		css, ok := domTypeDefaultCSS(node)
-		if (!ok || css == "") && widgetClassRegistryHasDefaultCSS(node.typ) {
-			if config, found := widgetLookupClassConfig(node.typ); found && config.DefaultCSS != nil {
+		if !ok || css == "" {
+			if config, found := widgetLookupClassConfig(node.typ); found && config.DefaultCSS != nil && *config.DefaultCSS != "" {
 				css, ok = *config.DefaultCSS, true
 			}
 		}
@@ -367,10 +367,6 @@ var (
 	widgetClassRegistry   = map[reflect.Type]WidgetClassConfig{}
 )
 
-// RegisterWidgetClass registers class-level configuration for a widget type.
-//
-// prototype may be a pointer to (or value of) a struct embedding Widget, or a
-// reflect.Type. Registering a type replaces any previous configuration.
 type widgetProviderConfig struct {
 	config WidgetClassConfig
 	ok     bool
@@ -378,6 +374,10 @@ type widgetProviderConfig struct {
 
 var widgetProviderConfigCache sync.Map // reflect.Type -> widgetProviderConfig
 
+// RegisterWidgetClass registers class-level configuration for a widget type.
+//
+// prototype may be a pointer to (or value of) a struct embedding Widget, or a
+// reflect.Type. Registering a type replaces any previous configuration.
 func RegisterWidgetClass(prototype any, config WidgetClassConfig) {
 	var nodeType reflect.Type
 	switch value := prototype.(type) {
@@ -781,8 +781,6 @@ type widgetVisualStyleKey struct {
 	componentClasses string
 	partial          bool
 }
-
-// widgetInitOnce guards repeated initialisation of the same embedded Widget.
 
 // WidgetBase returns the embedded *Widget. It is promoted to every widget type
 // and lets helpers recover the Widget from an outer value.
@@ -1422,9 +1420,7 @@ func widgetOf(value any) *Widget {
 		return w.WidgetBase()
 	}
 	if d := domNodeOf(value); d != nil {
-		if w, ok := domOuterOf(d).(interface{ WidgetBase() *Widget }); ok {
-			return w.WidgetBase()
-		}
+		return widgetOfNode(d)
 	}
 	return nil
 }
@@ -1498,20 +1494,10 @@ func (w *Widget) widgetCallLater(callback func()) {
 }
 
 // widgetApp returns the app host as an interface value (nil when absent).
-func (w *Widget) widgetApp() any {
-	if app := w.App(); app != nil {
-		return app
-	}
-	return nil
-}
+func (w *Widget) widgetApp() any { return w.App() }
 
 // widgetScreen returns the screen as an interface value (nil when absent).
-func (w *Widget) widgetScreen() any {
-	if screen := w.Screen(); screen != nil {
-		return screen
-	}
-	return nil
-}
+func (w *Widget) widgetScreen() any { return w.Screen() }
 
 // CallLater schedules a callback to run after all messages currently queued in
 // this widget have been processed (Python's MessagePump.call_later). It
@@ -2056,11 +2042,7 @@ func (w *Widget) Cover(widget any) {
 			dn.StartMessages()
 		}
 		if app := w.App(); app != nil {
-			if wd := widgetOf(widget); wd != nil {
-				wd.callPostRegister(app)
-			} else {
-				dn.PostRegister(app)
-			}
+			w.coverWidget.callPostRegister(app)
 			if sheet := widgetAppStylesheet(app); sheet != nil {
 				_ = sheet.Apply(widget)
 			}
@@ -2202,7 +2184,7 @@ func (w *Widget) HasFocusWithin() bool {
 	return false
 }
 
-// widgetPseudoScan returns the parent's node list update counter and displayed
+// widgetPseudoParent returns the parent's node list update counter and displayed
 // children, or (0, nil, false) when there is no parent.
 func (w *Widget) widgetPseudoParent() (parent *DOMNode, updates int, displayed []any, displayedReverse []any, ok bool) {
 	parent = w.ParentDOMNode()
@@ -3148,14 +3130,8 @@ func (w *Widget) PostRegister(app any) {
 			)
 		}
 	}
-	debugMode := Debug
-	if a := appOf(app); a != nil {
-		debugMode = a.Debug()
-	}
-	if debugMode {
-		if a := appOf(app); a != nil {
-			a.CallNext(func() { w.PreflightChecks() })
-		}
+	if a := appOf(app); a != nil && a.Debug() {
+		a.CallNext(func() { w.PreflightChecks() })
 	}
 }
 
@@ -3302,10 +3278,10 @@ func (w *Widget) GetContentWidth(container txgeom.Size, viewport txgeom.Size) in
 	visual := w.RenderVisual()
 	width := visual.GetOptimalWidth(w.Styles().GetRenderRules(), container.Width)
 	if w.Expand() {
-		width = widgetMaxInt(container.Width, width)
+		width = max(container.Width, width)
 	}
 	if w.Shrink() {
-		width = widgetMinInt(width, container.Width)
+		width = min(width, container.Width)
 	}
 	w.cacheMu.Lock()
 	w.contentWidthCache = widgetContentSizeCache{valid: true, key: cacheKey, value: width}
@@ -3358,20 +3334,6 @@ func (w *Widget) callGetContentHeight(container txgeom.Size, viewport txgeom.Siz
 		return hook.GetContentHeight(container, viewport, width)
 	}
 	return w.GetContentHeight(container, viewport, width)
-}
-
-func widgetMaxInt(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
-}
-
-func widgetMinInt(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }
 
 // HasRelativeChildrenWidth reports whether any children (or progeny) have a
@@ -3457,12 +3419,12 @@ func (w *Widget) callHasRelativeChildrenHeight() bool {
 
 // MaxScrollX is the maximum value of scroll_x (Python's max_scroll_x).
 func (w *Widget) MaxScrollX() int {
-	return widgetMaxInt(0, w.VirtualSize().Width-(w.containerSize.Width-w.ScrollbarSizeVertical()))
+	return max(0, w.VirtualSize().Width-(w.containerSize.Width-w.ScrollbarSizeVertical()))
 }
 
 // MaxScrollY is the maximum value of scroll_y (Python's max_scroll_y).
 func (w *Widget) MaxScrollY() int {
-	return widgetMaxInt(0, w.VirtualSize().Height-(w.containerSize.Height-w.ScrollbarSizeHorizontal()))
+	return max(0, w.VirtualSize().Height-(w.containerSize.Height-w.ScrollbarSizeHorizontal()))
 }
 
 // IsVerticalScrollEnd reports whether the vertical scroll position is at the
@@ -3561,7 +3523,7 @@ func (w *Widget) HorizontalScrollbar() any {
 	return scrollbar
 }
 
-// setScrollbarDisplay sets the display property of a scrollbar widget.
+// widgetSetDisplay sets the display property of a scrollbar widget.
 func widgetSetDisplay(widget any, display bool) {
 	if widget == nil {
 		return
@@ -6029,10 +5991,6 @@ func (w *Widget) CheckMessageEnabled(message any) bool {
 		return false
 	}
 	switch message.(type) {
-	case *MouseScrollDown, *MouseScrollUp, *MouseScrollRight, *MouseScrollLeft:
-		return true
-	}
-	switch message.(type) {
 	case *MouseEvent, *MouseMove, *MouseDown, *MouseUp, *Click, *Enter, *Leave:
 		return !w.SelfOrAncestorsDisabled()
 	}
@@ -6123,8 +6081,6 @@ func (w *Widget) KeyHandler(keyName string) (txbinding.KeyHandler, bool) {
 			if method.Type().NumIn() > 0 {
 				arg := reflect.ValueOf(event)
 				if arg.IsValid() && arg.Type().AssignableTo(method.Type().In(0)) {
-					args = []reflect.Value{arg}
-				} else if method.Type().In(0).Kind() == reflect.Interface && arg.IsValid() && arg.Type().Implements(method.Type().In(0)) {
 					args = []reflect.Value{arg}
 				}
 			}

@@ -185,9 +185,7 @@ func (b *ProgressBarBar) initProgressBarBar(owner any, options ...any) {
 
 	b.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	b.percentageReactive.PrivateValidate(b.validatePercentageValue)
-	_ = b.percentageReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
-		b.dispatchWatchPercentage(oldValue, value)
-	})
+	_ = b.percentageReactive.PrivateWatch(b.dispatchWatchPercentage)
 	b.gradientReactive = txreactive.NewReactive[*txcolor.Gradient](nil)
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = b.percentageReactive.Bind(host, "percentage")
@@ -398,15 +396,20 @@ func NewPercentageStatus(options ...any) *PercentageStatus {
 	return status
 }
 
-// initPercentageStatus initialises a PercentageStatus (or a type embedding it).
-func (s *PercentageStatus) initPercentageStatus(owner any, options ...any) {
+// widgetOptionsFrom collects the non-nil WidgetOption values from options.
+func widgetOptionsFrom(options []any) []WidgetOption {
 	widgetOptions := make([]WidgetOption, 0, len(options))
 	for _, option := range options {
 		if value, ok := option.(WidgetOption); ok && value != nil {
 			widgetOptions = append(widgetOptions, value)
 		}
 	}
-	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptions)
+	return widgetOptions
+}
+
+// initPercentageStatus initialises a PercentageStatus (or a type embedding it).
+func (s *PercentageStatus) initPercentageStatus(owner any, options ...any) {
+	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptionsFrom(options))
 	s.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	s.percentageReactive.PrivateValidate(s.ValidatePercentage)
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
@@ -505,13 +508,7 @@ func NewETAStatus(options ...any) *ETAStatus {
 
 // initETAStatus initialises an ETAStatus (or a type embedding it).
 func (s *ETAStatus) initETAStatus(owner any, options ...any) {
-	widgetOptions := make([]WidgetOption, 0, len(options))
-	for _, option := range options {
-		if value, ok := option.(WidgetOption); ok && value != nil {
-			widgetOptions = append(widgetOptions, value)
-		}
-	}
-	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptions)
+	initStaticWidget(owner, &s.Static, "", staticConfig{}, widgetOptionsFrom(options))
 	s.etaReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = s.etaReactive.Bind(host, "eta")
@@ -555,7 +552,8 @@ func (s *ETAStatus) Render() any {
 	hours, minutes := minutes/60, minutes%60
 	if hours > 999999 {
 		return "+999999h"
-	} else if hours > 99 {
+	}
+	if hours > 99 {
 		return fmt.Sprintf("%dh", hours)
 	}
 	return fmt.Sprintf("%02d:%02d:%02d", hours, minutes, seconds)
@@ -757,23 +755,18 @@ func (p *ProgressBar) initProgressBar(owner any, options ...any) {
 	// Python: self._clock = clock or Clock() (the ProgressBar uses the
 	// supplied clock directly; Bar clones it in its own constructor).
 	switch clock := config.clock.(type) {
-	case nil:
-		p.clock = NewClock()
 	case *Clock:
-		if clock == nil {
-			p.clock = NewClock()
-		} else {
+		if clock != nil {
 			p.clock = clock
 		}
 	case *MockClock:
-		if clock == nil {
-			p.clock = NewClock()
-		} else {
+		if clock != nil {
 			p.clock = clock
 		}
 	case progressClock:
 		p.clock = clock
-	default:
+	}
+	if p.clock == nil {
 		p.clock = NewClock()
 	}
 	p.eta = NewETA()
@@ -783,19 +776,13 @@ func (p *ProgressBar) initProgressBar(owner any, options ...any) {
 	}
 
 	p.progressReactive = txreactive.NewReactive(0.0, txreactive.WithReactiveInit(true))
-	_ = p.progressReactive.PrivateWatch(func(oldValue, value float64) {
-		p.dispatchWatchProgress(oldValue, value)
-	})
+	_ = p.progressReactive.PrivateWatch(p.dispatchWatchProgress)
 	p.totalReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	p.totalReactive.PrivateValidate(p.dispatchValidateTotal)
-	_ = p.totalReactive.PrivateWatch(func(oldValue, value widgetOptFloat) {
-		p.dispatchWatchTotal(oldValue, value)
-	})
+	_ = p.totalReactive.PrivateWatch(p.dispatchWatchTotal)
 	p.percentageReactive = txreactive.NewReactive(widgetOptFloat{}, txreactive.WithReactiveInit(true))
 	p.displayEtaReactive = txreactive.NewReactive(widgetOptInt{}, txreactive.WithReactiveInit(true))
-	_ = p.displayEtaReactive.PrivateWatch(func(_ widgetOptInt) {
-		p.syncEtaChild()
-	})
+	_ = p.displayEtaReactive.PrivateWatch(p.syncEtaChild)
 	p.gradientReactive = txreactive.NewReactive[*txcolor.Gradient](nil, txreactive.WithReactiveInit(true))
 	_ = p.gradientReactive.PrivateWatch(func(gradient *txcolor.Gradient) {
 		p.syncGradientChild()

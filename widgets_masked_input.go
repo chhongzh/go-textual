@@ -61,50 +61,35 @@ var maskedTemplateCharacters = map[rune]maskedTemplateCharSpec{
 // Python string slicing helpers (rune indexes)
 // ---------------------------------------------------------------------------
 
-// maskedRunesPrefix returns s[:index] with Python slice semantics.
-func maskedRunesPrefix(runes []rune, index int) string {
-	length := len(runes)
+// maskedNormalizeIndex clamps index into [0, length] with Python slice
+// semantics: negative indexes count from the end.
+func maskedNormalizeIndex(index, length int) int {
 	if index < 0 {
 		index += length
 		if index < 0 {
-			index = 0
+			return 0
 		}
 	} else if index > length {
-		index = length
+		return length
 	}
-	return string(runes[:index])
+	return index
+}
+
+// maskedRunesPrefix returns s[:index] with Python slice semantics.
+func maskedRunesPrefix(runes []rune, index int) string {
+	return string(runes[:maskedNormalizeIndex(index, len(runes))])
 }
 
 // maskedRunesSuffix returns s[index:] with Python slice semantics.
 func maskedRunesSuffix(runes []rune, index int) string {
-	length := len(runes)
-	if index < 0 {
-		index += length
-		if index < 0 {
-			index = 0
-		}
-	} else if index > length {
-		index = length
-	}
-	return string(runes[index:])
+	return string(runes[maskedNormalizeIndex(index, len(runes)):])
 }
 
 // maskedRunesSlice returns s[start:stop] with Python slice semantics.
 func maskedRunesSlice(runes []rune, start, stop int) string {
 	length := len(runes)
-	normalize := func(value int) int {
-		if value < 0 {
-			value += length
-			if value < 0 {
-				value = 0
-			}
-		} else if value > length {
-			value = length
-		}
-		return value
-	}
-	start = normalize(start)
-	stop = normalize(stop)
+	start = maskedNormalizeIndex(start, length)
+	stop = maskedNormalizeIndex(stop, length)
 	if stop <= start {
 		return ""
 	}
@@ -143,7 +128,7 @@ func newMaskedTemplate(input *MaskedInput, templateStr string) (*maskedTemplate,
 	}
 
 	escaped := false
-	flags := maskedCharFlags(0)
+	var flags maskedCharFlags
 	chars := []rune(templateStr)
 
 	for len(chars) > 0 {
@@ -233,10 +218,7 @@ func (t *maskedTemplate) Validate(value string) txvalidation.ValidationResult {
 // when allowSpace is true (Python's _Template.check).
 func (t *maskedTemplate) Check(value string, allowSpace bool) bool {
 	runes := []rune(value)
-	count := len(runes)
-	if len(t.definitions) < count {
-		count = len(t.definitions)
-	}
+	count := min(len(runes), len(t.definitions))
 	for index := 0; index < count; index++ {
 		definition := t.definitions[index]
 		if definition.flags&maskedFlagRequired == 0 {
@@ -347,10 +329,7 @@ func (t *maskedTemplate) allSeparatorsBefore(cursor int) bool {
 		// never negative.
 		return true
 	}
-	count := cursor
-	if count > len(t.definitions) {
-		count = len(t.definitions)
-	}
+	count := min(cursor, len(t.definitions))
 	for index := 0; index < count; index++ {
 		if t.definitions[index].flags&maskedFlagSeparator == 0 {
 			return false
@@ -445,6 +424,16 @@ func (t *maskedTemplate) PrevSeparatorPosition(position *int) *int {
 	return nil
 }
 
+// previousSeparatorBefore returns the previous separator position before
+// cursor, stepping back an extra separator when cursor-1 is itself a separator.
+func (t *maskedTemplate) previousSeparatorBefore(cursor int) *int {
+	previous := cursor - 1
+	if t.AtSeparator(&previous) {
+		return t.PrevSeparatorPosition(&previous)
+	}
+	return t.PrevSeparatorPosition(nil)
+}
+
 // NextSeparatorPosition returns the position of the next separator after
 // position, or nil (Python's _Template.next_separator_position).
 func (t *maskedTemplate) NextSeparatorPosition(position *int) *int {
@@ -476,10 +465,7 @@ func (t *maskedTemplate) NextSeparator(position *int) *string {
 // (Python's _Template.display).
 func (t *maskedTemplate) Display(value string) string {
 	runes := []rune(value)
-	count := len(runes)
-	if len(t.definitions) < count {
-		count = len(t.definitions)
-	}
+	count := min(len(runes), len(t.definitions))
 	var builder strings.Builder
 	for index := 0; index < count; index++ {
 		char := runes[index]
@@ -774,16 +760,11 @@ func (m *MaskedInput) TemplateReactive() *txreactive.Reactive[string] { return m
 // WatchTemplate re-creates the template parser and, when mounted, revalidates
 // the value (Python's _watch_template).
 func (m *MaskedInput) WatchTemplate(template string) {
-	if template == "" {
-		m.templateParser = nil
-	} else {
-		parser, err := newMaskedTemplate(m, template)
-		if err != nil {
-			m.templateParser = nil
-		} else {
-			m.templateParser = parser
-		}
+	var parser *maskedTemplate
+	if template != "" {
+		parser, _ = newMaskedTemplate(m, template)
 	}
+	m.templateParser = parser
 	if m.IsMounted() {
 		if override, ok := domOverride[interface{ WatchValue(string) }](m.outerSelf()); ok {
 			override.WatchValue(m.Value())
@@ -828,10 +809,7 @@ func (m *MaskedInput) ValidateValue(value string) (string, error) {
 	}
 	runes := []rune(value)
 	limit := utf8.RuneCountInString(m.templateParser.Mask())
-	if len(runes) > limit {
-		runes = runes[:limit]
-	}
-	return string(runes), nil
+	return string(runes[:min(len(runes), limit)]), nil
 }
 
 // Validate runs Input's validators plus the template validator (Python's
@@ -893,10 +871,7 @@ func (m *MaskedInput) RenderLine(y int) *txrender.Strip {
 	}
 	if m.templateParser != nil {
 		valueRunes := []rune(value)
-		count := len(valueRunes)
-		if len(m.templateParser.definitions) < count {
-			count = len(m.templateParser.definitions)
-		}
+		count := min(len(valueRunes), len(m.templateParser.definitions))
 		for index := 0; index < count; index++ {
 			if valueRunes[index] == ' ' {
 				result.Stylize(style, index, index+1)
@@ -1000,13 +975,7 @@ func (m *MaskedInput) ActionCursorLeftWord(_ ...bool) {
 		return
 	}
 	cursor := m.CursorPosition()
-	var position *int
-	previous := cursor - 1
-	if m.templateParser.AtSeparator(&previous) {
-		position = m.templateParser.PrevSeparatorPosition(&previous)
-	} else {
-		position = m.templateParser.PrevSeparatorPosition(nil)
-	}
+	position := m.templateParser.previousSeparatorBefore(cursor)
 	target := 0
 	if position != nil && *position != 0 {
 		target = *position + 1
@@ -1085,13 +1054,7 @@ func (m *MaskedInput) ActionDeleteLeftWord() {
 	if cursor <= 0 {
 		return
 	}
-	var previousPosition *int
-	previous := cursor - 1
-	if m.templateParser.AtSeparator(&previous) {
-		previousPosition = m.templateParser.PrevSeparatorPosition(&previous)
-	} else {
-		previousPosition = m.templateParser.PrevSeparatorPosition(nil)
-	}
+	previousPosition := m.templateParser.previousSeparatorBefore(cursor)
 	position := 0
 	if previousPosition != nil && *previousPosition != 0 {
 		position = *previousPosition + 1

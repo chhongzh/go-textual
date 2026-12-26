@@ -132,11 +132,7 @@ func NewANSIColor(index int) Color {
 // colors resolve to white or black to provide maximum contrast. The optional
 // alphaPercentage defaults to 100.0.
 func Automatic(alphaPercentage ...float64) Color {
-	percentage := 100.0
-	if len(alphaPercentage) > 0 {
-		percentage = alphaPercentage[0]
-	}
-	return Color{A: percentage / 100.0, Auto: true}
+	return Color{A: colorOptional(alphaPercentage, 100.0) / 100.0, Auto: true}
 }
 
 // FromHSL creates a color from HSL components (each in the range 0 to 1).
@@ -307,10 +303,7 @@ func (c Color) Blend(destination Color, factor float64, alpha ...float64) Color 
 	if factor >= 1 {
 		return destination
 	}
-	newAlpha := c.A + (destination.A-c.A)*factor
-	if len(alpha) > 0 {
-		newAlpha = alpha[0]
-	}
+	newAlpha := colorOptional(alpha, c.A+(destination.A-c.A)*factor)
 	return Color{
 		R: int(float64(c.R) + float64(destination.R-c.R)*factor),
 		G: int(float64(c.G) + float64(destination.G-c.G)*factor),
@@ -353,13 +346,8 @@ func (c Color) Parse(colorText string) (Color, error) {
 // omitted the alpha of this color is copied.
 func (c Color) Darken(amount float64, alpha ...float64) Color {
 	lab := RGBToLab(c)
-	l, a, b := lab.L, lab.A, lab.B
-	l -= amount * 100
-	newAlpha := c.A
-	if len(alpha) > 0 {
-		newAlpha = alpha[0]
-	}
-	return LabToRGB(Lab{L: l, A: a, B: b}, newAlpha).Clamped()
+	lab.L -= amount * 100
+	return LabToRGB(lab, colorOptional(alpha, c.A)).Clamped()
 }
 
 // Lighten lightens the color by a given amount (0-1 increases luminance).
@@ -372,10 +360,7 @@ func (c Color) Lighten(amount float64, alpha ...float64) Color {
 // GetContrastText returns a light or dark color that best contrasts this
 // color, for use with text. The optional alpha defaults to 0.95.
 func (c Color) GetContrastText(alpha ...float64) Color {
-	a := 0.95
-	if len(alpha) > 0 {
-		a = alpha[0]
-	}
+	a := colorOptional(alpha, 0.95)
 	if c.Brightness() < 0.5 {
 		return White.WithAlpha(a)
 	}
@@ -683,13 +668,11 @@ func ParseColor(colorText string) (Color, error) {
 	}
 	if strings.HasPrefix(colorText, "ansi_") {
 		name := colorText[len("ansi_"):]
-		for index, ansiName := range colorANSIColorNames {
-			if ansiName == name {
-				if entry, ok := colorNameMap[colorText]; ok {
-					color := colorFromNameEntry(entry)
-					color.ANSI = ANSIIndex{Set: true, Index: index}
-					return color, nil
-				}
+		if index := slices.Index(colorANSIColorNames[:], name); index >= 0 {
+			if entry, ok := colorNameMap[colorText]; ok {
+				color := colorFromNameEntry(entry)
+				color.ANSI = ANSIIndex{Set: true, Index: index}
+				return color, nil
 			}
 		}
 	}
@@ -917,11 +900,7 @@ func LabToRGB(lab Lab, alpha ...float64) Color {
 		b = 12.92 * b
 	}
 
-	alphaValue := 1.0
-	if len(alpha) > 0 {
-		alphaValue = alpha[0]
-	}
-	return Color{R: int(r * 255), G: int(g * 255), B: int(b * 255), A: alphaValue}
+	return Color{R: int(r * 255), G: int(g * 255), B: int(b * 255), A: colorOptional(alpha, 1.0)}
 }
 
 // ---------------------------------------------------------------------------
@@ -992,8 +971,7 @@ func NewGradient(stops []GradientStop, opts ...GradientOption) (*Gradient, error
 	for _, opt := range opts {
 		opt(&config)
 	}
-	sorted := make([]GradientStop, len(stops))
-	copy(sorted, stops)
+	sorted := slices.Clone(stops)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Position < sorted[j].Position })
 	if len(stops) < 2 {
 		return nil, ErrGradientTooFewStops
@@ -1064,9 +1042,7 @@ func (g *Gradient) Colors() []Color {
 		}
 		g.colors = colors
 	}
-	result := make([]Color, len(g.colors))
-	copy(result, g.colors)
-	return result
+	return slices.Clone(g.colors)
 }
 
 // GetColor gets a color from the gradient at a position between 0 and 1.
@@ -1160,14 +1136,12 @@ func RichColorFromANSI(number int) *RichColor {
 	if number < 16 {
 		colorType = RichColorTypeStandard
 	}
-	n := number
-	return &RichColor{Name: fmt.Sprintf("color(%d)", number), Type: colorType, Number: &n}
+	return &RichColor{Name: fmt.Sprintf("color(%d)", number), Type: colorType, Number: &number}
 }
 
 // RichColorFromTriplet creates a truecolor Rich color from a triplet.
 func RichColorFromTriplet(triplet RichColorTriplet) *RichColor {
-	t := triplet
-	return &RichColor{Name: triplet.Hex(), Type: RichColorTypeTrueColor, Triplet: &t}
+	return &RichColor{Name: triplet.Hex(), Type: RichColorTypeTrueColor, Triplet: &triplet}
 }
 
 // RichColorFromRGB creates a truecolor Rich color from RGB components (0..255).
@@ -1497,6 +1471,15 @@ func colorHsvToRGB(h, s, v float64) (float64, float64, float64) {
 // ---------------------------------------------------------------------------
 // Numeric helpers with Python semantics
 // ---------------------------------------------------------------------------
+
+// colorOptional returns values[0] when present, otherwise fallback. It backs
+// the variadic optional-argument parameters in this file.
+func colorOptional(values []float64, fallback float64) float64 {
+	if len(values) > 0 {
+		return values[0]
+	}
+	return fallback
+}
 
 func colorClampInt(value, minimum, maximum int) int {
 	if minimum > maximum {
@@ -1831,10 +1814,7 @@ func colorGetCloseMatches(word string, possibilities []string, n int, cutoff flo
 		}
 		return result[i].value > result[j].value
 	})
-	limit := n
-	if len(result) < limit {
-		limit = len(result)
-	}
+	limit := min(n, len(result))
 	matches := make([]string, limit)
 	for i := 0; i < limit; i++ {
 		matches[i] = result[i].value

@@ -364,11 +364,11 @@ func (t *ToggleButton) Render() any {
 func (t *ToggleButton) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 	rules := t.Styles().GetRenderRules()
 	labelWidth := 0
-	if t.labelContent != nil && t.labelContent.Bool() {
-		labelWidth = 2
-	}
 	labelOptimal := 0
 	if t.labelContent != nil {
+		if t.labelContent.Bool() {
+			labelWidth = 2
+		}
 		labelOptimal = t.labelContent.GetOptimalWidth(rules, 0)
 	}
 	return t.Button().GetOptimalWidth(rules, 0) + labelWidth + labelOptimal

@@ -78,7 +78,7 @@ func (w *WriterThread) Fileno() int {
 // (Python's WriterThread.flush).
 func (w *WriterThread) Flush() {}
 
-// flushFile flushes file if it supports flushing.
+// FlushFile flushes file if it supports flushing.
 func (w *WriterThread) FlushFile() {
 	if w.File == nil {
 		return

@@ -16,7 +16,7 @@ import (
 //go:embed calculator.tcss
 var calculatorCSS string
 
-// calculatorNameMap maps button IDs on to the corresponding key name.
+// calculatorNameMap maps key names on to the corresponding button IDs.
 var calculatorNameMap = map[string]string{
 	"asterisk":        "multiply",
 	"slash":           "divide",
@@ -55,7 +55,7 @@ func NewCalculatorApp() *CalculatorApp {
 	if err := app.numbers.Bind(app, "numbers"); err != nil {
 		panic(err)
 	}
-	_ = app.numbers.Watch(func(value string) { app.watchNumbers(value) })
+	_ = app.numbers.Watch(app.watchNumbers)
 
 	app.value = txreactive.NewVar("")
 	if err := app.value.Bind(app, "value"); err != nil {
@@ -63,13 +63,13 @@ func NewCalculatorApp() *CalculatorApp {
 	}
 
 	app.showAC = txreactive.NewVar(true)
-	if err := app.showAC.Compute(func() bool { return app.computeShowAC() }); err != nil {
+	if err := app.showAC.Compute(app.computeShowAC); err != nil {
 		panic(err)
 	}
 	if err := app.showAC.Bind(app, "show_ac"); err != nil {
 		panic(err)
 	}
-	_ = app.showAC.Watch(func(showAC bool) { app.watchShowAC(showAC) })
+	_ = app.showAC.Watch(app.watchShowAC)
 
 	return app
 }
@@ -89,11 +89,11 @@ func (a *CalculatorApp) watchNumbers(value string) {
 // compute_show_ac).
 func (a *CalculatorApp) computeShowAC() bool {
 	value := ""
-	if a.value != nil && a.value.IsInitialized() {
+	if a.value.IsInitialized() {
 		value = a.value.Get()
 	}
 	numbers := ""
-	if a.numbers != nil && a.numbers.IsInitialized() {
+	if a.numbers.IsInitialized() {
 		numbers = a.numbers.Get()
 	}
 	return (value == "" || value == "0") && numbers == "0"
@@ -101,16 +101,15 @@ func (a *CalculatorApp) computeShowAC() bool {
 
 // watchShowAC toggles the AC and C buttons (Python: watch_show_ac).
 func (a *CalculatorApp) watchShowAC(showAC bool) {
-	if node, err := a.QueryOne("#c"); err == nil {
-		if setter, ok := node.(interface{ SetDisplay(bool) }); ok {
-			setter.SetDisplay(!showAC)
+	setDisplay := func(id string, display bool) {
+		if node, err := a.QueryOne("#" + id); err == nil {
+			if setter, ok := node.(interface{ SetDisplay(bool) }); ok {
+				setter.SetDisplay(display)
+			}
 		}
 	}
-	if node, err := a.QueryOne("#ac"); err == nil {
-		if setter, ok := node.(interface{ SetDisplay(bool) }); ok {
-			setter.SetDisplay(showAC)
-		}
-	}
+	setDisplay("c", !showAC)
+	setDisplay("ac", showAC)
 }
 
 // Compose adds the calculator's buttons (Python: compose).
@@ -229,6 +228,15 @@ func (a *CalculatorApp) setNumbersAndValue(value string) {
 	_ = a.value.Set(value)
 }
 
+// currentValue returns the current entry, treating an empty value as "0"
+// (Python: `self.value or "0"`).
+func (a *CalculatorApp) currentValue() string {
+	if value := a.value.Get(); value != "" {
+		return value
+	}
+	return "0"
+}
+
 // numberPressed handles a digit button (Python: number_pressed).
 func (a *CalculatorApp) numberPressed(number string) {
 	a.setNumbersAndValue(strings.TrimLeft(a.value.Get(), "0") + number)
@@ -236,21 +244,13 @@ func (a *CalculatorApp) numberPressed(number string) {
 
 // plusMinusPressed handles +/- (Python: plus_minus_pressed).
 func (a *CalculatorApp) plusMinusPressed() {
-	value := a.value.Get()
-	if value == "" {
-		value = "0"
-	}
-	result := mustParseDecimal(value).mul(decimalNeg1)
+	result := mustParseDecimal(a.currentValue()).mul(decimalNeg1)
 	a.setNumbersAndValue(result.String())
 }
 
 // percentPressed handles % (Python: percent_pressed).
 func (a *CalculatorApp) percentPressed() {
-	value := a.value.Get()
-	if value == "" {
-		value = "0"
-	}
-	result, err := mustParseDecimal(value).div(mustParseDecimal("100"))
+	result, err := mustParseDecimal(a.currentValue()).div(mustParseDecimal("100"))
 	if err != nil {
 		return
 	}
@@ -259,12 +259,9 @@ func (a *CalculatorApp) percentPressed() {
 
 // pointPressed handles . (Python: pressed_point).
 func (a *CalculatorApp) pointPressed() {
-	value := a.value.Get()
+	value := a.currentValue()
 	if strings.Contains(value, ".") {
 		return
-	}
-	if value == "" {
-		value = "0"
 	}
 	a.setNumbersAndValue(value + ".")
 }
@@ -311,11 +308,7 @@ func (a *CalculatorApp) doMath() {
 
 // pressedOp handles one of the arithmetic operations (Python: pressed_op).
 func (a *CalculatorApp) pressedOp(operator string) {
-	value := a.value.Get()
-	if value == "" {
-		value = "0"
-	}
-	a.right = mustParseDecimal(value)
+	a.right = mustParseDecimal(a.currentValue())
 	a.doMath()
 	a.operator = operator
 }

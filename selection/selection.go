@@ -47,9 +47,7 @@ func SelectionFromOffsets(offset1, offset2 txgeom.Offset) Selection {
 	if selectionOffsetLess(second, first) {
 		first, second = second, first
 	}
-	start := first
-	end := second
-	return Selection{Start: &start, End: &end}
+	return Selection{Start: &first, End: &second}
 }
 
 // SelectAll selects everything: a selection with no start or end
@@ -140,10 +138,7 @@ func (s Selection) Extract(text string) string {
 		return ""
 	}
 	var startLineIndex, startOffset int
-	if s.Start == nil {
-		startLineIndex = 0
-		startOffset = 0
-	} else {
+	if s.Start != nil {
 		startLineIndex, startOffset = s.Start.Y, s.Start.X
 	}
 	var endLine, endOffset int
@@ -165,23 +160,9 @@ func (s Selection) Extract(text string) string {
 	}
 
 	var selection []string
-	selStart := startLineIndex
-	if selStart < 0 {
-		selStart = 0
-	}
-	if selStart > len(lines) {
-		selStart = len(lines)
-	}
-	selEnd := endLine + 1
-	if selEnd < 0 {
-		selEnd = 0
-	}
-	if selEnd > len(lines) {
-		selEnd = len(lines)
-	}
-	if selEnd < selStart {
-		selEnd = selStart
-	}
+	selStart := min(max(startLineIndex, 0), len(lines))
+	selEnd := min(max(endLine+1, 0), len(lines))
+	selEnd = max(selEnd, selStart)
 	selectedLines := lines[selStart:selEnd]
 	if len(selectedLines) >= 2 {
 		firstLine := selectedLines[0]
@@ -342,30 +323,24 @@ func (s SelectState) ContentOffsets() (startOffset, endOffset txgeom.Offset, ok 
 // SelectContainer gets a widget that contains both ends of the select
 // (Python's SelectState.select_container).
 func (s SelectState) SelectContainer() any {
-	widgets := make([]any, 0, 2)
-	if s.Start.ContentWidget != nil {
-		widgets = append(widgets, s.Start.ContentWidget)
-	} else {
-		widgets = append(widgets, s.Start.Container)
+	widget1 := s.Start.ContentWidget
+	if widget1 == nil {
+		widget1 = s.Start.Container
 	}
-	if s.End != nil {
-		if s.End.ContentWidget != nil {
-			widgets = append(widgets, s.End.ContentWidget)
-		} else {
-			widgets = append(widgets, s.End.Container)
-		}
+	if s.End == nil {
+		return widget1
 	}
-	if len(widgets) == 2 {
-		widget1, widget2 := widgets[0], widgets[1]
-		if SelectionIsScreen(widget1) {
-			return widget1
-		}
-		if SelectionIsScreen(widget2) {
-			return widget2
-		}
-		return SelectionCommonAncestor(widget1, widget2)
+	widget2 := s.End.ContentWidget
+	if widget2 == nil {
+		widget2 = s.End.Container
 	}
-	return widgets[0]
+	if SelectionIsScreen(widget1) {
+		return widget1
+	}
+	if SelectionIsScreen(widget2) {
+		return widget2
+	}
+	return SelectionCommonAncestor(widget1, widget2)
 }
 
 // SelectionBounds gets a shape which overlays the area of selected text
@@ -611,9 +586,6 @@ func SelectionMethod(w any, name string) (reflect.Value, bool) {
 		return reflect.Value{}, false
 	}
 	rv := reflect.ValueOf(w)
-	if !rv.IsValid() {
-		return reflect.Value{}, false
-	}
 	if m := rv.MethodByName(name); m.IsValid() {
 		return m, true
 	}
@@ -741,9 +713,8 @@ func SelectionGetRegion(w any, name string) (txgeom.Region, bool) {
 	if !ok {
 		return txgeom.Region{}, false
 	}
-	if value.Type() == reflect.TypeOf(txgeom.Region{}) {
-		region, ok := value.Interface().(txgeom.Region)
-		return region, ok
+	if region, ok := value.Interface().(txgeom.Region); ok {
+		return region, true
 	}
 	return txgeom.Region{}, false
 }
@@ -758,9 +729,8 @@ func SelectionGetOffset(w any, name string) (txgeom.Offset, bool) {
 	if !ok {
 		return txgeom.Offset{}, false
 	}
-	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
-		offset, ok := value.Interface().(txgeom.Offset)
-		return offset, ok
+	if offset, ok := value.Interface().(txgeom.Offset); ok {
+		return offset, true
 	}
 	return txgeom.Offset{}, false
 }
@@ -813,11 +783,8 @@ func SelectionOrderKey(w any) (int, int) {
 			}
 		}
 	}
-	if value.Type() == reflect.TypeOf(txgeom.Offset{}) {
-		offset, ok := value.Interface().(txgeom.Offset)
-		if ok {
-			return offset.Y, offset.X
-		}
+	if offset, ok := value.Interface().(txgeom.Offset); ok {
+		return offset.Y, offset.X
 	}
 	return 0, 0
 }
@@ -917,7 +884,6 @@ func SelectionIsScreen(w any) bool {
 //
 //nolint:revive // exported name is part of the public API and re-exported by the root package.
 func SelectionCommonAncestor(widget1, widget2 any) any {
-	result := widget1
 	call := func(candidate any) (any, bool) {
 		method, ok := SelectionMethod(candidate, "GetCommonAncestor")
 		if !ok || method.Type().NumIn() != 1 {
@@ -958,5 +924,5 @@ func SelectionCommonAncestor(widget1, widget2 any) any {
 	if ancestor, ok := call(widget2); ok {
 		return ancestor
 	}
-	return result
+	return widget1
 }

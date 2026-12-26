@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -184,7 +185,7 @@ var TreeLines = map[string][4]string{
 // module-level TOGGLE_STYLE = Style.from_meta({"toggle": True})).
 var TreeToggleStyle = richstyle.StyleFromMeta(map[string]any{"toggle": true})
 
-// treesLines returns the guide character lines for name, falling back to the
+// treeGuideLines returns the guide character lines for name, falling back to the
 // default style.
 func treeGuideLines(name string) [4]string {
 	if lines, ok := TreeLines[name]; ok {
@@ -441,12 +442,7 @@ func (l treeLine) guideWidth(guideDepth int, showRoot bool) int {
 // treeLinePathContains reports whether node is in the line's path (identity
 // comparison, matching Python's `node in path`).
 func treeLinePathContains(path []*TreeNode, node *TreeNode) bool {
-	for _, candidate := range path {
-		if candidate == node {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(path, node)
 }
 
 // ---------------------------------------------------------------------------
@@ -512,7 +508,7 @@ func NewTreeNode(tree *Tree, parent *TreeNode, id NodeID, label any, data any, o
 	if tree == nil {
 		panic("TreeNode requires a Tree")
 	}
-	node := &TreeNode{
+	return &TreeNode{
 		tree:        tree,
 		parent:      parent,
 		id:          id,
@@ -526,7 +522,6 @@ func NewTreeNode(tree *Tree, parent *TreeNode, id NodeID, label any, data any, o
 		updates:     0,
 		line:        -1,
 	}
-	return node
 }
 
 // Tree returns the tree that this node is attached to (Python's
@@ -564,12 +559,7 @@ func (n *TreeNode) Siblings() []*TreeNode {
 // treeNodeIndex returns the index of node in children (identity comparison),
 // or -1 when it is not present.
 func treeNodeIndex(children []*TreeNode, node *TreeNode) int {
-	for index, child := range children {
-		if child == node {
-			return index
-		}
-	}
-	return -1
+	return slices.Index(children, node)
 }
 
 // Line returns the line number for this node, or -1 if it is not displayed
@@ -627,7 +617,7 @@ func (n *TreeNode) PreviousSibling() *TreeNode {
 		panic(fmt.Sprintf("ValueError: %v is not in list", n))
 	}
 	index--
-	if index < 0 || index >= len(siblings) {
+	if index < 0 {
 		return nil
 	}
 	return siblings[index]
@@ -988,9 +978,7 @@ func (n *TreeNode) AddLeaf(label any, data any, options ...TreeNodeOption) *Tree
 // TreeNode._remove_children).
 func (n *TreeNode) removeChildrenInternal() {
 	for index := len(n.children) - 1; index >= 0; index-- {
-		if index < len(n.children) {
-			n.children[index].removeInternal()
-		}
+		n.children[index].removeInternal()
 	}
 }
 
@@ -1062,26 +1050,17 @@ type TreeOption func(*treeConfig)
 
 // WithTreeName sets the widget name (Python's name= argument).
 func WithTreeName(name string) TreeOption {
-	return func(config *treeConfig) {
-		value := name
-		config.name = &value
-	}
+	return func(config *treeConfig) { config.name = &name }
 }
 
 // WithTreeID sets the widget ID (Python's id= argument).
 func WithTreeID(id string) TreeOption {
-	return func(config *treeConfig) {
-		value := id
-		config.id = &value
-	}
+	return func(config *treeConfig) { config.id = &id }
 }
 
 // WithTreeClasses sets the widget CSS classes (Python's classes= argument).
 func WithTreeClasses(classes string) TreeOption {
-	return func(config *treeConfig) {
-		value := classes
-		config.classes = &value
-	}
+	return func(config *treeConfig) { config.classes = &classes }
 }
 
 // WithTreeDisabled sets whether the tree is disabled (Python's disabled=
@@ -1150,9 +1129,6 @@ func NewTree(label any, data any, options ...any) *Tree {
 // Tree.__init__ hook for subclasses). The label defaults to empty and data to
 // nil.
 func (t *Tree) Init(owner any, options ...WidgetOption) {
-	if owner == nil {
-		owner = t
-	}
 	t.InitTree(owner, "", nil, widgetOptionsAny(options)...)
 }
 
@@ -1910,16 +1886,12 @@ func (t *Tree) build() {
 	guideDepth := t.GuideDepth()
 	showRoot := t.ShowRoot()
 
-	width := 0
-	if len(lines) > 0 {
-		for index, line := range lines {
-			lineWidth := t.callGetLabelWidth(line.node()) + line.guideWidth(guideDepth, showRoot)
-			if index == 0 || lineWidth > width {
-				width = lineWidth
-			}
+	width := t.Size().Width
+	for index, line := range lines {
+		lineWidth := t.callGetLabelWidth(line.node()) + line.guideWidth(guideDepth, showRoot)
+		if index == 0 || lineWidth > width {
+			width = lineWidth
 		}
-	} else {
-		width = t.Size().Width
 	}
 
 	_ = t.SetVirtualSize(txgeom.Size{Width: width, Height: len(lines)})

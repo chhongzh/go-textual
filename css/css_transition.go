@@ -35,7 +35,7 @@ func DefaultTransition() Transition {
 	return Transition{Duration: 1.0, Easing: "linear", Delay: 0.0}
 }
 
-// styleFormatOneDecimal formats a float with Python's `f"{value:.1f}"`
+// StyleFormatOneDecimal formats a float with Python's `f"{value:.1f}"`
 // semantics, including Python's spelling of non-finite values.
 func StyleFormatOneDecimal(value float64) string {
 	switch {

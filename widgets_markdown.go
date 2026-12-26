@@ -630,9 +630,6 @@ func mdSetextUnderline(s string) int {
 	for i < len(s) && s[i] == ch {
 		i++
 	}
-	if i == 0 {
-		return 0
-	}
 	for ; i < len(s); i++ {
 		if s[i] != ' ' && s[i] != '\t' {
 			return 0
@@ -723,7 +720,7 @@ func mdParseListMarker(line string) (mdListMarker, bool) {
 			i++
 		}
 		digits := i - start
-		if digits == 0 || digits > 9 || i >= len(line) || (line[i] != '.' && line[i] != ')') {
+		if digits > 9 || i >= len(line) || (line[i] != '.' && line[i] != ')') {
 			return m, false
 		}
 		m.ordered = true
@@ -755,14 +752,9 @@ scanWhitespace:
 			break scanWhitespace
 		}
 	}
-	spaces := col - markerCol
-	indentAfter := spaces
+	indentAfter := col - markerCol
 	if j >= len(line) || indentAfter == 0 || indentAfter > 4 {
-		if j >= len(line) || indentAfter == 0 {
-			indentAfter = 1
-		} else if indentAfter > 4 {
-			indentAfter = 1
-		}
+		indentAfter = 1
 	}
 	m.indent = indent
 	m.contentIndent = markerCol + indentAfter
@@ -831,9 +823,6 @@ func mdParseList(lines []mdLine, start, level int, st *mdParseState) ([]*Markdow
 			}
 		}
 		itemEndNum := mdLinesEndLine(lines, i)
-		if i == 0 {
-			itemEndNum = itemStartNum + 1
-		}
 		itemOpen := &MarkdownToken{
 			Type: "list_item_open", Tag: "li", Nesting: 1, Level: level + 1,
 			Markup: string(markerChar), Map: mdMapRange(itemStartNum, itemEndNum),
@@ -905,8 +894,8 @@ func mdLineStartsLazyTerminator(line string) bool {
 	if mdIsBlank(line) {
 		return false
 	}
-	indent, idx := mdLineIndent(line)
-	if indent >= 4 || idx >= len(line) {
+	indent, _ := mdLineIndent(line)
+	if indent >= 4 {
 		return false
 	}
 	if _, ok := mdParseListMarker(line); ok {
@@ -921,8 +910,8 @@ func mdLineTerminatesTable(line string) bool {
 	if mdIsBlank(line) {
 		return true
 	}
-	if indent >= 4 || idx >= len(line) {
-		return indent >= 4
+	if indent >= 4 {
+		return true
 	}
 	s := line[idx:]
 	if mdIsThematicBreak(s) || s[0] == '>' || mdIsATXHeadingLine(line) {
@@ -949,10 +938,9 @@ func mdParseHTMLBlock(lines []mdLine, start, level int) ([]*MarkdownToken, int, 
 	end := start + 1
 	switch kind {
 	case 1, 2, 3, 4, 5:
-		check := func(line string) bool { return mdHTMLBlockEnds(kind, line) }
-		if !check(lines[start].text) {
+		if !mdHTMLBlockEnds(kind, lines[start].text) {
 			for end < len(lines) {
-				if check(lines[end].text) {
+				if mdHTMLBlockEnds(kind, lines[end].text) {
 					end++
 					break
 				}
@@ -1021,7 +1009,7 @@ func mdHTMLBlockKind(line string, allowType7 bool) int {
 	if strings.HasPrefix(s, "<?") {
 		return 3
 	}
-	if len(s) >= 3 && s[0] == '<' && s[1] == '!' && mdIsASCIILetter(s[2]) {
+	if len(s) >= 3 && s[1] == '!' && mdIsASCIILetter(s[2]) {
 		return 4
 	}
 	if strings.HasPrefix(s, "<![CDATA[") {
@@ -1100,6 +1088,18 @@ func mdEscapedSplit(line string) []string {
 	return result
 }
 
+// mdTrimEmptyEdgeCells removes the empty leading and trailing cells produced by
+// outer pipes in a table row.
+func mdTrimEmptyEdgeCells(cells []string) []string {
+	if len(cells) > 0 && cells[0] == "" {
+		cells = cells[1:]
+	}
+	if len(cells) > 0 && cells[len(cells)-1] == "" {
+		cells = cells[:len(cells)-1]
+	}
+	return cells
+}
+
 var mdTableDelimiterCellRE = regexp.MustCompile(`^:?-+:?$`)
 
 // mdTableDelimiterAligns parses a table delimiter row, returning the
@@ -1168,13 +1168,7 @@ func mdTableHeaderCells(headerLine, delimiterLine string) ([]string, []string, b
 	if !strings.Contains(header, "|") {
 		return nil, nil, false
 	}
-	columns := mdEscapedSplit(header)
-	if len(columns) > 0 && columns[0] == "" {
-		columns = columns[1:]
-	}
-	if len(columns) > 0 && columns[len(columns)-1] == "" {
-		columns = columns[:len(columns)-1]
-	}
+	columns := mdTrimEmptyEdgeCells(mdEscapedSplit(header))
 	if len(columns) == 0 || len(columns) != len(aligns) {
 		return nil, nil, false
 	}
@@ -1223,13 +1217,7 @@ func mdParseTable(lines []mdLine, start, level int, _ *mdParseState) ([]*Markdow
 			break
 		}
 		row := strings.TrimSpace(line)
-		cells := mdEscapedSplit(row)
-		if len(cells) > 0 && cells[0] == "" {
-			cells = cells[1:]
-		}
-		if len(cells) > 0 && cells[len(cells)-1] == "" {
-			cells = cells[:len(cells)-1]
-		}
+		cells := mdTrimEmptyEdgeCells(mdEscapedSplit(row))
 		autocompleted += columnCount - len(cells)
 		if autocompleted > 0x10000 {
 			break
@@ -1303,7 +1291,7 @@ func mdParseParagraph(lines []mdLine, start, level int, st *mdParseState) ([]*Ma
 	if headingLevel > 0 {
 		texts := make([]string, len(para))
 		for index, pl := range para {
-			texts[index] = mdStripColumns(pl.text, 0)
+			texts[index] = pl.text
 		}
 		content := strings.TrimSpace(strings.Join(texts, "\n"))
 		tag := "h" + strconv.Itoa(headingLevel)
@@ -2382,7 +2370,7 @@ func mdScanAutolink(src string, pos int) (int, []*MarkdownToken, bool) {
 		return 0, nil, false
 	}
 	inner := src[pos+1 : j]
-	if mdURIAutolinkRE.MatchString(inner) && !strings.Contains(inner, "\n") {
+	if mdURIAutolinkRE.MatchString(inner) {
 		href := mdNormalizeLink(inner)
 		return j + 1, []*MarkdownToken{
 			{Type: markdownTokenLinkOpen, Tag: "a", Nesting: 1, Info: markdownLinkInfoAuto, Attrs: map[string]any{"href": href}},
@@ -4229,9 +4217,7 @@ func (mc *MarkdownTableContent) UpdateRows(updatedRows [][]*Content) error {
 		}
 		lastRow = index
 	}
-	if len(updatedRows) > 0 {
-		mc.lastRow = lastRow
-	}
+	mc.lastRow = lastRow
 	if len(newCells) == 0 {
 		return nil
 	}
@@ -4982,6 +4968,15 @@ var MarkdownNumerals = " ⅠⅡⅢⅣⅤⅥ"
 // MarkdownBlockFactory creates a MarkdownBlock widget from a token.
 type MarkdownBlockFactory func(markdown *Markdown, token *MarkdownToken, args ...string) any
 
+// markdownFirstArg returns the first variadic argument, or "" when there is
+// none.
+func markdownFirstArg(args []string) string {
+	if len(args) > 0 {
+		return args[0]
+	}
+	return ""
+}
+
 // MarkdownBlocks maps block names to widget factories (Python's
 // Markdown.BLOCKS).
 var MarkdownBlocks = map[string]MarkdownBlockFactory{
@@ -5019,18 +5014,10 @@ var MarkdownBlocks = map[string]MarkdownBlockFactory{
 		return NewMarkdownOrderedList(markdown, token)
 	},
 	"list_item_ordered_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
-		bullet := ""
-		if len(args) > 0 {
-			bullet = args[0]
-		}
-		return NewMarkdownOrderedListItem(markdown, token, bullet)
+		return NewMarkdownOrderedListItem(markdown, token, markdownFirstArg(args))
 	},
 	"list_item_unordered_open": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
-		bullet := ""
-		if len(args) > 0 {
-			bullet = args[0]
-		}
-		return NewMarkdownUnorderedListItem(markdown, token, bullet)
+		return NewMarkdownUnorderedListItem(markdown, token, markdownFirstArg(args))
 	},
 	"table_open": func(markdown *Markdown, token *MarkdownToken, _ ...string) any {
 		return NewMarkdownTable(markdown, token)
@@ -5051,18 +5038,10 @@ var MarkdownBlocks = map[string]MarkdownBlockFactory{
 		return NewMarkdownTD(markdown, token)
 	},
 	"fence": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
-		code := ""
-		if len(args) > 0 {
-			code = args[0]
-		}
-		return NewMarkdownFence(markdown, token, code)
+		return NewMarkdownFence(markdown, token, markdownFirstArg(args))
 	},
 	"code_block": func(markdown *Markdown, token *MarkdownToken, args ...string) any {
-		code := ""
-		if len(args) > 0 {
-			code = args[0]
-		}
-		return NewMarkdownFence(markdown, token, code)
+		return NewMarkdownFence(markdown, token, markdownFirstArg(args))
 	},
 }
 
@@ -5299,9 +5278,7 @@ func (m *Markdown) OnMount(_ *Mount) {
 	}
 	_ = m.Update(text).Await()
 	if initial == nil {
-		message := NewMarkdownTableOfContentsUpdated(m, m.TableOfContents())
-		message.SetSender(&m.MessagePump)
-		m.PostMessage(message)
+		m.postTOCUpdated()
 	}
 }
 

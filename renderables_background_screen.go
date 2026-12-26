@@ -39,45 +39,30 @@ func BackgroundScreenProcessSegments(segments []core.Segment, color txcolor.Colo
 		return segment.Style.ClearMetaAndLinks()
 	}
 
-	if color.A == 0 {
-		// Special case for transparent color.
-		for _, segment := range segments {
-			if len(segment.Control) > 0 {
-				result = append(result, segment)
-				continue
-			}
-			style := baseStyle(segment)
-			result = append(result, core.Segment{
-				Text:    segment.Text,
-				Style:   &style,
-				Control: segment.Control,
-			})
-		}
-		return result
-	}
-
 	for _, segment := range segments {
 		if len(segment.Control) > 0 {
 			result = append(result, segment)
 			continue
 		}
 		style := baseStyle(segment)
-
-		var foreground any
-		if style.Color != nil {
-			tinted := renderablesColorFromRich(style.Color).Add(color)
-			foreground = renderablesRichColor(tinted)
+		// A transparent color is a no-op tint; only clear meta and links.
+		if color.A != 0 {
+			var foreground any
+			if style.Color != nil {
+				tinted := renderablesColorFromRich(style.Color).Add(color)
+				foreground = renderablesRichColor(tinted)
+			}
+			var backgroundColor any
+			if style.Bgcolor != nil {
+				tinted := renderablesColorFromRich(style.Bgcolor).Add(color)
+				backgroundColor = renderablesRichColor(tinted)
+			}
+			colorStyle := richstyle.StyleFromColor(foreground, backgroundColor)
+			style = style.Add(&colorStyle)
 		}
-		var backgroundColor any
-		if style.Bgcolor != nil {
-			tinted := renderablesColorFromRich(style.Bgcolor).Add(color)
-			backgroundColor = renderablesRichColor(tinted)
-		}
-		colorStyle := richstyle.StyleFromColor(foreground, backgroundColor)
-		newStyle := style.Add(&colorStyle)
 		result = append(result, core.Segment{
 			Text:    segment.Text,
-			Style:   &newStyle,
+			Style:   &style,
 			Control: segment.Control,
 		})
 	}

@@ -133,8 +133,7 @@ func WithTextAreaThemeSyntaxStyles(styles map[string]richstyle.Style) TextAreaTh
 
 // setConfiguredStyle stores a style value and marks the field as configured.
 func (t *TextAreaTheme) setConfiguredStyle(name string, style richstyle.Style) {
-	value := style
-	t.setConfiguredStylePtr(name, &value)
+	t.setConfiguredStylePtr(name, &style)
 }
 
 // setConfiguredStylePtr stores a style pointer and marks the field as

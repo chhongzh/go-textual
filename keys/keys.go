@@ -304,9 +304,6 @@ func GetKeyAliases(key string) []string {
 
 // FormatKey returns the value that should be displayed in the app when
 // referring to the given key (e.g. in the Footer widget).
-//
-// Given a key (i.e. the `key` string argument to Binding), FormatKey returns
-// the value that should be displayed in the app when referring to this key.
 func FormatKey(key string) string {
 	if displayAlias, ok := KeyDisplayAliases[key]; ok && displayAlias != "" {
 		return displayAlias
@@ -395,13 +392,13 @@ func NormalizeKeyList(keys string) string {
 	return strings.Join(keysList, ",")
 }
 
-// isAlnum reports whether r is alphanumeric, matching Python's str.isalnum
+// IsAlnum reports whether r is alphanumeric, matching Python's str.isalnum
 // for a single character (Unicode letters and numbers).
 func IsAlnum(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsNumber(r)
 }
 
-// isPrintableString mirrors Python's str.isprintable.
+// IsPrintableString mirrors Python's str.isprintable.
 func IsPrintableString(s string) bool {
 	for _, r := range s {
 		if r == ' ' {
@@ -3559,7 +3556,7 @@ v8nXbBP/q1FEUtSfmvDyldnb6lei4rDy1W69VP4bHdBgPA==`
 // unified ideograph ranges.
 const cjkUnifiedIdeographPrefix = "CJK UNIFIED IDEOGRAPH-"
 
-// unicodeAlgorithmicRanges lists inclusive code point ranges whose Unicode
+// UnicodeAlgorithmicRanges lists inclusive code point ranges whose Unicode
 // name is an algorithmic prefix plus the code point in uppercase hex.
 var UnicodeAlgorithmicRanges = []struct {
 	Prefix string
@@ -4114,7 +4111,7 @@ func uvarintToRune(value uint64) (rune, bool) {
 	return rune(value), true
 }
 
-// algorithmicUnicodeName returns the algorithmic Unicode name for a code
+// AlgorithmicUnicodeName returns the algorithmic Unicode name for a code
 // point (CJK ideographs, Tangut, Nushu, Khitan, ...), if it has one.
 func AlgorithmicUnicodeName(r rune) (string, bool) {
 	for _, rng := range UnicodeAlgorithmicRanges {
@@ -4125,7 +4122,7 @@ func AlgorithmicUnicodeName(r rune) (string, bool) {
 	return "", false
 }
 
-// unicodeName returns the Unicode character name for r, like Python's
+// UnicodeName returns the Unicode character name for r, like Python's
 // unicodedata.name. The second return value is false when the code point
 // has no name.
 func UnicodeName(r rune) (string, bool) {
@@ -4142,7 +4139,7 @@ func UnicodeName(r rune) (string, bool) {
 	return "", false
 }
 
-// asciiUpper uppercases ASCII letters only, matching CPython's Unicode name
+// AsciiUpper uppercases ASCII letters only, matching CPython's Unicode name
 // lookup (which is case-insensitive for ASCII letters only).
 //
 //nolint:revive // exported name is part of the public API and referenced by test shims.
@@ -4183,7 +4180,7 @@ func lookupAlgorithmicName(upper string) (string, bool) {
 	return "", false
 }
 
-// unicodeLookup returns the character for a Unicode character name or name
+// UnicodeLookup returns the character for a Unicode character name or name
 // alias, like Python's unicodedata.lookup. The second return value is false
 // when the name is not found.
 func UnicodeLookup(name string) (string, bool) {

@@ -2,6 +2,7 @@ package textual
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
@@ -423,11 +424,10 @@ type SyntaxNode interface {
 // taRuneLen returns the number of code points in s (Python's len(str)).
 func taRuneLen(s string) int { return utf8.RuneCountInString(s) }
 
-// taRuneSlice implements Python's s[start:end] for a step of 1 (negative
-// indices supported; out-of-range bounds are clamped).
-func taRuneSlice(s string, start, end int) string {
-	runes := []rune(s)
-	n := len(runes)
+// taNormalizeSliceBounds converts Python-style slice bounds (negative indices
+// count from the end; out-of-range bounds are clamped) into a valid range for
+// a sequence of length n.
+func taNormalizeSliceBounds(n, start, end int) (int, int) {
 	if start < 0 {
 		start += n
 		if start < 0 {
@@ -447,8 +447,16 @@ func taRuneSlice(s string, start, end int) string {
 		end = n
 	}
 	if end < start {
-		return ""
+		end = start
 	}
+	return start, end
+}
+
+// taRuneSlice implements Python's s[start:end] for a step of 1 (negative
+// indices supported; out-of-range bounds are clamped).
+func taRuneSlice(s string, start, end int) string {
+	runes := []rune(s)
+	start, end = taNormalizeSliceBounds(len(runes), start, end)
 	return string(runes[start:end])
 }
 
@@ -471,27 +479,7 @@ func taRuneAt(s string, index int) string {
 // for a slice of values.
 func taSliceReplace[T any](s []T, start, end int, replacement []T) []T {
 	n := len(s)
-	if start < 0 {
-		start += n
-		if start < 0 {
-			start = 0
-		}
-	}
-	if end < 0 {
-		end += n
-		if end < 0 {
-			end = 0
-		}
-	}
-	if start > n {
-		start = n
-	}
-	if end > n {
-		end = n
-	}
-	if end < start {
-		end = start
-	}
+	start, end = taNormalizeSliceBounds(n, start, end)
 	result := make([]T, 0, start+len(replacement)+(n-end))
 	result = append(result, s[:start]...)
 	result = append(result, replacement...)
@@ -501,28 +489,7 @@ func taSliceReplace[T any](s []T, start, end int, replacement []T) []T {
 
 // taStringSlice emulates Python's list slice s[start:end] on a string slice.
 func taStringSlice(s []string, start, end int) []string {
-	n := len(s)
-	if start < 0 {
-		start += n
-		if start < 0 {
-			start = 0
-		}
-	}
-	if end < 0 {
-		end += n
-		if end < 0 {
-			end = 0
-		}
-	}
-	if start > n {
-		start = n
-	}
-	if end > n {
-		end = n
-	}
-	if end < start {
-		end = start
-	}
+	start, end = taNormalizeSliceBounds(len(s), start, end)
 	return s[start:end]
 }
 
@@ -693,10 +660,7 @@ func (d *Document) Newline() string { return d.newline }
 func (d *Document) GetSize(tabWidth int) txgeom.Size {
 	maxCellLength := 0
 	for _, line := range d.lines {
-		cellLength := txcells.CellLen(taExpandTabs(line, tabWidth))
-		if cellLength > maxCellLength {
-			maxCellLength = cellLength
-		}
+		maxCellLength = max(maxCellLength, txcells.CellLen(taExpandTabs(line, tabWidth)))
 	}
 	return txgeom.Size{Width: maxCellLength, Height: len(d.lines)}
 }
@@ -764,10 +728,6 @@ func (d *Document) GetTextRange(start, end Location) string {
 		return taRuneSlice(lines[topRow], topColumn, bottomColumn)
 	}
 	startLine := lines[topRow]
-	endLine := ""
-	if bottomRow <= d.LineCount()-1 {
-		endLine = lines[bottomRow]
-	}
 	var builder strings.Builder
 	builder.WriteString(taRuneSliceFrom(startLine, topColumn))
 	for row := topRow + 1; row < bottomRow; row++ {
@@ -776,7 +736,7 @@ func (d *Document) GetTextRange(start, end Location) string {
 	}
 	if bottomRow < d.LineCount() {
 		builder.WriteString(d.newline)
-		builder.WriteString(taRuneSlice(endLine, 0, bottomColumn))
+		builder.WriteString(taRuneSlice(lines[bottomRow], 0, bottomColumn))
 	}
 	return builder.String()
 }
@@ -811,7 +771,7 @@ func (d *Document) GetIndexFromLocation(location Location) int {
 func (d *Document) GetLocationFromIndex(index int) (Location, error) {
 	errorMessage := fmt.Sprintf("Index %d does not correspond to a location in the document.", index)
 	if index < 0 || index > taRuneLen(d.Text()) {
-		return Location{}, fmt.Errorf("%s", errorMessage)
+		return Location{}, errors.New(errorMessage)
 	}
 	columnIndex := 0
 	newlineLength := len(d.newline)
@@ -819,12 +779,13 @@ func (d *Document) GetLocationFromIndex(index int) (Location, error) {
 		nextColumnIndex := columnIndex + taRuneLen(d.GetLine(lineIndex)) + newlineLength
 		if index < nextColumnIndex {
 			return Location{Row: lineIndex, Column: index - columnIndex}, nil
-		} else if index == nextColumnIndex {
+		}
+		if index == nextColumnIndex {
 			return Location{Row: lineIndex + 1, Column: 0}, nil
 		}
 		columnIndex = nextColumnIndex
 	}
-	return Location{}, fmt.Errorf("%s", errorMessage)
+	return Location{}, errors.New(errorMessage)
 }
 
 // GetLine returns the line with the given index from the document (Python's
@@ -958,10 +919,7 @@ func (e *Edit) Bottom() Location {
 // recordSelection (default true) records the current selection in the
 // TextArea so that it may be restored if this Edit is undone in the future.
 func (e *Edit) Do(textArea *TextArea, recordSelection ...bool) EditResult {
-	record := true
-	if len(recordSelection) > 0 {
-		record = recordSelection[0]
-	}
+	record := taBoolFlag(recordSelection, 0, true)
 	if record {
 		selection := textArea.Selection()
 		e.OriginalSelection = &selection
@@ -1009,8 +967,7 @@ func (e *Edit) Do(textArea *TextArea, recordSelection ...bool) EditResult {
 		e.UpdatedSelection = &updated
 	}
 
-	result := editResult
-	e.Result = &result
+	e.Result = &editResult
 	return editResult
 }
 
@@ -1304,10 +1261,7 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 	oldMaxIndex := len(w.lineIndexToOffsets) - 1
 	newMaxIndex := w.Document.LineCount() - 1
 
-	minIndex := oldMaxIndex
-	if newMaxIndex < minIndex {
-		minIndex = newMaxIndex
-	}
+	minIndex := min(oldMaxIndex, newMaxIndex)
 	startLineIndex = txgeom.Clamp(startLineIndex, 0, minIndex)
 	oldEndLineIndex = txgeom.Clamp(oldEndLineIndex, 0, oldMaxIndex)
 	newEndLineIndex = txgeom.Clamp(newEndLineIndex, 0, newMaxIndex)
@@ -1316,10 +1270,7 @@ func (w *WrappedDocument) WrapRange(start, oldEnd, newEnd Location) {
 	if oldBottomLineIndex < topLineIndex {
 		topLineIndex, oldBottomLineIndex = oldBottomLineIndex, topLineIndex
 	}
-	newBottomLineIndex := startLineIndex
-	if newEndLineIndex > newBottomLineIndex {
-		newBottomLineIndex = newEndLineIndex
-	}
+	newBottomLineIndex := max(startLineIndex, newEndLineIndex)
 
 	topYOffset := w.lineIndexToOffsets[topLineIndex][0]
 	lastOldOffsets := w.lineIndexToOffsets[oldBottomLineIndex]
@@ -1448,9 +1399,7 @@ func (w *WrappedDocument) LocationToOffset(location Location) txgeom.Offset {
 	// Find the section index of this location, so that we know which y_offset
 	// to use.
 	wrapOffsets := w.GetOffsets(lineIndex)
-	sectionStartColumns := make([]int, 0, len(wrapOffsets)+1)
-	sectionStartColumns = append(sectionStartColumns, 0)
-	sectionStartColumns = append(sectionStartColumns, wrapOffsets...)
+	sectionStartColumns := append([]int{0}, wrapOffsets...)
 	sectionIndex := taBisectRight(wrapOffsets, columnIndex)
 
 	yOffsets := w.lineIndexToOffsets[lineIndex]
@@ -1488,9 +1437,7 @@ func (w *WrappedDocument) GetTargetDocumentColumn(lineIndex int, xOffset int, yO
 	// we're keeping the cursor within the bounds of the target section.
 	if yOffset != len(sections)-1 && yOffset != -1 {
 		limit := targetSectionStart + taRuneLen(targetSection) - 1
-		if targetColumnIndex > limit {
-			targetColumnIndex = limit
-		}
+		targetColumnIndex = min(targetColumnIndex, limit)
 	}
 
 	return targetColumnIndex
@@ -1676,9 +1623,7 @@ func (n *DocumentNavigator) GetLocationRight(location Location) Location {
 func (n *DocumentNavigator) GetLocationAbove(location Location) Location {
 	lineIndex, columnIndex := location.Row, location.Column
 	wrapOffsets := n.wrappedDocument.GetOffsets(lineIndex)
-	sectionStartColumns := make([]int, 0, len(wrapOffsets)+1)
-	sectionStartColumns = append(sectionStartColumns, 0)
-	sectionStartColumns = append(sectionStartColumns, wrapOffsets...)
+	sectionStartColumns := append([]int{0}, wrapOffsets...)
 
 	sectionIndex := taBisectRight(wrapOffsets, columnIndex)
 	offsetWithinSection := columnIndex - sectionStartColumns[sectionIndex]
@@ -1687,10 +1632,7 @@ func (n *DocumentNavigator) GetLocationAbove(location Location) Location {
 
 	// Convert that cursor offset to a cell (visual) offset.
 	currentVisualOffset := txcells.CellLen(taRuneSlice(section, 0, offsetWithinSection))
-	targetOffset := currentVisualOffset
-	if n.LastXOffset > targetOffset {
-		targetOffset = n.LastXOffset
-	}
+	targetOffset := max(currentVisualOffset, n.LastXOffset)
 
 	if sectionIndex == 0 {
 		// Moving up from a position on the first visual line moves us to the start.
@@ -1714,18 +1656,13 @@ func (n *DocumentNavigator) GetLocationBelow(location Location) Location {
 	document := n.document
 
 	wrapOffsets := n.wrappedDocument.GetOffsets(lineIndex)
-	sectionStartColumns := make([]int, 0, len(wrapOffsets)+1)
-	sectionStartColumns = append(sectionStartColumns, 0)
-	sectionStartColumns = append(sectionStartColumns, wrapOffsets...)
+	sectionStartColumns := append([]int{0}, wrapOffsets...)
 	sectionIndex := taBisectRight(wrapOffsets, columnIndex)
 	offsetWithinSection := columnIndex - sectionStartColumns[sectionIndex]
 	wrappedLine := n.wrappedDocument.GetSections(lineIndex)
 	section := wrappedLine[sectionIndex]
 	currentVisualOffset := txcells.CellLen(taRuneSlice(section, 0, offsetWithinSection))
-	targetOffset := currentVisualOffset
-	if n.LastXOffset > targetOffset {
-		targetOffset = n.LastXOffset
-	}
+	targetOffset := max(currentVisualOffset, n.LastXOffset)
 
 	// If we're at the last section/row of a wrapped line.
 	if sectionIndex == len(wrappedLine)-1 {
@@ -1770,10 +1707,7 @@ func (n *DocumentNavigator) GetLocationEnd(location Location) Location {
 // smartHome enables "smart home" behavior; it is optional and defaults to
 // false.
 func (n *DocumentNavigator) GetLocationHome(location Location, smartHome ...bool) Location {
-	smart := false
-	if len(smartHome) > 0 {
-		smart = smartHome[0]
-	}
+	smart := taBoolFlag(smartHome, 0, false)
 	lineIndex, columnOffset := location.Row, location.Column
 	wrapOffsets := n.wrappedDocument.GetOffsets(lineIndex)
 	if len(wrapOffsets) > 0 {
@@ -2274,23 +2208,7 @@ type TextArea struct {
 // WidgetOption values (e.g. WithID, WithClasses, WithName, WithDisabled).
 func NewTextArea(text string, options ...any) *TextArea {
 	config := defaultTextAreaConfig()
-	widgetOptions := make([]WidgetOption, 0)
-	for _, option := range options {
-		switch value := option.(type) {
-		case nil:
-			continue
-		case WidgetOption:
-			if value != nil {
-				widgetOptions = append(widgetOptions, value)
-			}
-		case TextAreaOption:
-			if value != nil {
-				value(&config)
-			}
-		default:
-			panic(fmt.Sprintf("textual: unsupported TextArea option %T", option))
-		}
-	}
+	widgetOptions := parseTextAreaOptions(&config, options)
 	textArea := &TextArea{}
 	textArea.initTextArea(textArea, text, config, widgetOptions)
 	return textArea
@@ -2301,6 +2219,15 @@ func NewTextArea(text string, options ...any) *TextArea {
 // disabled, "indent" tab behavior and the "monokai" theme.
 func NewTextAreaCodeEditor(text string, options ...any) *TextArea {
 	config := codeEditorTextAreaConfig()
+	widgetOptions := parseTextAreaOptions(&config, options)
+	textArea := &TextArea{}
+	textArea.initTextArea(textArea, text, config, widgetOptions)
+	return textArea
+}
+
+// parseTextAreaOptions applies any TextAreaOption values in options to config
+// and returns the WidgetOption values.
+func parseTextAreaOptions(config *textAreaConfig, options []any) []WidgetOption {
 	widgetOptions := make([]WidgetOption, 0)
 	for _, option := range options {
 		switch value := option.(type) {
@@ -2312,15 +2239,13 @@ func NewTextAreaCodeEditor(text string, options ...any) *TextArea {
 			}
 		case TextAreaOption:
 			if value != nil {
-				value(&config)
+				value(config)
 			}
 		default:
 			panic(fmt.Sprintf("textual: unsupported TextArea option %T", option))
 		}
 	}
-	textArea := &TextArea{}
-	textArea.initTextArea(textArea, text, config, widgetOptions)
-	return textArea
+	return widgetOptions
 }
 
 // Init initializes the embedded TextArea with default options. It is provided
@@ -2512,8 +2437,6 @@ func (t *TextArea) initTextArea(owner any, text string, config textAreaConfig, w
 	// Python: self.language = language; self.theme = theme
 	_ = t.languageReactive.Set(config.language)
 	_ = t.themeReactive.Set(config.theme)
-
-	t.TabBehavior = config.tabBehavior
 
 	if config.hasTooltip {
 		t.SetTooltip(config.tooltip)
@@ -2795,23 +2718,21 @@ func (t *TextArea) setTheme(theme string) {
 		panic(err)
 	}
 	t.themeObject = themeObject.Clone()
-	if themeObject != nil {
-		baseStyle := themeObject.BaseStyle
-		if baseStyle != nil {
-			if baseStyle.Color != nil {
-				_ = t.Styles().SetColor(widgetColorFromRich(baseStyle.Color))
-			}
-			if baseStyle.Bgcolor != nil {
-				_ = t.Styles().SetBackground(widgetColorFromRich(baseStyle.Bgcolor))
-			}
-		} else {
-			// When the theme doesn't define a base style (e.g. the `css`
-			// theme), the TextArea background/color should fall back to its
-			// CSS colors. Since these styles may have already been changed by
-			// another theme, reset them to the default values.
-			_ = t.Styles().SetColor(nil)
-			_ = t.Styles().SetBackground(nil)
+	baseStyle := themeObject.BaseStyle
+	if baseStyle != nil {
+		if baseStyle.Color != nil {
+			_ = t.Styles().SetColor(widgetColorFromRich(baseStyle.Color))
 		}
+		if baseStyle.Bgcolor != nil {
+			_ = t.Styles().SetBackground(widgetColorFromRich(baseStyle.Bgcolor))
+		}
+	} else {
+		// When the theme doesn't define a base style (e.g. the `css`
+		// theme), the TextArea background/color should fall back to its
+		// CSS colors. Since these styles may have already been changed by
+		// another theme, reset them to the default values.
+		_ = t.Styles().SetColor(nil)
+		_ = t.Styles().SetBackground(nil)
 	}
 }
 
@@ -3768,12 +3689,10 @@ func (t *TextArea) wrapRenderedLine(line *richcore.Text, wrappedDocument *Wrappe
 	lineTabWidths := wrappedDocument.GetTabWidths(lineIndex)
 	line.SetEnd("")
 
-	// Count the tabs before this section.
 	tabsBefore := 0
 	for sectionIndex := 0; sectionIndex < sectionOffset; sectionIndex++ {
 		tabsBefore += strings.Count(sections.GetItem(sectionIndex).Plain(), "\t")
 	}
-	// Count the tabs in this section.
 	tabsWithin := strings.Count(line.Plain(), "\t")
 	sectionTabWidths := taIntSlice(lineTabWidths, tabsBefore, tabsBefore+tabsWithin)
 	return txcells.ExpandTextTabsFromWidths(line, sectionTabWidths)
@@ -3782,28 +3701,7 @@ func (t *TextArea) wrapRenderedLine(line *richcore.Text, wrappedDocument *Wrappe
 // taIntSlice implements Python's sequence[start:stop] slice semantics for
 // integer slices.
 func taIntSlice(sequence []int, start, end int) []int {
-	n := len(sequence)
-	if start < 0 {
-		start += n
-		if start < 0 {
-			start = 0
-		}
-	}
-	if end < 0 {
-		end += n
-		if end < 0 {
-			end = 0
-		}
-	}
-	if start > n {
-		start = n
-	}
-	if end > n {
-		end = n
-	}
-	if end < start {
-		end = start
-	}
+	start, end = taNormalizeSliceBounds(len(sequence), start, end)
 	return sequence[start:end]
 }
 

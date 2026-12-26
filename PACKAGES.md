@@ -1,249 +1,50 @@
-# go-textual 包结构（Package layout）
+# 包布局
 
-本文件记录 `go-textual` 从单一根包 `textual` 拆分出的 Go 包以及后续继续拆分的
-路线图。拆分目标：
+模块 `github.com/chhongzh/go-textual`。根包 `textual` 承载运行时核心，其余能力拆为子包，调用方直接导入子包；根包不提供兼容 facade。
 
-- **加快编译**：改动落在底层小包时只需要重编该包（及其直接依赖），不再重编
-  10 万行级别的整根包，GOCACHE 命中率显著提高。
-- **映射 Python textual 的目录布局**：`geometry.py`、`color.py`、`css/scalar.py`、
-  `css/tokenizer.py`、`binding.py` 等 Python 模块对应到语义清晰的 Go 包。
-- **更清晰的语义与依赖方向**：依赖只能自上而下（见下方分层图），没有循环依赖。
-- **职责清晰**：根包 `github.com/chhongzh/go-textual`（`package textual`）只保留
-  运行时核心；已拆出的 API 位于各自子包，根包代码、测试与示例直接导入子包，
-  不设兼容 facade。
+## 依赖方向
 
-## 1. 分层与依赖方向
+1. 最底层：`geometry`、`keys`、`color`、`cells`、`ansi`、`contracts`、`texterrors`、`internal/*`，只依赖标准库、`go-rich` 或彼此。
+2. `css/*` 下层包只依赖第 1 层；`css` 核心包依赖 `css/*`、`color`、`geometry`、`render`、`contracts`、`internal/pycompat`。
+3. 中间层：`render`、`selection`、`reactive`、`binding`、`validation`、`design`、`navigation`、`duration`。
+4. 根包 `textual` 在最上层，可以导入以上任意包；任何子包都不得导入根包。
 
-```
-                        ┌──────────────────────────────────────────────┐
-                        │ textual (root / 运行时核心)                   │
-                        │ app, screen, dom, widget, layout, compositor, │
-                        │ message pump, stylesheet/query, widgets_*,    │
-                        │ events, timer, worker, drivers, ...           │
-                        └───────┬───────────┬───────────┬──────────────┘
-                                │           │           │
-        ┌───────────────────────┘           │           └────────────────────────┐
-        ▼                                   ▼                                    ▼
-  reactive                           css (core)                           selection
-  (reactive, signal)         (styles, parser, builder,                    (Selection)
-        │                     declarations, resolve)                            │
-        │                    │        │         │                               │
-        │                    ▼        ▼         ▼                               ▼
-        │              css/tokenizer  css/types  render                  css/tokenizer
-        │                    │           │     (strip, canvas, segment_tools,
-        │                    │           │      box_model, extrema, opacity, ...)
-        │                    ▼           ▼
-        │              css/errors   css/scalar
-        │                    │           │
-        │                    ▼           ▼
-        │              css/constants  geometry
-        │
-        ├── texterrors (errors, panic/traceback filter, DOM errors)
-        ├── internal/appctx (typed ContextVar, active app/pump)
-        ├── internal/pycompat (caches, repr helpers, easing, hooks, loop, ...)
-        └── contracts (MessageTarget/EventTarget, AnimationLevel, callback types)
+## 子包
 
-  binding (binding, actions, dispatch_key, event_broker) ──► keys, texterrors
-  validation ──► internal/pycompat
-  navigation ──► internal/pycompat
-  design ──► color
-  cells ──► go-rich
-  ansi ──► keys
-  color, keys, geometry ──► stdlib (+ go-rich for cells/render/...)
-  duration ──► css/scalar, internal/pycompat
-  sleep ──► stdlib
-  internal/binaryencode, internal/writerthread ──► stdlib
-```
+| 包 | 职责 |
+|---|---|
+| `geometry` | 坐标、尺寸、区域、间距与空间映射 |
+| `keys` | 按键名称、解析与格式化，含 Unicode 字符名查询 |
+| `color` | 颜色解析、混合、CSS 颜色名与 ANSI 颜色 |
+| `cells` | 终端单元格宽度与制表符展开 |
+| `ansi` | ANSI 转义序列到按键的映射与 ANSI 主题 |
+| `css` | TCSS 解析、样式模型、选择器匹配、样式构建与解析 |
+| `css/tokenizer` | TCSS 词法分析 |
+| `css/scalar` | CSS 标量类型（带单位的数值、百分比等） |
+| `css/constants` | CSS 合法取值集合 |
+| `css/types` | CSS 公共类型 |
+| `css/errors` | CSS 解析错误 |
+| `render` | 渲染基础：strip、segment 工具、canvas、盒模型、透明度 |
+| `selection` | 文本选择模型 |
+| `reactive` | 响应式属性与信号 |
+| `binding` | 键绑定、动作分发与事件代理 |
+| `validation` | 校验辅助（整数、数字、范围等） |
+| `design` | 设计令牌与主题常量 |
+| `navigation` | 焦点导航 |
+| `duration` | 时长类型与解析 |
+| `sleep` | 可取消的休眠 |
+| `texterrors` | 错误与 panic 过滤（隐藏框架栈帧） |
+| `contracts` | 内部回调与目标接口类型 |
+| `internal/appctx` | 当前 App 与消息泵的上下文访问 |
+| `internal/pycompat` | Python 语义辅助（缓存、repr、缓动、队列、循环等） |
+| `internal/binaryencode` | 二进制编码辅助 |
+| `internal/writerthread` | 终端写入线程 |
 
-分层规则（导入方向）：
+## 根包 `textual`
 
-1. `geometry`, `keys`, `color`, `cells`, `ansi`, `internal/*`, `contracts`,
-   `texterrors` 是最底层（只依赖标准库 / `go-rich` / 彼此）。
-2. `css/*` 下层包只依赖第 1 层；`css` 核心包依赖 `css/*`、`color`、`geometry`、
-   `render`、`contracts`、`internal/pycompat`。
-3. `render`, `selection`, `reactive`, `binding`, `validation`, `design`,
-   `navigation`, `duration` 位于中间层。
-4. 根包 `textual` 位于最上层，可以导入以上任意包；**任何子包都不得导入根包**。
-   根包不提供兼容 facade，已拆出的 API 只能从对应子包导入。
+根包保留运行时核心：App、Screen、DOM、Widget、消息泵、事件、布局、合成器、样式表与 CSS 查询、命令系统、驱动器以及 `widgets_*.go` 内置 widget。
 
-## 2. 已拆出的包（26 个）
+## 已知限制
 
-| Go 包路径 | 包名 | 主要源文件（对应 Python textual） | 生产代码行数 |
-|---|---|---|---|
-| `geometry` | `geometry` | `geometry.go`, `coordinate.go`, `map_geometry.go`, `spatial_map.go` | 1,376 |
-| `keys` | `keys` | `keys.go` | 4,158 |
-| `color` | `color` | `color.go`, `color_constants.go`, `blend_colors.go` | 1,916 |
-| `cells` | `cells` | `cells.go`, `expand_tabs.go` | 185 |
-| `ansi` | `ansi` | `ansi_theme.go`, `ansi_sequences.go` | 479 |
-| `internal/pycompat` | `pycompat` | `cache.go`, `compat.go`, `easing.go`, `features.go`, `files.go`, `immutable_sequence_view.go`, `line_split.go`, `loop.go`, `partition.go`, `queue.go`, `slug.go`, `two_way_dict.go`, `pyrepr.go` | 1,955 |
-| `internal/appctx` | `appctx` | `context.go` | 173 |
-| `internal/binaryencode` | `binaryencode` | `binary_encode.go` | 684 |
-| `internal/writerthread` | `writerthread` | `drivers_writer_thread.go` | 159 |
-| `contracts` | `contracts` | `types_internal.go` | 68 |
-| `texterrors` | `texterrors` | `errors.go`, `panic.go`, `dom_errors.go` | 365 |
-| `binding` | `binding` | `binding.go`, `actions.go`, `dispatch_key.go`, `event_broker.go` | 2,500 |
-| `validation` | `validation` | `validation.go` | 1,207 |
-| `css/scalar` | `cssscalar` | `css_scalar.go` | 945 |
-| `css/constants` | `cssconstants` | `css_constants.go` | 265 |
-| `css/types` | `csstypes` | `css_types.go` | 323 |
-| `css/errors` | `csserrors` | `css_errors.go` | 148 |
-| `css/tokenizer` | `csstokenizer` | `css_tokenizer.go`, `css_tokenize.go`, `css_error_tools.go` | 1,423 |
-| `css` | `css` | `css_model.go`, `css_parse.go`, `css_styles.go`, `css_style_properties.go`, `css_styles_builder.go`, `css_scalar_animation.go`, `css_match.go`, `css_help_*.go`, `css_transition.go`, `resolve.go`, `layout_resolve.go` | 11,252 |
-| `render` | `render` | `render.go`, `strip.go`, `segment_tools.go`, `canvas.go`, `box_drawing.go`, `opacity.go`, `pad.go`, `box_model.go`, `extrema.go` | 2,588 |
-| `selection` | `selection` | `selection.go` | 896 |
-| `reactive` | `reactive` | `reactive.go`, `signal.go` | 1,949 |
-| `design` | `design` | `design.go` | 721 |
-| `navigation` | `navigation` | `widget_navigation.go` | 226 |
-| `duration` | `duration` | `duration.go` | 80 |
-| `sleep` | `sleep` | `sleep.go` | 125 |
-
-合计：**约 36.2k 行生产代码（约 23%）** 已从根包拆出，分布在 26 个子包。
-根包仍保留约 122k 行运行时核心（见第 5 节）；兼容 facade 与测试 shim 已全部删除。
-
-已随包迁移的测试：`geometry/geometry_test.go`（原 `geometry_test.go`）、
-`color/color_test.go`（原 `color_test.go`）、`texterrors/panic_test.go`。其余上游
-Go 测试仍位于根包（`package textual`），直接导入子包的公开 API 编译运行。其余
-23 个子包目前没有自带测试文件（`go test` 显示 `[no test files]`），其行为由根包
-测试直接导入子包间接覆盖。
-
-## 3. 直接导入子包（无兼容 facade）
-
-根包不重新导出任何子包 API，仓库中也没有 `compat_*.go` 或测试专用 shim。根包
-代码、测试与示例一律直接导入对应子包，例如：
-
-```go
-import (
-	"github.com/chhongzh/go-textual/css/types"
-	"github.com/chhongzh/go-textual/geometry"
-	"github.com/chhongzh/go-textual/keys"
-)
-```
-
-### 3.1 跨包边界带来的导出变更
-
-Go 没有包内 vs 包外的私有共享，原本同包使用的未导出标识符在拆包时必须导出。
-以下变化由 codemod 自动完成并已在测试中通过：
-
-- 被根包生产代码或测试引用的未导出包级对象导出为 PascalCase
-  （如 `keys.isAlnum` → `keys.IsAlnum`、`css.processEnum` → `css.ProcessEnum`、
-  `pycompat.pyStrRepr` → `pycompat.StrRepr`）。
-- 被跨包访问的未导出字段/方法导出（如 `Strip.cellLength` → `Strip.CachedCellLength`、
-  `TokenizerState.expect` → `TokenizerState.CurrentExpect`、
-  `StylesBuilder.styles` → `StylesBuilder.StylesValue`、`Dict.entries` → `Dict.EntriesSlice`）。
-- 接口方法导出后，实现方同步导出：`csstokenizer.TokenStream.Next`、
-  `reactive.ReactiveAttribute.AttrSetAlwaysAny/AttrWatchAny/AttrSetRawAny`。
-- 拆包后与已有导出方法同名的“私有别名方法”被删除（如 `SpatialMap.regionToGridCoordinates`、
-  `Strip.applyLinkStyle`），调用点改指向既有导出方法。
-- 跨包结构体字面量改为 keyed（`go vet` composites 要求），如
-  `Offset{X: 1, Y: 2}`、`Region{Offset: ..., Size: ...}`。
-- `texterrors.AppFrameSuppressed` 的栈过滤从“仅根包目录”扩展为“模块内所有非
-  `examples/`、非 `_test.go` 源文件”，保证拆包后框架栈帧仍被正确隐藏。
-
-### 3.2 Go 原生 panic / error traceback
-
-`texterrors` 只服务于 Go 的 panic 与 error：恢复的 panic 经 `TextualPanicError`
-包装为携带 `runtime/debug.Stack` 栈帧的 `*traceback.PanicError`，普通 error 沿
-`Unwrap` 链展开；渲染由 `go-rich/traceback` 完成（`AppErrorRenderable` 在应用
-退出时把未处理错误显示为 rich 风格 traceback，框架帧由 `AppFrameSuppressed`
-过滤）。这里不模拟 Python 异常类型、异常组、notes 或局部变量捕获等解释型语言
-概念。
-
-## 4. 拆分工具（一次性 codemod，不随仓库发布）
-
-拆分由临时目录中的 Go 工具完成（未提交到本仓库）：
-
-- `cmd/scc`：基于 `go/types` 的文件级依赖图与 SCC 分析（避免标识符遮蔽误判）。
-- `cmd/extract`：按“封闭文件集合”抽取包；自动完成导出重命名、`alias.` 限定、
-  清单维护。
-- `cmd/keyed`：把跨包结构体的 unkeyed 字面量改写为 keyed 字面量。
-- 每个波次后执行 `gofmt`、`go build .`、`go vet`、针对性 `go test` 并提交。
-
-## 5. 仍留在根包的部分与后续路线图
-
-剩余未拆分部分约 140 个生产文件 / 122k 行，
-核心强连通分量（SCC）为：
-
-```
-app.go ── screen.go ── dom.go ── widget.go ── layout*.go ── compositor.go
-   │            │           │           │
-   ├── message_pump.go ── message.go ── events.go ── timer.go ── on.go
-   ├── style.go ── markup.go ── content.go ── visual.go
-   ├── css_stylesheet.go ── css_query.go ── css_query_generics.go
-   ├── command.go ── notifications.go ── pilot.go
-   ├── widgets_*.go (约 40 个文件)
-   └── driver.go ── drivers*.go
-```
-
-### 5.1 后续可做的拆分（按收益排序）
-
-1. **`message` 包**：`message.go`、`message_pump.go`、`events.go`、`timer.go`、
-   `messages.go`、`on.go`。需要：
-   - 把 `on.go` 中对各 widget 消息类型的引用改为接口/注册表（`handlerRegistry`、
-     `builtinHandlerFor` 已具备接口化基础）；
-   - `MessagePump` 方法集 `OnMessage/OnSelector/OnSelectorTarget` 跟随 `MessagePump` 迁移；
-   - `events.go` 与 `timer.go` 的 `NewTimerEvent` 关系需要合并到同一包；
-   - 处理 `messagePump` 的 `*App` 反向引用（引入 `AppHost` 接口，`contracts` 已预留）。
-2. **`style` / `markup` / `content` / `visual` 合并包**（或 `content` 包 + `style`
-   子包）：四者当前互成环，但对外只通过 `Style`、`Content`、`RenderOptions`
-   等少量类型交互；可把 `style.go` 的样式解析与 `markup.go` 的标记解析拆成
-   一个 `richstyle`/`content` 包，并用接口承接 `GetStyle`。
-3. **`css/stylesheet` + `css/query` 包**：`css_stylesheet.go`、`css_query.go`、
-   `css_query_generics.go`。当前 `css_stylesheet.go` 在 `*DOMNode` 上定义了
-   `snapshotComponentStyles/publishComponentStyles/clearComponentStyles`，
-   `fs.go` 在 `Stylesheet`/`Markdown` 上定义方法；需要：
-   - 把 `*DOMNode` 方法迁回根包（或抽成 `StylesRefreshNode` 接口方法），
-   - 把 `Stylesheet` 的 FS 方法随 `Stylesheet` 迁移，
-   - 用 `CSSPathProvider` / `StylesScreenProvider` 等现有接口断开对 `DOMNode` 的依赖。
-4. **`layout` 包**：`layout.go`、`arrange.go`、`layout_resolve.go`（后者已随 `css`
-   拆出）、`layouts_*.go`。依赖 `Screen`/`Widget`/`DOMNode` 的区域计算接口。
-5. **`widgets` 包（约 40 个 `widgets_*.go`）**：需要先完成 `widget`/`screen`/
-   `message` 拆分，并把 `Widget` 的 `*App` 依赖改为 `AppHost` 接口；
-   当前单个 widget 仍与 `Widget` 基类强耦合。
-6. **`driver` 包**：`driver.go`、`drivers*.go`。阻塞点是 `BaseDriver.app *App`、
-   `DriverInterface.App() *App`、`DriverFactory func(app *App, ...)`，需要引入
-   `DriverApp` 接口（仅需 `PostMessage`、`InlinePadding`、`MessagePump`）。
-7. **`timing` / `config` 包**：`time.go`、`clock.go`、`wait.go`、`eta.go`、
-   `constants.go`、`debug.go`、`tree_sitter.go`、`profile.go`、`await_remove.go`。
-   阻塞点是**可变包级变量**：`GetTime`、`Time`、`Debug`、`LogFile`、`ColorSystem`、
-   `DefaultTheme`、`TreeSitter`、`MaxFPS` 等会被根包测试直接赋值；拆到子包后根包
-   无法再直接读写包级变量。需要先用函数式 setter/getter 或指针化配置对象替换这些
-   变量（会改动少量测试与公共 API 形态），才能安全拆出。
-8. **`internal/rlock`**：`rlock.go` 依赖 `message_pump.go` 内的 `currentGoroutineID`，
-   把后者移到 `internal/goroutine` 后即可拆出。
-9. **`doc` / `import_app` / `parser` / `drivers_byte_stream`**：仅被 `time.go`
-   （`GetTime`）阻塞，随第 7 项一起拆分。
-
-### 5.2 已知限制
-
-- 运行时类型名 `%T` / `reflect.Type.String()` 现在包含子包路径
-  （如 `*geometry.Offset` 而非 `*textual.Offset`）；依赖类型名字符串的断言已随测试适配。
-- 未导出方法的接口实现（如 `attrSetAlwaysAny`）必须随接口一起导出；外部自定义实现者
-  会看到少量新增导出方法名，但不影响既有调用。
-- 根包测试仍是大包（约 15 万行测试代码），`go test .` 编译时间仍是主要耗时；
-  后续可把与子包一一对应的测试文件继续迁入各子包，进一步降低根测试包体积。
-
-## 6. 验证命令
-
-```bash
-gofmt -l .                       # 应为空（忽略 ref/）
-timeout 90 go build .            # 根包
-timeout 120 go vet .             # 根包 + 测试
-timeout 120 go vet ./geometry ./color ./css/... ./reactive ./render ./selection ./binding ./validation ./navigation ./design ./keys ./ansi ./cells ./contracts ./duration ./sleep ./texterrors ./internal/...   # 子包，可分批
-timeout 90 go build -o "$TEMP/tx-clock.exe" ./examples/clock   # 示例逐个构建
-timeout 45 "$TEMP/tx-clock.exe" -test
-timeout 120 go test ./geometry ./color
-```
-
-> 注意：不要一次性运行 `go build ./...` 或 `go test ./...`。根包测试包约 15 万行，
-> 15 个 example 每个都要链接大二进制，单条命令很容易超过 1 分钟；请按包 / 示例
-> 逐个带 `timeout` 执行，超时直接 kill。
-
-拆分波次后的针对性测试通过示例：
-
-```bash
-go test . -run 'TestKeys|TestFormatKey|TestUnicodeName|TestUnicodeLookup'
-go test . -run 'TestParseGolden|TestParseScope|TestTokenizeGolden|TestCoverageStylesBuilderGenericHelpers'
-go test . -run 'TestStrip|TestCanvas|TestSegment|TestRender'
-go test . -run 'TestReactive|TestSignal'
-go test . -run 'TestBinding|TestAction|TestDispatchKey|TestEventBroker'
-```
+- 运行时类型名（`%T`、`reflect.Type.String()`）包含子包路径，如 `*geometry.Offset` 而非 `*textual.Offset`。
+- 根包测试是较大的测试包，`go test .` 的编译时间占主要部分；子包测试位于各自目录。

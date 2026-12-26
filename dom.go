@@ -75,8 +75,8 @@ func (e *BadIdentifier) Error() string {
 	return e.Message
 }
 
-// domIdentifierPattern matches CSS identifiers (textual/css/tokenize.py
-// IDENTIFIER), full-matched.
+// domValidIdentifier reports whether name matches a CSS identifier
+// (textual/css/tokenize.py IDENTIFIER), full-matched.
 func domValidIdentifier(name string) bool {
 	if name == "" {
 		return false
@@ -152,10 +152,7 @@ var (
 	domNodeClassRegistry   = map[reflect.Type]DOMNodeClassConfig{}
 )
 
-// RegisterDOMNodeClass registers class-level configuration for a node type.
-//
-// prototype may be a pointer to (or value of) a struct embedding DOMNode, or a
-// reflect.Type. Registering a type replaces any previous configuration.
+// domNodeProviderConfig is the cached result of a builtin DOM config provider.
 type domNodeProviderConfig struct {
 	config DOMNodeClassConfig
 	ok     bool
@@ -163,6 +160,10 @@ type domNodeProviderConfig struct {
 
 var domProviderConfigCache sync.Map // reflect.Type -> domNodeProviderConfig
 
+// RegisterDOMNodeClass registers class-level configuration for a node type.
+//
+// prototype may be a pointer to (or value of) a struct embedding DOMNode, or a
+// reflect.Type. Registering a type replaces any previous configuration.
 func RegisterDOMNodeClass(prototype any, config DOMNodeClassConfig) {
 	var nodeType reflect.Type
 	switch value := prototype.(type) {
@@ -1183,11 +1184,8 @@ func (d *DOMNode) AncestorsWithSelf() []any {
 // Ancestors returns the ancestor nodes nearest first, excluding self
 // (Python's ancestors).
 func (d *DOMNode) Ancestors() []any {
-	ancestors := d.AncestorsWithSelf()
-	if len(ancestors) == 0 {
-		return nil
-	}
-	return ancestors[1:]
+	// AncestorsWithSelf always includes the node itself.
+	return d.AncestorsWithSelf()[1:]
 }
 
 // CSSPathNodes returns the nodes from the root down to this node (Python's
@@ -1207,11 +1205,8 @@ func (d *DOMNode) CSSPathNodes() []txcss.SelectorNode {
 // (Python's css_path_nodes).
 func (d *DOMNode) CSSPathDOMNodes() []any {
 	ancestors := d.AncestorsWithSelf()
-	reversed := make([]any, len(ancestors))
-	for index := range ancestors {
-		reversed[len(ancestors)-1-index] = ancestors[index]
-	}
-	return reversed
+	domReverseAny(ancestors)
+	return ancestors
 }
 
 // domIsScreenNode reports whether node is a Screen. Types may implement
@@ -1603,18 +1598,15 @@ func (d *DOMNode) ToggleClass(classNames ...string) error {
 		return err
 	}
 	d.mu.Lock()
-	changed := false
 	for _, name := range classNames {
 		if _, ok := d.classes[name]; ok {
 			delete(d.classes, name)
-			changed = true
 		} else {
 			d.classes[name] = struct{}{}
-			changed = true
 		}
 	}
 	d.mu.Unlock()
-	if changed {
+	if len(classNames) > 0 {
 		d.UpdateNodeStyles()
 	}
 	return nil
@@ -2238,7 +2230,7 @@ func domNodeIsInstance(node any, target reflect.Type) bool {
 // Queries
 // ---------------------------------------------------------------------------
 
-// domTypeNameFromSelector returns the CSS selector name for a type selector
+// domSelectorTypeName returns the CSS selector name for a type selector
 // argument (a reflect.Type or a sample value).
 func domSelectorTypeName(selector any) string {
 	if nodeType, ok := selector.(reflect.Type); ok {
@@ -2270,9 +2262,6 @@ func domNilSelectorError() error {
 func domSelectorRepr(selector any, querySelector string) string {
 	if _, ok := selector.(string); ok {
 		return txpycompat.StrRepr(querySelector)
-	}
-	if _, ok := selector.(reflect.Type); ok {
-		return "<class " + txpycompat.StrRepr(querySelector) + ">"
 	}
 	if selector == nil {
 		return domNoneLiteral
@@ -2449,8 +2438,7 @@ func (d *DOMNode) QueryAs[T any](selector any) ([]T, error) {
 func (d *DOMNode) QueryOneOptional(selector any, expectType ...reflect.Type) (any, error) {
 	node, err := d.QueryOne(selector, expectType...)
 	if err != nil {
-		var noMatches *NoMatches
-		if errorsAsNoMatches(err, &noMatches) {
+		if _, ok := errors.AsType[*NoMatches](err); ok {
 			//nolint:nilnil // mirrors Python's query_one_optional returning None.
 			return nil, nil
 		}
@@ -3131,9 +3119,6 @@ func (d *DOMNode) CheckAction(action string, parameters ...any) *bool {
 	enabled := true
 	return &enabled
 }
-
-// RefreshBindingsHook is a helper name used by documentation; see
-// RefreshBindings.
 
 // ActionToggle toggles a boolean attribute on the node (Python's
 // action_toggle).
@@ -3997,8 +3982,6 @@ func (d *DOMNode) RunWorker(work any, options ...RunWorkerOption) (*Worker, erro
 // ---------------------------------------------------------------------------
 // Misc
 // ---------------------------------------------------------------------------
-
-// CheckActionHook is unused; retained for documentation symmetry.
 
 // Compile-time assertions that DOMNode implements the hook interfaces.
 var (

@@ -5,17 +5,12 @@ package textual
 // WorkerManager manages the [workers](/guide/workers) of an app. It is
 // accessed via App.workers or DOMNode.workers.
 //
-// The WorkerManager type originally lived in worker.go together with Worker;
-// it has been moved here so that each Python module maps to its own Go file.
-// The behaviour is unchanged apart from:
-//
-//   - the Go port exposes the Python dunder methods as named methods
-//     (Len, Bool, Contains, Workers, ReverseWorkers) because Go has no
-//     operator overloading;
-//   - String keeps the compact "WorkerManager(...)" form used by existing
-//     tests, while Repr returns the Python rich repr ("<WorkerManager ...>").
-//   - methods are safe to call on a nil *WorkerManager receiver, matching the
-//     defensive behaviour expected by callers when there is no active app.
+// Go has no operator overloading, so the Python dunder methods are exposed as
+// named methods (Len, Bool, Contains, Workers, ReverseWorkers). String keeps
+// the compact "WorkerManager(...)" form used by existing tests, while Repr
+// returns the Python rich repr ("<WorkerManager ...>"). Methods are safe to
+// call on a nil *WorkerManager receiver, matching the defensive behaviour
+// expected by callers when there is no active app.
 
 import (
 	"fmt"
@@ -108,8 +103,8 @@ func (m *WorkerManager) ReverseWorkers() []*Worker {
 //
 // start starts the worker immediately when true; otherwise the worker must be
 // started manually with Worker.Start. exclusive cancels all workers in the
-// same group as worker before adding it. Both default to Python's defaults
-// (start=true, exclusive=true) when omitted.
+// same group as worker before adding it, and defaults to Python's default
+// (true) when omitted.
 func (m *WorkerManager) AddWorker(worker *Worker, start bool, exclusive ...bool) {
 	if m == nil || worker == nil {
 		return
@@ -254,7 +249,8 @@ func (m *WorkerManager) WaitForComplete(workers ...*Worker) error {
 	return firstErr
 }
 
-// stateCounts returns the number of workers in each state.
+// stateCounts returns the sorted states and the number of workers in each
+// state.
 func (m *WorkerManager) stateCounts() ([]WorkerState, map[WorkerState]int) {
 	counts := map[WorkerState]int{}
 	for _, worker := range m.Workers() {
@@ -268,6 +264,15 @@ func (m *WorkerManager) stateCounts() ([]WorkerState, map[WorkerState]int) {
 	return states, counts
 }
 
+// formatStateCounts formats state counts as "STATE=count" entries.
+func formatStateCounts(states []WorkerState, counts map[WorkerState]int) []string {
+	parts := make([]string, 0, len(states))
+	for _, state := range states {
+		parts = append(parts, fmt.Sprintf("%s=%d", state.Name(), counts[state]))
+	}
+	return parts
+}
+
 // Repr returns the Python rich repr of the manager, for example
 // "<WorkerManager PENDING=1>" (Python's __rich_repr__ with rich.repr.auto).
 func (m *WorkerManager) Repr() string {
@@ -275,11 +280,7 @@ func (m *WorkerManager) Repr() string {
 		return "<WorkerManager >"
 	}
 	states, counts := m.stateCounts()
-	parts := make([]string, 0, len(states))
-	for _, state := range states {
-		parts = append(parts, fmt.Sprintf("%s=%d", state.Name(), counts[state]))
-	}
-	return "<WorkerManager " + strings.Join(parts, " ") + ">"
+	return "<WorkerManager " + strings.Join(formatStateCounts(states, counts), " ") + ">"
 }
 
 // String returns a representation of the manager similar to Python's rich
@@ -293,9 +294,5 @@ func (m *WorkerManager) String() string {
 	if len(states) == 0 {
 		return "WorkerManager()"
 	}
-	parts := make([]string, 0, len(states))
-	for _, state := range states {
-		parts = append(parts, fmt.Sprintf("%s=%d", state.Name(), counts[state]))
-	}
-	return "WorkerManager(" + strings.Join(parts, ", ") + ")"
+	return "WorkerManager(" + strings.Join(formatStateCounts(states, counts), ", ") + ")"
 }

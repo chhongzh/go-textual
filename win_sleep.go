@@ -53,18 +53,11 @@ func WinSleepContext(ctx context.Context, secs float64) error {
 	}
 	// Subtract a millisecond to account for overhead.
 	sleepFor := secs - 0.001
-	if sleepFor < 0 {
-		sleepFor = 0
-	}
 	if sleepFor < 0.0005 {
 		// Less than 0.5ms and its not worth doing the sleep.
 		return nil
 	}
-	duration := time.Duration(sleepFor * float64(time.Second))
-	if duration <= 0 {
-		return nil
-	}
-	timer := time.NewTimer(duration)
+	timer := time.NewTimer(time.Duration(sleepFor * float64(time.Second)))
 	defer timer.Stop()
 	select {
 	case <-ctx.Done():

@@ -61,10 +61,7 @@ func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, _ b
 	}
 
 	prePopulate := len(previousResults) > 0 && len(layoutWidgets) > 0
-	count := len(children)
-	if len(previousResults) > count {
-		count = len(previousResults)
-	}
+	count := max(len(children), len(previousResults))
 	for index := 0; index < count; index++ {
 		var widget any
 		if index < len(children) {
@@ -101,11 +98,7 @@ func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, _ b
 		margin := base.Margin()
 		gutterWidth, gutterHeight := base.Gutter().Totals()
 		top, right, bottom, left := margin.Top, margin.Right, margin.Bottom, margin.Left
-		if top > previousMargin {
-			y += top
-		} else {
-			y += previousMargin
-		}
+		y += max(top, previousMargin)
 		previousMargin = bottom
 		contentHeight, err := layoutWidgetGetContentHeight(widget, size, viewport, width-gutterWidth)
 		if err != nil {
@@ -113,16 +106,10 @@ func (l *StreamLayout) Arrange(parent any, children []any, size txgeom.Size, _ b
 		}
 		height := contentHeight + gutterHeight
 		if maxHeight := base.MaxHeight(); maxHeight != nil && maxHeight.IsCells() {
-			maxHeightValue := int(maxHeight.Value)
-			if height >= maxHeightValue {
-				height = maxHeightValue
-			}
+			height = min(height, int(maxHeight.Value))
 		}
 		if minHeight := base.MinHeight(); minHeight != nil && minHeight.IsCells() {
-			minHeightValue := int(minHeight.Value)
-			if height <= minHeightValue {
-				height = minHeightValue
-			}
+			height = max(height, int(minHeight.Value))
 		}
 		placements = append(placements, WidgetPlacement{
 			Region:   txgeom.Region{X: left, Y: y, Width: width - (left + right), Height: height},

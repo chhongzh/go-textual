@@ -146,10 +146,6 @@ func (f renderablesANSIToTruecolor) truecolorStyle(style richstyle.Style, backgr
 // codes are dropped, as in Python.
 func (f renderablesANSIToTruecolor) apply(segments []richcore.Segment, background txcolor.Color) []richcore.Segment {
 	backgroundRichColor := renderablesRichColor(background)
-	if backgroundRichColor == nil {
-		defaultColor := richcolor.DefaultColor()
-		backgroundRichColor = &defaultColor
-	}
 	result := make([]richcore.Segment, 0, len(segments))
 	for _, segment := range segments {
 		var newStyle *richstyle.Style

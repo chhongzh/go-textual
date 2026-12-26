@@ -95,7 +95,7 @@ func (v ContextVar[T]) Get(ctx context.Context) (value T, ok bool) {
 		return zero, false
 	}
 	boxed, found := ctx.Value(v.key).(*contextVarBox[T])
-	if !found || boxed == nil {
+	if !found {
 		return zero, false
 	}
 	return boxed.value, true

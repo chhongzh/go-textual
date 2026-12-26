@@ -417,10 +417,7 @@ func animatorDerefValue(value reflect.Value) reflect.Value {
 // animatorDerefStruct dereferences to a struct value when possible.
 func animatorDerefStruct(value reflect.Value) reflect.Value {
 	value = animatorDerefValue(value)
-	if !value.IsValid() {
-		return reflect.Value{}
-	}
-	if value.Kind() != reflect.Struct {
+	if !value.IsValid() || value.Kind() != reflect.Struct {
 		return reflect.Value{}
 	}
 	return value
@@ -582,11 +579,8 @@ func animatorGetByMethod(method reflect.Value) (any, bool, error) {
 		return nil, true, err
 	}
 	if len(results) == 2 {
-		if errValue, ok := results[1].Interface().(error); ok {
-			if errValue != nil {
-				return nil, true, errValue
-			}
-			return results[0].Interface(), true, nil
+		if errValue, ok := results[1].Interface().(error); ok && errValue != nil {
+			return nil, true, errValue
 		}
 	}
 	return results[0].Interface(), true, nil
@@ -610,9 +604,8 @@ func animatorHasAttribute(obj any, attribute string) bool {
 		_, exists := host.GetAnimatedAttribute(attribute)
 		return exists
 	}
-	if base, ok := animatorStylesBase(obj); ok {
+	if _, ok := animatorStylesBase(obj); ok {
 		if _, found := txcss.StylePropertyByName[attribute]; found {
-			_ = base
 			return true
 		}
 	}
@@ -806,15 +799,13 @@ func animatorNumber(value any) (float64, bool) {
 		return typed, true
 	}
 	rv := reflect.ValueOf(value)
-	if rv.IsValid() {
-		switch rv.Kind() {
-		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-			return float64(rv.Int()), true
-		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
-			return float64(rv.Uint()), true
-		case reflect.Float32, reflect.Float64:
-			return rv.Float(), true
-		}
+	switch rv.Kind() {
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return float64(rv.Int()), true
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return float64(rv.Uint()), true
+	case reflect.Float32, reflect.Float64:
+		return rv.Float(), true
 	}
 	return 0, false
 }
@@ -1290,7 +1281,6 @@ type animatorSchedule struct {
 	timer *Timer
 	run   func() error
 	once  sync.Once
-	err   error
 }
 
 // runOnce invokes the scheduled animation callback at most once.
@@ -1299,7 +1289,6 @@ func (s *animatorSchedule) runOnce() error {
 	s.once.Do(func() {
 		if s.run != nil {
 			err = s.run()
-			s.err = err
 		}
 	})
 	return err
@@ -1346,10 +1335,7 @@ func NewAnimator(app any, framesPerSecond ...int) *Animator {
 		idleEvent:       newAnimatorEvent(false),
 		completeEvent:   newAnimatorEvent(false),
 	}
-	var target txcontracts.MessageTarget
-	if messageTarget, ok := app.(txcontracts.MessageTarget); ok {
-		target = messageTarget
-	}
+	target, _ := app.(txcontracts.MessageTarget)
 	animator.timer = NewTimer(
 		target,
 		1.0/float64(fps),
@@ -1500,13 +1486,7 @@ func (a *Animator) animateNow(obj any, attribute string, value any, config txcss
 			return produced, nil
 		}
 	} else if provider, ok := obj.(TextualAnimationProvider); ok {
-		call = func(attr string, start, target any, started float64, options txcss.ScalarAnimationOptions) (Animation, error) {
-			produced, animationErr := provider.TextualAnimation(attr, start, target, started, options)
-			if animationErr != nil || produced == nil {
-				return nil, animationErr
-			}
-			return produced, nil
-		}
+		call = provider.TextualAnimation
 	}
 	var animation Animation
 	if call != nil {

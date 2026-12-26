@@ -436,12 +436,7 @@ func (b *Button) initButton(owner any, label any, config buttonConfig, options [
 
 	b.labelReactive = txreactive.NewReactive[*Content](EmptyContent())
 	b.variantReactive = txreactive.NewReactive(ButtonVariantDefault, txreactive.WithReactiveInit(false))
-	b.variantReactive.Validate(func(variant string) string {
-		if _, ok := validButtonVariants[variant]; !ok {
-			panic(NewInvalidButtonVariant(buttonVariantsMessage))
-		}
-		return variant
-	})
+	b.variantReactive.Validate(b.ValidateVariant)
 	_ = b.variantReactive.Watch(func(oldVariant, variant string) {
 		b.WatchVariant(oldVariant, variant)
 	})
@@ -595,11 +590,8 @@ func (b *Button) GetContentWidth(_ txgeom.Size, _ txgeom.Size) int {
 		return 2
 	}
 	width := 0
-	for index, line := range lines {
-		lineWidth := richcells.CellLen(line)
-		if index == 0 || lineWidth > width {
-			width = lineWidth
-		}
+	for _, line := range lines {
+		width = max(width, richcells.CellLen(line))
 	}
 	return width + 2
 }

@@ -2,6 +2,7 @@ package textual
 
 import (
 	"fmt"
+	"maps"
 
 	txcss "github.com/chhongzh/go-textual/css"
 	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
@@ -40,11 +41,7 @@ var layoutMap = map[string]LayoutFactory{
 // LayoutMap returns a copy of the map of layout names to factories (Python's
 // LAYOUT_MAP).
 func LayoutMap() map[string]LayoutFactory {
-	result := make(map[string]LayoutFactory, len(layoutMap))
-	for name, factory := range layoutMap {
-		result[name] = factory
-	}
-	return result
+	return maps.Clone(layoutMap)
 }
 
 // RegisterLayout registers a layout factory under name in the layout map.

@@ -1,7 +1,8 @@
 package binding
 
 import (
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 
 	txpycompat "github.com/chhongzh/go-textual/internal/pycompat"
@@ -74,17 +75,7 @@ func ExtractHandlerActions(eventName string, meta HandlerMeta) (HandlerArguments
 			continue
 		}
 		nameArgs := strings.Split(entry.Key[1:], ".")
-		if len(nameArgs) < len(eventPath) {
-			continue
-		}
-		matches := true
-		for index, part := range eventPath {
-			if nameArgs[index] != part {
-				matches = false
-				break
-			}
-		}
-		if !matches {
+		if len(nameArgs) < len(eventPath) || !slices.Equal(nameArgs[:len(eventPath)], eventPath) {
 			continue
 		}
 		modifiers := make(map[string]struct{}, len(nameArgs)-len(eventPath))
@@ -103,11 +94,7 @@ func ExtractHandlerActions(eventName string, meta HandlerMeta) (HandlerArguments
 // unspecified, so the keys are processed in sorted order for deterministic
 // results.
 func ExtractHandlerActionsFromMap(eventName string, meta map[string]any) (HandlerArguments, error) {
-	keys := make([]string, 0, len(meta))
-	for key := range meta {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(meta))
 	ordered := make(HandlerMeta, 0, len(keys))
 	for _, key := range keys {
 		ordered = append(ordered, HandlerMetaEntry{Key: key, Value: meta[key]})

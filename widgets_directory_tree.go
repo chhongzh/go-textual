@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -606,10 +607,8 @@ func (d *DirectoryTree) reloadNode(node *TreeNode) {
 			break
 		}
 	}
-	candidates := map[string]bool{highlightedClean: true}
-	for parent := range parents {
-		candidates[parent] = true
-	}
+	candidates := maps.Clone(parents)
+	candidates[highlightedClean] = true
 
 	looking := []*TreeNode{node}
 	var bestFound *TreeNode

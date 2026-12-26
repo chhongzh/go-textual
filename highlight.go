@@ -467,7 +467,8 @@ func highlightGuessLexerFromCode(code string) *highlightLexer {
 		}
 	}
 	if strings.HasPrefix(trimmed, "<") {
-		if strings.HasPrefix(strings.ToLower(trimmed), "<!doctype html") || strings.Contains(strings.ToLower(trimmed), "<html") {
+		lower := strings.ToLower(trimmed)
+		if strings.HasPrefix(lower, "<!doctype html") || strings.Contains(lower, "<html") {
 			return highlightGetLexerByName("html")
 		}
 		return highlightGetLexerByName("xml")
@@ -493,30 +494,25 @@ func GuessLanguage(code string, path ...string) string {
 	if len(path) > 0 {
 		filePath = path[0]
 	}
-	if filePath != "" {
-		if _, extension := pythonSplitext(filePath); extension == ".tcss" {
-			// A special case for TCSS files which aren't known outside Textual.
-			return "scss"
-		}
+	_, extension := pythonSplitext(filePath)
+	if extension == ".tcss" {
+		// A special case for TCSS files which aren't known outside Textual.
+		return "scss"
 	}
 
 	var lexer *highlightLexer
 	lexerName := highlightLexerDefault
 	if code != "" {
-		if filePath != "" {
-			if _, extension := pythonSplitext(filePath); extension != "" {
-				lexer = highlightLexerByExt[strings.ToLower(extension)]
-			}
+		if extension != "" {
+			lexer = highlightLexerByExt[strings.ToLower(extension)]
 		}
 		if lexer == nil {
 			lexer = highlightGuessLexerFromCode(code)
 		}
 	}
-	if lexer == nil && filePath != "" {
-		if _, extension := pythonSplitext(filePath); extension != "" {
-			name := strings.ToLower(strings.TrimLeft(extension, "."))
-			lexer = highlightGetLexerByName(name)
-		}
+	if lexer == nil && extension != "" {
+		name := strings.ToLower(strings.TrimLeft(extension, "."))
+		lexer = highlightGetLexerByName(name)
 	}
 	if lexer != nil {
 		if len(lexer.aliases) > 0 {
@@ -731,7 +727,7 @@ func highlightScanNumber(scanner *highlightRuneScanner) string {
 	return string(scanner.runes[start:scanner.index])
 }
 
-// tokenizeTextLines emits each line as a Text token.
+// tokenizeTextLines emits the code as a single Text token.
 func tokenizeTextLines(code string) []highlightToken {
 	if code == "" {
 		return nil
@@ -1470,6 +1466,3 @@ func tokenizeMarkdown(code string) []highlightToken {
 	}
 	return tokens
 }
-
-// ensure utf8 is used (lexer token lengths are counted in runes elsewhere).
-var _ = utf8.RuneCountInString

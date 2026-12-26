@@ -274,11 +274,9 @@ func ColorPropertyHelpText(propertyName string, context StylingContext, options 
 	} else {
 		summary = "Invalid value (" + txcssscalar.ScalarPyReprString(config.value) + ") for the [i]" + propertyName + "[/] property"
 	}
-	if config.err != nil {
-		var colorError *txcolor.ColorParseError
-		if errors.As(config.err, &colorError) && colorError.SuggestedColor != "" {
-			summary += ". Did you mean '" + colorError.SuggestedColor + "'?"
-		}
+	var colorError *txcolor.ColorParseError
+	if errors.As(config.err, &colorError) && colorError.SuggestedColor != "" {
+		summary += ". Did you mean '" + colorError.SuggestedColor + "'?"
 	}
 	bullets := slices.Concat(
 		[]Bullet{

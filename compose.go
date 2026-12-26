@@ -85,6 +85,24 @@ func composeAttachChild(parent any, child any) error {
 	return NewMountError(fmt.Sprintf("Can't add child to %v; expected a Widget instance.", reflect.TypeOf(parent)))
 }
 
+// composeFlattenBlock validates a ComposeBlock, flattens its children, and
+// attaches them to the block's widget.
+func composeFlattenBlock(block *ComposeBlock) (any, error) {
+	if err := composeValidateWidget(block.Widget); err != nil {
+		return nil, err
+	}
+	children, err := composeFlatten(block.Children)
+	if err != nil {
+		return nil, err
+	}
+	for _, child := range children {
+		if err := composeAttachChild(block.Widget, child); err != nil {
+			return nil, err
+		}
+	}
+	return block.Widget, nil
+}
+
 // composeFlatten flattens a compose result into widgets, validating each
 // child and attaching nested children to their ComposeBlock widget.
 func composeFlatten(items []any) ([]any, error) {
@@ -95,33 +113,17 @@ func composeFlatten(items []any) ([]any, error) {
 			if value == nil {
 				return nil, NewMountError("Can't mount <nil>; expected a Widget instance.")
 			}
-			if err := composeValidateWidget(value.Widget); err != nil {
-				return nil, err
-			}
-			children, err := composeFlatten(value.Children)
+			widget, err := composeFlattenBlock(value)
 			if err != nil {
 				return nil, err
 			}
-			for _, child := range children {
-				if err := composeAttachChild(value.Widget, child); err != nil {
-					return nil, err
-				}
-			}
-			nodes = append(nodes, value.Widget)
+			nodes = append(nodes, widget)
 		case ComposeBlock:
-			if err := composeValidateWidget(value.Widget); err != nil {
-				return nil, err
-			}
-			children, err := composeFlatten(value.Children)
+			widget, err := composeFlattenBlock(&value)
 			if err != nil {
 				return nil, err
 			}
-			for _, child := range children {
-				if err := composeAttachChild(value.Widget, child); err != nil {
-					return nil, err
-				}
-			}
-			nodes = append(nodes, value.Widget)
+			nodes = append(nodes, widget)
 		case []any:
 			children, err := composeFlatten(value)
 			if err != nil {
@@ -214,11 +216,6 @@ func composeResultFromValue(value reflect.Value) []any {
 		}
 		return result
 	}
-	if value.CanInterface() {
-		if result, ok := value.Interface().([]any); ok {
-			return result
-		}
-	}
 	return nil
 }
 
@@ -226,15 +223,12 @@ func composeResultFromValue(value reflect.Value) []any {
 // a supplied ComposeResult (Python's compose(node, compose_result=None)). It
 // validates each child and flattens ComposeBlock values.
 func ComposeWidgets(node any, composeResults ...ComposeResult) ([]any, error) {
-	var result []any
 	if len(composeResults) > 0 && composeResults[0] != nil {
-		result = composeResults[0]
-	} else {
-		var err error
-		result, err = composeCallCompose(node)
-		if err != nil {
-			return nil, err
-		}
+		return composeFlatten(composeResults[0])
+	}
+	result, err := composeCallCompose(node)
+	if err != nil {
+		return nil, err
 	}
 	return composeFlatten(result)
 }

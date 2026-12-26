@@ -348,10 +348,11 @@ func (l *Log) pruneMaxLines() {
 	// Calculate the shifted cache values, clear the cache, then restore them.
 	updatedCache := make(map[int]*txrender.Strip)
 	for _, y := range l.renderLineCache.Keys() {
-		if y > removeLines {
-			if strip, ok := l.renderLineCache.Get(y); ok {
-				updatedCache[y-removeLines] = strip
-			}
+		if y <= removeLines {
+			continue
+		}
+		if strip, ok := l.renderLineCache.Get(y); ok {
+			updatedCache[y-removeLines] = strip
 		}
 	}
 	l.renderLineCache.Clear()
@@ -359,6 +360,16 @@ func (l *Log) pruneMaxLines() {
 		l.renderLineCache.Set(y, strip)
 	}
 	l.lines = l.lines[removeLines:]
+}
+
+// writeAutoScroll resolves the auto-scroll setting for a write, honoring an
+// explicit scrollEnd override.
+func (l *Log) writeAutoScroll(scrollEnd []*bool) bool {
+	autoScroll := l.AutoScroll()
+	if len(scrollEnd) > 0 && scrollEnd[0] != nil {
+		autoScroll = *scrollEnd[0]
+	}
+	return autoScroll
 }
 
 // Write writes to the log (Python's write).
@@ -387,11 +398,7 @@ func (l *Log) Write(data string, scrollEnd ...*bool) *Log {
 		l.pruneMaxLines()
 	}
 
-	autoScroll := l.AutoScroll()
-	if len(scrollEnd) > 0 && scrollEnd[0] != nil {
-		autoScroll = *scrollEnd[0]
-	}
-	if autoScroll {
+	if l.writeAutoScroll(scrollEnd) {
 		l.ScrollEnd(WithScrollAnimate(false), WithScrollImmediate(true), WithScrollXAxis(false))
 	}
 	return l
@@ -406,10 +413,7 @@ func (l *Log) WriteLine(line string, scrollEnd ...*bool) *Log {
 // WriteLines writes an iterable of lines (Python's write_lines).
 func (l *Log) WriteLines(lines []string, scrollEnd ...*bool) *Log {
 	isVerticalScrollEnd := l.IsVerticalScrollEnd()
-	autoScroll := l.AutoScroll()
-	if len(scrollEnd) > 0 && scrollEnd[0] != nil {
-		autoScroll = *scrollEnd[0]
-	}
+	autoScroll := l.writeAutoScroll(scrollEnd)
 	newLines := make([]string, 0, len(lines))
 	for _, line := range lines {
 		newLines = append(newLines, contentSplitLines(line)...)
@@ -466,13 +470,13 @@ func (l *Log) SelectionUpdated(_ *txselection.Selection) {
 // Rendering
 // ---------------------------------------------------------------------------
 
-// logFallbackConsole returns a console for rendering when the Log is not
-// attached to an app.
 var (
 	logFallbackConsoleOnce sync.Once
 	logFallbackConsole     *richconsole.Console
 )
 
+// logConsole returns the Log's console, or a fallback console when the Log is
+// not attached to an app.
 func (l *Log) logConsole() richcore.Console {
 	if console := l.Console(); console != nil {
 		return console

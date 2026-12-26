@@ -243,7 +243,6 @@ func (a *MerlinApp) Compose() []any {
 	for _, switchNo := range []int{7, 8, 9, 4, 5, 6, 1, 2, 3} {
 		switches = append(switches, NewLabelSwitch(switchNo))
 	}
-	// Python: with Grid(): for switch in (7, 8, 9, 4, 5, 6, 1, 2, 3): ...
 	return []any{
 		NewTimerWidget(),
 		textual.ComposeWith(textual.NewGrid(), switches...),
@@ -306,12 +305,10 @@ func (a *MerlinApp) OnSwitchChanged(event *textual.SwitchChanged) {
 	if event == nil || event.Switch == nil {
 		return
 	}
-	// The switch that was pressed.
 	switchNo, err := strconv.Atoi(event.Switch.Name())
 	if err != nil {
 		switchNo = 0
 	}
-	// Also toggle corresponding switches.
 	restore := a.Prevent(reflect.TypeOf(&textual.SwitchChanged{}))
 	for _, toggleNo := range merlinToggles[switchNo] {
 		if sw := a.switchWidget(toggleNo); sw != nil {
@@ -319,7 +316,6 @@ func (a *MerlinApp) OnSwitchChanged(event *textual.SwitchChanged) {
 		}
 	}
 	restore()
-	// Check the win.
 	if a.checkWin() {
 		if screen, ok := a.Screen().(interface{ AddClass(...string) error }); ok {
 			_ = screen.AddClass("-win")

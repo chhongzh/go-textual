@@ -3,6 +3,8 @@ package render
 // pad.go is a faithful Go port of textual/pad.py.
 
 import (
+	"strings"
+
 	richalign "github.com/chhongzh/go-rich/align"
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
@@ -96,11 +98,7 @@ func padRepeatSpaces(n int) string {
 	if n <= 0 {
 		return ""
 	}
-	spaces := make([]byte, n)
-	for index := range spaces {
-		spaces[index] = ' '
-	}
-	return string(spaces)
+	return strings.Repeat(" ", n)
 }
 
 // padStylePtr returns a pointer to a copy of style.

@@ -195,8 +195,6 @@ func (d *LinuxInlineDriver) StartApplicationMode() {
 
 	if attrs, err := platformGetTermios(d.fileno); err == nil {
 		d.attrsBefore = attrs
-	} else {
-		d.attrsBefore = nil
 	}
 	if newAttr, err := platformGetTermios(d.fileno); err == nil {
 		platformPatchTermios(newAttr)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	richcore "github.com/chhongzh/go-rich/core"
@@ -44,9 +45,6 @@ var NULL = SelectNULL
 
 // isSelectNull reports whether value is the Select.NULL sentinel.
 func isSelectNull(value any) bool {
-	if value == nil {
-		return false
-	}
 	_, ok := value.(*NoSelection)
 	return ok
 }
@@ -101,9 +99,7 @@ func selectValueRepr(value any) string {
 			return selectTrueRepr
 		}
 		return selectFalseRepr
-	case *NoSelection:
-		return "Select.NULL"
-	case NoSelection:
+	case *NoSelection, NoSelection:
 		return "Select.NULL"
 	default:
 		return fmt.Sprintf("%v", value)
@@ -130,11 +126,11 @@ func selectValueEqual(a, b any) bool {
 		return false
 	}
 	ta, tb := reflect.TypeOf(a), reflect.TypeOf(b)
-	if ta == tb && ta.Comparable() {
-		return a == b
-	}
 	if ta != tb {
 		return false
+	}
+	if ta.Comparable() {
+		return a == b
 	}
 	return reflect.DeepEqual(a, b)
 }
@@ -173,12 +169,9 @@ func selectNumber(value any) (float64, bool) {
 
 // selectContainsValue reports whether values contains value.
 func selectContainsValue(values []any, value any) bool {
-	for _, candidate := range values {
-		if selectValueEqual(candidate, value) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(values, func(candidate any) bool {
+		return selectValueEqual(candidate, value)
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -329,18 +322,11 @@ func (c *SelectCurrent) effectiveInit(owner any, options ...WidgetOption) {
 // waiting for the mount to finish and would otherwise block the style update
 // until its timeout. The deferred update is scheduled by Select.OnMount.
 func (c *SelectCurrent) setHasValueClass(value bool) {
-	if c.mounting {
-		if value {
-			_ = c.AddClassWithUpdate(false, "-has-value")
-		} else {
-			_ = c.RemoveClassWithUpdate(false, "-has-value")
-		}
-		return
-	}
+	updateStyles := !c.mounting
 	if value {
-		_ = c.AddClassWithUpdate(true, "-has-value")
+		_ = c.AddClassWithUpdate(updateStyles, "-has-value")
 	} else {
-		_ = c.RemoveClassWithUpdate(true, "-has-value")
+		_ = c.RemoveClassWithUpdate(updateStyles, "-has-value")
 	}
 }
 
@@ -375,9 +361,10 @@ func (c *SelectCurrent) Update(label any) {
 		return
 	}
 	c.label = label
-	_ = c.SetHasValue(!isSelectNull(label))
+	nullLabel := isSelectNull(label)
+	_ = c.SetHasValue(!nullLabel)
 	content := label
-	if isSelectNull(label) {
+	if nullLabel {
 		content = c.placeholder
 	}
 	if c.labelView != nil {
@@ -542,7 +529,6 @@ func (o *SelectOverlay) OnKey(event *Key) {
 		event.Stop()
 		event.PreventDefault()
 
-		// Update the search query and jump to the next option that matches.
 		o.searchQuery += *event.Character
 		if index := o.findSearchMatch(o.searchQuery); index != nil {
 			o.Select(index)
@@ -1172,14 +1158,14 @@ func (s *Select) WatchExpanded(expanded bool) {
 // selectOverlayForCurrentValue syncs the overlay highlight and the SelectCurrent
 // "has value" state with the current Select value.
 func (s *Select) selectOverlayForCurrentValue(overlay *SelectOverlay) {
-	if isSelectNull(s.Value()) {
+	value := s.Value()
+	if isSelectNull(value) {
 		overlay.Select(nil)
 		if s.current != nil {
 			_ = s.current.SetHasValue(false)
 		}
 		return
 	}
-	value := s.Value()
 	for index, entry := range s.options {
 		if selectValueEqual(value, entry.Value) {
 			overlay.Select(&index)
@@ -1208,15 +1194,12 @@ func (s *Select) WatchPrompt(prompt string) {
 	}
 	if s.current != nil {
 		s.current.SetPlaceholder(prompt)
-		if !s.allowBlank {
-			return
-		}
-		if isSelectNull(s.Value()) {
-			s.current.Update(SelectNULL)
-		}
 	}
 	if !s.allowBlank {
 		return
+	}
+	if s.current != nil && isSelectNull(s.Value()) {
+		s.current.Update(SelectNULL)
 	}
 	if s.overlay != nil {
 		_, _ = s.overlay.ReplaceOptionPromptAtIndex(0, richcore.NewText(prompt, richcore.WithTextStyle("dim")))

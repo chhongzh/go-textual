@@ -2,6 +2,7 @@ package css
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"sort"
 	"strings"
@@ -265,13 +266,13 @@ type StylesBase struct {
 	// Updates counts style modifications (Python's Styles._updates).
 	Updates int
 
-	// render is non-nil for RenderStyles, in which case rule access
+	// Render is non-nil for RenderStyles, in which case rule access
 	// delegates to the inline and base styles.
 	Render *RenderState
 
-	// ruleOrder tracks rule insertion order for non-render styles, matching
+	// RuleOrder tracks rule insertion order for non-render styles, matching
 	// Python dict iteration order (Go maps are unordered). Direct mutations of
-	// Rules are reconciled lazily by ruleNameOrder.
+	// Rules are reconciled lazily by RuleNameOrder.
 	RuleOrder []string
 }
 
@@ -380,9 +381,9 @@ func (s *StylesBase) AppendRuleOrder(name string) {
 	s.RuleOrder = append(s.RuleOrder, name)
 }
 
-// ruleNameOrder returns the rule names in insertion order (Python dict
+// RuleNameOrder returns the rule names in insertion order (Python dict
 // iteration order), reconciled with any direct mutations of Rules. Names not
-// tracked in ruleOrder are appended in sorted order for determinism.
+// tracked in RuleOrder are appended in sorted order for determinism.
 func (s *StylesBase) RuleNameOrder() []string {
 	// The render view delegates to its base and inline styles, which each
 	// take their own lock; no lock is held here while calling into them.
@@ -437,7 +438,7 @@ func (s *StylesBase) RuleNameOrder() []string {
 	return order
 }
 
-// rawRule looks up a rule without applying render merging defaults. In render
+// RawRule looks up a rule without applying render merging defaults. In render
 // mode the inline styles take precedence over the base styles.
 func (s *StylesBase) RawRule(name string) (any, bool) {
 	if s.Render != nil {
@@ -469,7 +470,7 @@ func (s *StylesBase) ImportantContains(name string) bool {
 	return ok
 }
 
-// updatesCount returns the number of style modifications, safely.
+// UpdatesCount returns the number of style modifications, safely.
 func (s *StylesBase) UpdatesCount() int {
 	if s == nil {
 		return 0
@@ -521,13 +522,11 @@ func (s *StylesBase) SetRule(name string, value any) bool {
 	if value == nil {
 		changed := false
 		s.mu.Lock()
-		if s.Rules != nil {
-			if existing, ok := s.Rules[name]; ok {
-				delete(s.Rules, name)
-				s.removeRuleOrder(name)
-				if existing != nil {
-					changed = true
-				}
+		if existing, ok := s.Rules[name]; ok {
+			delete(s.Rules, name)
+			s.removeRuleOrder(name)
+			if existing != nil {
+				changed = true
 			}
 		}
 		if changed {
@@ -562,9 +561,6 @@ func (s *StylesBase) ClearRule(name string) bool {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.Rules == nil {
-		return false
-	}
 	existing, ok := s.Rules[name]
 	if !ok {
 		return false
@@ -606,7 +602,7 @@ func (s *StylesBase) GetRules() RulesMap {
 	return rules
 }
 
-// copyRules returns a shallow copy of the rules map under the read lock, or
+// CopyRules returns a shallow copy of the rules map under the read lock, or
 // nil when no rules have been set.
 func (s *StylesBase) CopyRules() RulesMap {
 	if s == nil {
@@ -614,14 +610,7 @@ func (s *StylesBase) CopyRules() RulesMap {
 	}
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	if s.Rules == nil {
-		return nil
-	}
-	result := make(RulesMap, len(s.Rules))
-	for name, value := range s.Rules {
-		result[name] = value
-	}
-	return result
+	return maps.Clone(s.Rules)
 }
 
 // Refresh marks the styles as requiring a refresh (Python's Styles.refresh).
@@ -706,14 +695,6 @@ func (s *StylesBase) Merge(other StylesProvider) {
 			s.AppendRuleOrder(name)
 		}
 		s.Rules[name] = value
-	}
-	// Defensive fallback for providers whose order may omit a rule.
-	for _, name := range styleSortedMapKeys(rules) {
-		if _, exists := s.Rules[name]; exists {
-			continue
-		}
-		s.AppendRuleOrder(name)
-		s.Rules[name] = rules[name]
 	}
 }
 
@@ -1730,7 +1711,7 @@ func (s *StylesBase) AlignSize(child, parent txgeom.Size) txgeom.Offset {
 // Rich style
 // ---------------------------------------------------------------------------
 
-// styleRichColor converts a textual Color to a go-rich Color (Python's
+// StyleRichColor converts a textual Color to a go-rich Color (Python's
 // Color.rich_color).
 func StyleRichColor(color txcolor.Color) *richcolor.Color {
 	var parsed richcolor.Color
@@ -1822,12 +1803,9 @@ func (s *StylesBase) TextualAnimation(
 		return nil, nil //nolint:nilnil // mirrors Python returning None when not animatable
 	}
 
-	scalarStart := false
 	switch startValue.(type) {
 	case txcssscalar.Scalar, *txcssscalar.Scalar, txcssscalar.ScalarOffset, *txcssscalar.ScalarOffset:
-		scalarStart = true
-	}
-	if !scalarStart {
+	default:
 		return nil, nil //nolint:nilnil // mirrors Python returning None when not animatable
 	}
 
@@ -1859,20 +1837,13 @@ func (s *StylesBase) TextualAnimation(
 // CSS generation
 // ---------------------------------------------------------------------------
 
-// styleRuleStringValue converts a stored rule value to a string like Python's
+// StyleRuleStringValue converts a stored rule value to a string like Python's
 // f-string formatting. nil becomes "None".
 func StyleRuleStringValue(value any) string {
-	if style, ok := styleAsStringValue(value); ok {
-		return style
-	}
-	if value == nil {
-		return cssPyNone
+	if text, ok := StyleAsString(value); ok {
+		return text
 	}
 	return StylePyStr(value)
-}
-
-func styleAsStringValue(value any) (string, bool) {
-	return StyleAsString(value)
 }
 
 func StyleStyleStringValue(value any) string {
@@ -1977,11 +1948,9 @@ func (s *StylesBase) CSSLines() []string {
 
 	lines := make([]string, 0)
 	appendDeclaration := func(name, value string) {
-		if s.Important != nil {
-			if _, important := s.Important[name]; important {
-				lines = append(lines, name+": "+value+" !important;")
-				return
-			}
+		if _, important := s.Important[name]; important {
+			lines = append(lines, name+": "+value+" !important;")
+			return
 		}
 		lines = append(lines, name+": "+value+";")
 	}
@@ -2595,7 +2564,7 @@ func (r *RenderStyles) Animate(attribute string, value any, options ...AnimateOp
 // Value comparison
 // ---------------------------------------------------------------------------
 
-// styleRuleValuesEqual compares two rule values like Python's !=.
+// StyleRuleValuesEqual compares two rule values like Python's !=.
 func StyleRuleValuesEqual(a, b any) bool {
 	if a == nil || b == nil {
 		return a == nil && b == nil
@@ -2661,8 +2630,7 @@ func StyleTransitionsEqualMap(transitions Transitions, other map[string]Transiti
 	if transitions.Len() != len(other) {
 		return false
 	}
-	items := transitions.Items()
-	for _, item := range items {
+	for _, item := range transitions.Items() {
 		value, ok := other[item.Name]
 		if !ok || !item.Transition.Equal(value) {
 			return false
@@ -2671,7 +2639,7 @@ func StyleTransitionsEqualMap(transitions Transitions, other map[string]Transiti
 	return true
 }
 
-// cssRulesEqual compares two rules maps like Python dict equality.
+// CssRulesEqual compares two rules maps like Python dict equality.
 //
 //nolint:revive // legacy exported name
 func CssRulesEqual(first, second RulesMap) bool {

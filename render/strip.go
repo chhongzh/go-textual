@@ -431,9 +431,7 @@ func JoinStrips(strips []*Strip) *Strip {
 	if allKnown {
 		total := 0
 		for _, strip := range joinStrips {
-			if strip.CachedCellLength != nil {
-				total += *strip.CachedCellLength
-			}
+			total += *strip.CachedCellLength
 		}
 		cellLength = &total
 	}
@@ -560,7 +558,8 @@ func (s *Strip) ExtendCellLength(cellLength int, style ...any) *Strip {
 // AdjustCellLength adjusts the cell length, possibly truncating or extending
 // (Python's Strip.adjust_cell_length). The result is cached.
 func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
-	if s.CellLength() == cellLength {
+	currentCellLength := s.CellLength()
+	if currentCellLength == cellLength {
 		return s
 	}
 
@@ -574,7 +573,6 @@ func (s *Strip) AdjustCellLength(cellLength int, style ...any) *Strip {
 	}
 
 	var strip *Strip
-	currentCellLength := s.CellLength()
 
 	if currentCellLength < cellLength {
 		// Cell length is larger, so pad with spaces.
@@ -656,12 +654,10 @@ func (s *Strip) StyleLinks(linkID string, linkStyle richstyle.Style) *Strip {
 	segments := make([]richcore.Segment, len(s.Segments))
 	for index, segment := range s.Segments {
 		text, style, control := segment.Text, segment.Style, segment.Control
-		var newStyle *richstyle.Style
+		newStyle := style
 		if style != nil && !style.IsNull() && style.LinkID() == linkID {
 			combined := style.Add(&linkStyle)
 			newStyle = &combined
-		} else {
-			newStyle = style
 		}
 		segments[index] = richcore.Segment{Text: text, Style: newStyle, Control: control}
 	}
@@ -732,8 +728,7 @@ func (s *Strip) Crop(start int, end ...int) *Strip {
 			break
 		}
 		pos = endPos
-		currentCopy := current
-		segment = &currentCopy
+		segment = &current
 	}
 
 	var strip *Strip
@@ -849,7 +844,7 @@ func (s *Strip) ApplyMeta(meta map[string]any) *Strip {
 	return s.ApplyStyle(metaStyle)
 }
 
-// applyLinkStyle applies a link style to segments with "@click" meta (Python's
+// ApplyLinkStyle applies a link style to segments with "@click" meta (Python's
 // Strip._apply_link_style).
 func (s *Strip) ApplyLinkStyle(linkStyle richstyle.Style) *Strip {
 	segments := make([]richcore.Segment, len(s.Segments))
@@ -923,11 +918,9 @@ func (s *Strip) Render(console richcore.Console) string {
 // CropPad crops the strip to cellLength and adds optional padding (Python's
 // Strip.crop_pad).
 func (s *Strip) CropPad(cellLength, left, right int, style richstyle.Style) *Strip {
-	var strip *Strip
+	strip := s
 	if cellLength != s.CellLength() {
 		strip = s.AdjustCellLength(cellLength, style)
-	} else {
-		strip = s
 	}
 	if left == 0 && right == 0 {
 		return strip
@@ -946,34 +939,35 @@ func (s *Strip) CropPad(cellLength, left, right int, style richstyle.Style) *Str
 // TextAlign aligns the strip to the given width (Python's Strip.text_align).
 func (s *Strip) TextAlign(width int, align txcsstypes.AlignHorizontal) *Strip {
 	nullStyle := richstyle.NullStyle()
+	cellLength := s.CellLength()
 	switch align {
 	case txcsstypes.AlignHorizontalLeft:
-		if s.CellLength() == width {
+		if cellLength == width {
 			return s
 		}
 		return NewStrip(
-			LinePad(s.Segments, 0, width-s.CellLength(), nullStyle),
+			LinePad(s.Segments, 0, width-cellLength, nullStyle),
 			width,
 		)
 	case txcsstypes.AlignHorizontalCenter:
-		leftSpace := width - s.CellLength()
+		leftSpace := width - cellLength
 		if leftSpace < 0 {
 			leftSpace = 0
 		}
 		leftSpace /= 2
-		if s.CellLength() == width {
+		if cellLength == width {
 			return s
 		}
 		return NewStrip(
-			LinePad(s.Segments, leftSpace, width-s.CellLength()-leftSpace, nullStyle),
+			LinePad(s.Segments, leftSpace, width-cellLength-leftSpace, nullStyle),
 			width,
 		)
 	case txcsstypes.AlignHorizontalRight:
-		if s.CellLength() == width {
+		if cellLength == width {
 			return s
 		}
 		return NewStrip(
-			LinePad(s.Segments, width-s.CellLength(), 0, nullStyle),
+			LinePad(s.Segments, width-cellLength, 0, nullStyle),
 			width,
 		)
 	}

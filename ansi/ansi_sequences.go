@@ -1,6 +1,8 @@
 package ansi
 
 import (
+	"maps"
+
 	txkeys "github.com/chhongzh/go-textual/keys"
 )
 
@@ -59,16 +61,13 @@ var ANSISequencesKeys = mergeANSISequences(
 func mergeANSISequences(parts ...map[string]ANSISequence) map[string]ANSISequence {
 	merged := make(map[string]ANSISequence, 340)
 	for _, part := range parts {
-		for sequence, value := range part {
-			merged[sequence] = value
-		}
+		maps.Copy(merged, part)
 	}
 	return merged
 }
 
 func ansiSequenceChunk1() map[string]ANSISequence {
 	return map[string]ANSISequence{
-		// MARK: ansi-sequences
 		" ":          ansiKeys(txkeys.KeysSpace),
 		"\x0d":       ansiKeys(txkeys.KeysEnter),
 		"\x00":       ansiKeys(txkeys.KeysControlAt),
@@ -422,7 +421,6 @@ func ansiSequenceChunk4() map[string]ANSISequence {
 		"\x1b[59;13u": IgnoreSequence,
 		"\x1b[47;13u": IgnoreSequence,
 		"\x1b[46;13u": IgnoreSequence,
-		// MARK: end ansi-sequences
 	}
 }
 

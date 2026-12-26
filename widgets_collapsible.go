@@ -449,10 +449,7 @@ func (c *Collapsible) initCollapsible(owner any, config collapsibleConfig, optio
 	c.contentsList = append(c.contentsList, children...)
 	// Children supplied via WithChildren are also placed inside the Contents
 	// container (Python's compose_add_child appends to _contents_list).
-	if len(c.pendingChildren) > 0 {
-		c.contentsList = append(c.contentsList, c.pendingChildren...)
-		c.pendingChildren = nil
-	}
+	c.drainPendingChildren()
 
 	// Python: self.collapsed = collapsed
 	_ = c.collapsedReactive.Set(config.collapsed)
@@ -543,20 +540,21 @@ func (c *Collapsible) OnMount(_ *Mount) {
 // pending children into the contents list here ensures they are mounted inside
 // the Contents container as in Python.
 func (c *Collapsible) OnCompose(event *Compose) {
+	c.drainPendingChildren()
+	c.Widget.OnCompose(event)
+}
+
+// drainPendingChildren moves any pending children into the contents list.
+func (c *Collapsible) drainPendingChildren() {
 	if len(c.pendingChildren) > 0 {
 		c.contentsList = append(c.contentsList, c.pendingChildren...)
 		c.pendingChildren = nil
 	}
-	c.Widget.OnCompose(event)
 }
 
 // Compose yields the title and the Contents container (Python's compose).
 func (c *Collapsible) Compose() []any {
-	// Also move any pending children (normally handled by OnCompose above).
-	if len(c.pendingChildren) > 0 {
-		c.contentsList = append(c.contentsList, c.pendingChildren...)
-		c.pendingChildren = nil
-	}
+	c.drainPendingChildren()
 	contents := NewContents()
 	result := make([]any, 0, 2)
 	if c.title != nil {

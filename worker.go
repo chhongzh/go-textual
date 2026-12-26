@@ -548,9 +548,6 @@ func workerPostMessage(node any, message any) bool {
 	if pump := domNodeOf(node); pump != nil {
 		return pump.PostMessage(message)
 	}
-	if pump, ok := node.(*MessagePump); ok && pump != nil {
-		return pump.PostMessage(message)
-	}
 	return false
 }
 
@@ -857,12 +854,6 @@ func (w *Worker) runWork() (result any, err error) {
 		return nil, nil //nolint:nilnil // mirrors Python's None result
 	case 1:
 		single := results[0]
-		if !single.IsValid() {
-			return nil, nil //nolint:nilnil // mirrors Python's None result
-		}
-		if single.Kind() == reflect.Interface && single.IsNil() {
-			return nil, nil //nolint:nilnil // mirrors Python's None result
-		}
 		if errorType := reflect.TypeOf((*error)(nil)).Elem(); fnType.Out(0).Implements(errorType) {
 			if single.IsNil() {
 				return nil, nil //nolint:nilnil // mirrors Python's None result
@@ -871,14 +862,7 @@ func (w *Worker) runWork() (result any, err error) {
 				return nil, errValue
 			}
 		}
-		resultValue := single.Interface()
-		if awaitable, ok := resultValue.(ResultAwaitable); ok {
-			return awaitable.Await()
-		}
-		if awaitable, ok := resultValue.(txreactive.Awaitable); ok {
-			return nil, awaitable.Await()
-		}
-		return resultValue, nil
+		return awaitWorkerValue(single.Interface())
 	case 2:
 		errorType := reflect.TypeOf((*error)(nil)).Elem()
 		if !fnType.Out(1).Implements(errorType) {
@@ -886,29 +870,27 @@ func (w *Worker) runWork() (result any, err error) {
 		}
 		var callErr error
 		if !results[1].IsNil() {
-			if errValue, ok := results[1].Interface().(error); ok {
-				callErr = errValue
-			}
-		}
-		var first any
-		if !results[0].IsValid() || (results[0].Kind() == reflect.Interface && results[0].IsNil()) {
-			first = nil
-		} else {
-			first = results[0].Interface()
+			callErr, _ = results[1].Interface().(error)
 		}
 		if callErr != nil {
 			return nil, callErr
 		}
-		if awaitable, ok := first.(ResultAwaitable); ok {
-			return awaitable.Await()
-		}
-		if awaitable, ok := first.(txreactive.Awaitable); ok {
-			return nil, awaitable.Await()
-		}
-		return first, nil
+		return awaitWorkerValue(results[0].Interface())
 	default:
 		return nil, w.workerUnsupportedError()
 	}
+}
+
+// awaitWorkerValue awaits value when it is an awaitable, otherwise returns it
+// as-is.
+func awaitWorkerValue(value any) (any, error) {
+	if awaitable, ok := value.(ResultAwaitable); ok {
+		return awaitable.Await()
+	}
+	if awaitable, ok := value.(txreactive.Awaitable); ok {
+		return nil, awaitable.Await()
+	}
+	return value, nil
 }
 
 // Start starts the worker (Python's Worker._start).
@@ -1027,10 +1009,6 @@ func workerHandleException(app any, err error) {
 	}
 	if handler, ok := app.(interface{ HandleException(error) }); ok {
 		handler.HandleException(err)
-		return
-	}
-	if host, ok := app.(AppHost); ok {
-		host.HandleException(err)
 	}
 }
 
@@ -1055,64 +1033,55 @@ func (w *Worker) Cancel() {
 // *WorkerError if the worker was not started, a *WorkerFailed if the worker
 // raised an error and a *WorkerCancelled if the worker was cancelled.
 func (w *Worker) Wait() (any, error) {
-	if w == nil {
-		return nil, NewWorkerError("Worker must be started before calling this method.")
-	}
-	if current := currentActiveWorker(); current == w {
-		return nil, NewDeadlockError("Can't call worker.wait from within the worker function!")
-	}
-	w.mu.Lock()
-	state := w.state
-	done := w.done
-	w.mu.Unlock()
-	if state == WorkerStatePending || done == nil {
-		return nil, NewWorkerError("Worker must be started before calling this method.")
+	done, err := w.waitReady()
+	if err != nil {
+		return nil, err
 	}
 	<-done
-	w.mu.Lock()
-	state = w.state
-	err := w.err
-	result := w.result
-	w.mu.Unlock()
-	switch state {
-	case WorkerStateError:
-		if err == nil {
-			err = NewWorkerError("Worker raised an exception")
-		}
-		return nil, NewWorkerFailed(err)
-	case WorkerStateCancelled:
-		return nil, NewWorkerCancelled("Worker was cancelled, and did not complete.")
-	case WorkerStatePending, WorkerStateRunning, WorkerStateSuccess:
-	}
-	return result, nil
+	return w.waitOutcome()
 }
 
 // WaitContext waits for the work to complete, returning early with ctx.Err()
 // if ctx is cancelled first.
 func (w *Worker) WaitContext(ctx context.Context) (any, error) {
-	if w == nil {
-		return nil, NewWorkerError("Worker must be started before calling this method.")
+	done, err := w.waitReady()
+	if err != nil {
+		return nil, err
 	}
 	if ctx == nil {
 		ctx = context.Background()
-	}
-	if current := currentActiveWorker(); current == w {
-		return nil, NewDeadlockError("Can't call worker.wait from within the worker function!")
-	}
-	w.mu.Lock()
-	state := w.state
-	done := w.done
-	w.mu.Unlock()
-	if state == WorkerStatePending || done == nil {
-		return nil, NewWorkerError("Worker must be started before calling this method.")
 	}
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err() //nolint:wrapcheck // returns ctx.Err() directly like Python's cancellation error
 	case <-done:
 	}
+	return w.waitOutcome()
+}
+
+// waitReady validates that the worker can be waited on and returns its done
+// channel.
+func (w *Worker) waitReady() (chan struct{}, error) {
+	if w == nil {
+		return nil, NewWorkerError("Worker must be started before calling this method.")
+	}
+	if current := currentActiveWorker(); current == w {
+		return nil, NewDeadlockError("Can't call worker.wait from within the worker function!")
+	}
 	w.mu.Lock()
-	state = w.state
+	state := w.state
+	done := w.done
+	w.mu.Unlock()
+	if state == WorkerStatePending || done == nil {
+		return nil, NewWorkerError("Worker must be started before calling this method.")
+	}
+	return done, nil
+}
+
+// waitOutcome returns the worker's result or terminal error once it is done.
+func (w *Worker) waitOutcome() (any, error) {
+	w.mu.Lock()
+	state := w.state
 	err := w.err
 	result := w.result
 	w.mu.Unlock()

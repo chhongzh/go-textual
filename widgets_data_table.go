@@ -2,7 +2,9 @@ package textual
 
 import (
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -449,11 +451,10 @@ func DefaultCellFormatter(obj any, wrap bool, height int) any {
 	case float32:
 		content = fmt.Sprintf("%.2f", float64(typed))
 	default:
-		if !richcore.IsRenderable(typed) {
-			content = dataTablePyStr(typed)
-		} else {
+		if richcore.IsRenderable(typed) {
 			return typed
 		}
+		content = dataTablePyStr(typed)
 	}
 
 	if height != 0 {
@@ -2270,13 +2271,7 @@ func (d *DataTable) WatchCursorType(oldValue, _ CursorType) {
 // MovableCursor is a helper describing whether the cursor reacts to the given
 // cursor category (Python checks show_cursor and cursor_type in (...)).
 func (d *DataTable) cursorIn(types ...CursorType) bool {
-	cursorType := d.CursorType()
-	for _, candidate := range types {
-		if cursorType == candidate {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(types, d.CursorType())
 }
 
 // ---------------------------------------------------------------------------
@@ -3008,7 +3003,6 @@ func (d *DataTable) AddRow(cells []any, options ...DataTableRowOption) (RowKey, 
 	}
 
 	rowIndex := d.RowCount()
-	// Map the key of this row to its current index.
 	d.rowLocations.Set(rowKey, rowIndex)
 	d.dataOrder = append(d.dataOrder, rowKey)
 	rowData := make(map[ColumnKey]any, len(orderedColumns))
@@ -3215,10 +3209,7 @@ func (d *DataTable) OnIdle(_ *Idle) {
 	if len(d.updatedCells) > 0 {
 		// Cell contents have already been updated at this point. Now we only
 		// need to worry about measuring column widths.
-		updated := make(map[CellKey]struct{}, len(d.updatedCells))
-		for cellKey := range d.updatedCells {
-			updated[cellKey] = struct{}{}
-		}
+		updated := maps.Clone(d.updatedCells)
 		clear(d.updatedCells)
 		d.updateColumnWidths(updated)
 	}
@@ -3228,10 +3219,7 @@ func (d *DataTable) OnIdle(_ *Idle) {
 		// a new row may influence the final width of a column. Only then can
 		// we compute optimal height of rows with "auto" height.
 		d.requireUpdateDimensions = false
-		newRows := make(map[RowKey]struct{}, len(d.newRows))
-		for rowKey := range d.newRows {
-			newRows[rowKey] = struct{}{}
-		}
+		newRows := maps.Clone(d.newRows)
 		clear(d.newRows)
 		d.updateDimensions(newRows)
 	}
@@ -3570,7 +3558,6 @@ func (d *DataTable) renderCell(rowIndex, columnIndex int, baseStyle richstyle.St
 		// cell.
 		row := d.rows[rowKey]
 		if row != nil && row.AutoHeight && row.Height == 0 {
-			rowHeight = 0
 			options = baseOptions.UpdateWidth(width)
 		} else {
 			if row != nil {
@@ -3736,7 +3723,7 @@ func (d *DataTable) renderLineInRow(rowKey RowKey, lineNo int, baseStyle richsty
 
 	// If the row has a label, add it to fixed_row here with correct style.
 	fixedRow := make([][]richcore.Segment, 0)
-	if d.labelledRowExists && d.ShowRowLabels() {
+	if d.shouldRenderRowLabels() {
 		// The width of the row label is updated again on idle.
 		cellLocation := txgeom.Coordinate{Row: rowIndex, Column: -1}
 		labelLines := d.renderCell(
@@ -3860,9 +3847,6 @@ func (d *DataTable) getOffsets(y int) (RowKey, int, bool) {
 			return d.headerRowKey, y, true
 		}
 		y -= headerHeight
-	}
-	if y > len(yOffsets) {
-		return RowKey{}, 0, false
 	}
 	if y < 0 {
 		y += len(yOffsets)
@@ -4003,8 +3987,6 @@ func (d *DataTable) getRowStyle(rowIndex int, baseStyle richstyle.Style) richsty
 // OnMouseMove shows the hover cursor by extracting the row and column metadata
 // from the segments present in the cells (Python's _on_mouse_move).
 func (d *DataTable) OnMouseMove(event *MouseMove) {
-	// If the hover cursor is visible, display it by extracting the row and
-	// column metadata from the segments present in the cells.
 	d.setHoverCursor(true)
 	if event == nil {
 		d.setHoverCursor(false)
@@ -4311,25 +4293,25 @@ func dataTableCompareValues(a, b any) int {
 			return 1
 		}
 	}
-	if aList, ok := a.([]any); ok {
-		if bList, ok := b.([]any); ok {
-			limit := len(aList)
-			if len(bList) < limit {
-				limit = len(bList)
-			}
-			for index := 0; index < limit; index++ {
-				if comparison := dataTableCompareValues(aList[index], bList[index]); comparison != 0 {
-					return comparison
-				}
-			}
-			switch {
-			case len(aList) < len(bList):
-				return -1
-			case len(aList) > len(bList):
-				return 1
-			}
-			return 0
+	aList, aIsList := a.([]any)
+	bList, bIsList := b.([]any)
+	if aIsList && bIsList {
+		limit := len(aList)
+		if len(bList) < limit {
+			limit = len(bList)
 		}
+		for index := 0; index < limit; index++ {
+			if comparison := dataTableCompareValues(aList[index], bList[index]); comparison != 0 {
+				return comparison
+			}
+		}
+		switch {
+		case len(aList) < len(bList):
+			return -1
+		case len(aList) > len(bList):
+			return 1
+		}
+		return 0
 	}
 	aString, aIsString := a.(string)
 	bString, bIsString := b.(string)

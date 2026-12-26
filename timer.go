@@ -440,12 +440,6 @@ func (t *Timer) reportError(err error) {
 	}
 }
 
-// timerRecoveredError converts a recovered panic value to an error that keeps
-// the panic value and the Go stack capture.
-func timerRecoveredError(recovered any) error {
-	return txtexterrors.TextualPanicError(recovered)
-}
-
 // tick triggers the Timer's action: either call its callback, or send an
 // event to its target (Python's _tick).
 func (t *Timer) tick(nextTimer float64, count int) error {
@@ -454,7 +448,7 @@ func (t *Timer) tick(nextTimer float64, count int) error {
 		func() {
 			defer func() {
 				if recovered := recover(); recovered != nil {
-					t.reportError(timerRecoveredError(recovered))
+					t.reportError(txtexterrors.TextualPanicError(recovered))
 				}
 			}()
 			callback()

@@ -1544,16 +1544,10 @@ func (i *Input) OnPaste(event *Paste) {
 	event.Stop()
 }
 
-// inputFirstLine returns Python's text.splitlines()[0] for non-empty text.
+// inputFirstLine returns Python's text.splitlines()[0].
 func inputFirstLine(text string) string {
-	if text == "" {
-		return ""
-	}
-	for index, r := range text {
-		switch r {
-		case '\n', '\r', '\v', '\f', '\x1c', '\x1d', '\x1e', '\x85', '\u2028', '\u2029':
-			return text[:index]
-		}
+	if index := strings.IndexAny(text, "\n\r\v\f\x1c\x1d\x1e\u0085\u2028\u2029"); index >= 0 {
+		return text[:index]
 	}
 	return text
 }
@@ -1697,15 +1691,7 @@ func (i *Input) Replace(text string, start, end int) {
 	runes := []rune(value)
 	length := len(runes)
 
-	a := start
-	if a < 0 {
-		a = 0
-	}
-	b := end
-	if b > length {
-		b = length
-	}
-	lo, hi := a, b
+	lo, hi := max(start, 0), min(end, length)
 	if lo > hi {
 		lo, hi = hi, lo
 	}
@@ -1716,16 +1702,12 @@ func (i *Input) Replace(text string, start, end int) {
 
 	allowed := i.MaxLength == 0 || utf8.RuneCountInString(newValue) <= i.MaxLength
 
-	if allowed && i.Restrict != nil && *i.Restrict != "" {
-		if !inputFullMatch(*i.Restrict, newValue) {
-			allowed = false
-		}
+	if allowed && i.Restrict != nil && *i.Restrict != "" && !inputFullMatch(*i.Restrict, newValue) {
+		allowed = false
 	}
-	if allowed && i.Type != "" {
-		if pattern := inputRestrictPatterns[i.Type]; pattern != nil {
-			if !pattern.MatchString(newValue) {
-				allowed = false
-			}
+	if allowed {
+		if pattern := inputRestrictPatterns[i.Type]; pattern != nil && !pattern.MatchString(newValue) {
+			allowed = false
 		}
 	}
 
@@ -1742,32 +1724,30 @@ func (i *Input) Replace(text string, start, end int) {
 	_ = i.SetCursorPosition(lo + utf8.RuneCountInString(text))
 }
 
-// inputRuneSlicePrefix returns runes[:index] with Python slice semantics.
-func inputRuneSlicePrefix(runes []rune, index int) string {
-	length := len(runes)
+// inputNormalizeSliceIndex applies Python slice index semantics to a rune slice
+// index.
+func inputNormalizeSliceIndex(length, index int) int {
 	if index < 0 {
 		index += length
 		if index < 0 {
-			index = 0
+			return 0
 		}
-	} else if index > length {
-		index = length
+		return index
 	}
-	return string(runes[:index])
+	if index > length {
+		return length
+	}
+	return index
+}
+
+// inputRuneSlicePrefix returns runes[:index] with Python slice semantics.
+func inputRuneSlicePrefix(runes []rune, index int) string {
+	return string(runes[:inputNormalizeSliceIndex(len(runes), index)])
 }
 
 // inputRuneSliceSuffix returns runes[index:] with Python slice semantics.
 func inputRuneSliceSuffix(runes []rune, index int) string {
-	length := len(runes)
-	if index < 0 {
-		index += length
-		if index < 0 {
-			index = 0
-		}
-	} else if index > length {
-		index = length
-	}
-	return string(runes[index:])
+	return string(runes[inputNormalizeSliceIndex(len(runes), index):])
 }
 
 // Insert inserts text at the given index (Python's insert).
@@ -1825,11 +1805,7 @@ func (i *Input) ActionCursorLeft(selectArg ...bool) {
 	if selection.IsEmpty() {
 		_ = i.SetCursorPosition(i.CursorPosition() - 1)
 	} else {
-		target := selection.Start
-		if selection.End < target {
-			target = selection.End
-		}
-		_ = i.SetCursorPosition(target)
+		_ = i.SetCursorPosition(min(selection.Start, selection.End))
 	}
 }
 
@@ -1842,23 +1818,20 @@ func (i *Input) ActionCursorRight(selectArg ...bool) {
 		_ = i.SetSelection(InputSelection{Start: selection.Start, End: selection.End + 1})
 		return
 	}
-	if i.CursorAtEnd() && i.Suggestion() != "" {
-		suggestion := i.Suggestion()
-		if err := i.SetValue(suggestion); err != nil {
-			i.callRestricted()
+	if i.CursorAtEnd() {
+		if suggestion := i.Suggestion(); suggestion != "" {
+			if err := i.SetValue(suggestion); err != nil {
+				i.callRestricted()
+				return
+			}
+			_ = i.SetCursorPosition(utf8.RuneCountInString(i.Value()))
 			return
 		}
-		_ = i.SetCursorPosition(utf8.RuneCountInString(i.Value()))
-		return
 	}
 	if selection.IsEmpty() {
 		_ = i.SetCursorPosition(i.CursorPosition() + 1)
 	} else {
-		target := selection.Start
-		if selection.End > target {
-			target = selection.End
-		}
-		_ = i.SetCursorPosition(target)
+		_ = i.SetCursorPosition(max(selection.Start, selection.End))
 	}
 }
 

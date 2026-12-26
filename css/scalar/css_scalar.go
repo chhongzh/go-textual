@@ -296,13 +296,13 @@ func NewScalar(value float64, unit Unit, percentUnit Unit) Scalar {
 	return Scalar{Value: value, Unit: unit, PercentUnit: percentUnit}
 }
 
-// scalarIsInteger reports whether value is finite and has no fractional part
+// ScalarIsInteger reports whether value is finite and has no fractional part
 // (Python's float.is_integer).
 func ScalarIsInteger(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0) && math.Trunc(value) == value
 }
 
-// scalarFormatInt formats a finite, integral float as a Python int (truncating
+// ScalarFormatInt formats a finite, integral float as a Python int (truncating
 // toward zero, with arbitrary precision).
 func ScalarFormatInt(value float64) string {
 	if value == 0 {
@@ -312,7 +312,7 @@ func ScalarFormatInt(value float64) string {
 	return integer.String()
 }
 
-// scalarFormatFloat formats a float the way Python's str(float) / repr(float)
+// ScalarFormatFloat formats a float the way Python's str(float) / repr(float)
 // does: the shortest round-tripping decimal digits, using exponential notation
 // when the decimal exponent is less than -4 or greater than or equal to 16.
 func ScalarFormatFloat(value float64) string {
@@ -411,7 +411,7 @@ func (s Scalar) IsAuto() bool { return s.Unit == UnitAuto }
 // It returns "" for UnitAuto, which has no symbol (Python raises KeyError).
 func (s Scalar) Symbol() string { return UnitSymbol[s.Unit] }
 
-// scalarIntValue converts a float to an int by truncating toward zero, as
+// ScalarIntValue converts a float to an int by truncating toward zero, as
 // Python's int(float) does. Out-of-range values saturate at the limits of Go's
 // int and NaN becomes 0.
 func ScalarIntValue(value float64) int {
@@ -452,7 +452,7 @@ func ScalarFromNumber(value float64) Scalar {
 	return Scalar{Value: value, Unit: UnitCells, PercentUnit: UnitWidth}
 }
 
-// scalarDigitValue returns the decimal value (0-9) of a Unicode decimal digit,
+// ScalarDigitValue returns the decimal value (0-9) of a Unicode decimal digit,
 // or -1 if r is not a decimal digit. Python's regular expression \d and the
 // float() constructor both accept any Unicode decimal digit.
 //
@@ -500,15 +500,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 	}
 
 	digitsStart := index
-	for index < len(token) {
-		r, size := utf8.DecodeRuneInString(token[index:])
-		digit := ScalarDigitValue(r)
-		if digit < 0 {
-			break
-		}
-		scalarWriteDigit(&builder, digit)
-		index += size
-	}
+	index += scalarScanDigits(token[index:], &builder)
 	if index == digitsStart {
 		return "", "", false
 	}
@@ -516,15 +508,7 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 	if index < len(token) && token[index] == '.' {
 		builder.WriteByte('.')
 		index++
-		for index < len(token) {
-			r, size := utf8.DecodeRuneInString(token[index:])
-			digit := ScalarDigitValue(r)
-			if digit < 0 {
-				break
-			}
-			scalarWriteDigit(&builder, digit)
-			index += size
-		}
+		index += scalarScanDigits(token[index:], &builder)
 	}
 
 	rest := token[index:]
@@ -533,6 +517,22 @@ func scalarMatch(token string) (value string, unit string, ok bool) {
 		return builder.String(), rest, true
 	}
 	return "", "", false
+}
+
+// scalarScanDigits writes the ASCII digits at the start of text to builder and
+// returns the number of bytes consumed.
+func scalarScanDigits(text string, builder *strings.Builder) int {
+	index := 0
+	for index < len(text) {
+		r, size := utf8.DecodeRuneInString(text[index:])
+		digit := ScalarDigitValue(r)
+		if digit < 0 {
+			break
+		}
+		scalarWriteDigit(builder, digit)
+		index += size
+	}
+	return index
 }
 
 // scalarParseFloat parses a float, ignoring range errors: Python's float()
@@ -602,7 +602,7 @@ func (s Scalar) Resolve(size txgeom.Size, viewport txgeom.Size, fractionUnit ...
 	return resolver(s.Value, size, viewport, fraction)
 }
 
-// scalarBigIntToInt converts a big.Int to an int, saturating at the limits of
+// ScalarBigIntToInt converts a big.Int to an int, saturating at the limits of
 // Go's int.
 func ScalarBigIntToInt(value *big.Int) int {
 	if value.IsInt64() {
@@ -617,7 +617,7 @@ func ScalarBigIntToInt(value *big.Int) int {
 	return math.MaxInt
 }
 
-// scalarRoundHalfEven rounds a rational number to the nearest integer, with
+// ScalarRoundHalfEven rounds a rational number to the nearest integer, with
 // ties going to the even integer, exactly like Python's round(Fraction).
 func ScalarRoundHalfEven(value *big.Rat) *big.Int {
 	quotient, remainder := new(big.Int).QuoRem(value.Num(), value.Denom(), new(big.Int))
@@ -804,7 +804,7 @@ func PercentageStringToFloat(value string) (float64, error) {
 	return ScalarParsePyFloat(value)
 }
 
-// scalarPyStrip strips leading and trailing whitespace as Python's str.strip()
+// ScalarPyStrip strips leading and trailing whitespace as Python's str.strip()
 // does: Unicode white space plus the ASCII information separators U+001C to
 // U+001F (which Go's unicode.IsSpace does not include).
 func ScalarPyStrip(text string) string {
@@ -820,7 +820,7 @@ const (
 	scalarPythonNegNaN = 0xfff8000000000000
 )
 
-// scalarParsePyFloat parses a string like Python's float() does: surrounding
+// ScalarParsePyFloat parses a string like Python's float() does: surrounding
 // whitespace is ignored and Unicode decimal digits are accepted.
 //
 // On failure it returns an error whose message matches Python's ValueError.
@@ -855,7 +855,7 @@ func ScalarParsePyFloat(text string) (float64, error) {
 	return value, nil
 }
 
-// scalarNormalizeDigits replaces Unicode decimal digits in text with their
+// ScalarNormalizeDigits replaces Unicode decimal digits in text with their
 // ASCII equivalents. It returns false when a non-ASCII character that is not a
 // decimal digit is found.
 func ScalarNormalizeDigits(text string) (string, bool) {
@@ -906,7 +906,7 @@ func scalarIsPyPrintable(r rune) bool {
 	return true
 }
 
-// scalarPyReprString returns the Python repr() of a string, used to build error
+// ScalarPyReprString returns the Python repr() of a string, used to build error
 // messages that match Python's output (for example "'foo' is not a valid
 // scalar").
 func ScalarPyReprString(text string) string {

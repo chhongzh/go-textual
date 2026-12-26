@@ -278,21 +278,20 @@ func RenderRow(
 		cornersNeeded++
 	}
 
-	labelSegmentsList := labelSegments
 	labelLength := 0
-	for _, segment := range labelSegmentsList {
+	for _, segment := range labelSegments {
 		labelLength += segment.CellLength()
 	}
 	spaceAvailable := max(0, width-cornersNeeded-labelLength)
 
-	result := make([]richcore.Segment, 0, len(labelSegmentsList)+3)
+	result := make([]richcore.Segment, 0, len(labelSegments)+3)
 	if left {
 		result = append(result, box1)
 	}
 
 	switch {
 	case spaceAvailable == 0:
-		result = append(result, labelSegmentsList...)
+		result = append(result, labelSegments...)
 	case labelLength == 0:
 		result = append(result, richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, spaceAvailable),
@@ -305,11 +304,11 @@ func RenderRow(
 		}
 		if alignment == txcsstypes.AlignHorizontalLeft {
 			result = append(result, richcore.Segment{Text: box2.Text, Style: box2.Style})
-			result = append(result, labelSegmentsList...)
+			result = append(result, labelSegments...)
 			result = append(result, edge)
 		} else {
 			result = append(result, edge)
-			result = append(result, labelSegmentsList...)
+			result = append(result, labelSegments...)
 			result = append(result, richcore.Segment{Text: box2.Text, Style: box2.Style})
 		}
 	case alignment == txcsstypes.AlignHorizontalCenter:
@@ -319,7 +318,7 @@ func RenderRow(
 			Text:  renderablesRepeat(box2.Text, lengthOnLeft),
 			Style: box2.Style,
 		})
-		result = append(result, labelSegmentsList...)
+		result = append(result, labelSegments...)
 		result = append(result, richcore.Segment{
 			Text:  renderablesRepeat(box2.Text, lengthOnRight),
 			Style: box2.Style,

@@ -62,7 +62,7 @@ func (s *SpatialMap[T]) GridSize() (int, int) {
 	return s.gridSize[0], s.gridSize[1]
 }
 
-// spatialFloorDiv computes Python's floor division a // b.
+// SpatialFloorDiv computes Python's floor division a // b.
 func SpatialFloorDiv(a, b int) int {
 	quotient := a / b
 	remainder := a % b
@@ -131,9 +131,7 @@ func (s *SpatialMap[T]) GetValuesInRegion(region Region) []T {
 	results := make([]T, 0, len(s.fixed))
 	results = append(results, s.fixed...)
 	for _, coordinate := range s.RegionToGridCoordinates(region) {
-		if values, ok := s.grid[coordinate]; ok {
-			results = append(results, values...)
-		}
+		results = append(results, s.grid[coordinate]...)
 	}
 	uniqueValues := make([]T, 0, len(results))
 	seen := make(map[T]struct{}, len(results))

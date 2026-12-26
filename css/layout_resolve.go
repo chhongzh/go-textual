@@ -25,6 +25,15 @@ func NewLayoutEdge(size *int, fraction int, minSize int) LayoutEdge {
 	return LayoutEdge{Size: size, Fraction: fraction, MinSize: minSize}
 }
 
+// edgeFraction returns edge's fraction, defaulting to 1 when unset (Python's
+// `edge.fraction or 1`).
+func edgeFraction(edge LayoutEdge) int {
+	if edge.Fraction == 0 {
+		return 1
+	}
+	return edge.Fraction
+}
+
 // LayoutResolve divides total space to satisfy size, fraction, and minSize
 // constraints (Python's layout_resolve).
 //
@@ -91,11 +100,7 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 	// Get the total fraction value for all flexible edges.
 	totalFlexible := 0
 	for _, item := range flexible {
-		fraction := item.edge.Fraction
-		if fraction == 0 {
-			fraction = 1
-		}
-		totalFlexible += fraction
+		totalFlexible += edgeFraction(item.edge)
 	}
 
 	for len(flexible) > 0 {
@@ -106,8 +111,8 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 		// minimum.
 		removed := false
 		for flexibleIndex, item := range flexible {
-			edgeFraction := big.NewRat(int64(item.edge.Fraction), 1)
-			scaled := new(big.Rat).Mul(portion, edgeFraction)
+			fraction := big.NewRat(int64(item.edge.Fraction), 1)
+			scaled := new(big.Rat).Mul(portion, fraction)
 			minimum := big.NewRat(int64(item.edge.MinSize), 1)
 			if scaled.Cmp(minimum) < 0 {
 				// This flexible edge will be smaller than its minimum size.
@@ -116,11 +121,7 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 				size := item.edge.MinSize
 				sizes[item.index] = &size
 				remaining -= item.edge.MinSize
-				fraction := item.edge.Fraction
-				if fraction == 0 {
-					fraction = 1
-				}
-				totalFlexible -= fraction
+				totalFlexible -= edgeFraction(item.edge)
 				flexible = append(flexible[:flexibleIndex], flexible[flexibleIndex+1:]...)
 				// New fixed size will invalidate calculations, so we need to
 				// repeat the process.
@@ -137,8 +138,8 @@ func LayoutResolve(total int, edges []LayoutEdge) []int {
 		// following line.
 		remainder := new(big.Rat)
 		for _, item := range flexible {
-			edgeFraction := big.NewRat(int64(item.edge.Fraction), 1)
-			value := new(big.Rat).Mul(portion, edgeFraction)
+			fraction := big.NewRat(int64(item.edge.Fraction), 1)
+			value := new(big.Rat).Mul(portion, fraction)
 			value.Add(value, remainder)
 			quotient := RatFloorBigInt(value)
 			nextRemainder := new(big.Rat).Sub(value, new(big.Rat).SetInt(quotient))

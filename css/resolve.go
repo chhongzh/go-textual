@@ -53,12 +53,12 @@ func WithResolveMinimums(minimums []int) ResolveOption {
 	}
 }
 
-// resolveRatFromInt returns a rational equal to n.
+// ResolveRatFromInt returns a rational equal to n.
 func ResolveRatFromInt(n int) *big.Rat {
 	return big.NewRat(int64(n), 1)
 }
 
-// resolveRatFromFloat returns the exact rational value of the float f (Python's
+// ResolveRatFromFloat returns the exact rational value of the float f (Python's
 // Fraction(f)).
 func ResolveRatFromFloat(f float64) *big.Rat {
 	value := new(big.Rat).SetFloat64(f)
@@ -68,9 +68,7 @@ func ResolveRatFromFloat(f float64) *big.Rat {
 	return value
 }
 
-// ratClone (defined in extrema.go) copies an optional rational.
-
-// ratFloorBigInt returns floor(r) as a big.Int (Python's Fraction.__floor__).
+// RatFloorBigInt returns floor(r) as a big.Int (Python's Fraction.__floor__).
 func RatFloorBigInt(r *big.Rat) *big.Int {
 	if r == nil {
 		return new(big.Int)
@@ -82,7 +80,7 @@ func RatFloorBigInt(r *big.Rat) *big.Int {
 	return quotient
 }
 
-// ratFloorInt returns floor(r) as an int (Python's Fraction.__floor__).
+// RatFloorInt returns floor(r) as an int (Python's Fraction.__floor__).
 func RatFloorInt(r *big.Rat) int {
 	return txcssscalar.ScalarBigIntToInt(RatFloorBigInt(r))
 }

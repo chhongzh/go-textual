@@ -66,7 +66,7 @@ var (
 	pyMonthFull     = [...]string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
 )
 
-// pyStrftime formats t using Python's datetime.strftime directives (C locale).
+// PyStrftime formats t using Python's datetime.strftime directives (C locale).
 // Unknown directives are copied through unchanged.
 func PyStrftime(t time.Time, format string) string {
 	var builder strings.Builder
@@ -182,6 +182,8 @@ func writePyStrftimeZoneOffset(builder *strings.Builder, t time.Time) {
 	fmt.Fprintf(builder, "%c%02d%02d", sign, offset/3600, (offset%3600)/60)
 }
 
+// PyPadNumber formats value with the given width, padding with zeroes or
+// spaces (or omitting padding when noPad is set, Python's "-" flag).
 func PyPadNumber(value int, width int, noPad bool, pad byte) string {
 	if noPad {
 		return fmt.Sprintf("%d", value)

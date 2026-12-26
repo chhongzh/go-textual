@@ -142,18 +142,21 @@ func (p *SystemCommandsProvider) Discover() []SystemDiscoveryHit {
 		if !command.Discover {
 			continue
 		}
-		var help *string
-		if command.Help != "" {
-			value := command.Help
-			help = &value
-		}
 		hits = append(hits, SystemDiscoveryHit{
 			Display: command.Title,
 			Command: command.Callback,
-			Help:    help,
+			Help:    systemCommandHelp(command.Help),
 		})
 	}
 	return hits
+}
+
+// systemCommandHelp returns a pointer to help, or nil when help is empty.
+func systemCommandHelp(help string) *string {
+	if help == "" {
+		return nil
+	}
+	return &help
 }
 
 // Search returns command hits matching query (Python's
@@ -167,16 +170,11 @@ func (p *SystemCommandsProvider) Search(query string) []SystemHit {
 	for _, command := range p.Commands() {
 		score := matcher.Match(command.Title)
 		if score > 0 {
-			var help *string
-			if command.Help != "" {
-				value := command.Help
-				help = &value
-			}
 			hits = append(hits, SystemHit{
 				Score:        score,
 				MatchDisplay: matcher.Highlight(command.Title),
 				Command:      command.Callback,
-				Help:         help,
+				Help:         systemCommandHelp(command.Help),
 			})
 		}
 	}

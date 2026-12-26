@@ -253,6 +253,18 @@ func (s *SparklineWidget) SetMaxColor(color any) error {
 	return nil
 }
 
+// sparklineColor blends base with an explicit color, or with the color of
+// componentClass when no explicit color is set.
+func (s *SparklineWidget) sparklineColor(base txcolor.Color, explicit *txcolor.Color, componentClass string) txcolor.Color {
+	if explicit != nil {
+		return base.Add(*explicit)
+	}
+	if styles, err := s.GetComponentStyles(componentClass); err == nil && styles != nil {
+		return base.Add(styles.Color())
+	}
+	return base
+}
+
 // Render renders the sparkline when there is data available (Python's
 // Sparkline.render).
 func (s *SparklineWidget) Render() any {
@@ -261,22 +273,8 @@ func (s *SparklineWidget) Render() any {
 		data = []float64{}
 	}
 	_, base := s.BackgroundColors()
-	minColor := base
-	if s.minColor == nil {
-		if styles, err := s.GetComponentStyles("sparkline--min-color"); err == nil && styles != nil {
-			minColor = base.Add(styles.Color())
-		}
-	} else {
-		minColor = base.Add(*s.minColor)
-	}
-	maxColor := base
-	if s.maxColor == nil {
-		if styles, err := s.GetComponentStyles("sparkline--max-color"); err == nil && styles != nil {
-			maxColor = base.Add(styles.Color())
-		}
-	} else {
-		maxColor = base.Add(*s.maxColor)
-	}
+	minColor := s.sparklineColor(base, s.minColor, "sparkline--min-color")
+	maxColor := s.sparklineColor(base, s.maxColor, "sparkline--max-color")
 	size := s.Size()
 	options := []SparklineOption[float64]{
 		WithSparklineHeight[float64](size.Height),

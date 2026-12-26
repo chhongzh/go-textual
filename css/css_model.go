@@ -13,10 +13,6 @@ import (
 //
 // It defines the CSS model objects produced by the parser: SelectorType,
 // CombinatorType, Selector, Declaration, SelectorSet and RuleSet.
-//
-// NOTE: RuleSet.Styles is typed as *Styles. The real Styles type is provided
-// by css_styles.go (a port of textual/css/styles.py) and supplies the
-// `CSSLines() []string` method used when rendering rules.
 
 // ---------------------------------------------------------------------------
 // Shared CSS names and values
@@ -365,16 +361,21 @@ func (s SelectorSet) IsSimple() bool {
 	return true
 }
 
-// TotalSpecificity calculates and sets the total specificity of the selectors
-// and returns the receiver (Python's SelectorSet._total_specificity).
-func (s *SelectorSet) TotalSpecificity() *SelectorSet {
+// sumSpecificity returns the summed specificity of the selectors.
+func sumSpecificity(selectors []Selector) txcsstypes.Specificity3 {
 	idTotal, classTotal, typeTotal := 0, 0, 0
-	for _, selector := range s.Selectors {
+	for _, selector := range selectors {
 		idTotal += selector.Specificity[0]
 		classTotal += selector.Specificity[1]
 		typeTotal += selector.Specificity[2]
 	}
-	s.Specificity = txcsstypes.Specificity3{idTotal, classTotal, typeTotal}
+	return txcsstypes.Specificity3{idTotal, classTotal, typeTotal}
+}
+
+// TotalSpecificity calculates and sets the total specificity of the selectors
+// and returns the receiver (Python's SelectorSet._total_specificity).
+func (s *SelectorSet) TotalSpecificity() *SelectorSet {
+	s.Specificity = sumSpecificity(s.Selectors)
 	return s
 }
 
@@ -384,13 +385,7 @@ func (s *SelectorSet) TotalSpecificity() *SelectorSet {
 func SelectorSetFromSelectors(lists [][]Selector) []SelectorSet {
 	selectorSets := make([]SelectorSet, 0, len(lists))
 	for _, selectorList := range lists {
-		idTotal, classTotal, typeTotal := 0, 0, 0
-		for _, selector := range selectorList {
-			idTotal += selector.Specificity[0]
-			classTotal += selector.Specificity[1]
-			typeTotal += selector.Specificity[2]
-		}
-		selectorSets = append(selectorSets, NewSelectorSet(selectorList, txcsstypes.Specificity3{idTotal, classTotal, typeTotal}))
+		selectorSets = append(selectorSets, NewSelectorSet(selectorList, sumSpecificity(selectorList)))
 	}
 	return selectorSets
 }
@@ -484,7 +479,7 @@ func (r *RuleSet) CSS() string {
 	return RuleSetCSSText(r.Selectors(), cssLines)
 }
 
-// ruleSetCSSText formats a rule set given its selectors and style lines
+// RuleSetCSSText formats a rule set given its selectors and style lines
 // (separated out so it can be tested without a Styles implementation).
 func RuleSetCSSText(selectors string, cssLines []string) string {
 	lines := make([]string, len(cssLines))

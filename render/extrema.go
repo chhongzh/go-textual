@@ -31,7 +31,7 @@ func NewExtrema(minWidth, maxWidth, minHeight, maxHeight *big.Rat) Extrema {
 	}
 }
 
-// ratClone returns a copy of a rational number (nil stays nil).
+// RatClone returns a copy of a rational number (nil stays nil).
 func RatClone(value *big.Rat) *big.Rat {
 	if value == nil {
 		return nil
@@ -39,39 +39,35 @@ func RatClone(value *big.Rat) *big.Rat {
 	return new(big.Rat).Set(value)
 }
 
+// applyExtrema clamps value between minimum and maximum, returning a new
+// rational.
+func applyExtrema(value, minimum, maximum *big.Rat) *big.Rat {
+	result := RatClone(value)
+	if result == nil {
+		result = new(big.Rat)
+	}
+	if minimum != nil && result.Cmp(minimum) < 0 {
+		result = RatClone(minimum)
+	}
+	if maximum != nil && result.Cmp(maximum) > 0 {
+		result = RatClone(maximum)
+	}
+	return result
+}
+
 // ApplyWidth applies width extrema to width (Python's Extrema.apply_width).
 //
 // The result is clamped between the minimum and maximum widths. The input is
 // not modified; a new rational is returned.
 func (e Extrema) ApplyWidth(width *big.Rat) *big.Rat {
-	result := RatClone(width)
-	if result == nil {
-		result = new(big.Rat)
-	}
-	if e.MinWidth != nil && result.Cmp(e.MinWidth) < 0 {
-		result = RatClone(e.MinWidth)
-	}
-	if e.MaxWidth != nil && result.Cmp(e.MaxWidth) > 0 {
-		result = RatClone(e.MaxWidth)
-	}
-	return result
+	return applyExtrema(width, e.MinWidth, e.MaxWidth)
 }
 
 // ApplyHeight applies height extrema to height (Python's
 // Extrema.apply_height). The input is not modified; a new rational is
 // returned.
 func (e Extrema) ApplyHeight(height *big.Rat) *big.Rat {
-	result := RatClone(height)
-	if result == nil {
-		result = new(big.Rat)
-	}
-	if e.MinHeight != nil && result.Cmp(e.MinHeight) < 0 {
-		result = RatClone(e.MinHeight)
-	}
-	if e.MaxHeight != nil && result.Cmp(e.MaxHeight) > 0 {
-		result = RatClone(e.MaxHeight)
-	}
-	return result
+	return applyExtrema(height, e.MinHeight, e.MaxHeight)
 }
 
 // ApplyDimensions applies extrema to integer dimensions (Python's
@@ -87,7 +83,7 @@ func (e Extrema) ApplyDimensions(width, height int) txgeom.Size {
 	}
 }
 
-// ratTruncInt converts a rational to an int, truncating toward zero (Python's
+// RatTruncInt converts a rational to an int, truncating toward zero (Python's
 // int(Fraction)).
 func RatTruncInt(value *big.Rat) int {
 	if value == nil {

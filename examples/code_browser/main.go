@@ -57,9 +57,7 @@ func NewCodeBrowser(path string) *CodeBrowser {
 	if err := app.path.Bind(app, "path"); err != nil {
 		panic(err)
 	}
-	_ = app.path.Watch(func(value *string) {
-		app.watchPath(value)
-	})
+	_ = app.path.Watch(app.watchPath)
 
 	app.root = path
 	return app

@@ -303,9 +303,7 @@ func (k *FooterKey) initFooterKey(owner any, key, keyDisplay, description, actio
 	}
 
 	k.compactReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
-	_ = k.compactReactive.PrivateWatch(func(value bool) {
-		k.dispatchWatchCompact(value)
-	})
+	_ = k.compactReactive.PrivateWatch(k.dispatchWatchCompact)
 	if host, ok := owner.(txreactive.ReactiveHost); ok {
 		_ = k.compactReactive.Bind(host, "compact")
 	}
@@ -361,20 +359,22 @@ func (k *FooterKey) WatchCompact(compact bool) {
 	_ = k.SetClass(compact, "-compact")
 }
 
+// footerComponentPadding returns the padding of a FooterKey component class.
+func footerComponentPadding(k *FooterKey, componentClass string) txgeom.Spacing {
+	if styles, err := k.GetComponentStyles(componentClass); err == nil && styles != nil {
+		return styles.Padding()
+	}
+	return txgeom.Spacing{}
+}
+
 // Render renders the key and description (Python's FooterKey.render).
 func (k *FooterKey) Render() any {
 	keyStyle := k.GetComponentRichStyle("footer-key--key", richstyle.NullStyle())
 	descriptionStyle := k.GetComponentRichStyle("footer-key--description", richstyle.NullStyle())
 	keyDisplay := k.KeyDisplay
 
-	keyPadding := txgeom.Spacing{}
-	if styles, err := k.GetComponentStyles("footer-key--key"); err == nil && styles != nil {
-		keyPadding = styles.Padding()
-	}
-	descriptionPadding := txgeom.Spacing{}
-	if styles, err := k.GetComponentStyles("footer-key--description"); err == nil && styles != nil {
-		descriptionPadding = styles.Padding()
-	}
+	keyPadding := footerComponentPadding(k, "footer-key--key")
+	descriptionPadding := footerComponentPadding(k, "footer-key--description")
 
 	var labelText *richcore.Text
 	if k.Description != "" {
@@ -574,9 +574,7 @@ func (f *Footer) initFooter(owner any, options ...any) {
 	f.Widget.Init(owner, widgetOptions...)
 
 	f.compactReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveToggleClass("-compact"))
-	_ = f.compactReactive.PrivateWatch(func(compact bool) {
-		f.dispatchCompactChanged(compact)
-	})
+	_ = f.compactReactive.PrivateWatch(f.dispatchCompactChanged)
 	f.bindingsReadyReactive = txreactive.NewReactive(false, txreactive.WithReactiveInit(true), txreactive.WithReactiveRepaint(false))
 	f.showCommandPaletteReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
 	f.combineGroupsReactive = txreactive.NewReactive(true, txreactive.WithReactiveInit(true))
@@ -654,10 +652,10 @@ func (f *Footer) syncCompactChildren(nodes []any, compact bool) {
 	}
 }
 
-// footerKeyFromNode returns the *FooterKey view of node (including subclasses
-// embedding FooterKey), or nil.
 var footerKeyPtrType = reflect.TypeOf((*FooterKey)(nil))
 
+// footerKeyFromNode returns the *FooterKey view of node (including subclasses
+// embedding FooterKey), or nil.
 func footerKeyFromNode(node any) *FooterKey {
 	if node == nil {
 		return nil
@@ -846,7 +844,6 @@ func footerMergeActionGroups(actionOrder []string, actionToBindings map[string][
 	for _, action := range actionOrder {
 		entries := actionToBindings[action]
 		group := entries[0].binding.Group
-		merged := false
 		if len(actionGroups) > 0 {
 			last := &actionGroups[len(actionGroups)-1]
 			same := last.group == nil && group == nil
@@ -855,12 +852,10 @@ func footerMergeActionGroups(actionOrder []string, actionToBindings map[string][
 			}
 			if same {
 				last.actions = append(last.actions, entries)
-				merged = true
+				continue
 			}
 		}
-		if !merged {
-			actionGroups = append(actionGroups, footerActionGroup{actions: [][]footerBindingEntry{entries}, group: group})
-		}
+		actionGroups = append(actionGroups, footerActionGroup{actions: [][]footerBindingEntry{entries}, group: group})
 	}
 	return actionGroups
 }
@@ -1082,28 +1077,26 @@ func (f *Footer) BindingsChanged(screen any) {
 // OnMouseScrollDown scrolls the footer right if horizontal scrolling is
 // allowed (Python's Footer._on_mouse_scroll_down).
 func (f *Footer) OnMouseScrollDown(event *MouseScrollDown) {
-	if f.AllowHorizontalScroll() {
-		f.ReleaseAnchor()
-		if f.scrollRightForPointer(defaultScrollConfig()) {
-			if event != nil {
-				event.Stop()
-				event.PreventDefault()
-			}
-		}
+	if !f.AllowHorizontalScroll() {
+		return
+	}
+	f.ReleaseAnchor()
+	if f.scrollRightForPointer(defaultScrollConfig()) && event != nil {
+		event.Stop()
+		event.PreventDefault()
 	}
 }
 
 // OnMouseScrollUp scrolls the footer left if horizontal scrolling is allowed
 // (Python's Footer._on_mouse_scroll_up).
 func (f *Footer) OnMouseScrollUp(event *MouseScrollUp) {
-	if f.AllowHorizontalScroll() {
-		f.ReleaseAnchor()
-		if f.scrollLeftForPointer(defaultScrollConfig()) {
-			if event != nil {
-				event.Stop()
-				event.PreventDefault()
-			}
-		}
+	if !f.AllowHorizontalScroll() {
+		return
+	}
+	f.ReleaseAnchor()
+	if f.scrollLeftForPointer(defaultScrollConfig()) && event != nil {
+		event.Stop()
+		event.PreventDefault()
 	}
 }
 

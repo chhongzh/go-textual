@@ -1,6 +1,7 @@
 package textual
 
 import (
+	"cmp"
 	"fmt"
 	"iter"
 	"slices"
@@ -202,6 +203,12 @@ func (l *NodeList[T]) IsEmpty() bool {
 func (l *NodeList[T]) Updated() {
 	l.mu.Lock()
 	l.updates++
+	l.unlockAndNotify()
+}
+
+// unlockAndNotify releases l.mu and invokes the OnUpdated hook, if any. The
+// caller must hold l.mu.
+func (l *NodeList[T]) unlockAndNotify() {
 	notify := l.accessors.OnUpdated
 	l.mu.Unlock()
 	if notify != nil {
@@ -222,15 +229,7 @@ func (l *NodeList[T]) Updates() int {
 func (l *NodeList[T]) Sort(reverse bool) {
 	order := l.accessors.sortOrder
 	l.sortCompare(func(a, b T) int {
-		left, right := order(a), order(b)
-		switch {
-		case left < right:
-			return -1
-		case left > right:
-			return 1
-		default:
-			return 0
-		}
+		return cmp.Compare(order(a), order(b))
 	}, reverse)
 }
 
@@ -254,11 +253,7 @@ func (l *NodeList[T]) sortCompare(compare func(a, b T) int, reverse bool) {
 	l.mu.Lock()
 	slices.SortStableFunc(l.nodes, compare)
 	l.updates++
-	notify := l.accessors.OnUpdated
-	l.mu.Unlock()
-	if notify != nil {
-		notify()
-	}
+	l.unlockAndNotify()
 }
 
 // Index returns the index of the given node, or -1 if it is not in the list.
@@ -327,11 +322,7 @@ func (l *NodeList[T]) Append(widget T) error {
 		l.nodesByID[widgetID] = widget
 	}
 	l.updates++
-	notify := l.accessors.OnUpdated
-	l.mu.Unlock()
-	if notify != nil {
-		notify()
-	}
+	l.unlockAndNotify()
 	return nil
 }
 
@@ -369,11 +360,7 @@ func (l *NodeList[T]) Insert(index int, widget T) error {
 		l.nodesByID[widgetID] = widget
 	}
 	l.updates++
-	notify := l.accessors.OnUpdated
-	l.mu.Unlock()
-	if notify != nil {
-		notify()
-	}
+	l.unlockAndNotify()
 	return nil
 }
 
@@ -396,28 +383,21 @@ func (l *NodeList[T]) Remove(widget T) {
 		delete(l.nodesByID, widgetID)
 	}
 	l.updates++
-	notify := l.accessors.OnUpdated
-	l.mu.Unlock()
-	if notify != nil {
-		notify()
-	}
+	l.unlockAndNotify()
 }
 
 // Clear clears the node list.
 func (l *NodeList[T]) Clear() {
 	l.mu.Lock()
-	changed := len(l.nodes) > 0
-	if changed {
-		l.nodes = nil
-		clear(l.nodesSet)
-		clear(l.nodesByID)
-		l.updates++
+	if len(l.nodes) == 0 {
+		l.mu.Unlock()
+		return
 	}
-	notify := l.accessors.OnUpdated
-	l.mu.Unlock()
-	if changed && notify != nil {
-		notify()
-	}
+	l.nodes = nil
+	clear(l.nodesSet)
+	clear(l.nodesByID)
+	l.updates++
+	l.unlockAndNotify()
 }
 
 // All returns an iterator over the nodes (Python's __iter__).
@@ -557,10 +537,8 @@ func (l *NodeList[T]) DisplayedReverse() iter.Seq[T] {
 	return func(yield func(T) bool) {
 		for index := len(nodes) - 1; index >= 0; index-- {
 			node := nodes[index]
-			if l.accessors.isDisplayed(node) {
-				if !yield(node) {
-					return
-				}
+			if l.accessors.isDisplayed(node) && !yield(node) {
+				return
 			}
 		}
 	}

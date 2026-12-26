@@ -166,9 +166,6 @@ func (c *ContentSwitcher) CurrentReactive() *txreactive.Reactive[*string] {
 // VisibleContent returns a reference to the currently-visible widget, or nil
 // if nothing is visible (Python's ContentSwitcher.visible_content property).
 func (c *ContentSwitcher) VisibleContent() any {
-	if c == nil {
-		return nil
-	}
 	current := c.Current()
 	if current == nil {
 		return nil
@@ -220,12 +217,12 @@ func (c *ContentSwitcher) WatchCurrent(oldValue, newValue *string) {
 		}
 		if newValue != nil && *newValue != "" {
 			child, err := c.GetChildByID(*newValue)
-			if err != nil || child == nil {
-				// Python: self.get_child_by_id(new).display = True raises
-				// NoMatches when the ID is unknown.
-				if err != nil {
-					panic(err)
-				}
+			// Python: self.get_child_by_id(new).display = True raises NoMatches
+			// when the ID is unknown.
+			if err != nil {
+				panic(err)
+			}
+			if child == nil {
 				panic(NewNoMatches("No child with id " + txpycompat.StrRepr(*newValue)))
 			}
 			if dn := domNodeOf(child); dn != nil {

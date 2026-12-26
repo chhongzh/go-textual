@@ -79,7 +79,6 @@ func (a *DictionaryApp) OnInputChanged(message *textual.InputChanged) {
 	if message.Value != "" {
 		a.lookupWord(message.Value)
 	} else {
-		// Clear the results
 		if results := a.resultsWidget(); results != nil {
 			_ = results.Update("").Await()
 		}

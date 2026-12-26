@@ -529,13 +529,10 @@ func gridWidgetCoords(columnStart, rowStart, columns, rows int) [][2]int {
 // gridRepeatScalars repeats an iterable of scalars as many times as required
 // to return a list of count values (Python's repeat_scalars).
 func gridRepeatScalars(scalars []txcssscalar.Scalar, count int) []txcssscalar.Scalar {
-	if count <= 0 {
+	if count <= 0 || len(scalars) == 0 {
 		return nil
 	}
 	limited := append([]txcssscalar.Scalar(nil), scalars...)
-	if len(scalars) == 0 {
-		return limited
-	}
 	for len(limited) < count {
 		limited = append(limited, scalars...)
 	}

@@ -165,12 +165,7 @@ func (i *ListItem) requestNodeStylesUpdate() {
 	if !i.IsAttached() || i.App() == nil {
 		return
 	}
-	screen := i.Screen()
-	if screen == nil {
-		i.UpdateNodeStyles()
-		return
-	}
-	pump := screenPumpOf(screen)
+	pump := screenPumpOf(i.Screen())
 	if pump == nil || currentActiveMessagePump() == pump {
 		i.UpdateNodeStyles()
 		return

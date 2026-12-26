@@ -35,7 +35,7 @@ var helpDefaultConsole = richconsole.NewConsole(
 	richconsole.WithNoColor(true),
 )
 
-// helpConsole returns console, or a default 80-column console when nil.
+// HelpConsole returns console, or a default 80-column console when nil.
 func HelpConsole(console richcore.Console) richcore.Console {
 	if console == nil {
 		return helpDefaultConsole
@@ -43,7 +43,7 @@ func HelpConsole(console richcore.Console) richcore.Console {
 	return console
 }
 
-// helpNormalizeOptions fills in a sensible width for zero-value options.
+// HelpNormalizeOptions fills in a sensible width for zero-value options.
 func HelpNormalizeOptions(console richcore.Console, options richgeometry.ConsoleOptions) richgeometry.ConsoleOptions {
 	if options.MaxWidth <= 0 {
 		options.MaxWidth = console.Width()
@@ -60,7 +60,7 @@ func HelpNormalizeOptions(console richcore.Console, options richgeometry.Console
 	return options
 }
 
-// helpMarkupAndHighlight highlights and renders markup in a string of text,
+// HelpMarkupAndHighlight highlights and renders markup in a string of text,
 // returning a styled Text object (Python's _markup_and_highlight).
 func HelpMarkupAndHighlight(text string) *richcore.Text {
 	rendered, err := richcore.RenderMarkup(text, "", true, "")
@@ -71,6 +71,12 @@ func HelpMarkupAndHighlight(text string) *richcore.Text {
 	}
 	helpHighlighter.Highlight(rendered)
 	return rendered
+}
+
+// helpExampleMarkup returns the highlighted markup for an example line
+// (Python's Example.__rich_console__).
+func helpExampleMarkup(markup string) *richcore.Text {
+	return HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + markup + "[/]")
 }
 
 // helpRenderText renders a rich Text to segments using console and options.
@@ -107,7 +113,7 @@ func NewExample(markup string) *Example {
 
 // Render implements richcore.Renderable (Python's Example.__rich_console__).
 func (e Example) Render(console richcore.Console, options richgeometry.ConsoleOptions) []richcore.Segment {
-	text := HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + e.Markup + "[/]")
+	text := helpExampleMarkup(e.Markup)
 	return helpRenderText(console, options, text)
 }
 
@@ -215,7 +221,7 @@ func (h *HelpText) Render(console richcore.Console, options richgeometry.Console
 		bulletLines := helpRenderLines(console, childOptions, HelpMarkupAndHighlight(bullet.Markup))
 		appendLines(bulletLines, guide, continuation)
 		for _, example := range bullet.Examples {
-			exampleText := HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]")
+			exampleText := helpExampleMarkup(example.Markup)
 			exampleLines := helpRenderLines(console, childOptions, exampleText)
 			appendLines(exampleLines, continuation, continuation)
 		}
@@ -251,7 +257,7 @@ func (h *HelpText) PlainText() string {
 		}
 		for _, example := range bullet.Examples {
 			builder.WriteString(continuation)
-			builder.WriteString(HelpMarkupAndHighlight("  [dim]e.g. [/][i]" + example.Markup + "[/]").Plain())
+			builder.WriteString(helpExampleMarkup(example.Markup).Plain())
 			builder.WriteByte('\n')
 		}
 	}

@@ -312,8 +312,8 @@ func WithScrollBarBarBarColor(color richcolor.Color) ScrollBarBarOption {
 	return func(config *ScrollBarBarConfig) { config.BarColor = color }
 }
 
-// pyDivMod returns Python's divmod for a non-negative dividend and a positive
-// divisor.
+// pyDivMod returns Python's divmod for a positive divisor: the quotient is
+// floored and the remainder is non-negative.
 func pyDivMod(dividend, divisor int) (int, int) {
 	quotient := dividend / divisor
 	remainder := dividend % divisor
@@ -459,16 +459,8 @@ func scrollBarRenderThumbSegments(
 	start := int(position * float64(lenBars))
 	end := start + int(math.Ceil(thumbSize*float64(lenBars)))
 
-	startNonNegative := start
-	if startNonNegative < 0 {
-		startNonNegative = 0
-	}
-	endNonNegative := end
-	if endNonNegative < 0 {
-		endNonNegative = 0
-	}
-	startIndex, startBar := pyDivMod(startNonNegative, lenBars)
-	endIndex, endBar := pyDivMod(endNonNegative, lenBars)
+	startIndex, startBar := pyDivMod(max(start, 0), lenBars)
+	endIndex, endBar := pyDivMod(max(end, 0), lenBars)
 
 	upperBack := richcore.Segment{
 		Text: blank,
@@ -504,55 +496,48 @@ func scrollBarRenderThumbSegments(
 
 	// Apply the smaller bar characters to head and tail of scrollbar for
 	// more "granularity".
-	if startIndex < len(segments) {
-		barCharacter := bars[lenBars-1-startBar]
-		if barCharacter != " " {
-			var style richstyle.Style
-			if config.Vertical {
-				style = richstyle.NewStyle(
-					richstyle.WithBgcolor(back),
-					richstyle.WithColor(bar),
-					richstyle.WithMeta(foregroundMeta),
-				)
-			} else {
-				style = richstyle.NewStyle(
-					richstyle.WithBgcolor(back),
-					richstyle.WithColor(bar),
-					richstyle.WithReverse(true),
-					richstyle.WithMeta(foregroundMeta),
-				)
-			}
-			segments[startIndex] = richcore.Segment{
-				Text:  strings.Repeat(barCharacter, widthThickness),
-				Style: scrollBarStylePtr(style),
-			}
-		}
-	}
-	if endIndex < len(segments) {
-		barCharacter := bars[lenBars-1-endBar]
-		if barCharacter != " " {
-			var style richstyle.Style
-			if config.Vertical {
-				style = richstyle.NewStyle(
-					richstyle.WithBgcolor(back),
-					richstyle.WithColor(bar),
-					richstyle.WithReverse(true),
-					richstyle.WithMeta(foregroundMeta),
-				)
-			} else {
-				style = richstyle.NewStyle(
-					richstyle.WithBgcolor(back),
-					richstyle.WithColor(bar),
-					richstyle.WithMeta(foregroundMeta),
-				)
-			}
-			segments[endIndex] = richcore.Segment{
-				Text:  strings.Repeat(barCharacter, widthThickness),
-				Style: scrollBarStylePtr(style),
-			}
-		}
-	}
+	scrollBarApplyEndGlyph(
+		segments, startIndex, startBar, bars, !config.Vertical,
+		back, bar, foregroundMeta, widthThickness,
+	)
+	scrollBarApplyEndGlyph(
+		segments, endIndex, endBar, bars, config.Vertical,
+		back, bar, foregroundMeta, widthThickness,
+	)
 	return segments
+}
+
+// scrollBarApplyEndGlyph replaces the segment at index with the partial bar
+// glyph for barOffset. A vertical bar draws its head plain and its tail
+// reversed; a horizontal bar does the opposite.
+func scrollBarApplyEndGlyph(
+	segments []richcore.Segment,
+	index, barOffset int,
+	bars []string,
+	reverse bool,
+	back, bar richcolor.Color,
+	foregroundMeta map[string]any,
+	widthThickness int,
+) {
+	if index >= len(segments) {
+		return
+	}
+	barCharacter := bars[len(bars)-1-barOffset]
+	if barCharacter == " " {
+		return
+	}
+	styleOptions := []richstyle.StyleOption{
+		richstyle.WithBgcolor(back),
+		richstyle.WithColor(bar),
+		richstyle.WithMeta(foregroundMeta),
+	}
+	if reverse {
+		styleOptions = append(styleOptions, richstyle.WithReverse(true))
+	}
+	segments[index] = richcore.Segment{
+		Text:  strings.Repeat(barCharacter, widthThickness),
+		Style: scrollBarStylePtr(richstyle.NewStyle(styleOptions...)),
+	}
 }
 
 // Render renders the scrollbar (Python's ScrollBarRender.__rich_console__).
@@ -1021,7 +1006,7 @@ func (s *ScrollBar) scrollbarApp() any {
 	if app == nil {
 		return nil
 	}
-	return any(app)
+	return app
 }
 
 // scrollbarIsNil reports whether value is nil or a typed nil pointer.

@@ -243,7 +243,6 @@ func appFromProvider(node any) any {
 // genericParent looks up the parent of an arbitrary node via an interface
 // method or an exported Parent field (Python's node._parent attribute lookup).
 func genericParent(node any) any {
-	// Fall back to a generic Parent() or ParentNode() method.
 	var next any
 	switch parented := node.(type) {
 	case interface{ Parent() any }:
@@ -256,7 +255,6 @@ func genericParent(node any) any {
 	if next != nil {
 		return next
 	}
-	// Fall back to an exported Parent field.
 	value := reflect.ValueOf(node)
 	if value.Kind() == reflect.Pointer && !value.IsNil() {
 		value = value.Elem()

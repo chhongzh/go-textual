@@ -471,10 +471,7 @@ func (tc *TabbedContent) setPaneID(pane *TabPane, newID int) *TabPane {
 func (tc *TabbedContent) Compose() ComposeResult {
 	titleCount := len(tc.titles)
 	contentCount := len(tc.tabContent)
-	pairCount := titleCount
-	if contentCount > pairCount {
-		pairCount = contentCount
-	}
+	pairCount := max(titleCount, contentCount)
 	panes := make([]*TabPane, 0, pairCount)
 	for index := 0; index < pairCount; index++ {
 		var title *Content
@@ -482,22 +479,17 @@ func (tc *TabbedContent) Compose() ComposeResult {
 			title = tc.titles[index]
 		}
 		var content any
-		hasContent := index < contentCount
-		if hasContent {
+		if index < contentCount {
 			content = tc.tabContent[index]
 		}
 		var pane *TabPane
-		if existing, ok := content.(*TabPane); ok && hasContent && existing != nil {
+		if existing, ok := content.(*TabPane); ok && existing != nil {
 			pane = existing
 		} else {
 			if title == nil || !title.Bool() {
 				title = tc.RenderStr(fmt.Sprintf("Tab %d", index+1))
 			}
-			if hasContent {
-				pane = NewTabPane(title, content)
-			} else {
-				pane = NewTabPane(title)
-			}
+			pane = NewTabPane(title, content)
 		}
 		pane = tc.setPaneID(pane, tc.generateTabID())
 		panes = append(panes, pane)
@@ -561,7 +553,7 @@ func (tc *TabbedContent) ComposeAddChild(widget any) {
 	tc.tabContent = append(tc.tabContent, widget)
 }
 
-// ContentTabs returns the ContentTabs child of this TabbedContent, or nil.
+// contentTabs returns the ContentTabs child of this TabbedContent, or nil.
 func (tc *TabbedContent) contentTabs() *ContentTabs {
 	tabs, err := tc.GetChildByType[*ContentTabs]()
 	if err != nil {
@@ -613,15 +605,11 @@ func (tc *TabbedContent) AddPane(pane *TabPane, options ...AddPaneOption) (*Awai
 	pane.SetDisplay(false)
 
 	addOptions := make([]TabsAddOption, 0, 2)
-	if before != nil {
-		if beforeID, ok := before.(string); ok {
-			addOptions = append(addOptions, WithTabBefore(ContentTabAddPrefix(beforeID)))
-		}
+	if beforeID, ok := before.(string); ok {
+		addOptions = append(addOptions, WithTabBefore(ContentTabAddPrefix(beforeID)))
 	}
-	if after != nil {
-		if afterID, ok := after.(string); ok {
-			addOptions = append(addOptions, WithTabAfter(ContentTabAddPrefix(afterID)))
-		}
+	if afterID, ok := after.(string); ok {
+		addOptions = append(addOptions, WithTabAfter(ContentTabAddPrefix(afterID)))
 	}
 	addTabAwait, err := tabs.AddTab(NewContentTab(pane.Title(), pane.ID()), addOptions...)
 	if err != nil {

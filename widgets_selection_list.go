@@ -1020,10 +1020,7 @@ func (m *SelectionList) selectionUpdateLines() {
 	if region.IsZero() {
 		return
 	}
-	width := region.Width - selectionListGutterWidth
-	if width < 0 {
-		width = 0
-	}
+	width := max(0, region.Width-selectionListGutterWidth)
 	padding := m.optionComponentPadding()
 	rules := m.Styles().GetRenderRules()
 
@@ -1059,11 +1056,7 @@ func (m *SelectionList) selectionUpdateLines() {
 // gutter (Python's OptionList._get_option_render with SelectionList's gutter).
 func (m *SelectionList) selectionListGetOptionRender(option *Option, style Style) []*txrender.Strip {
 	padding := m.optionComponentPadding()
-	renderWidth := m.ScrollableContentRegion().Width
-	width := renderWidth - selectionListGutterWidth
-	if width < 0 {
-		width = 0
-	}
+	width := max(0, m.ScrollableContentRegion().Width-selectionListGutterWidth)
 	cacheKey := optionRenderCacheKey{option: option, styleHash: style.Hash(), padding: padding}
 	if strips, ok := m.optionRenderCache.Get(cacheKey); ok {
 		return strips
@@ -1125,10 +1118,8 @@ func (m *SelectionList) selectionListOptionRenderLine(y int) *txrender.Strip {
 	m.mu.Unlock()
 
 	highlighted := m.Highlighted()
-	mouseOver := false
-	if hover := m.MouseHoveringOver(); hover != nil && *hover == entry.optionIndex {
-		mouseOver = true
-	}
+	hover := m.MouseHoveringOver()
+	mouseOver := hover != nil && *hover == entry.optionIndex
 	componentClass := ""
 	switch {
 	case disabled:
@@ -1197,15 +1188,12 @@ func (m *SelectionList) RenderLine(y int) *txrender.Strip {
 	sideStyle = sideStyle.Add(&metaStyle)
 	buttonStyle = buttonStyle.Add(&metaStyle)
 
-	side := sideStyle
-	button := buttonStyle
-	underlying := underlyingStyle
 	segments := make([]richcore.Segment, 0, 4+len(line.Segments))
 	segments = append(segments,
-		richcore.Segment{Text: selectionListButtonLeft, Style: &side},
-		richcore.Segment{Text: selectionListButtonInner, Style: &button},
-		richcore.Segment{Text: selectionListButtonRight, Style: &side},
-		richcore.Segment{Text: " ", Style: &underlying},
+		richcore.Segment{Text: selectionListButtonLeft, Style: &sideStyle},
+		richcore.Segment{Text: selectionListButtonInner, Style: &buttonStyle},
+		richcore.Segment{Text: selectionListButtonRight, Style: &sideStyle},
+		richcore.Segment{Text: " ", Style: &underlyingStyle},
 	)
 	segments = append(segments, line.Segments...)
 	return txrender.NewStrip(segments)

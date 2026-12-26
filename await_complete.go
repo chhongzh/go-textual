@@ -118,10 +118,7 @@ func awaitCompleteCallFunc(rv reflect.Value, value any) (any, error) {
 			if isNilError(outputs[0]) {
 				return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value
 			}
-			callErr, ok := outputs[0].Interface().(error)
-			if !ok {
-				return nil, fmt.Errorf("awaitable function %T error result does not implement error", value)
-			}
+			callErr, _ := outputs[0].Interface().(error)
 			return nil, callErr
 		}
 		if isNilValue(outputs[0]) {
@@ -131,13 +128,8 @@ func awaitCompleteCallFunc(rv reflect.Value, value any) (any, error) {
 	case 2:
 		if funcType.Out(1).Implements(errorType) {
 			if !isNilError(outputs[1]) {
-				callErr, ok := outputs[1].Interface().(error)
-				if !ok {
-					return nil, fmt.Errorf("awaitable function %T error result does not implement error", value)
-				}
-				if callErr != nil {
-					return nil, callErr
-				}
+				callErr, _ := outputs[1].Interface().(error)
+				return nil, callErr
 			}
 			if isNilValue(outputs[0]) {
 				return nil, nil //nolint:nilnil // mirrors Python's None result for awaitables without a value

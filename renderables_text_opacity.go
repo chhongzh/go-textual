@@ -207,8 +207,8 @@ func renderablesBlendSegment(segment richcore.Segment, opacity float64) richcore
 	}
 }
 
-// ProcessSegments applies opacity to segments using the default ANSI theme.
-// It is a convenience wrapper around [TextOpacityProcessSegments].
+// ProcessSegments applies opacity to segments. It is a convenience wrapper
+// around [TextOpacityProcessSegments].
 func (t *TextOpacity) ProcessSegments(segments []richcore.Segment, opacity float64, ansiTheme *richcolor.TerminalTheme, nativeANSI ...bool) []richcore.Segment {
 	return TextOpacityProcessSegments(segments, opacity, ansiTheme, nativeANSI...)
 }

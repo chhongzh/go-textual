@@ -5,6 +5,7 @@ import (
 	"iter"
 	"math"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -361,10 +362,7 @@ func (u *ChopsUpdate) RenderSegments(console *richconsole.Console) string {
 				builder.WriteString(strip.Render(richConsole))
 				continue
 			}
-			cropEnd := end
-			if x2 < cropEnd {
-				cropEnd = x2
-			}
+			cropEnd := min(end, x2)
 			strip = strip.Crop(0, cropEnd-x)
 			builder.WriteString(richcore.ControlMoveTo(x, y).Segment.Text)
 			builder.WriteString(strip.Render(richConsole))
@@ -467,21 +465,13 @@ func (m *CompositorMap) Clear() {
 // mapGeometryEqual reports whether two MapGeometry values are equal (Python
 // NamedTuple equality).
 func mapGeometryEqual(a, b txgeom.MapGeometry) bool {
-	if a.Region != b.Region ||
-		a.Clip != b.Clip ||
-		a.VirtualSize != b.VirtualSize ||
-		a.ContainerSize != b.ContainerSize ||
-		a.VirtualRegion != b.VirtualRegion ||
-		a.DockGutter != b.DockGutter ||
-		len(a.Order) != len(b.Order) {
-		return false
-	}
-	for index := range a.Order {
-		if a.Order[index] != b.Order[index] {
-			return false
-		}
-	}
-	return true
+	return a.Region == b.Region &&
+		a.Clip == b.Clip &&
+		a.VirtualSize == b.VirtualSize &&
+		a.ContainerSize == b.ContainerSize &&
+		a.VirtualRegion == b.VirtualRegion &&
+		a.DockGutter == b.DockGutter &&
+		slices.Equal(a.Order, b.Order)
 }
 
 // compositorMapChanges returns the symmetric difference of two maps' items
@@ -740,7 +730,6 @@ func (c *Compositor) Reflow(parent any, size txgeom.Size) (ReflowResult, error) 
 	// Keep a copy of the old map because we're going to compare it with the
 	// update.
 	oldMap := c.fullMap
-	oldWidgets := oldMap
 
 	newMap, widgets, err := c.arrangeRoot(parent, size, false)
 	if err != nil {
@@ -750,7 +739,7 @@ func (c *Compositor) Reflow(parent any, size txgeom.Size) (ReflowResult, error) 
 	// Newly visible widgets.
 	shownWidgets := make(map[any]struct{})
 	for _, entry := range newMap.entries {
-		if !oldWidgets.Has(entry.Widget) {
+		if !oldMap.Has(entry.Widget) {
 			shownWidgets[entry.Widget] = struct{}{}
 		}
 	}
@@ -769,34 +758,17 @@ func (c *Compositor) Reflow(parent any, size txgeom.Size) (ReflowResult, error) 
 	// Contains widgets + geometry for every widget that changed.
 	changes := compositorMapChanges(newMap, oldMap)
 
-	// Widgets in both new and old.
-	commonWidgets := make(map[any]struct{})
-	for _, entry := range newMap.entries {
-		if oldMap.Has(entry.Widget) {
-			commonWidgets[entry.Widget] = struct{}{}
-		}
-	}
-
 	// Mark dirty regions.
-	screenRegion := size.Region()
-	if _, ok := c.dirtyRegions[screenRegion]; !ok {
-		for _, change := range changes {
-			region := change.Geometry.Clip.Intersection(change.Geometry.Region)
-			if !region.IsZero() {
-				c.dirtyRegions[region] = struct{}{}
-			}
-		}
-	}
+	c.markDirtyChanges(changes)
 
 	resizedWidgets := make(map[any]struct{})
 	for _, change := range changes {
-		if _, ok := commonWidgets[change.Widget]; !ok {
+		oldGeometry, ok := oldMap.Get(change.Widget)
+		if !ok || !newMap.Has(change.Widget) {
 			continue
 		}
-		if oldGeometry, ok := oldMap.Get(change.Widget); ok {
-			if oldGeometry.Region.Size() != change.Geometry.Region.Size() {
-				resizedWidgets[change.Widget] = struct{}{}
-			}
+		if oldGeometry.Region.Size() != change.Geometry.Region.Size() {
+			resizedWidgets[change.Widget] = struct{}{}
 		}
 	}
 	return ReflowResult{
@@ -847,17 +819,24 @@ func (c *Compositor) ReflowVisible(parent any, size txgeom.Size) (map[any]struct
 	changes := compositorMapChanges(newMap, oldMap)
 
 	// Mark dirty regions.
-	screenRegion := size.Region()
-	if _, ok := c.dirtyRegions[screenRegion]; !ok {
-		for _, change := range changes {
-			region := change.Geometry.Clip.Intersection(change.Geometry.Region)
-			if !region.IsZero() {
-				c.dirtyRegions[region] = struct{}{}
-			}
-		}
-	}
+	c.markDirtyChanges(changes)
 
 	return exposedWidgets, nil
+}
+
+// markDirtyChanges adds the visible region of each changed widget to the dirty
+// regions, unless the whole screen is already dirty.
+func (c *Compositor) markDirtyChanges(changes []CompositorMapEntry) {
+	screenRegion := c.Size.Region()
+	if _, ok := c.dirtyRegions[screenRegion]; ok {
+		return
+	}
+	for _, change := range changes {
+		region := change.Geometry.Clip.Intersection(change.Geometry.Region)
+		if !region.IsZero() {
+			c.dirtyRegions[region] = struct{}{}
+		}
+	}
 }
 
 // FullMap returns a lazily built compositor map that covers all widgets
@@ -884,10 +863,7 @@ func (c *Compositor) FullMap() (*CompositorMap, error) {
 // Compositor.visible_widgets property).
 func (c *Compositor) VisibleWidgets() *CompositorVisibleWidgets {
 	if c.visibleWidgets == nil {
-		m := c.fullMap
-		if c.visibleMap != nil {
-			m = c.visibleMap
-		}
+		m := c.activeMap()
 		screen := c.Size.Region()
 		entries := make([]visibleWidgetEntry, 0)
 		for _, entry := range m.entries {
@@ -912,6 +888,15 @@ func (c *Compositor) VisibleWidgets() *CompositorVisibleWidgets {
 		c.visibleWidgets = visibleWidgets
 	}
 	return c.visibleWidgets
+}
+
+// activeMap returns the map backing the current layout: the visible map when a
+// visible-only reflow has run, otherwise the full map.
+func (c *Compositor) activeMap() *CompositorMap {
+	if c.visibleMap != nil {
+		return c.visibleMap
+	}
+	return c.fullMap
 }
 
 // arrangeRoot arranges a widget's children based on its layout attribute
@@ -1272,10 +1257,7 @@ func layoutVisibilityIsVisible(value any) bool {
 // Layers gets widgets and geometry in layer order (Python's Compositor.layers
 // property).
 func (c *Compositor) Layers() []CompositorLayer {
-	m := c.fullMap
-	if c.visibleMap != nil {
-		m = c.visibleMap
-	}
+	m := c.activeMap()
 	if !c.layersSet {
 		entries := append([]CompositorMapEntry(nil), m.entries...)
 		sort.SliceStable(entries, func(i, j int) bool {
@@ -1441,13 +1423,7 @@ func (c *Compositor) GetWidgetAndOffsetAt(x int, y int) (any, *txgeom.Offset) {
 	y -= region.Y + gutterTop
 
 	if x < 0 || y < 0 {
-		if x < 0 {
-			x = 0
-		}
-		if y < 0 {
-			y = 0
-		}
-		offset := txgeom.Offset{X: x, Y: y}
+		offset := txgeom.Offset{X: max(x, 0), Y: max(y, 0)}
 		return widget, &offset
 	}
 
@@ -1681,13 +1657,7 @@ func (c *Compositor) Cuts() [][]int {
 	}
 	for y, lineCuts := range cuts {
 		sort.Ints(lineCuts)
-		unique := lineCuts[:0]
-		for _, cut := range lineCuts {
-			if len(unique) == 0 || unique[len(unique)-1] != cut {
-				unique = append(unique, cut)
-			}
-		}
-		cuts[y] = unique
+		cuts[y] = slices.Compact(lineCuts)
 	}
 	c.cuts = cuts
 	c.cutsSet = true
@@ -1960,15 +1930,11 @@ func (c *Compositor) UpdateWidgets(widgets map[any]struct{}) {
 	visibleWidgets := c.VisibleWidgets()
 	// If there are any *new* widgets we need to invalidate the full map.
 	if !c.fullMapInvalidated {
-		allVisible := true
 		for widget := range widgets {
 			if !visibleWidgets.Has(widget) {
-				allVisible = false
+				c.fullMapInvalidated = true
 				break
 			}
-		}
-		if !allVisible {
-			c.fullMapInvalidated = true
 		}
 	}
 

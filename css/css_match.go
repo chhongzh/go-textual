@@ -20,7 +20,7 @@ type CSSPathProvider interface {
 	CSSPathNodes() []SelectorNode
 }
 
-// cssNodeParent returns the parent of a node, or nil (a reflection-friendly
+// CssNodeParent returns the parent of a node, or nil (a reflection-friendly
 // fallback for DOMNode.parent).
 //
 //nolint:revive // legacy exported name
@@ -53,7 +53,7 @@ func CssNodeParent(node any) any {
 	return nil
 }
 
-// cssReflectNodeValue converts a reflection value holding a node pointer or
+// CssReflectNodeValue converts a reflection value holding a node pointer or
 // interface into an ordinary interface value, returning nil for nil pointers.
 //
 //nolint:revive // legacy exported name
@@ -87,7 +87,7 @@ func cssSelectorNodeSlice(value reflect.Value) ([]SelectorNode, bool) {
 	return nodes, true
 }
 
-// cssPathNodes returns the CSS path of a node, from the root to the node.
+// CssPathNodes returns the CSS path of a node, from the root to the node.
 //
 //nolint:revive // legacy exported name
 func CssPathNodes(node any) []SelectorNode {
@@ -137,7 +137,7 @@ func CssPathNodes(node any) []SelectorNode {
 	return nodes
 }
 
-// selectorNodeSame reports whether two selector nodes refer to the same DOM
+// SelectorNodeSame reports whether two selector nodes refer to the same DOM
 // node (Python's `path_node is node`).
 func SelectorNodeSame(first, second SelectorNode) bool {
 	if first == nil || second == nil {

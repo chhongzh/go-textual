@@ -41,7 +41,7 @@ type Disableable interface {
 	IsDisabled() bool
 }
 
-// candidateDisabled reports whether a candidate is disabled (Python's
+// CandidateDisabled reports whether a candidate is disabled (Python's
 // `candidate.disabled` attribute lookup).
 func CandidateDisabled(candidate any) bool {
 	if candidate == nil {
@@ -121,6 +121,18 @@ func FindLastEnabled[T any](candidates []T) *int {
 	return nil
 }
 
+// firstOrLastEnabled returns the first enabled candidate when direction is
+// forward, or the last enabled candidate when it is backward.
+func firstOrLastEnabled[T any](candidates []T, direction Direction) *int {
+	if len(candidates) == 0 {
+		return nil
+	}
+	if direction == DirectionForward {
+		return FindFirstEnabled(candidates)
+	}
+	return FindLastEnabled(candidates)
+}
+
 // FindNextEnabled finds the next enabled object if we're currently at the
 // given anchor (Python's find_next_enabled).
 //
@@ -133,13 +145,7 @@ func FindLastEnabled[T any](candidates []T) *int {
 // candidates).
 func FindNextEnabled[T any](candidates []T, anchor *int, direction Direction) *int {
 	if anchor == nil {
-		if len(candidates) > 0 {
-			if direction == DirectionForward {
-				return FindFirstEnabled(candidates)
-			}
-			return FindLastEnabled(candidates)
-		}
-		return nil
+		return firstOrLastEnabled(candidates, direction)
 	}
 	for index, candidate := range txpycompat.LoopFromIndex(candidates, *anchor, int(direction), true) {
 		if !CandidateDisabled(candidate) {
@@ -161,13 +167,7 @@ func FindNextEnabled[T any](candidates []T, anchor *int, direction Direction) *i
 func FindNextEnabledNoWrap[T any](candidates []T, anchor *int, direction Direction, withAnchor ...bool) *int {
 	includeAnchor := len(withAnchor) > 0 && withAnchor[0]
 	if anchor == nil {
-		if len(candidates) > 0 {
-			if direction == DirectionForward {
-				return FindFirstEnabled(candidates)
-			}
-			return FindLastEnabled(candidates)
-		}
-		return nil
+		return firstOrLastEnabled(candidates, direction)
 	}
 	start := *anchor
 	if !includeAnchor {
@@ -198,7 +198,7 @@ func FindNextEnabledNoWrap[T any](candidates []T, anchor *int, direction Directi
 	return nil
 }
 
-// pySliceBounds normalizes a Python slice [start:stop] (step 1) over a
+// PySliceBounds normalizes a Python slice [start:stop] (step 1) over a
 // sequence of length n, returning the clamped [from, to) bounds.
 func PySliceBounds(n, start, stop int) (int, int) {
 	if start < 0 {

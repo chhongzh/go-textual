@@ -2,6 +2,7 @@ package design
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 
 	richcore "github.com/chhongzh/go-rich/core"
@@ -235,10 +236,7 @@ func NewColorSystem(primary string, options ...ColorSystemOption) (*DesignColorS
 		ANSI:             config.ansi,
 	}
 	if config.variables != nil {
-		system.Variables = make(map[string]string, len(config.variables))
-		for key, value := range config.variables {
-			system.Variables[key] = value
-		}
+		system.Variables = maps.Clone(config.variables)
 	} else {
 		system.Variables = map[string]string{}
 	}
@@ -288,10 +286,8 @@ func (c *DesignColorSystem) Shades() []string {
 // GetOrDefault gets the value of a color variable, or the default value if not
 // set.
 func (c *DesignColorSystem) GetOrDefault(name, defaultValue string) string {
-	if c.Variables != nil {
-		if value, ok := c.Variables[name]; ok {
-			return value
-		}
+	if value, ok := c.Variables[name]; ok {
+		return value
 	}
 	return defaultValue
 }
@@ -478,20 +474,12 @@ func colorSystemLuminosityRange(spread float64) []colorSystemShade {
 	step := spread / 2
 	ranges := make([]colorSystemShade, 0, 2*NumberOfShades+1)
 	for n := -NumberOfShades; n <= NumberOfShades; n++ {
-		var label string
+		var suffix string
 		switch {
 		case n < 0:
-			label = "-darken"
+			suffix = fmt.Sprintf("-darken-%d", -n)
 		case n > 0:
-			label = "-lighten"
-		}
-		suffix := label
-		if n != 0 {
-			abs := n
-			if n < 0 {
-				abs = -n
-			}
-			suffix = label + "-" + fmt.Sprint(abs)
+			suffix = fmt.Sprintf("-lighten-%d", n)
 		}
 		ranges = append(ranges, colorSystemShade{suffix: suffix, delta: float64(n) * step})
 	}
@@ -798,8 +786,9 @@ func (c *DesignColorSystem) generateMarkdownColors(colors map[string]string, sta
 func ShowDesign(light, dark *DesignColorSystem) *richtable.Table {
 	makeShades := func(system *DesignColorSystem) richgeometry.RenderableType {
 		colors := system.Generate()
-		items := make([]richgeometry.RenderableType, 0, len(system.Shades()))
-		for _, name := range system.Shades() {
+		shades := system.Shades()
+		items := make([]richgeometry.RenderableType, 0, len(shades))
+		for _, name := range shades {
 			background := colorSystemMustParse(colors[name]).WithAlpha(1.0)
 			foreground := background.Add(background.GetContrastText(0.9))
 			text := richcore.NewText("$" + name)

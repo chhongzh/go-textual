@@ -180,13 +180,10 @@ func wrapFoldChunk(
 			totalWidth += cellWidth
 		}
 	}
-	foldedWord := make([]string, len(lines))
-	for index, line := range lines {
-		foldedWord[index] = string(line)
-	}
 	cellOffset := 0
-	for index, line := range foldedWord {
-		last := index == len(foldedWord)-1
+	for index, lineRunes := range lines {
+		line := string(lineRunes)
+		last := index == len(lines)-1
 		if start != 0 {
 			breakPositions = append(breakPositions, start)
 		}

@@ -143,8 +143,7 @@ func visualTypeName(obj any) string {
 	if obj == nil {
 		return "NoneType"
 	}
-	value := reflect.ValueOf(obj)
-	valueType := value.Type()
+	valueType := reflect.TypeOf(obj)
 	if valueType.Kind() == reflect.Pointer && valueType.Elem().Name() != "" {
 		return valueType.Elem().Name()
 	}
@@ -272,7 +271,7 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 		}
 	}
 
-	renderSelection := (*txselection.Selection)(nil)
+	var renderSelection *txselection.Selection
 	if options.applySelection {
 		renderSelection = selection
 	}
@@ -296,10 +295,8 @@ func VisualToStrips(widget any, visual Visual, width int, height *int, style Sty
 		strips = linked
 	}
 
-	heightValue := 0
-	if height == nil {
-		heightValue = len(strips)
-	} else {
+	heightValue := len(strips)
+	if height != nil {
 		heightValue = *height
 	}
 	reverseFalse := false
@@ -351,18 +348,8 @@ func visualScreen(widget any) any {
 	if !ok {
 		return nil
 	}
-	result := provider.Screen()
 	// Normalize typed nil pointers to a nil interface (matching Python None).
-	if result != nil {
-		value := reflect.ValueOf(result)
-		switch value.Kind() {
-		case reflect.Pointer, reflect.Interface, reflect.Slice, reflect.Map, reflect.Func:
-			if value.IsNil() {
-				return nil
-			}
-		}
-	}
-	return result
+	return visualNormalizeNil(provider.Screen())
 }
 
 // visualScreenSelectionStyles returns the component styles for the
@@ -620,7 +607,6 @@ func (r *RichVisual) RenderStrips(width int, height *int, style Style, _ RenderO
 	consoleOptions.Highlight = &highlight
 	consoleOptions = consoleOptions.WithWidth(width)
 	consoleOptions = consoleOptions.WithHeight(height)
-	consoleOptions = consoleOptions.WithWidth(width)
 	richStyle := style.RichStyle()
 	renderable := visualWidgetPostRender(r.widget, r.renderable, richStyle)
 	segments := console.Render(renderable, &consoleOptions)

@@ -634,14 +634,7 @@ func (rc *stylesCacheRowContext) borderLabelSegments(
 // renderPaddingRow renders a padding line (case B).
 func (rc *stylesCacheRowContext) renderPaddingRow() []richcore.Segment {
 	backgroundRichStyle := rc.inner.RichStyle()
-	leftStyle := NewStyle(WithStyleForeground(
-		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
-	))
-	left := GetBox(rc.border.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
-	rightStyle := NewStyle(WithStyleForeground(
-		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
-	))
-	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	left, right := rc.borderSideSegments()
 	var segments []richcore.Segment
 	switch {
 	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
@@ -659,17 +652,13 @@ func (rc *stylesCacheRowContext) renderPaddingRow() []richcore.Segment {
 // renderContentRow renders a content line with borders and padding (case C).
 func (rc *stylesCacheRowContext) renderContentRow() []richcore.Segment {
 	contentY := rc.y - rc.gutter.Top
-	var segments []richcore.Segment
+	var line *txrender.Strip
 	if contentY < rc.contentHeight {
-		line := rc.contentLine()
-		line = line.AdjustCellLength(rc.contentWidth, rc.inner.RichStyle())
-		segments = append([]richcore.Segment(nil), line.Segments...)
+		line = rc.contentLine().AdjustCellLength(rc.contentWidth, rc.inner.RichStyle())
 	} else {
-		segments = append(
-			[]richcore.Segment(nil),
-			txrender.BlankStrip(rc.contentWidth, rc.inner.RichStyle()).Segments...,
-		)
+		line = txrender.BlankStrip(rc.contentWidth, rc.inner.RichStyle())
 	}
+	segments := append([]richcore.Segment(nil), line.Segments...)
 
 	if textOpacity := rc.styles.TextOpacity(); textOpacity != 1.0 {
 		segments = TextOpacityProcessSegments(segments, textOpacity, rc.ansiTheme, rc.nativeANSI)
@@ -699,14 +688,7 @@ func (rc *stylesCacheRowContext) addContentSideBorders(segments []richcore.Segme
 	if rc.border.Left.Edge == "" && rc.border.Right.Edge == "" {
 		return segments
 	}
-	leftStyle := NewStyle(WithStyleForeground(
-		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
-	))
-	left := GetBox(rc.border.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
-	rightStyle := NewStyle(WithStyleForeground(
-		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
-	))
-	right := GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	left, right := rc.borderSideSegments()
 	switch {
 	case rc.border.Left.Edge != "" && rc.border.Right.Edge != "":
 		return append(append([]richcore.Segment{left}, segments...), right)
@@ -715,6 +697,19 @@ func (rc *stylesCacheRowContext) addContentSideBorders(segments []richcore.Segme
 	default:
 		return append(segments, right)
 	}
+}
+
+// borderSideSegments builds the left and right border segments for a row.
+func (rc *stylesCacheRowContext) borderSideSegments() (left, right richcore.Segment) {
+	leftStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Left.Color.MultiplyAlpha(rc.opacity)),
+	))
+	left = GetBox(rc.border.Left.Edge, rc.inner, rc.outer, leftStyle)[1][0]
+	rightStyle := NewStyle(WithStyleForeground(
+		rc.baseBackground.Add(rc.border.Right.Color.MultiplyAlpha(rc.opacity)),
+	))
+	right = GetBox(rc.border.Right.Edge, rc.inner, rc.outer, rightStyle)[1][2]
+	return left, right
 }
 
 // renderOutlineRow renders a top or bottom outline line.

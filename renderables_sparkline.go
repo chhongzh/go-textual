@@ -1,6 +1,8 @@
 package textual
 
 import (
+	"slices"
+
 	richcolor "github.com/chhongzh/go-rich/color"
 	richcore "github.com/chhongzh/go-rich/core"
 	richgeometry "github.com/chhongzh/go-rich/geometry"
@@ -95,13 +97,7 @@ func NewSparkline[T ~int | ~float64](data []T, width int, opts ...SparklineOptio
 
 // sparklineMax is the default summary function, mirroring Python's max.
 func sparklineMax[T ~int | ~float64](values []T) float64 {
-	maximum := values[0]
-	for _, value := range values[1:] {
-		if value > maximum {
-			maximum = value
-		}
-	}
-	return float64(maximum)
+	return float64(slices.Max(values))
 }
 
 // sparklineBuckets partitions data into numBuckets buckets. For example, the
@@ -177,16 +173,8 @@ func (s *Sparkline[T]) Render(_ richcore.Console, options richgeometry.ConsoleOp
 	const barLineSegments = 8
 	barSegments := barLineSegments*height - 1
 
-	minimum := s.Data[0]
-	maximum := s.Data[0]
-	for _, value := range s.Data[1:] {
-		if value < minimum {
-			minimum = value
-		}
-		if value > maximum {
-			maximum = value
-		}
-	}
+	minimum := slices.Min(s.Data)
+	maximum := slices.Max(s.Data)
 	extent := float64(maximum) - float64(minimum)
 	if extent == 0 {
 		extent = 1

@@ -66,6 +66,6 @@ func (c *CachedProperty[T]) SetCompute(compute func() T) {
 	c.mu.Unlock()
 }
 
-// cachedPropertyNOTFOUND is the sentinel used by Python's cached_property
+// CachedPropertyNOTFOUND is the sentinel used by Python's cached_property
 // implementation (exposed for tests).
 var CachedPropertyNOTFOUND = struct{}{}

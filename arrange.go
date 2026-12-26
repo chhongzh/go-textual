@@ -86,8 +86,6 @@ func Arrange(widget any, children []any, size txgeom.Size, viewport txgeom.Size,
 			placements = append(placements, dockPlacements...)
 			dockRegion = dockRegion.Shrink(spacing)
 			dockSpacing = spacing
-		} else {
-			dockSpacing = txgeom.Spacing{}
 		}
 
 		dockSpacing = dockSpacing.Add(splitSpacing)

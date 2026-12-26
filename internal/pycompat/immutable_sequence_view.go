@@ -5,6 +5,7 @@ package pycompat
 import (
 	"fmt"
 	"iter"
+	"slices"
 )
 
 // ImmutableSequenceView wraps a sequence of some sort, but does not allow
@@ -51,7 +52,7 @@ func (v ImmutableSequenceView[T]) At(index int) T {
 	return v.wrap[index]
 }
 
-// normalizeSliceBound applies Python's slice bound normalization to an
+// NormalizeSliceBound applies Python's slice bound normalization to an
 // explicit start or stop value: negative values count from the end and the
 // result is clamped to [0, length].
 func NormalizeSliceBound(index int, length int) int {
@@ -163,12 +164,7 @@ func (v ImmutableSequenceView[T]) Values() []T {
 
 // Contains reports whether item is in the view (Python's `item in view`).
 func (v ImmutableSequenceView[T]) Contains(item T) bool {
-	for _, candidate := range v.wrap {
-		if candidate == item {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(v.wrap, item)
 }
 
 // Index returns the index of the first occurrence of item at or after

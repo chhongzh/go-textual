@@ -263,9 +263,7 @@ func WorkDecorator(method any, options ...WorkOption) (func(node any, args ...an
 		return nil, err
 	}
 	return func(node any, args ...any) (*Worker, error) {
-		workerOptions := make([]WorkOption, 0, len(options))
-		workerOptions = append(workerOptions, options...)
-		return Work(node, method, args, workerOptions...)
+		return Work(node, method, args, options...)
 	}, nil
 }
 
@@ -293,14 +291,11 @@ func buildWorkCallable(node any, method any, args []any) (any, error) {
 			return workInvoke(value, []reflect.Value{reflect.ValueOf(ctx)})
 		}, nil
 	}
-	if _, err := workPrepareArgs(node, funcType, args); err != nil {
+	values, err := workPrepareArgs(node, funcType, args)
+	if err != nil {
 		return nil, err
 	}
 	return func() (any, error) {
-		values, err := workPrepareArgs(node, funcType, args)
-		if err != nil {
-			return nil, err
-		}
 		return workInvoke(value, values)
 	}, nil
 }

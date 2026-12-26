@@ -81,13 +81,7 @@ func WalkDepthFirst(root any, filterType any, withRoot ...bool) iter.Seq[any] {
 			return
 		}
 		rootOuter := domOuterOf(rootNode)
-		if filterType == nil {
-			if includeRoot {
-				if !yield(rootOuter) {
-					return
-				}
-			}
-		} else if includeRoot && filter.match(rootOuter) {
+		if includeRoot && filter.match(rootOuter) {
 			if !yield(rootOuter) {
 				return
 			}
@@ -99,7 +93,7 @@ func WalkDepthFirst(root any, filterType any, withRoot ...bool) iter.Seq[any] {
 		}
 		var stack []frame
 		pushChildren := func(node *DOMNode) {
-			if node == nil || node.nodes == nil {
+			if node.nodes == nil {
 				return
 			}
 			if children := node.nodes.Values(); len(children) > 0 {
@@ -154,7 +148,7 @@ func WalkBreadthFirst(root any, filterType any, withRoot ...bool) iter.Seq[any] 
 		}
 		var queue []any
 		appendChildren := func(node *DOMNode) {
-			if node == nil || node.nodes == nil {
+			if node.nodes == nil {
 				return
 			}
 			queue = append(queue, node.nodes.Values()...)

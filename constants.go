@@ -103,9 +103,6 @@ func constantsParseInt(text string) (int, bool) {
 		previousUnderscore = false
 		digits.WriteByte(constantsDecimalDigits[digit])
 	}
-	if digits.Len() == 0 {
-		return 0, false
-	}
 	value, err := strconv.ParseInt(sign+digits.String(), 10, 64)
 	if err != nil {
 		// Only a range error is possible here (the digits were validated).
@@ -148,16 +145,10 @@ func getEnvironInt(name string, defaultValue int, minimum *int, maximum *int) in
 		return defaultValue
 	}
 	if minimum != nil {
-		if value < *minimum {
-			return *minimum
-		}
-		return value
+		return max(value, *minimum)
 	}
 	if maximum != nil {
-		if value > *maximum {
-			return *maximum
-		}
-		return value
+		return min(value, *maximum)
 	}
 	return value
 }

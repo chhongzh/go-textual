@@ -228,9 +228,7 @@ func (f *FuzzySearch) matchAll(query, candidate string) []FuzzyMatch {
 			}
 		}
 	}
-	if queryLength > 0 {
-		getOffsets(nil, 0)
-	}
+	getOffsets(nil, 0)
 
 	for _, offsets := range possibleOffsets {
 		results = append(results, FuzzyMatch{Score: f.Score(candidate, offsets), Offsets: offsets})

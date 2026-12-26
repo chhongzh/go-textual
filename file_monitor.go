@@ -56,9 +56,7 @@ func (f *FileMonitor) getLastModifiedTime() float64 {
 			continue
 		}
 		value := float64(info.ModTime().UnixNano()) / 1e9
-		if value > modifiedTime {
-			modifiedTime = value
-		}
+		modifiedTime = max(modifiedTime, value)
 	}
 	return modifiedTime
 }
